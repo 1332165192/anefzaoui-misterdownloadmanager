@@ -3974,20 +3974,37 @@ fn finish(
             .unwrap_or("download");
         naming::unique_path(dir, name)
     };
-    let rename = |to: &Path| finish_part(&part, to);
-    let dest = match final_place(dest, replace) {
-        Final::Free => {
-            rename(dest)?;
-            dest.to_owned()
+    // Where the file is now: `to`, or a free variant of it when the system refused the rename
+    // and it was copied to a file of MDM's own (#2638, `Finished::Copied`).
+    let rename = |to: &Path| -> io::Result<PathBuf> {
+        match finish_part(&part, to)? {
+            Finished::Renamed => Ok(to.to_owned()),
+            Finished::Copied(at, part_left) => {
+                shared.event(format!(
+                    "The system refused to rename the finished part file (it belongs to an \
+                     earlier install of MDM): copied to {}{}",
+                    at.display(),
+                    if part_left {
+                        "; the part file is left, as it may not be deleted"
+                    } else {
+                        ""
+                    }
+                ));
+                Ok(at)
+            }
         }
+    };
+    let dest = match final_place(dest, replace) {
+        Final::Free => rename(dest)?,
         // The user chose to replace it (`Options::replace_existing`): renamed over it (on every
         // system `rename` replaces a file). One that can't be (open in another program,
         // read-only) is kept: the download is saved beside it, numbered.
         Final::Replace => match rename(dest) {
-            Ok(()) => {
+            Ok(at) if at == dest => {
                 shared.event(format!("Replaced the file that was at {}", dest.display()));
-                dest.to_owned()
+                at
             }
+            Ok(at) => at,
             Err(e) => {
                 let other = numbered();
                 shared.event(format!(
@@ -3995,17 +4012,12 @@ fn finish(
                     dest.display(),
                     other.display()
                 ));
-                rename(&other)?;
-                other
+                rename(&other)?
             }
         },
         // Never replace a file that appeared at the destination meanwhile (rename replaces on
         // Windows): take the next free numbered name instead.
-        Final::Numbered => {
-            let other = numbered();
-            rename(&other)?;
-            other
-        }
+        Final::Numbered => rename(&numbered())?,
     };
     // Only now is the resume state obsolete. Kept, it is the one a re-fetch of damaged parts
     // goes on from (#1661): only a whole one, of a download not known to refuse ranges (a
@@ -4030,29 +4042,146 @@ fn finish(
     })
 }
 
+/// What became of a finished part file ([`finish_part`]).
+#[derive(Debug, PartialEq, Eq)]
+enum Finished {
+    /// It is the file now, under the name asked for (or a second name of its data, #1682).
+    Renamed,
+    /// The system refused to rename it (Android: it belongs to an earlier install, #2638): its
+    /// bytes were copied to a new file of MDM's own there, under the name asked for or a free
+    /// variant of it; `true` when the part file couldn't be deleted after.
+    Copied(PathBuf, bool),
+}
+
 /// `part` renamed to `to`, tried again while an antivirus scanner or an indexer briefly holds it
 /// (Windows). A program that keeps it open and won't let it be renamed (a video player Preview
 /// opened it in, #1682) doesn't fail the finished download: `to` becomes a second name of the
 /// data (a copy where the drive has no hard links: FAT32, exFAT), and `part` goes when it can
-/// (the app removes it once the program lets go).
-fn finish_part(part: &Path, to: &Path) -> io::Result<()> {
-    let renamed = craft_atomic::retry_rename(craft_atomic::RenameRetry::platform(), || {
-        std::fs::rename(part, to)
-    });
-    match renamed {
-        // ERROR_SHARING_VIOLATION
-        Err(e) if cfg!(windows) && e.raw_os_error() == Some(32) && !to.exists() => {
-            if std::fs::hard_link(part, to).is_err()
-                && let Err(c) = std::fs::copy(part, to)
-            {
-                let _ = std::fs::remove_file(to);
-                return Err(c);
-            }
-            let _ = std::fs::remove_file(part);
-            Ok(())
-        }
-        r => r,
+/// (the app removes it once the program lets go). A rename the system refuses outright because
+/// the part file isn't MDM's any more (Android's shared storage after a reinstall, #2638)
+/// doesn't either: its bytes are copied to a file MDM makes ([`copy_to_own`]).
+fn finish_part(part: &Path, to: &Path) -> io::Result<Finished> {
+    finish_part_with(part, to, owner_refused, |part, to| {
+        craft_atomic::retry_rename(craft_atomic::RenameRetry::platform(), || {
+            std::fs::rename(part, to)
+        })
+    })
+}
+
+/// Android's shared storage (#2638): each file in the Download folder belongs to the app that
+/// made it, and Android takes MDM's old files away from it when it is reinstalled (or the full
+/// and Play editions, one package name, are swapped). Such a file can still be read and written,
+/// but renaming it is refused with EPERM. Elsewhere a refused rename is the error it is.
+fn owner_refused(e: &io::Error) -> bool {
+    #[cfg(target_os = "android")]
+    {
+        // EPERM (Linux's 1).
+        e.raw_os_error() == Some(1)
     }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = e;
+        false
+    }
+}
+
+/// [`finish_part`] with its rename and what counts as the owner's refusal given (a test refuses
+/// it as Android does).
+fn finish_part_with(
+    part: &Path,
+    to: &Path,
+    refused: impl Fn(&io::Error) -> bool,
+    rename: impl Fn(&Path, &Path) -> io::Result<()>,
+) -> io::Result<Finished> {
+    match rename(part, to) {
+        Ok(()) => Ok(Finished::Renamed),
+        Err(e) if refused(&e) => match copy_to_own(part, to) {
+            Ok(at) => {
+                let part_left = std::fs::remove_file(part).is_err();
+                Ok(Finished::Copied(at, part_left))
+            }
+            // The rename's refusal is what went wrong.
+            Err(_) => Err(e),
+        },
+        Err(e) => finish_held(part, to, e).map(|()| Finished::Renamed),
+    }
+}
+
+/// `part`'s bytes (and date) copied to a new file beside it that MDM makes, so owns: `to`, or
+/// the first free `name (n).ext` when `to` is taken, including by a file the system hides
+/// (another app's, Android) or won't let MDM make. Where it went; nothing is left of a copy that
+/// failed.
+fn copy_to_own(part: &Path, to: &Path) -> io::Result<PathBuf> {
+    let dir = to.parent().unwrap_or(Path::new("."));
+    let name = to
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("download");
+    let (stem, ext) = match name.rfind('.') {
+        Some(i) if i > 0 => (&name[..i], &name[i..]),
+        _ => (name, ""),
+    };
+    // Another download's place (its part or resume state) is not free either.
+    let free = |p: &Path| !p.exists() && !naming::part_path(p).exists() && !state_path(p).exists();
+    let candidates = std::iter::once(to.to_owned()).chain(
+        (1u32..=999)
+            .map(|n| dir.join(format!("{stem} ({n}){ext}")))
+            .filter(|p| free(p)),
+    );
+    let mut src = File::open(part)?;
+    let modified = src.metadata().and_then(|m| m.modified()).ok();
+    let mut last = None;
+    for at in candidates {
+        let mut out = match std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&at)
+        {
+            Ok(f) => f,
+            Err(e)
+                if matches!(
+                    e.kind(),
+                    io::ErrorKind::AlreadyExists | io::ErrorKind::PermissionDenied
+                ) =>
+            {
+                last = Some(e);
+                continue;
+            }
+            Err(e) => return Err(e),
+        };
+        let copied = io::copy(&mut src, &mut out).and_then(|_| {
+            if let Some(t) = modified {
+                let _ = out.set_times(std::fs::FileTimes::new().set_modified(t));
+            }
+            out.sync_all()
+        });
+        return match copied {
+            Ok(()) => Ok(at),
+            Err(e) => {
+                drop(out);
+                let _ = std::fs::remove_file(&at);
+                Err(e)
+            }
+        };
+    }
+    Err(last.unwrap_or_else(|| io::Error::other("no free name to copy the finished file to")))
+}
+
+/// A rename that failed for `e`: on Windows, a part file a program holds open (#1682) finishes
+/// as a second name of its data, or a copy.
+fn finish_held(part: &Path, to: &Path, e: io::Error) -> io::Result<()> {
+    // ERROR_SHARING_VIOLATION
+    if !(cfg!(windows) && e.raw_os_error() == Some(32) && !to.exists()) {
+        return Err(e);
+    }
+    if std::fs::hard_link(part, to).is_err()
+        && let Err(c) = std::fs::copy(part, to)
+    {
+        let _ = std::fs::remove_file(to);
+        return Err(c);
+    }
+    let _ = std::fs::remove_file(part);
+    Ok(())
 }
 
 /// Whether a new download to `dest` may replace the file at its place
@@ -8442,9 +8571,55 @@ mod tests {
             std::fs::rename(&part, &to).is_err(),
             "the player stops a rename"
         );
-        finish_part(&part, &to).unwrap();
+        assert_eq!(finish_part(&part, &to).unwrap(), Finished::Renamed);
         assert_eq!(std::fs::read(&to).unwrap(), b"video");
         drop(player);
+    }
+
+    /// #2638: Android refuses (EPERM) to rename a part file that isn't MDM's any more (its
+    /// shared storage, after a reinstall). The finished download is copied to a new file of
+    /// MDM's own under its name, its date kept, and the part file goes.
+    #[test]
+    fn a_part_the_system_wont_let_be_renamed_is_copied_to_its_name() {
+        let dir = tempfile::tempdir().unwrap();
+        let part = dir.path().join("song.mp3.mdm.part");
+        let to = dir.path().join("song.mp3");
+        std::fs::write(&part, b"every byte").unwrap();
+        let day = std::time::SystemTime::UNIX_EPOCH + Duration::from_secs(1_700_000_000);
+        File::options()
+            .write(true)
+            .open(&part)
+            .unwrap()
+            .set_times(std::fs::FileTimes::new().set_modified(day))
+            .unwrap();
+        let eperm = |e: &io::Error| e.raw_os_error() == Some(1);
+        let refuse = |_: &Path, _: &Path| Err(io::Error::from_raw_os_error(1));
+        let done = finish_part_with(&part, &to, eperm, refuse).unwrap();
+        assert_eq!(done, Finished::Copied(to.clone(), false));
+        assert_eq!(std::fs::read(&to).unwrap(), b"every byte");
+        assert_eq!(std::fs::metadata(&to).unwrap().modified().unwrap(), day);
+        assert!(!part.exists(), "the part file went");
+
+        // Its name taken meanwhile (a file the system may hide from MDM): a free variant,
+        // never over the other file.
+        std::fs::write(&part, b"second").unwrap();
+        let done = finish_part_with(&part, &to, eperm, refuse).unwrap();
+        let other = dir.path().join("song (1).mp3");
+        assert_eq!(done, Finished::Copied(other.clone(), false));
+        assert_eq!(std::fs::read(&to).unwrap(), b"every byte");
+        assert_eq!(std::fs::read(&other).unwrap(), b"second");
+
+        // Another refusal is the error it was, and nothing is copied.
+        std::fs::write(&part, b"third").unwrap();
+        let busy = |_: &Path, _: &Path| Err(io::Error::from_raw_os_error(13));
+        let to3 = dir.path().join("three.mp3");
+        let e = finish_part_with(&part, &to3, eperm, busy).unwrap_err();
+        assert_eq!(e.raw_os_error(), Some(13));
+        assert!(!to3.exists() && part.exists());
+
+        // Off Android, a refused rename isn't taken for the owner's.
+        #[cfg(not(target_os = "android"))]
+        assert!(!owner_refused(&io::Error::from_raw_os_error(1)));
     }
 
     #[test]
