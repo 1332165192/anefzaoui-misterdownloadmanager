@@ -29,7 +29,17 @@ pub fn torrent_file_identity(file: &std::fs::File) -> std::io::Result<[u64; 5]> 
         )
     } == 0
     {
-        return Err(std::io::Error::last_os_error());
+        let e = std::io::Error::last_os_error();
+        // Windows 7 has no FileIdInfo (Windows 8 and later) and refuses it as an invalid
+        // parameter: no file had an identity there, so every start of a torrent, a Resume after
+        // Pause too, asked about MDM's own files (#2648). Its file index then ([`file_index`]).
+        if !(cfg!(target_vendor = "win7")
+            && e.raw_os_error()
+                == Some(windows_sys::Win32::Foundation::ERROR_INVALID_PARAMETER as i32))
+        {
+            return Err(e);
+        }
+        id = file_index(file)?;
     }
     // SAFETY: the live handle and correctly sized output are valid for FileBasicInfo.
     if unsafe {
@@ -53,6 +63,33 @@ pub fn torrent_file_identity(file: &std::fs::File) -> std::io::Result<[u64; 5]> 
         basic.CreationTime as u64,
         0,
     ])
+}
+
+/// The file's volume and index as `FileIdInfo` gives them, from `GetFileInformationByHandle`
+/// (Windows XP and later), for Windows 7, which lacks `FileIdInfo`. On NTFS, the only file system
+/// [`keeps_file_ids`] lets through there (ReFS came with Windows 8), the index is the file's
+/// 64-bit reference number, `FileIdInfo`'s first 8 bytes on later Windows; the volume is the
+/// 32-bit serial number.
+#[cfg_attr(not(any(target_vendor = "win7", test)), allow(dead_code))]
+fn file_index(
+    file: &std::fs::File,
+) -> std::io::Result<windows_sys::Win32::Storage::FileSystem::FILE_ID_INFO> {
+    use std::os::windows::io::AsRawHandle;
+    use windows_sys::Win32::Storage::FileSystem::{
+        BY_HANDLE_FILE_INFORMATION, FILE_ID_INFO, GetFileInformationByHandle,
+    };
+    // SAFETY: every field of this output structure admits zero.
+    let mut info: BY_HANDLE_FILE_INFORMATION = unsafe { zeroed() };
+    // SAFETY: the file owns a live handle and info is a writable output structure.
+    if unsafe { GetFileInformationByHandle(file.as_raw_handle(), &mut info) } == 0 {
+        return Err(std::io::Error::last_os_error());
+    }
+    let index = (u64::from(info.nFileIndexHigh) << 32) | u64::from(info.nFileIndexLow);
+    // SAFETY: every field of this output structure admits zero.
+    let mut id: FILE_ID_INFO = unsafe { zeroed() };
+    id.VolumeSerialNumber = u64::from(info.dwVolumeSerialNumber);
+    id.FileId.Identifier[..8].copy_from_slice(&index.to_le_bytes());
+    Ok(id)
 }
 
 /// Whether the file's volume is NTFS or ReFS, where a file's index is its own and a recreated
@@ -84,6 +121,69 @@ fn keeps_file_ids(file: &std::fs::File) -> bool {
     let end = name.iter().position(|c| *c == 0).unwrap_or(name.len());
     let name = String::from_utf16_lossy(&name[..end]);
     name.eq_ignore_ascii_case("NTFS") || name.eq_ignore_ascii_case("ReFS")
+}
+
+#[cfg(test)]
+mod file_index_tests {
+    use super::*;
+
+    /// `FileIdInfo` as Windows 8 and later give it.
+    fn file_id_info(file: &std::fs::File) -> windows_sys::Win32::Storage::FileSystem::FILE_ID_INFO {
+        use std::os::windows::io::AsRawHandle;
+        use windows_sys::Win32::Storage::FileSystem::{
+            FILE_ID_INFO, FileIdInfo, GetFileInformationByHandleEx,
+        };
+        // SAFETY: every field of this output structure admits zero.
+        let mut id: FILE_ID_INFO = unsafe { zeroed() };
+        // SAFETY: the file owns a live handle and id is a writable output structure.
+        let ok = unsafe {
+            GetFileInformationByHandleEx(
+                file.as_raw_handle(),
+                FileIdInfo,
+                (&mut id as *mut FILE_ID_INFO).cast(),
+                size_of::<FILE_ID_INFO>() as u32,
+            )
+        };
+        assert_ne!(ok, 0, "{}", std::io::Error::last_os_error());
+        id
+    }
+
+    /// #2648: Windows 7's file index (no `FileIdInfo` there) is the number `FileIdInfo` gives on
+    /// NTFS: the same file opened again has it, another file has another, and the volume is
+    /// the serial number's 32 bits.
+    #[test]
+    fn windows_7s_file_index_is_file_id_infos_on_ntfs() {
+        let dir = tempfile::tempdir().unwrap();
+        let (a, b) = (dir.path().join("a.bin"), dir.path().join("b.bin"));
+        let fa = std::fs::File::create(&a).unwrap();
+        let fb = std::fs::File::create(&b).unwrap();
+        if !keeps_file_ids(&fa) {
+            eprintln!("the temporary folder isn't on NTFS or ReFS: not checked");
+            return;
+        }
+        let new = file_id_info(&fa);
+        let old = file_index(&fa).unwrap();
+        // ReFS's ids are 128 bits; NTFS's fill the first 8 bytes.
+        if new.FileId.Identifier[8..] != [0; 8] {
+            eprintln!("a ReFS volume: not checked");
+            return;
+        }
+        assert_eq!(old.FileId.Identifier, new.FileId.Identifier);
+        assert_ne!(old.FileId.Identifier, [0; 16]);
+        assert_eq!(
+            old.VolumeSerialNumber,
+            new.VolumeSerialNumber & u64::from(u32::MAX)
+        );
+        let again = std::fs::File::open(&a).unwrap();
+        assert_eq!(
+            file_index(&again).unwrap().FileId.Identifier,
+            old.FileId.Identifier
+        );
+        assert_ne!(
+            file_index(&fb).unwrap().FileId.Identifier,
+            old.FileId.Identifier
+        );
+    }
 }
 
 pub fn torrent_file_identity_at(path: &std::path::Path) -> std::io::Result<[u64; 5]> {
