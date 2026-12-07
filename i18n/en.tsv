@@ -132,7 +132,7 @@
 #. count in preview.rs
 #. {n} = a number (keep the braces as they are)
 @plural	{n} download selected|{n} downloads selected	{n} download selected|{n} downloads selected
-#. count in the main window; count in phone.rs; count in phonesystem.rs
+#. count in android/notices.rs; count in the main window; count in phone.rs; count in phonesystem.rs
 #. {n} = a number (keep the braces as they are)
 @plural	{n} downloading|{n} downloading	{n} downloading|{n} downloading
 #. count in extracting archives (a download's log, the Archive password window)
@@ -1194,7 +1194,7 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Canada	Canada
-#. button in the Batch download window; text in batchphone.rs; button in categories.rs; text in the Checksum window; button in a dialog box; text in a dialog box; button in extracting archives (a download's log, the Archive password window); text in extracting archives (a download's log, the Archive password window); button in the Find window; button in gallerydlg.rs; text in the Link grabber window; text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; button in the Options window; text in phonebrowser.rs; text in phonedl.rs; text in phonekit.rs; text in phonesettings.rs; button in a download's progress window; text in a download's progress window; button in the Refresh download address window; text in remote.rs; button in the Scheduler window; button in softgl.rs; button in the Add torrent window; button in traypanel.rs; text in the Download video window; text in zipphone.rs; text in zippreview.rs
+#. text in android/notices.rs; button in the Batch download window; text in batchphone.rs; button in categories.rs; text in the Checksum window; button in a dialog box; text in a dialog box; button in extracting archives (a download's log, the Archive password window); text in extracting archives (a download's log, the Archive password window); button in the Find window; button in gallerydlg.rs; text in the Link grabber window; text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; button in the Options window; text in phonebrowser.rs; text in phonedl.rs; text in phonekit.rs; text in phonesettings.rs; button in a download's progress window; text in a download's progress window; button in the Refresh download address window; text in remote.rs; button in the Scheduler window; button in softgl.rs; button in the Add torrent window; button in traypanel.rs; text in the Download video window; text in zipphone.rs; text in zippreview.rs
 #. button: stop downloading the update
 #. the phone's browser: a button, cancel
 	Cancel	Cancel
@@ -1719,6 +1719,9 @@
 #. window title in archtest.rs; text in archtest.rs
 #. window title: an archive (zip, 7z, rar) that was downloaded is damaged
 	Damaged archive	Damaged archive
+#. text in android/notices.rs
+#. a notification's title: a finished archive whose test found damaged files
+	Damaged download	Damaged download
 #. text in the download list (sizes, speeds, status)
 #. a download's status, whole (the Status cell's tip): its archive's test found it damaged; "Redownload" is the right-click command
 	Damaged: its archive test found errors. Right-click → Redownload downloads it again	Damaged: its archive test found errors. Right-click → Redownload downloads it again
@@ -1924,7 +1927,7 @@
 #. text in settingsnames.rs
 #. Import settings: Download panels → Button size: always the button with its words
 	Download button: always full	Download button: always full
-#. window title in a dialog box; text in a dialog box; text in the Options window
+#. text in android/notices.rs; window title in a dialog box; text in a dialog box; text in the Options window
 	Download complete	Download complete
 #. text in the Options window
 #. Options, Downloads, under "Show download complete dialog": snoozed with "Until MDM restarts"
@@ -1933,7 +1936,8 @@
 #. Options, Downloads, under "Show download complete dialog": {time} when the snooze ends, like "14:30"
 #. {time} = a time of day (keep the braces as they are)
 	Download complete is snoozed until {time}	Download complete is snoozed until {time}
-#. text in the Options window
+#. text in android/notices.rs; text in the Options window
+#. a notification's title: a download that failed (its name under it)
 	Download failed	Download failed
 #. text in phonebrowser.rs
 #. the phone's browser: the download sheet's title
@@ -4480,7 +4484,7 @@
 #. message or event log entry in the main window
 #. event log entry: the download is files picked inside a ZIP in Zip preview (#1775); {files} how many ("3 files")
 	Only {files} picked inside the ZIP	Only {files} picked inside the ZIP
-#. button in a dialog box; text in a dialog box; text in phonedl.rs; button in a download's Properties window; text in a download's Properties window; text in settingsnames.rs; button in torrentfiles.rs; text in torrentfiles.rs
+#. text in android/notices.rs; button in a dialog box; text in a dialog box; text in phonedl.rs; button in a download's Properties window; text in a download's Properties window; text in settingsnames.rs; button in torrentfiles.rs; text in torrentfiles.rs
 #. verb: opens the downloaded file
 #. title of the message when a downloaded file can't be opened
 #. verb: opens the file
@@ -4726,12 +4730,12 @@
 #. text in the Link grabber window; text in grabberphone.rs
 #. Link grabber: where links came from: the clipboard (pasted with Ctrl+V)
 	Pasted	Pasted
-#. text in phonedl.rs; text in a download's progress window; text in remote.rs
+#. text in android/notices.rs; text in phonedl.rs; text in a download's progress window; text in remote.rs
 #. the phone's selection bar: pause the picked downloads
 #. verb: pause the download
 #. remote control page (on a phone): button: pause a download
 	Pause	Pause
-#. text in phone.rs; text in phonedl.rs
+#. text in android/notices.rs; text in phone.rs; text in phonedl.rs
 #. the phone's summary card: a button that pauses every running download
 	Pause all	Pause all
 #. text in settingsnames.rs; text in the Add torrent window
@@ -4747,7 +4751,7 @@
 #. a download's own button in the phone's list; {name} its file's name
 #. {name} = a file name (keep the braces as they are)
 	Pause {name}	Pause {name}
-#. text in phone.rs; text in a download's progress window
+#. text in android/notices.rs; text in phone.rs; text in a download's progress window
 #. the phone's row and notification: a download the user paused
 #. a download's status (state it is in, not a command): stopped for now
 	Paused	Paused
@@ -5150,7 +5154,7 @@
 #. text in a download's Properties window
 #. {result} = how the last attempt ended (a status or an error message)
 	Result: {result}	Result: {result}
-#. text in phonedl.rs; text in a download's progress window
+#. text in android/notices.rs; text in phonedl.rs; text in a download's progress window
 #. verb: continue the download
 	Resume	Resume
 #. text in phone.rs
@@ -6133,6 +6137,9 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Tanzania	Tanzania
+#. text in android/notices.rs
+#. a failed download's notification: a tap opens the app, where Retry is
+	Tap to open it and try again	Tap to open it and try again
 #. text in phoneoptions.rs
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 	Tell a &friend	Tell a &friend
@@ -7934,7 +7941,7 @@
 #. text in the download list
 #. {column} = a column title (keep the braces as they are)
 	{column} contains	{column} contains
-#. message or event log entry in the main window
+#. text in android/notices.rs; message or event log entry in the main window
 #. {count} = "2 downloading"; {speed} = all of them together, like "1.25 MB/sec"
 #. {count} = a number (keep the braces as they are)
 	{count}, {speed}	{count}, {speed}
