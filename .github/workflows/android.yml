@@ -285,6 +285,13 @@ jobs:
           key: android-cargo-${{ hashFiles('Cargo.lock') }}
           restore-keys: android-cargo-
 
+      # The launch state machine (StartupMachine) and the activity's other JVM tests: no phone,
+      # no native library; the start-up fix's unit gate. skipCargo: this job's libraries are
+      # built for the emulator below, and the tests need none of them. (The Android core tests,
+      # Rust's, run in `host`.)
+      - name: Kotlin unit tests
+        run: gradle -p android testFullDebugUnitTest -Pmdm.abis=x86_64 -Pmdm.cargoProfile=android-ci -Pmdm.skipCargo=true --no-daemon
+
       # The compiled-code cache, as in `host` (Gradle's cargo-ndk runs take RUSTC_WRAPPER). Not in
       # the release job: main's unsigned release builds its libraries without it (a pull request's
       # packs these, as it packs nothing shipped); android-release.yml never uses it.

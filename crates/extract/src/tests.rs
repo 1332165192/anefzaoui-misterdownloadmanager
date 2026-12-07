@@ -1178,6 +1178,15 @@ fn entries_left_out_in_place_stay_in_its_folder() {
 fn a_failed_move_in_place_keeps_every_file() {
     use std::os::unix::fs::PermissionsExt;
     let t = tempfile::tempdir().unwrap();
+    // Root ignores a folder's mode bits (0555), so the move this test needs to fail wouldn't.
+    // The folder below skips root by its result; this one can tell before doing the work, and
+    // only root skips: any other machine that gets a success still fails here.
+    {
+        use std::os::unix::fs::MetadataExt;
+        if t.path().metadata().unwrap().uid() == 0 {
+            return;
+        }
+    }
     let runs = tempfile::tempdir().unwrap();
     let a = t.path().join("stuck.zip");
     zip_of(&a, &[("one.txt", b"1")], None);
