@@ -583,6 +583,7 @@ Bug fixes from the first days of 0.5.0, a Safari extension, and more file types.
 
 Everything below ships together, in version 0.6.0, the next release.
 
+- ✅ Windows: the helper programs (the command line's launcher, the MCP server, the browser connection) show MDM's icon and version, not Windows' plain one ([#2728](https://github.com/anefzaoui/misterdownloadmanager/issues/2728))
 - ✅ Torrents: share limits for each torrent (share ratio, time shared, time without sending anything) and what happens when one is reached: stop sharing, remove from the list, or remove with its files, asked once ([#2738](https://github.com/anefzaoui/misterdownloadmanager/issues/2738))
 - ✅ Torrents: Add torrent checks that its **Save to** folder can be written, and says why not, before the torrent is added ([#2738](https://github.com/anefzaoui/misterdownloadmanager/issues/2738))
 - ✅ Connections per server: a server that let two connections receive at once is never learned as allowing one (found by [@Hitsuji-mememe](https://github.com/Hitsuji-mememe) in [#2590](https://github.com/anefzaoui/misterdownloadmanager/pull/2590))
