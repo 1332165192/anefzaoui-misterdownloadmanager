@@ -2151,8 +2151,9 @@ mod tests {
         for t in offer.rows() {
             assert!(!offer.installing(t));
         }
+        // yt-dlp: to install wherever MDM has its own copy (not in Windows 7's build, #2657).
         if !offer.have.ytdlp {
-            assert!(offer.installable(Tool::YtDlp));
+            assert_eq!(offer.installable(Tool::YtDlp), has_own(Tool::YtDlp));
         }
         assert_eq!(
             offer.installable(Tool::Ffmpeg),

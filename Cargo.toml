@@ -367,7 +367,12 @@ egui_glow = { git = "https://github.com/anefzaoui/egui.git", rev = "a85363f7280e
 egui-wgpu = { git = "https://github.com/anefzaoui/egui.git", rev = "a85363f7280e384541454fc2ffc4294f9f76e386" }
 egui_extras = { git = "https://github.com/anefzaoui/egui.git", rev = "a85363f7280e384541454fc2ffc4294f9f76e386" }
 eframe = { git = "https://github.com/anefzaoui/egui.git", rev = "a85363f7280e384541454fc2ffc4294f9f76e386" }
-winit = { git = "https://github.com/storytold/winit.git", rev = "a517b3846ee8457d84ee4975110bfda6797c44dc" }
+# winit: storytold's craft fork at a517b38 with one change, from the owner's fork (branch
+# fix/windows-taskbar-created-reentrancy, proposed to storytold/winit's craft/0.30.13): on
+# Windows, `TaskbarCreated` no longer holds the window-state lock across Explorer's COM call,
+# where a second `TaskbarCreated` re-entered and hung the window thread for good (#2728). Back to
+# storytold's commit once craft/0.30.13 has it.
+winit = { git = "https://github.com/anefzaoui/winit.git", rev = "1743232236b0f92a95b87f016f59385e64690e71" }
 # wgpu-hal 30.0.1 (the v30.0.1 release commit) with one change: a window's Direct3D 12 swap chain
 # is made with DXGI_SCALING_NONE instead of STRETCH, so while a dialog resizes, Windows shows the
 # last frame unscaled until one of the new size comes, instead of stretching it (#471, by

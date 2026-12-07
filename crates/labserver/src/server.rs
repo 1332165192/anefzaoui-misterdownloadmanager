@@ -885,6 +885,8 @@ GET|HEAD /gen/{size}[/{name}]?seed=N&<file params>&<faults>   size: 12345, 64K, 
     refuse_agent=TEXT                403 when the User-Agent contains TEXT
     refuse_family=4|6                403 when the request came over that IP family (a link signed
                                      for the page's address of the other one; --both-families)
+    refuse_family_status=STATUS      refuse_family's status instead of 403 (401: a share link's
+                                     token bound to the address that asked for it, #2591)
     refuse=STATUS  every request answered with that 4xx or 5xx status, before any byte (a site
                    that turns away whatever isn't a browser: FileHippo's 412, #630)
     browser_only=1 a bot check: 403 with cf-mitigated: challenge and a challenge page unless the
@@ -2065,8 +2067,10 @@ pub(crate) async fn serve(
     if let Some(family) = f.refuse_family
         && family == if entry.peer.is_ipv4() { 4 } else { 6 }
     {
-        shared.record(entry, 403, "fault:refuse_family");
-        return (StatusCode::FORBIDDEN, format!("IPv{family} refused\n")).into_response();
+        let status = f.refuse_family_status.unwrap_or(403);
+        shared.record(entry, status, "fault:refuse_family");
+        let code = StatusCode::from_u16(status).unwrap_or(StatusCode::FORBIDDEN);
+        return (code, format!("IPv{family} refused\n")).into_response();
     }
     if let Some(status) = f
         .refuse

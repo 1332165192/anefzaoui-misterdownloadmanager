@@ -154,7 +154,8 @@ pub struct Options {
     /// followed. When the address asked for is refused before any byte (`link_refused`: a
     /// one-time link the browser already spent, whatever status it then answers, #2358; a token
     /// bound to its session, a site that turns away whatever isn't that browser, or answers
-    /// with its page, #701), the download and its look (`probe_kept`) ask there once instead
+    /// with its page, #701; a bot check in front of the link only, #2614), the download and its
+    /// look (`probe_kept`) ask there once instead
     /// (#630), the address's cookies and logins going only if it is the same site
     /// (`scoped_headers`).
     /// A form's fallback is a GET; its POST body goes only to the original address.
@@ -2671,10 +2672,9 @@ fn client_with(
             builder.no_proxy().proxy(reqwest::Proxy::all(&proxy)?)
         }
         (Proxy::System, Some(None)) => builder.no_proxy(),
-        // reqwest reads the system's proxy by default.
         (Proxy::System, None) => {
             proxied = net::system_proxy(url).is_some();
-            builder
+            net::with_system_proxy(builder)
         }
         (
             Proxy::Manual {
@@ -2729,7 +2729,7 @@ fn client_with(
                 Some(None) => builder.no_proxy(),
                 None => {
                     proxied = net::system_proxy(url).is_some();
-                    builder
+                    net::with_system_proxy(builder)
                 }
             }
         }
@@ -4743,15 +4743,19 @@ fn link_refused(e: &Error) -> bool {
         // The site's page where the browser got the file (#701): its link spent, or bound to
         // the browser's visit. So is an answer far smaller than the browser's file (#1460).
         || matches!(e, Error::GotWebPage | Error::NotTheFile { .. })
+        // A bot check on the link while the browser's download ended where there is none
+        // (#2614: Moddb's mirror address behind Cloudflare, its file on a CDN without it).
+        || matches!(e, Error::BotCheck)
 }
 
 tokio::task_local! {
-    /// The host that answered a first request with a plain 403, and its address that did
-    /// (#1660): set by `get`, read by `FirstAsk::at` around it.
+    /// The host that answered a first request with a plain 403 (or a 401 without a login sent,
+    /// #2591), and its address that did (#1660): set by `get`, read by `FirstAsk::at` around it.
     static FORBIDDEN_BY: std::cell::Cell<Option<Refuser>>;
 }
 
-/// Who refused a request with a plain 403: the host, and its address that answered.
+/// Who refused a request with a plain 403 (or a 401 to a request without a login, #2591): the
+/// host, and its address that answered.
 type Refuser = (String, std::net::IpAddr);
 
 fn family_name(v4: bool) -> &'static str {
@@ -4789,6 +4793,10 @@ impl FamilySwitch {
         let Some((host, by)) = by else {
             return Err(None);
         };
+        // Once per host and download: one already kept to a family was switched before.
+        if opts.family_of(&host).is_some() {
+            return Err(None);
+        }
         let v4 = !by.is_ipv4();
         match dns::other_family(&host, by, &opts.route) {
             dns::OtherFamily::Has => {
@@ -4911,8 +4919,9 @@ struct Look<'a> {
 }
 
 impl Look<'_> {
-    /// `asked` (through `client`, with `opts`), or when it is a 403 the other family answers,
-    /// that answer with its client; the switch is noted in `family` for the download.
+    /// `asked` (through `client`, with `opts`), or when it is a 403 (or a 401 without a login,
+    /// #2591) the other family answers, that answer with its client; the switch is noted in
+    /// `family` for the download.
     async fn over_other_family(
         &self,
         opts: &Options,
@@ -4924,7 +4933,7 @@ impl Look<'_> {
         let Err(e) = asked else {
             return Ok((client, asked));
         };
-        if !agent_refused(&e) {
+        if !family_refused(&e) {
             return Ok((client, Err(e)));
         }
         let cancel = CancellationToken::new();
@@ -5010,9 +5019,9 @@ impl FirstAsk<'_> {
         }
     }
 
-    /// `first` (asked through `client`), or when it is a plain 403 that the other IP family
-    /// answers (#1660, [`FamilySwitch`]), that answer with its client: `opts` then keeps the
-    /// host to that family, and the log says so.
+    /// `first` (asked through `client`), or when it is a plain 403 (or a 401 without a login,
+    /// #2591) that the other IP family answers (#1660, [`FamilySwitch`]), that answer with its
+    /// client: `opts` then keeps the host to that family, and the log says so.
     async fn over_other_family(
         &self,
         opts: &mut Options,
@@ -5025,7 +5034,7 @@ impl FirstAsk<'_> {
         let Err(e) = first else {
             return Ok((client, first));
         };
-        if !agent_refused(&e) {
+        if !family_refused(&e) {
             return Ok((client, Err(e)));
         }
         let (as_get, seen, expects) = (self.as_get, self.seen, self.expects);
@@ -5087,6 +5096,13 @@ impl FirstAsk<'_> {
             }
         }
     }
+}
+
+/// A refusal the other IP family may not get (#1660): a plain 403, or a 401 to a request that
+/// sent no login (#2591; `get` notes who refused only then, so a login's 401 is never asked
+/// again: its prompt comes as before).
+fn family_refused(e: &Error) -> bool {
+    matches!(e, Error::Status(s) if matches!(s.as_u16(), 401 | 403))
 }
 
 /// A plain 403, which a browser's User-Agent may have brought on (#372). A site's bot check
@@ -5287,6 +5303,10 @@ async fn get(
     cancel: &CancellationToken,
 ) -> Result<(Response, HeaderMap, Duration), Error> {
     let (mut url, mut headers) = (url, headers);
+    // #2591: a 401 is a refusal the other IP family may not get only when no login was sent.
+    let with_login = headers.contains_key(header::AUTHORIZATION)
+        || !url.username().is_empty()
+        || url.password().is_some();
     // A site's link is asked at its file's address (a Drive link: Drive's file host), the same
     // party, so the user's cookies go too. A form's POST goes where it was given.
     if post.is_none() {
@@ -5380,10 +5400,13 @@ async fn get(
             }
             s if is_bot_check(s, resp.headers()) => return Err(Error::BotCheck),
             s => {
-                if s == StatusCode::FORBIDDEN
+                let unbound = s == StatusCode::UNAUTHORIZED && !with_login;
+                if (s == StatusCode::FORBIDDEN || unbound)
                     && let (Some(host), Some(by)) = (from.host_str(), resp.remote_addr())
                 {
                     // #1660: who refused, for a first request that may ask the other IP family.
+                    // A 401 too when no login was sent (#2591): a share link's token bound to
+                    // the address that asked for it, as a signed link's 403 is.
                     let _ = FORBIDDEN_BY.try_with(|c| c.set(Some((host.to_owned(), by.ip()))));
                 }
                 return Err(Error::Status(s));
