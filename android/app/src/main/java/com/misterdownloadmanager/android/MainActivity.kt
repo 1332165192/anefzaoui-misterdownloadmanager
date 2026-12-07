@@ -382,12 +382,17 @@ class MainActivity : GameActivity() {
      */
     private fun links(intent: Intent?) {
         // A queue's due notice tapped (Android didn't let MDM start it by itself, #2515): the
-        // queue starts, once, as its own Start starts it.
+        // queue starts, once, as its own Start starts it. Any app may send this intent, so it
+        // counts only for the queue whose notice MDM posted, at its time (Alarms.dueQueue).
         if (intent?.action == Alarms.ACTION_START_QUEUE) {
             val queue = intent.getStringExtra(Alarms.EXTRA_QUEUE)
             intent.action = Intent.ACTION_MAIN
-            Alarms.clearNotice(this)
-            if (queue != null) nativeStartQueue(queue)
+            if (queue != null && Alarms.dueQueue(this, queue)) {
+                Alarms.clearNotice(this)
+                nativeStartQueue(queue)
+            } else {
+                Log.w("mdm", "a request to start a queue that isn't due: ignored")
+            }
             return
         }
         // The emulator's smoke test (android/README.md): a debug build downloads the address it

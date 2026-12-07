@@ -1,7 +1,9 @@
 package com.misterdownloadmanager.android
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** The Scheduler's alarm as it is kept and set again after a restart (#2515). */
@@ -40,5 +42,32 @@ class AlarmsTest {
     @Test
     fun `no alarm kept, none set`() {
         assertNull(Alarms.rearmPlan(0, 0, now))
+    }
+
+    @Test
+    fun `the due notice's queue starts from its start time, for a day`() {
+        val q = "Main download queue"
+        assertTrue(Alarms.dueAccepted(q, q, now - 600, now))
+        assertTrue(Alarms.dueAccepted(q, q, now, now))
+        // The phone's clock a little behind the alarm's.
+        assertTrue(Alarms.dueAccepted(q, q, now + 120, now))
+        assertTrue(Alarms.dueAccepted(q, q, now - 24 * 3600 + 1, now))
+    }
+
+    @Test
+    fun `any other request to start a queue is refused`() {
+        val q = "Main download queue"
+        // Another queue, or none named.
+        assertFalse(Alarms.dueAccepted("Synchronization queue", q, now - 600, now))
+        assertFalse(Alarms.dueAccepted(null, q, now - 600, now))
+        // No due notice posted.
+        assertFalse(Alarms.dueAccepted(q, null, now - 600, now))
+        // Before the start.
+        assertFalse(Alarms.dueAccepted(q, q, now + 121, now))
+        assertFalse(Alarms.dueAccepted(q, q, now + 3600, now))
+        // A day or more after it.
+        assertFalse(Alarms.dueAccepted(q, q, now - 24 * 3600, now))
+        // No start kept (only the next start to work out).
+        assertFalse(Alarms.dueAccepted(q, q, 0, now))
     }
 }

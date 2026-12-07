@@ -46,7 +46,7 @@ object Alarms {
     /** The alarm's broadcast, to [AlarmReceiver] only (not exported). */
     const val ACTION_ALARM = "com.misterdownloadmanager.android.QUEUE_ALARM"
 
-    /** The due notice's tap: MainActivity starts the queue named in [EXTRA_QUEUE]. */
+    /** The due notice's tap: MainActivity starts the queue named in [EXTRA_QUEUE], if it is due ([dueQueue]). */
     const val ACTION_START_QUEUE = "com.misterdownloadmanager.android.START_QUEUE"
     const val EXTRA_QUEUE = "queue"
 
@@ -82,6 +82,7 @@ object Alarms {
         val t = parseTimes(times)
         if (t == null) {
             prefs(context).edit().clear().apply()
+            dues(context).edit().clear().apply()
             return "off"
         }
         prefs(context).edit()
@@ -242,6 +243,9 @@ object Alarms {
     fun dueNotice(context: Context) {
         val p = prefs(context)
         val queue = p.getString("queue", null) ?: return
+        // What the tap may start ([dueQueue]), kept apart from the alarm: the app sets its next
+        // alarm as it starts, maybe before the tap reaches it.
+        dues(context).edit().putString("queue", queue).putLong("start", p.getLong("start", 0)).commit()
         val words = words(context)
         val open = PendingIntent.getActivity(
             context, 2,
@@ -267,6 +271,28 @@ object Alarms {
             Log.w("mdm", "the queue's due notice can't be shown", e)
         }
     }
+
+    private fun dues(context: Context) = context.getSharedPreferences("alarm-due", Context.MODE_PRIVATE)
+
+    /**
+     * Whether an [ACTION_START_QUEUE] for the queue `name` may start it. MainActivity is open to
+     * every app (the launcher's), so another app could send one: only the due notice's own case
+     * counts, once, whether or not its notice is still shown (its tap removes it).
+     */
+    fun dueQueue(context: Context, name: String?): Boolean {
+        val d = dues(context)
+        val ok = dueAccepted(name, d.getString("queue", null), d.getLong("start", 0), System.currentTimeMillis() / 1000)
+        if (ok) d.edit().clear().commit()
+        return ok
+    }
+
+    /**
+     * The check behind [dueQueue]: `name` is the queue a due notice was posted for (`kept`,
+     * `start` in seconds since 1970, UTC), whose start has come (two minutes' leeway for the
+     * phone's clock) and is less than a day old.
+     */
+    fun dueAccepted(name: String?, kept: String?, start: Long, now: Long): Boolean =
+        name != null && name == kept && start > 0 && start <= now + 120 && now - start < 24 * 60 * 60
 
     /** The due notice goes (the queue started). */
     fun clearNotice(context: Context) {
