@@ -396,9 +396,14 @@ def main(argv: list[str] | None = None) -> int:
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
             f.write("### Changed tests, run again and again\n\n" + table + "\n")
     for n, program, what in outcome.failures:
-        msg = (f"{what} ({program}) failed in run {n} of {outcome.runs_made}. Why: a test that "
-               "fails now and then passes by luck. Fix: wait for the thing itself, not a time; "
-               "never rerun it until it passes (tools/ci/changed_tests.py)")
+        if what.startswith("timed out"):
+            what = f"{program}'s run {what} (a hang)"
+        else:
+            what = f"{what} ({program}) failed"
+        msg = (f"{what} in run {n} of {outcome.runs_made}. Why: a test that fails or hangs now "
+               "and then passes by luck. Fix: wait for the thing itself, not a time, with a "
+               "margin that holds on a slow runner; never rerun it until it passes "
+               "(tools/ci/changed_tests.py)")
         print(f"error: {msg}")
         annotate("error", "flaky test", msg)
     if outcome.capped:
