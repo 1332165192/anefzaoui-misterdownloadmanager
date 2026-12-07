@@ -63,7 +63,7 @@ impl VideoDialog {
         if let Some(d) = winui::picked(ctx, "video-folder") {
             self.folder = d.display().to_string();
         }
-        let (dir, ytdlp, ffmpeg) = self.tools.get_or_insert_with(tools).clone();
+        let (dir, ytdlp, ffmpeg, _) = self.tools.clone().unwrap_or_default();
         let busy = self.lookup.is_some() || self.install.is_some();
         let page_ok =
             url::Url::parse(self.page.trim()).is_ok_and(|u| matches!(u.scheme(), "http" | "https"));

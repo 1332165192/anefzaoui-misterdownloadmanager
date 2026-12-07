@@ -39,6 +39,7 @@ mod grabber;
 mod headless;
 mod help;
 mod helpers;
+mod helperstatus;
 mod hold;
 mod hotkey;
 mod i18n;
@@ -709,6 +710,8 @@ fn app() -> eframe::Result {
     // This thread is the window's: from its first frame on, it makes no file call (#1292,
     // diskwatch.rs; debug builds log any it makes).
     diskwatch::start();
+    // Which helpers are there, looked for beside the window from now on (helperstatus.rs).
+    helperstatus::refresh();
     // Linux: the session's end (logind's SIGTERM at logout or shutdown) is heard from now on,
     // and run at the window's next frame (`Shared::logic`).
     #[cfg(target_os = "linux")]

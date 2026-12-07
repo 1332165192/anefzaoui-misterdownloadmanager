@@ -194,20 +194,17 @@ impl Lookups {
     }
     /// Look `ask` up with yt-dlp `exe` and the browser's context of `cmd` (`rt`: for a plain
     /// file's server): answered at once, `pending` with its token (`busy` while [`RUNNING`] run
-    /// already).
+    /// already). `merge`: the qualities that need merging are offered, ffmpeg is there (as the
+    /// window offers them; the shared status says so, helperstatus.rs).
     pub fn start(
         &mut self,
         ask: &mdm_ipc::VideoLookup,
         cmd: &mdm_ipc::Command,
         exe: PathBuf,
+        merge: bool,
         rt: tokio::runtime::Handle,
         now: Instant,
     ) -> VideoLookupAnswer {
-        // The qualities that need merging, when ffmpeg is there (as the window offers them).
-        let merge = mdm_tools::tools_dir()
-            .as_deref()
-            .and_then(mdm_tools::ffmpeg::installed)
-            .is_some();
         if let Some(token) = self.share(ask, cmd, merge, now) {
             return self.poll(&token, now);
         }

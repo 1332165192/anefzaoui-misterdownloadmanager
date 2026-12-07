@@ -634,11 +634,12 @@ pub fn unix_now() -> i64 {
 
 // ---- What is happening now, for the Helpers window ----------------------------------------------
 
-/// Changes to the state, the helpers' versions or the checks under way: the Helpers window reads
-/// the files again when it moves.
+/// Changes to the state, the helpers' versions, the programs chosen (`chosen`) or the checks under
+/// way: the Helpers window, and the app's status of the helpers, read the files again when it
+/// moves.
 static GENERATION: AtomicU64 = AtomicU64::new(0);
 
-fn bump() {
+pub(crate) fn bump() {
     GENERATION.fetch_add(1, Ordering::Relaxed);
 }
 
