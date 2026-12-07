@@ -1893,7 +1893,9 @@ pub fn row_list(
     p.rect_filled(rc.shrink(1.0), 0.0, FIELD());
     // Laid out in English, made where it is on screen.
     let inner = rect(rc).shrink(1.0);
-    let page = (((inner.height() - 2.0) / row_h).floor() as usize).max(1);
+    // The rows start a pixel into the inside and may end at its bottom edge: a list that holds
+    // all its rows shows no scroll bar.
+    let page = (((inner.height() - 1.0) / row_h).floor() as usize).max(1);
     let max_first = n.saturating_sub(page);
     let bar = n > page;
     let right = inner.right() - if bar { crate::scrollbar::THICK } else { 0.0 };

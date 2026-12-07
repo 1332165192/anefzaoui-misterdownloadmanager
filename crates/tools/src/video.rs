@@ -1732,6 +1732,122 @@ fn remuxed(
     made
 }
 
+/// Whether `f` is a fragmented MP4: a `moof` box among its top-level boxes (looked at up to the
+/// first 64), as HLS of fMP4 pieces (`#EXT-X-MAP`) joined as they came makes it: an empty `moov`
+/// (no sample tables), then `moof`/`mdat` pairs. It plays, but a player has no index to seek by
+/// and guesses at every jump (VLC shows a glitch each time, #2775). Only the boxes' headers are
+/// read.
+fn fragmented_mp4(f: &Path) -> bool {
+    use std::io::{Read, Seek, SeekFrom};
+    let Ok(mut file) = std::fs::File::open(f) else {
+        return false;
+    };
+    let len = file.metadata().map_or(0, |m| m.len());
+    let mut at = 0u64;
+    for _ in 0..64 {
+        let mut head = [0u8; 16];
+        if at + 8 > len
+            || file.seek(SeekFrom::Start(at)).is_err()
+            || file.read_exact(&mut head[..8]).is_err()
+        {
+            return false;
+        }
+        let kind = &head[4..8];
+        if kind == b"moof" {
+            return true;
+        }
+        let size = match u32::from_be_bytes(head[..4].try_into().unwrap()) {
+            // A 64-bit size after the type.
+            1 => {
+                if file.read_exact(&mut head[8..16]).is_err() {
+                    return false;
+                }
+                u64::from_be_bytes(head[8..16].try_into().unwrap())
+            }
+            // The last box, to the end of the file.
+            0 => return false,
+            n => u64::from(n),
+        };
+        if size < 8 {
+            return false;
+        }
+        at = at.saturating_add(size);
+    }
+    false
+}
+
+/// `f`, a fragmented MP4 ([`fragmented_mp4`]), made a regular one with its index in front:
+/// every stream copied as it is by `ffmpeg` (`-c copy`: no quality lost, at the disk's speed)
+/// into a name nothing in the folder has (`<stem>.index-temp.<ext>`, numbered when taken) with
+/// `-movflags +faststart`, which then takes `f`'s place once it
+/// holds all of it ([`whole`]). Whatever fails, the temporary file goes and `f` stays as it came
+/// (it plays; only seeking is worse). The file the download is: `f` either way (#2775).
+fn defragmented(f: PathBuf, ffmpeg: &Path, progress: &Mutex<Progress>) -> PathBuf {
+    let (Some(dir), Some(stem), Some(ext)) = (f.parent(), f.file_stem(), f.extension()) else {
+        return f;
+    };
+    // A name nothing in the folder has, as the subtitles' ([`mux_sidecars`]): ffmpeg's `-y` and
+    // the clean-up below only ever touch a file this run made, never one of the person's own (a
+    // `Talk.temp.mp4` of theirs).
+    let (stem, ext) = (stem.to_string_lossy(), ext.to_string_lossy());
+    let Some(temp) = (0..100u32)
+        .map(|n| {
+            dir.join(if n == 0 {
+                format!("{stem}.index-temp.{ext}")
+            } else {
+                format!("{stem}.index-temp-{n}.{ext}")
+            })
+        })
+        .find(|p| !p.exists())
+    else {
+        return f;
+    };
+    let len = std::fs::metadata(&f).map_or(0, |m| m.len());
+    note(
+        progress,
+        format!(
+            "{} came as a fragmented MP4: giving it an index, so players can seek in it",
+            name_of(&f)
+        ),
+    );
+    let mut cmd = crate::proc::program(ffmpeg);
+    cmd.args(["-nostdin", "-y", "-i"])
+        .arg(ff_file(&f))
+        .args([
+            "-map",
+            "0",
+            "-dn",
+            "-ignore_unknown",
+            "-c",
+            "copy",
+            "-movflags",
+            "+faststart",
+            "-f",
+            "mp4",
+        ])
+        .arg(ff_file(&temp));
+    // A copy, written twice (the index moved to the front): ten minutes, and a second a MB.
+    let timeout = Duration::from_secs(600 + len / (1 << 20));
+    let made = proc::output(cmd, "ffmpeg", timeout)
+        .map_err(|e| e.to_string())
+        .and_then(|_| {
+            if whole(ffprobe_of(ffmpeg).as_deref(), &temp, &[(f.clone(), len)]) {
+                Ok(())
+            } else {
+                Err("the copy doesn't hold all of it".to_owned())
+            }
+        })
+        .and_then(|()| retrying(|| std::fs::rename(&temp, &f)).map_err(|e| e.to_string()));
+    if let Err(why) = made {
+        let _ = retrying(|| removed(&temp));
+        note(
+            progress,
+            format!("It couldn't be given an index ({why}); it is kept as it came"),
+        );
+    }
+    f
+}
+
 /// ffprobe beside `ffmpeg` (MDM's ffmpeg comes with it): its name with `ffprobe` for `ffmpeg`,
 /// else `ffprobe` there. None when it isn't there.
 fn ffprobe_of(ffmpeg: &Path) -> Option<PathBuf> {
@@ -2535,6 +2651,15 @@ fn supervise(
                 let f = match &live {
                     Some(run) => finished_live(run, f, quality.as_deref(), recorder, progress),
                     None => f,
+                };
+                // HLS of fMP4 pieces, joined as they came: a fragmented MP4 that players can't
+                // seek in well, made a regular one (#2775). yt-dlp's own fix-up (`FixupM3u8`)
+                // only remakes MPEG-TS pieces.
+                let f = match recorder.ffmpeg.as_deref() {
+                    Some(ffmpeg) if live.is_none() && fragmented_mp4(&f) => {
+                        defragmented(f, ffmpeg, progress)
+                    }
+                    _ => f,
                 };
                 // A sound alone gets the video's thumbnail as its cover (#1962); a live
                 // stream's recording is left as it is.
@@ -6686,6 +6811,110 @@ mod tests {
         "-c:a",
         "mp2",
     ];
+
+    /// A fragmented MP4 (HLS of fMP4 pieces joined, #2775) is told by its top-level boxes: a
+    /// `moof` after the `moov`; a regular MP4, an MPEG-TS or a short file isn't one.
+    #[test]
+    fn fragmented_mp4s_are_told_by_their_boxes() {
+        let dir = tempfile::tempdir().unwrap();
+        let boxed = |kind: &[u8; 4], body: usize| {
+            let mut b = ((body + 8) as u32).to_be_bytes().to_vec();
+            b.extend(kind);
+            b.extend(std::iter::repeat_n(0u8, body));
+            b
+        };
+        let file = |name: &str, boxes: &[Vec<u8>]| {
+            let p = dir.path().join(name);
+            std::fs::write(&p, boxes.concat()).unwrap();
+            p
+        };
+        let frag = file(
+            "frag.mp4",
+            &[
+                boxed(b"ftyp", 16),
+                boxed(b"moov", 300),
+                boxed(b"moof", 40),
+                boxed(b"mdat", 1000),
+                boxed(b"moof", 40),
+            ],
+        );
+        assert!(fragmented_mp4(&frag));
+        // A 64-bit size before it.
+        let mut large = 1u32.to_be_bytes().to_vec();
+        large.extend(b"mdat");
+        large.extend(24u64.to_be_bytes());
+        large.extend([0u8; 8]);
+        let frag64 = file("frag64.mp4", &[boxed(b"ftyp", 8), large, boxed(b"moof", 8)]);
+        assert!(fragmented_mp4(&frag64));
+        let plain = file(
+            "plain.mp4",
+            &[
+                boxed(b"ftyp", 16),
+                boxed(b"moov", 300),
+                boxed(b"mdat", 1000),
+            ],
+        );
+        assert!(!fragmented_mp4(&plain));
+        let ts = file("ts.mp4", &[vec![0x47; 188 * 3]]);
+        assert!(!fragmented_mp4(&ts));
+        assert!(!fragmented_mp4(&file("short.mp4", &[vec![0, 0, 0]])));
+        assert!(!fragmented_mp4(&dir.path().join("none.mp4")));
+    }
+
+    /// Real ffmpeg (see [`ffmpeg_made`]): a fragmented MP4, as HLS of fMP4 pieces makes it, is
+    /// made a regular MP4 in its place, with its index in front and every frame counted (#2775).
+    #[test]
+    #[ignore]
+    fn real_fragmented_mp4_gets_its_index() {
+        let (ffmpeg, probe) = real_ffmpeg();
+        let dir = tempfile::tempdir().unwrap();
+        let f = dir.path().join("Talk.mp4");
+        let mut args = vec![
+            "-f",
+            "lavfi",
+            "-i",
+            "testsrc=duration=20:size=160x120:rate=10",
+            "-f",
+            "lavfi",
+            "-i",
+            "sine=duration=20:sample_rate=22050",
+            "-c:v",
+            "libx264",
+            "-g",
+            "20",
+            "-c:a",
+            "aac",
+        ];
+        args.extend(["-movflags", "frag_keyframe+empty_moov", "-f", "mp4"]);
+        ffmpeg_made(&ffmpeg, &args, &f);
+        assert!(fragmented_mp4(&f));
+        // The person's own files under yt-dlp's and the step's first temporary names stay as
+        // they are: the step takes a name nothing in the folder has.
+        let theirs = [
+            dir.path().join("Talk.temp.mp4"),
+            dir.path().join("Talk.index-temp.mp4"),
+        ];
+        for t in &theirs {
+            std::fs::write(t, b"theirs").unwrap();
+        }
+        let progress = Mutex::new(Progress::default());
+        let out = defragmented(f.clone(), &ffmpeg, &progress);
+        assert_eq!(out, f);
+        assert!(!fragmented_mp4(&f), "a regular MP4 now");
+        for t in &theirs {
+            assert_eq!(std::fs::read(t).unwrap(), b"theirs", "{}", t.display());
+        }
+        assert!(!dir.path().join("Talk.index-temp-1.mp4").exists());
+        let frames = std::process::Command::new(&probe)
+            .args(["-v", "error", "-select_streams", "v:0", "-show_entries"])
+            .args(["stream=nb_frames", "-of", "csv=p=0"])
+            .arg(&f)
+            .output()
+            .unwrap();
+        let frames = String::from_utf8_lossy(&frames.stdout).trim().to_owned();
+        println!("frames counted in the index: {frames}");
+        assert_eq!(frames, "200");
+    }
 
     fn real_ffmpeg() -> (PathBuf, PathBuf) {
         let ffmpeg = PathBuf::from(std::env::var("MDM_LIVE_FFMPEG").expect("MDM_LIVE_FFMPEG"));

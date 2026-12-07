@@ -1606,6 +1606,9 @@ mod tests {
         let Some(asset) = crate::ytdlp_asset() else {
             return; // no yt-dlp build for this system
         };
+        if crate::update::WINDOWS_7 {
+            return; // Windows 7's comes from MDM's signed list (win7.rs's own test)
+        }
         let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/helper-update");
         let files = tempfile::tempdir().unwrap();
         let repo = files.path().join("gh/yt-dlp/yt-dlp");

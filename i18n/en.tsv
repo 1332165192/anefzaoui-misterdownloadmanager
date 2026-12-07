@@ -132,7 +132,7 @@
 #. count in preview.rs
 #. {n} = a number (keep the braces as they are)
 @plural	{n} download selected|{n} downloads selected	{n} download selected|{n} downloads selected
-#. count in the main window; count in phone.rs; count in phonesystem.rs
+#. count in android/notices.rs; count in the main window; count in phone.rs; count in phonesystem.rs
 #. {n} = a number (keep the braces as they are)
 @plural	{n} downloading|{n} downloading	{n} downloading|{n} downloading
 #. count in extracting archives (a download's log, the Archive password window)
@@ -1101,6 +1101,9 @@
 #. a country's name (where a download's server is)
 	Bosnia and Herzegovina	Bosnia and Herzegovina
 #. text in helpers.rs
+#. the first start's helpers window in MDM's Windows 7 version: yt-dlp's own builds no longer run on Windows 7, so MDM gets a yt-dlp built for Windows 7 (with QuickJS, the JavaScript runtime YouTube needs) and ffmpeg, and checks each file against the list of checked builds MDM publishes and signs (yt-dlp, ffmpeg and QuickJS are program names)
+	Both are open source. MDM gets ffmpeg and a yt-dlp built for Windows 7 (with QuickJS for YouTube) with its own downloader and checks each file against MDM's signed list before it runs. About 30 MB, once.	Both are open source. MDM gets ffmpeg and a yt-dlp built for Windows 7 (with QuickJS for YouTube) with its own downloader and checks each file against MDM's signed list before it runs. About 30 MB, once.
+#. text in helpers.rs
 	Both are open source. MDM gets them from their official releases with its own downloader and checks each file's signature before it runs. About 100 MB, once.	Both are open source. MDM gets them from their official releases with its own downloader and checks each file's signature before it runs. About 100 MB, once.
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -1194,7 +1197,7 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Canada	Canada
-#. button in the Batch download window; text in batchphone.rs; button in categories.rs; text in the Checksum window; button in a dialog box; text in a dialog box; button in extracting archives (a download's log, the Archive password window); text in extracting archives (a download's log, the Archive password window); button in the Find window; button in gallerydlg.rs; text in the Link grabber window; text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; button in the Options window; text in phonebrowser.rs; text in phonedl.rs; text in phonekit.rs; text in phonesettings.rs; button in a download's progress window; text in a download's progress window; button in the Refresh download address window; text in remote.rs; button in the Scheduler window; button in softgl.rs; button in the Add torrent window; button in traypanel.rs; text in the Download video window; text in zipphone.rs; text in zippreview.rs
+#. text in android/notices.rs; button in the Batch download window; text in batchphone.rs; button in categories.rs; text in the Checksum window; button in a dialog box; text in a dialog box; button in extracting archives (a download's log, the Archive password window); text in extracting archives (a download's log, the Archive password window); button in the Find window; button in gallerydlg.rs; text in the Link grabber window; text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; button in the Options window; text in phonebrowser.rs; text in phonedl.rs; text in phonekit.rs; text in phonesettings.rs; button in a download's progress window; text in a download's progress window; button in the Refresh download address window; text in remote.rs; button in the Scheduler window; button in softgl.rs; button in the Add torrent window; button in traypanel.rs; text in the Download video window; text in zipphone.rs; text in zippreview.rs
 #. button: stop downloading the update
 #. the phone's browser: a button, cancel
 	Cancel	Cancel
@@ -1719,6 +1722,9 @@
 #. window title in archtest.rs; text in archtest.rs
 #. window title: an archive (zip, 7z, rar) that was downloaded is damaged
 	Damaged archive	Damaged archive
+#. text in android/notices.rs
+#. a notification's title: a finished archive whose test found damaged files
+	Damaged download	Damaged download
 #. text in the download list (sizes, speeds, status)
 #. a download's status, whole (the Status cell's tip): its archive's test found it damaged; "Redownload" is the right-click command
 	Damaged: its archive test found errors. Right-click → Redownload downloads it again	Damaged: its archive test found errors. Right-click → Redownload downloads it again
@@ -1900,13 +1906,9 @@
 #. button: close the window (the device is paired)
 #. the phone's queue page: a download of the queue that is done
 	Done	Done
-#. item in the Categories tree in phonetorrent.rs
-	done	done
 #. button in the Options window; text in phoneoptions.rs
 #. button (short): move the account down the list
 	Down	Down
-#. item in the Categories tree in phonetorrent.rs
-	down	down
 #. button in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonebrowser.rs; text in phonesystem.rs; button in softgl.rs; text in the Download video window
 #. the phone's browser: the download sheet: a button, download with MDM
 #. the phone's Updates page: open the new version's page to download it
@@ -1928,7 +1930,7 @@
 #. text in settingsnames.rs
 #. Import settings: Download panels → Button size: always the button with its words
 	Download button: always full	Download button: always full
-#. window title in a dialog box; text in a dialog box; text in the Options window
+#. text in android/notices.rs; window title in a dialog box; text in a dialog box; text in the Options window
 	Download complete	Download complete
 #. text in the Options window
 #. Options, Downloads, under "Show download complete dialog": snoozed with "Until MDM restarts"
@@ -1937,7 +1939,8 @@
 #. Options, Downloads, under "Show download complete dialog": {time} when the snooze ends, like "14:30"
 #. {time} = a time of day (keep the braces as they are)
 	Download complete is snoozed until {time}	Download complete is snoozed until {time}
-#. text in the Options window
+#. text in android/notices.rs; text in the Options window
+#. a notification's title: a download that failed (its name under it)
 	Download failed	Download failed
 #. text in phonebrowser.rs
 #. the phone's browser: the download sheet's title
@@ -2071,6 +2074,13 @@
 #. the software renderer's window, while it downloads; {done} and {size} = sizes (12.0 MB of 66.3 MB)
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 	Downloading Mesa's software renderer: {done} of {size}	Downloading Mesa's software renderer: {done} of {size}
+#. text in winupdate.rs
+#. Windows 7: MDM is starting to download Microsoft's update; {kb} = its number
+#. the trailing ... means it is still going on: keep it
+	Downloading Microsoft's {kb}...	Downloading Microsoft's {kb}...
+#. text in winupdate.rs
+#. Windows 7: MDM is downloading Microsoft's update; {kb} = its number, {percent} = how far, a number
+	Downloading Microsoft's {kb}... {percent}%	Downloading Microsoft's {kb}... {percent}%
 #. text in archtest.rs
 #. in a download's log: after its archive test found damaged files, only their bytes are downloaded again from the same server; {size} like "1.20 MB"
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
@@ -2374,9 +2384,6 @@
 #. Torrent settings, under the public tracker list's address
 	Fetched once a day. Never added to private torrents.	Fetched once a day. Never added to private torrents.
 #. text in helpers.rs
-#. the first start's helpers window, where MDM downloads only ffmpeg (Windows 7)
-	ffmpeg is open source. MDM gets its own build with its own downloader and checks it against MDM's signed list before it runs. About 7 MB, once.	ffmpeg is open source. MDM gets its own build with its own downloader and checks it against MDM's signed list before it runs. About 7 MB, once.
-#. text in helpers.rs
 #. helper name and what it does (ffmpeg is a program's name)
 	ffmpeg: joins picture and sound	ffmpeg: joins picture and sound
 #. text in countries.rs
@@ -2502,8 +2509,6 @@
 #. text in batchphone.rs; text in galleryphone.rs; text in phoneforms.rs; text in settingsnames.rs; text in torrentphone.rs; text in videophone.rs
 #. Move/Rename on a phone: the row of the folder the file goes to (a tap picks another)
 	Folder	Folder
-#. item in the Categories tree in phonetorrent.rs
-	folder	folder
 #. text in phoneoptions.rs
 #. the phone's Settings → Link grabber: how many levels of subfolders are read from an FTP folder or a web server's folder listing given to Link grabber (0: the folder's own files only)
 	Folder levels read	Folder levels read
@@ -2570,6 +2575,9 @@
 #. text in helpers.rs
 #. a promise in the helpers window: the helpers are free, official and checked
 	Free, official and checked	Free, official and checked
+#. text in helpers.rs
+#. a promise in the helpers window of MDM's Windows 7 version: the helpers are free, open source and checked
+	Free, open source and checked	Free, open source and checked
 #. text in a dialog box
 #. Download File Info, under the file's size: the free space in the folder it is saved to; {size} a size ("12.3 GB")
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
@@ -2768,8 +2776,6 @@
 	Haiti	Haiti
 #. checkbox in a download's progress window; checkbox in the Scheduler window
 	Hang up modem when done	Hang up modem when done
-#. item in the Categories tree in phonetorrent.rs
-	hash	hash
 #. text in extracting archives (a download's log, the Archive password window)
 #. in a download's log: HatchZip (a program's name) extracted the archive in place, removing it as it went
 	HatchZip extracted it in place: the archive was removed as its files came out	HatchZip extracted it in place: the archive was removed as its files came out
@@ -2796,7 +2802,7 @@
 #. title of the window that says MDM keeps its helper programs in another folder than its own
 #. title of the window that says MDM can't use its helpers' folder (where it keeps yt-dlp, ffmpeg and its other helper programs)
 	Helpers' folder	Helpers' folder
-#. text in errors.rs; button in gallerydlg.rs; text in helpers.rs; text in the Download video window
+#. text in errors.rs; button in gallerydlg.rs; text in the Download video window
 #. button in Download video: where MDM takes yt-dlp and ffmpeg from
 #. the trailing ... means it opens a window: keep it
 	Helpers...	Helpers...
@@ -2972,6 +2978,9 @@
 #. text in extracting archives (a download's log, the Archive password window)
 #. in the "7-Zip needed" window, under why
 	Install 7-Zip (free), then right-click the download and choose Extract.	Install 7-Zip (free), then right-click the download and choose Extract.
+#. text in winupdate.rs
+#. the title of the confirmation before MDM installs Microsoft's update on Windows 7
+	Install a Windows update	Install a Windows update
 #. text in helpers.rs; text in the Download video window
 #. button: download and install the ffmpeg program
 	Install ffmpeg	Install ffmpeg
@@ -2984,6 +2993,9 @@
 #. text in helpers.rs; text in the Download video window
 #. button in Download video: download and install Node.js, the JavaScript runtime YouTube needs (Node.js is a program's name)
 	Install Node.js	Install Node.js
+#. text in winupdate.rs
+#. button where MDM's Windows 7 version offers yt-dlp and Windows lacks the update it needs: download Microsoft's update and install it (asks first)
+	Install the Windows update	Install the Windows update
 #. text in unix.rs
 #. Linux, after a missing library's name, on a distribution MDM doesn't know
 	Install what's missing from your distribution's packages.	Install what's missing from your distribution's packages.
@@ -3647,6 +3659,22 @@
 #. text in errors.rs
 #. error installing Mesa's software renderer: the list of builds MDM accepts doesn't carry MDM's own signature
 	MDM's list of checked software renderers isn't signed by MDM's key, so nothing was installed	MDM's list of checked software renderers isn't signed by MDM's key, so nothing was installed
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts couldn't be read; {detail} = the technical detail, in English
+	MDM's list of checked yt-dlp builds can't be read ({detail})	MDM's list of checked yt-dlp builds can't be read ({detail})
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: MDM installs only the Windows 7 builds named in a list it publishes, signed with its key, and that list couldn't be downloaded; {error} = why
+#. {error} = an error message (keep the braces as they are)
+	MDM's list of checked yt-dlp builds could not be downloaded: {error}	MDM's list of checked yt-dlp builds could not be downloaded: {error}
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts has none for this computer's processor
+	MDM's list of checked yt-dlp builds has none for this computer	MDM's list of checked yt-dlp builds has none for this computer
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts is older than one this copy of MDM already used (it never goes back to an older list)
+	MDM's list of checked yt-dlp builds is older than one already used, so yt-dlp wasn't installed	MDM's list of checked yt-dlp builds is older than one already used, so yt-dlp wasn't installed
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts doesn't carry MDM's own signature
+	MDM's list of checked yt-dlp builds isn't signed by MDM's key, so yt-dlp wasn't installed	MDM's list of checked yt-dlp builds isn't signed by MDM's key, so yt-dlp wasn't installed
 #. text in phoneoptions.rs
 #. the phone's Settings → Connection: no User-Agent of the user's own is set (MDM's own is sent)
 	MDM's own	MDM's own
@@ -3928,6 +3956,9 @@
 #. text in the Link grabber window
 #. Link grabber, a link's status: a Google Drive folder that isn't shared with everyone needs the browser's Google sign-in. The sentence is the cell's hover tip
 	Needs a sign-in	Needs a sign-in
+#. text in winupdate.rs
+#. Helpers, yt-dlp's row on Windows 7 (one line): yt-dlp can't start without a Windows update this computer lacks; {kb} = its number (KB3063858)
+	Needs Microsoft's update {kb} first	Needs Microsoft's update {kb} first
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Nepal	Nepal
@@ -4195,8 +4226,6 @@
 #. message or event log entry in the main window
 #. "Keep sharing?" window: the button that stops sharing finished torrents
 	No, don't share	No, don't share
-#. item in the Categories tree in phonetorrent.rs
-	no-trackers	no-trackers
 #. text in helpers.rs
 #. helper name and what it does (Node.js and YouTube are names)
 	Node.js: unlocks YouTube's qualities	Node.js: unlocks YouTube's qualities
@@ -4490,7 +4519,7 @@
 #. message or event log entry in the main window
 #. event log entry: the download is files picked inside a ZIP in Zip preview (#1775); {files} how many ("3 files")
 	Only {files} picked inside the ZIP	Only {files} picked inside the ZIP
-#. button in a dialog box; text in a dialog box; text in phonedl.rs; button in a download's Properties window; text in a download's Properties window; text in settingsnames.rs; button in torrentfiles.rs; text in torrentfiles.rs
+#. text in android/notices.rs; button in a dialog box; text in a dialog box; text in phonedl.rs; button in a download's Properties window; text in a download's Properties window; text in settingsnames.rs; button in torrentfiles.rs; text in torrentfiles.rs
 #. verb: opens the downloaded file
 #. title of the message when a downloaded file can't be opened
 #. verb: opens the file
@@ -4736,12 +4765,12 @@
 #. text in the Link grabber window; text in grabberphone.rs
 #. Link grabber: where links came from: the clipboard (pasted with Ctrl+V)
 	Pasted	Pasted
-#. text in phonedl.rs; text in a download's progress window; text in remote.rs
+#. text in android/notices.rs; text in phonedl.rs; text in a download's progress window; text in remote.rs
 #. the phone's selection bar: pause the picked downloads
 #. verb: pause the download
 #. remote control page (on a phone): button: pause a download
 	Pause	Pause
-#. text in phone.rs; text in phonedl.rs
+#. text in android/notices.rs; text in phone.rs; text in phonedl.rs
 #. the phone's summary card: a button that pauses every running download
 	Pause all	Pause all
 #. text in settingsnames.rs; text in the Add torrent window
@@ -4757,7 +4786,7 @@
 #. a download's own button in the phone's list; {name} its file's name
 #. {name} = a file name (keep the braces as they are)
 	Pause {name}	Pause {name}
-#. text in phone.rs; text in a download's progress window
+#. text in android/notices.rs; text in phone.rs; text in a download's progress window
 #. the phone's row and notification: a download the user paused
 #. a download's status (state it is in, not a command): stopped for now
 	Paused	Paused
@@ -4773,8 +4802,6 @@
 #. text in phonetorrent.rs; text in a download's progress window
 #. tab title: the other computers sharing the torrent
 	Peers	Peers
-#. item in the Categories tree in phonetorrent.rs
-	peers	peers
 #. text in the Add torrent window
 #. a magnet link's lookup, after 30 seconds: peers are known but none answered
 	Peers were found, but none answered yet. A firewall or a VPN may be blocking the connections.	Peers were found, but none answered yet. A firewall or a VPN may be blocking the connections.
@@ -4984,8 +5011,9 @@
 #. text in the Download video window; text in videophone.rs
 #. choice in Download video's Part: cut where the video has a keyframe, the streams copied as they are (fast; it may start a little before From)
 	Quick cut, at keyframes	Quick cut, at keyframes
-#. item in the Categories tree in phonetorrent.rs
-	ratio	ratio
+#. text in helpers.rs
+#. Helpers, Windows 7: no JavaScript runtime yet; MDM's yt-dlp for Windows 7 brings QuickJS (a program's name) with it
+	QuickJS comes with MDM's yt-dlp for Windows 7	QuickJS comes with MDM's yt-dlp for Windows 7
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites: a note under the choices
 	Read on this computer only, and sent only to the video's site.	Read on this computer only, and sent only to the video's site.
@@ -5012,9 +5040,6 @@
 	Reading...	Reading...
 #. text in helpers.rs
 	Reads a page and lists every quality the site offers, up to 4K, from YouTube, Vimeo and over a thousand other sites.	Reads a page and lists every quality the site offers, up to 4K, from YouTube, Vimeo and over a thousand other sites.
-#. text in helpers.rs
-#. the first start's helpers window: yt-dlp's row where MDM has no copy of yt-dlp for this system (Windows 7, whose yt-dlp builds no longer start); the person can choose one that runs there
-	Reads a page and lists every quality the site offers. MDM has no copy of it for this system yet: choose one that runs here.	Reads a page and lists every quality the site offers. MDM has no copy of it for this system yet: choose one that runs here.
 #. message or event log entry in the main window
 #. event log entry: Reannounce failed, with the reason
 #. {error} = an error message (keep the braces as they are)
@@ -5164,7 +5189,7 @@
 #. text in a download's Properties window
 #. {result} = how the last attempt ended (a status or an error message)
 	Result: {result}	Result: {result}
-#. text in phonedl.rs; text in a download's progress window
+#. text in android/notices.rs; text in phonedl.rs; text in a download's progress window
 #. verb: continue the download
 	Resume	Resume
 #. text in phone.rs
@@ -5443,8 +5468,6 @@
 #. column title: how much went to the peer
 #. how much was sent to other peers
 	Sent	Sent
-#. item in the Categories tree in phonetorrent.rs
-	sent	sent
 #. text in crashui.rs
 	Sent: the developers have it. Thank you.	Sent: the developers have it. Thank you.
 #. text in the Scheduler window
@@ -5529,8 +5552,6 @@
 #. text in phonesystem.rs
 #. the phone's Help page: the answer to "How do I download from another app?"
 	Share the link (or the page) and choose Mister Download Manager. Or copy it, open the app and tap Add link.	Share the link (or the page) and choose Mister Download Manager. Or copy it, open the app and tap Add link.
-#. item in the Categories tree in phonetorrent.rs
-	shared	shared
 #. text in phonetorrent.rs; text in a download's progress window
 #. a torrent's General tab: how long it has been shared once finished, in all
 	Shared for	Shared for
@@ -5538,8 +5559,6 @@
 #. noun: sharing the torrent with others after it is downloaded
 #. a finished torrent's status in the list: it is being shared (uploaded) to other people now
 	Sharing	Sharing
-#. item in the Categories tree in phonetorrent.rs
-	sharing	sharing
 #. text in phonetorrent.rs
 #. the phone's torrent page: a finished torrent is being shared with other people now
 	Sharing now	Sharing now
@@ -6153,6 +6172,9 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Tanzania	Tanzania
+#. text in android/notices.rs
+#. a failed download's notification: a tap opens the app, where Retry is
+	Tap to open it and try again	Tap to open it and try again
 #. text in phoneoptions.rs
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 	Tell a &friend	Tell a &friend
@@ -6398,6 +6420,9 @@
 #. text in errors.rs
 #. error installing Mesa's software renderer: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
 	the downloaded software renderer isn't the build MDM's list of checked builds names, so it wasn't installed	the downloaded software renderer isn't the build MDM's list of checked builds names, so it wasn't installed
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
+	the downloaded yt-dlp isn't the build MDM's list of checked builds names, so it wasn't installed	the downloaded yt-dlp isn't the build MDM's list of checked builds names, so it wasn't installed
 #. message or event log entry in the main window
 #. in the empty download list, under its title
 	The downloads you add, or drop on this window, show here.	The downloads you add, or drop on this window, show here.
@@ -7040,9 +7065,6 @@
 #. text in phonesystem.rs
 #. the phone's dialog after a queue's start time is set, when Android's "Alarms & reminders" doesn't allow MDM's alarms; "Alarms & reminders" is the name of Android's setting
 	To open Mister Download Manager at the start time, Android needs it allowed in Alarms & reminders. Without it, the queue may start a few minutes early, or late while the phone sleeps.	To open Mister Download Manager at the start time, Android needs it allowed in Alarms & reminders. Without it, the queue may start a few minutes early, or late while the phone sleeps.
-#. text in helpers.rs
-#. the first start's helpers window, where MDM has no yt-dlp for the system (Windows 7): how to choose one; {path} = the menu, the window's button and the Helpers button that choose it, as the app names them (Tasks → Download video from a page... → Helpers... → Use another program...)
-	To save videos, choose a yt-dlp that runs here: {path}	To save videos, choose a yt-dlp that runs here: {path}
 #. text in the Batch download window; text in batchphone.rs
 	To:	To:
 #. text in phone.rs
@@ -7201,9 +7223,6 @@
 	Tuvalu	Tuvalu
 #. text in helpers.rs
 	Two free helpers make it work. Get them now, and saving a video is one click away when you find one.	Two free helpers make it work. Get them now, and saving a video is one click away when you find one.
-#. text in helpers.rs
-#. the first start's helpers window, where MDM has no yt-dlp of its own for the system (Windows 7): it downloads only ffmpeg, and the person chooses a yt-dlp that runs there
-	Two free helpers make it work. MDM gets ffmpeg for you; yt-dlp is one you choose yourself on this system.	Two free helpers make it work. MDM gets ffmpeg for you; yt-dlp is one you choose yourself on this system.
 #. label in the Options window; text in the Options window; text in phoneoptions.rs
 #. Options → Proxy / Socks → Manual: label before the kind of proxy (HTTP, HTTPS, SOCKS5, SOCKS4)
 	Type	Type
@@ -7320,8 +7339,6 @@
 #. button in the Options window; text in phoneoptions.rs
 #. button (short): move the account up the list (accounts are asked in the list's order)
 	Up	Up
-#. item in the Categories tree in phonetorrent.rs
-	up	up
 #. text in helpers.rs
 #. Helpers: MDM's own copy of a helper is the newest version
 	Up to date	Up to date
@@ -7393,7 +7410,7 @@
 #. {name} = a file name (keep the braces as they are)
 #. the trailing ... means it is still going on: keep it
 	Use another program for {name}...	Use another program for {name}...
-#. text in errors.rs; text in helpers.rs; button in helpers.rs; text in the Options window
+#. text in errors.rs; button in helpers.rs; text in the Options window
 #. Video helpers: button: pick a program (yt-dlp or ffmpeg) already on the computer
 #. Options → Archives: button: pick the 7-Zip command line program to extract 7z and RAR archives with (PeaZip's own 7z.exe, a portable copy), instead of the one MDM finds
 #. the trailing ... means it opens a window: keep it
@@ -7742,12 +7759,18 @@
 #. text in the Options window
 #. Options → Accounts: Windows Credential Manager didn't answer, so the sign-ins stay in MDM's settings, encrypted so that only this Windows account can read them
 	Windows Credential Manager didn't answer, so sign-ins and passwords are kept in MDM's settings, encrypted for your Windows account.	Windows Credential Manager didn't answer, so sign-ins and passwords are kept in MDM's settings, encrypted for your Windows account.
+#. text in winupdate.rs
+#. Windows 7: Windows' own installer is installing the update (its window and the administrator prompt are Windows'); {kb} = its number
+	Windows is installing {kb}: follow its window.	Windows is installing {kb}: follow its window.
 #. text in a dialog box
 #. why the computer could not be put to sleep (fills {error})
 	Windows refused	Windows refused
 #. text in netcheck.rs
 #. the network notice's headline (#2545): Windows itself refused MDM's connection (error 10013), as a security program's or a firewall's block does
 	Windows refused MDM's connection: a security program or a firewall is blocking MDM.	Windows refused MDM's connection: a security program or a firewall is blocking MDM.
+#. text in winupdate.rs
+#. Windows 7: Windows' installer says the update doesn't apply to this computer
+	Windows says {kb} isn't for this computer, so it wasn't installed.	Windows says {kb} isn't for this computer, so it wasn't installed.
 #. message or event log entry in the main window
 #. after ticking "Open magnet links and .torrent files with Mister Download Manager", when Windows' Default apps keeps another app; {apps}: their names. "MAGNET" as Windows' Default apps lists it
 	Windows still opens magnet links or .torrent files with {apps}, chosen in Windows' Default apps, where only you can change it. Settings opens there now: pick Mister Download Manager for MAGNET and .torrent.	Windows still opens magnet links or .torrent files with {apps}, chosen in Windows' Default apps, where only you can change it. Settings opens there now: pick Mister Download Manager for MAGNET and .torrent.
@@ -7903,6 +7926,13 @@
 	yt-dlp found no cookies of {browser} on this computer. Check the browser and its profile in Options → Sites Logins.	yt-dlp found no cookies of {browser} on this computer. Check the browser and its profile in Options → Sites Logins.
 #. message or event log entry in the main window
 	yt-dlp is not installed (Tasks → Download video from a page installs it)	yt-dlp is not installed (Tasks → Download video from a page installs it)
+#. text in winupdate.rs
+#. Windows 7: yt-dlp can't start without a Windows update this computer lacks; {kb} = its number (KB3063858)
+	yt-dlp needs a Windows update first: Microsoft's {kb}, which this Windows 7 doesn't have yet.	yt-dlp needs a Windows update first: Microsoft's {kb}, which this Windows 7 doesn't have yet.
+#. text in winupdate.rs
+#. the confirmation before MDM installs Microsoft's update on Windows 7; {kb} = its number (KB3063858)
+#. \\n starts a new line: break lines where they fit the translation
+	yt-dlp needs Microsoft's update {kb} for Windows 7. MDM downloads it from Microsoft, checks it, and opens Windows' own installer for it. Windows asks for administrator rights, and may need to restart the computer afterwards.\n\nInstall it?	yt-dlp needs Microsoft's update {kb} for Windows 7. MDM downloads it from Microsoft, checks it, and opens Windows' own installer for it. Windows asks for administrator rights, and may need to restart the computer afterwards.\n\nInstall it?
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites: the tooltip of its choices
 	yt-dlp signs in to video sites with this browser's cookies, read from its files on this computer only. Used when the browser's extension didn't pass the page's own: a pasted address, a playlist.	yt-dlp signs in to video sites with this browser's cookies, read from its files on this computer only. Used when the browser's extension didn't pass the page's own: a pasted address, a playlist.
@@ -7956,7 +7986,7 @@
 #. text in the download list
 #. {column} = a column title (keep the braces as they are)
 	{column} contains	{column} contains
-#. message or event log entry in the main window
+#. text in android/notices.rs; message or event log entry in the main window
 #. {count} = "2 downloading"; {speed} = all of them together, like "1.25 MB/sec"
 #. {count} = a number (keep the braces as they are)
 	{count}, {speed}	{count}, {speed}
@@ -8082,6 +8112,19 @@
 #. the phone's browser: find in page: which match of how many; {i} = this one, {n} = how many
 #. {n} = a number (keep the braces as they are)
 	{i} of {n}	{i} of {n}
+#. text in winupdate.rs
+#. Windows 7: the update is installed, and Windows must restart before yt-dlp can start
+	{kb} is installed: restart the computer, then yt-dlp works.	{kb} is installed: restart the computer, then yt-dlp works.
+#. text in winupdate.rs
+#. Windows 7: the update is installed and yt-dlp can start
+	{kb} is installed: yt-dlp works now.	{kb} is installed: yt-dlp works now.
+#. text in winupdate.rs
+#. Windows 7: the person said No to Windows' administrator prompt or to the installer; nothing was installed
+	{kb} wasn't installed: Windows' prompt was answered No.	{kb} wasn't installed: Windows' prompt was answered No.
+#. text in winupdate.rs
+#. Windows 7: the update couldn't be downloaded or installed; {error} = why
+#. {error} = an error message (keep the braces as they are)
+	{kb} wasn't installed: {error}	{kb} wasn't installed: {error}
 #. text in the Download video window
 #. in Download video's Sound list: a language's sound track that describes the picture for people who can't see it; {language} is the language's name
 	{language}, audio description	{language}, audio description
@@ -9471,7 +9514,7 @@ menu	Direct3D didn't start here: OpenGL draws	Direct3D didn't start here: OpenGL
 #. menu command in the main window
 #. View → Draw with: a greyed note; Direct3D draws the windows through Windows' own software renderer (WARP) instead of a graphics card
 menu	Direct3D draws with Windows' software renderer (WARP)	Direct3D draws with Windows' software renderer (WARP)
-#. menu command in the main window; menu command in helpers.rs
+#. menu command in the main window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #. the trailing ... means it opens a window: keep it
 menu	Download &video from a page...	Download &video from a page...
@@ -9715,6 +9758,8 @@ menu	Test archive	Test archive
 #. View → Draw with: a greyed note under "… didn't start here"; why: the graphics card stopped working twice (a driver update or reset)
 menu	The graphics card was lost twice in 10 minutes	The graphics card was lost twice in 10 minutes
 #. menu command in the main window
+menu	The window froze inside the graphics driver with it	The window froze inside the graphics driver with it
+#. menu command in the main window
 #. View menu: submenu choosing MDM's look (colours, sizes, icons): Classic, Native…
 menu	Theme	Theme
 #. menu command in the main window
@@ -9762,7 +9807,7 @@ menubar	&File	&File
 #. menu bar title in the main window (menus, toolbar, Categories pane)
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 menubar	&Help	&Help
-#. menu bar title in the main window (menus, toolbar, Categories pane); menu bar title in helpers.rs
+#. menu bar title in the main window (menus, toolbar, Categories pane)
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 menubar	&Tasks	&Tasks
 #. menu bar title in the main window (menus, toolbar, Categories pane)
