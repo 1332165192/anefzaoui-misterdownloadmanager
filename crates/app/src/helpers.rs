@@ -1607,6 +1607,25 @@ impl Programs {
             mdm_tools::autoupdate::set_auto(dir, auto);
             self.updates.auto = auto;
         }
+        // On a metered connection too (#2486): unticked, the automatic checks wait for another
+        // network. The system says which connections are metered (`crate::metered`).
+        {
+            let mut on_metered = self.updates.on_metered;
+            winui::checkbox(
+                ui,
+                o + egui::vec2(32.0, 350.0),
+                &mut on_metered,
+                // i18n: Helpers: checkbox under "Keep MDM's helpers up to date automatically": also check and update on a connection the system marks as metered (a phone's hotspot, a capped data plan)
+                "Also on a metered connection",
+                enabled && auto,
+            );
+            if on_metered != self.updates.on_metered
+                && let Some(dir) = self.dir.as_deref()
+            {
+                mdm_tools::autoupdate::set_on_metered(dir, on_metered);
+                self.updates.on_metered = on_metered;
+            }
+        }
         let [check_at, close_at] = winui::button_row(
             &p,
             &[("Check for updates", 284.0, 123.0), ("Close", 413.0, 77.0)],
@@ -2114,6 +2133,14 @@ impl Keeper {
         let running = self.running.clone();
         let net = crate::settings::own_net();
         rt.spawn(async move {
+            // A metered connection (a phone's hotspot, a capped plan): the automatic round waits
+            // for the next look, unless Helpers says "Also on a metered connection" (#2486).
+            // Asked here, off the window's thread, as `metered::Watch` asks.
+            if !mdm_tools::autoupdate::read(&dir).on_metered && metered() {
+                tracing::info!("helper update check: the connection is metered: it waits");
+                running.store(false, Ordering::Release);
+                return;
+            }
             let now = mdm_tools::autoupdate::unix_now();
             for (tool, found) in mdm_tools::autoupdate::run_due(&dir, &net, now).await {
                 tracing::info!("helper update check: {}: {found:?}", tool.name());
@@ -2123,9 +2150,37 @@ impl Keeper {
     }
 }
 
+/// Whether the connection is metered for the automatic helper checks (#2486), as the system says
+/// (`metered::System`, #2577, which an off-screen test run can set with `MDM_LAB_METERED`). Not
+/// told: on Windows 8 and later that means no internet connection or no answer, and the checks
+/// wait; elsewhere nothing is ever told, and they go: macOS, Linux without NetworkManager, and
+/// Windows 7's build (Windows 7 tells programs nothing about metered connections, so waiting
+/// there would stop the automatic updates for good).
+fn metered() -> bool {
+    use crate::metered::Probe as _;
+    metered_when(
+        crate::metered::System.read().map(|s| s.metered),
+        cfg!(all(windows, not(target_vendor = "win7"))),
+    )
+}
+
+/// [`metered`]'s rule: the system's answer, else `windows` (not told counts as metered there).
+fn metered_when(told: Option<bool>, windows: bool) -> bool {
+    told.unwrap_or(windows)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// #2486: the system's answer decides; not told, Windows waits and the others go.
+    #[test]
+    fn helper_checks_wait_on_a_metered_connection() {
+        assert!(metered_when(Some(true), false));
+        assert!(!metered_when(Some(false), true));
+        assert!(metered_when(None, true));
+        assert!(!metered_when(None, false));
+    }
 
     /// Opening the first start's page or Helpers runs no program on the window's thread: a
     /// runtime on the computer that must be asked for its version is asked from `show`, on a

@@ -54,7 +54,7 @@ class KeptLines(unittest.TestCase):
             path.write_text(text, encoding="ascii")
             kinds = ffmpeg_list.existing(path)
             self.assertEqual(len(kinds["helper"]), 2)
-            # As `make`, `mesa` and `own` (release.yml's) write it: the helper lines kept.
+            # As `make`, `mesa` and `own` write it: the helper lines kept.
             ffmpeg_list.write_list(path, kinds, 2)
             again = path.read_text(encoding="ascii")
             self.assertIn("sequence 2\n", again)

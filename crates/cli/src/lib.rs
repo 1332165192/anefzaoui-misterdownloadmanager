@@ -2665,11 +2665,19 @@ async fn watch(dl: Download, json: bool) -> anyhow::Result<()> {
                     algo.name()
                 )
             });
+            // The server never said the file's size, not even asked again (#2222): whether all
+            // of it arrived couldn't be checked.
+            let unchecked = out.size_unchecked.then_some(
+                "the server never said the file's size, so it couldn't be checked that all of it arrived",
+            );
             if json {
                 let mut done =
                     json!({ "event": "done", "path": out.path, "size": out.size, "seconds": secs });
                 if let Some(w) = &warning {
                     done["warning"] = json!(w);
+                }
+                if let Some(u) = unchecked {
+                    done["size_unchecked"] = json!(u);
                 }
                 emit(done);
             } else {
@@ -2678,7 +2686,7 @@ async fn watch(dl: Download, json: bool) -> anyhow::Result<()> {
                     out.path.display(),
                     mb(out.size)
                 );
-                if let Some(w) = &warning {
+                for w in warning.as_deref().into_iter().chain(unchecked) {
                     eprintln!("warning: {w}");
                 }
             }

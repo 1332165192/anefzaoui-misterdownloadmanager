@@ -805,11 +805,11 @@ impl Scheduler {
         }
         self.wake_row(ui, o, wake_error);
         let f = &mut self.forms[self.selected];
-        winui::etched_h(&p, o.x + 229.0, o.y + 227.0 + DY, 398.0);
-        let stop_x = after(229.0, "Stop download at", 384.0, 627.0 - 89.0);
+        winui::etched_h(&p, o.x + 228.0, o.y + 227.0 + DY, 399.0);
+        let stop_x = after(228.0, "Stop download at", 382.0, 627.0 - 89.0);
         winui::checkbox_light_until(
             ui,
-            at(229.0, 243.0 + DY),
+            at(228.0, 243.0 + DY),
             &mut f.stop_at_on,
             "Stop download at",
             true,
@@ -826,7 +826,7 @@ impl Scheduler {
         // The caption stops before the box after it on the row (long translations are cut).
         winui::checkbox_light_until(
             ui,
-            at(229.0, 267.0 + DY),
+            at(228.0, 267.0 + DY),
             &mut f.retries_on,
             "Number of retries for each file if downloading failed :",
             true,
@@ -841,7 +841,7 @@ impl Scheduler {
             f.retries_on,
             LIGHT_PAGE(),
         );
-        winui::etched_h(&p, o.x + 229.0, o.y + 290.0 + DY, 398.0);
+        winui::etched_h(&p, o.x + 228.0, o.y + 290.0 + DY, 399.0);
         winui::checkbox_light(
             ui,
             at(228.0, 300.0 + DY),

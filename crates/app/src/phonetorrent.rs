@@ -10,9 +10,9 @@ use crate::phonekit::{self as kit, Bar, Nav, Row, Trailing};
 pub(crate) struct TorrentPage {
     pub(crate) id: u64,
     tab: usize,
-    /// A finished torrent the session doesn't hold: what its kept .torrent file says, read once
-    /// (#2477).
-    kept: Option<Option<crate::torrents::Details>>,
+    /// Out of the session (finished and not shared, or stopped): what its kept files say, read
+    /// off the window's thread (#2477, #2800).
+    kept: crate::torrents::KeptDetails,
 }
 
 impl TorrentPage {
@@ -20,7 +20,7 @@ impl TorrentPage {
         TorrentPage {
             id,
             tab: 0,
-            kept: None,
+            kept: Default::default(),
         }
     }
 
@@ -35,18 +35,6 @@ impl TorrentPage {
 }
 
 impl App {
-    /// The torrent's details, from its run or (finished, still shared) the session.
-    fn phone_torrent_details(&self, item: &Item) -> Option<crate::torrents::Details> {
-        match item.live.as_ref().map(|l| &*l.dl) {
-            Some(crate::model::Job::Torrent(run)) => Some(run.details()),
-            _ => self
-                .torrent_host
-                .get()
-                .zip(item.torrent.as_ref())
-                .and_then(|(t, spec)| crate::torrents::details_of(&t, &spec.hash)),
-        }
-    }
-
     /// The torrent's page in `full`; true when it closes (back, or its download gone).
     pub(crate) fn phone_torrent_page(
         &mut self,
@@ -62,23 +50,13 @@ impl App {
         // Finished: every byte of its chosen files is in (it may be sharing them now).
         let finished = item.status == model::Status::Complete
             || item.size.is_some_and(|s| s > 0 && item.downloaded >= s);
-        let live = self.phone_torrent_details(item);
-        // Finished and not in the session (not shared): its kept .torrent file says what it
-        // holds (#2477), instead of a page that waits for a download.
-        if live.is_none() && finished && p.kept.is_none() {
-            p.kept = Some(
-                item.torrent
-                    .as_ref()
-                    .and_then(crate::torrents::kept_details),
-            );
-        }
-        let details = live.as_ref().or_else(|| {
-            if finished {
-                p.kept.as_ref().and_then(Option::as_ref)
-            } else {
-                None
-            }
-        });
+        // Its run's or the session's numbers, else what its kept files say (#2477, #2800): what
+        // the desktop's torrent window shows.
+        let details =
+            crate::torrents::window_details(item, Some(&self.torrent_host), &p.kept, ui.ctx());
+        // In the session: its run, or shared by the session once finished.
+        let live = details.as_ref().filter(|d| d.stats.is_some());
+        let details = details.as_ref();
         let limits = self.settings.sharing_limits();
         // Shared now: its run (a start of the finished torrent) or, once that run is over, the
         // session that goes on sharing it.
@@ -343,6 +321,16 @@ impl App {
                         }
                     }
                     1 => {
+                        // Which files it downloads, finished or not (#2800): the Files window's
+                        // page of switches (torrentfiles.rs). One more ticked downloads with
+                        // Resume, as on the desktop.
+                        let choose = Row::new(crate::i18n::t("Choose files"))
+                            .icon(Ico::Folder)
+                            .trailing(Trailing::Chevron);
+                        if kit::row(ui, egui::Id::unique("phone-torrent-choose"), &choose).clicked()
+                        {
+                            act = Some(Cmd::TorrentFiles);
+                        }
                         for (k, (_, f, wanted, done)) in d.files.iter().enumerate() {
                             if f.padding {
                                 continue;
@@ -452,7 +440,6 @@ impl App {
             Some(true) => {
                 kit::haptic();
                 self.start_torrent(p.id, false);
-                p.kept = None;
             }
             Some(false) => {
                 kit::haptic();

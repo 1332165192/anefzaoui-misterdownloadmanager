@@ -34,8 +34,14 @@ cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 python tools/i18n/extract.py      # then: git diff --exit-code i18n/en.tsv
+python tools/ci/lint_rules.py --base origin/main   # what review kept asking for, as rules
 node tools/extension/test.mjs
 ```
+
+The pull request's description ends with a `Verified:` line (how you ran the change) and a
+`Not verified:` line (what you couldn't check); a change users see adds its ROADMAP.md and
+CHANGELOG.md lines. CI checks these (`tools/ci/pr_body.py`) and, for a pull request from a fork,
+only warns.
 
 Keep changes focused and match the code around them. A few rules hold everywhere:
 

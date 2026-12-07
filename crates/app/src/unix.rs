@@ -4073,6 +4073,14 @@ pub fn thread_usage(tid: u32) -> Option<crate::crash::Usage> {
     })
 }
 
+/// The process's pages read back from disk so far, where the window thread's use doesn't carry
+/// them (crash.rs's freeze notes, win32.rs counts Windows' hard faults): None here, as Linux's
+/// use already has the window thread's major faults and macOS's the task's page-ins
+/// ([`thread_usage`]).
+pub fn hard_faults() -> Option<u64> {
+    None
+}
+
 /// The window thread's Mach port (macOS): the dump can't name the thread (`thread_id` is 0), so
 /// its use is asked of the kernel by this port instead ([`thread_usage`], #1515).
 #[cfg(target_os = "macos")]
@@ -4613,7 +4621,8 @@ fn set_xattr(path: &Path, name: &str, value: &str) {
 }
 
 /// Tests: one extended attribute of `path` (`webmark::assert_marked`): None when it has none of
-/// that name; `Err` when its file system takes none at all (ENOTSUP) or it can't be read.
+/// that name; `Err` when its file system takes none at all (ENOTSUP, said as
+/// `ErrorKind::Unsupported`, so the caller needs no libc) or it can't be read.
 #[cfg(test)]
 #[allow(unsafe_code)]
 pub fn xattr(path: &Path, name: &str) -> std::io::Result<Option<String>> {
@@ -4646,6 +4655,8 @@ pub fn xattr(path: &Path, name: &str) -> std::io::Result<Option<String>> {
         let missing = libc::ENODATA;
         return if e.raw_os_error() == Some(missing) {
             Ok(None)
+        } else if e.raw_os_error() == Some(libc::ENOTSUP) {
+            Err(std::io::Error::new(std::io::ErrorKind::Unsupported, e))
         } else {
             Err(e)
         };
@@ -6774,11 +6785,12 @@ mod startup_tests {
 // keyring leaves the secrets in the owner-only settings. macOS: the login keychain's generic
 // passwords (SecItemAdd / SecItemCopyMatching, through security-framework).
 
-// Android: the keystore, exact alarms and wake locks, which the Android app holds (android.rs).
+// Android: the keystore and wake locks, which the Android app holds (android.rs); its exact
+// alarm is set from wake.rs itself (it takes the queue and its start as well).
 #[cfg(target_os = "android")]
 pub use crate::android::{
     default_browser, file_icon, keep_awake, keychain_delete, keychain_list, keychain_probe,
-    keychain_read, keychain_write, thumbnail, wake_at,
+    keychain_read, keychain_write, thumbnail,
 };
 
 #[cfg(target_os = "linux")]
