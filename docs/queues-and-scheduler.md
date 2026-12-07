@@ -107,7 +107,7 @@ Hang up, Exit and Turn off wait until no download is running or finishing any mo
 
 ## Files in the queue
 
-- **Download [N] files at the same time** — how many of the queue's downloads run together. The rest wait their turn.
+- **Download [N] files at the same time** — how many of the queue's downloads run together. The rest wait their turn. A torrent that gets no data for 5 minutes (it finds no peers, or none that send) doesn't hold its place: it keeps running and looking for peers, and the next download starts meanwhile. Once data comes again it counts again (the queue starts nothing new until one of its downloads is done). Its event log says when it stalled.
 - The list shows the queue's downloads in the order they will run. Drag a file to the line where you want it to run. Ctrl- or Shift-select several files to move them together, in their current order. Hold near the top or bottom to scroll a long queue, then choose **Apply**. The arrow buttons move the selection down or up one place, and the cross takes it out of the queue.
 
 ## Download limits

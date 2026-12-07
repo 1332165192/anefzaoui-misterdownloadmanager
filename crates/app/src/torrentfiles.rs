@@ -450,7 +450,8 @@ fn file_rows(
         .filter(|(_, file)| !file.padding)
         .map(|(i, file)| {
             let selected = chosen.as_ref().is_none_or(|indices| indices.contains(&i));
-            let done = if complete {
+            // A finished torrent has its ticked files whole (#2800: not the unticked ones).
+            let done = if complete && selected {
                 file.size
             } else if let Some(file_done) = &known_done {
                 file_done.get(i).copied().unwrap_or(0).min(file.size)

@@ -154,9 +154,13 @@ orientation or resizing, on every release ([RELEASING.md](RELEASING.md)).
 
 - The phone's own layout (`crates/app/src/phone.rs`), in MDM's colours as the theme gives them
   (`palette.rs`'s `phone.*` roles and its green `go`: Windows 11's light window, MDM's navy
-  board in dark, following the phone's light or dark setting): a bottom bar of four pages,
-  Downloads, Browser (the phone's own browser, below), Queues and Settings, the
-  chosen one underlined in the accent. Downloads: a card of how the downloads go (their speed,
+  board in dark, following the phone's light or dark setting): a bottom bar of five pages,
+  Downloads (where the app opens), Home (the dashboard), Browser (the phone's own browser,
+  below), Queues and Settings, the chosen one underlined in the accent. Home: the dashboard — the speed of
+  everything running with **Pause all**, four counts (downloading, unfinished, finished, failed)
+  that open the downloads they count, the free space left, the connection and whether it is
+  metered, when the next scheduled queue starts and the torrents' upload, all read from what the app
+  already holds. Downloads: a card of how the downloads go (their speed,
   **Pause all**, a meter of them together, how many run and are paused, how far, how long),
   the categories as chips with their counts, then rows for a finger with the file type's tile,
   the name and its Web or Torrent chip, a progress bar and the figures, each with its own Pause,
