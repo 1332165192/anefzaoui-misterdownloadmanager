@@ -9,7 +9,7 @@ MDM downloads BitTorrent files from magnet links and `.torrent` files. Torrents 
 1. Click **Add Torrent** on the toolbar to choose a `.torrent` file. Or click the arrow next to it and choose **Open torrent file...** or **Add magnet link...** (also under **Tasks**).
 2. **Add torrent** opens. Paste a magnet link into **Torrent**, or click **...** to choose a `.torrent` file, then click **Look up**.
 3. MDM reads the torrent and shows its files as a folder tree. A `.torrent` file is read at once. A magnet link first has to get the file list from other peers, usually within seconds. While it waits, **Add torrent** shows how many peers it found, from the trackers, the DHT or your local network, and how many answered. After 30 seconds without an answer, it says what may be in the way: a link with no trackers while the DHT is off, or a firewall, a VPN or a network that blocks BitTorrent.
-4. Untick the folders or files you don't want. **Select all** and **Select none** help with big torrents. **Selected** shows how many files and how much data you picked.
+4. Untick the folders or files you don't want. **Select all** and **Select none** help with big torrents, and **Search** finds files by name or pattern, such as `*.srt` (see [Finding files](#finding-files)). **Selected** shows how many files and how much data you picked.
 5. Check **Save to**. **Files go to** shows the exact folder. Torrents have their own category, so by default this is `Downloads\Torrents`. For a multi-file torrent downloaded directly over BitTorrent, **Create a folder for this torrent** is ticked by default. Untick it to put the files directly in **Save to**, keeping their internal folders. The file tree and **Files go to** update to match. **Rename** is disabled while there is no outer folder to name.
 6. To watch a video while it downloads, tick **Download in order** (see [Download in order](#download-in-order)).
 7. Click **Download Now**, or **Later** to add it to the list without starting.
@@ -43,6 +43,20 @@ Some programs (BitComet, for one) write a torrent's names in another encoding an
 
 MDM refuses a torrent with file names your system can't write safely, says which name, and writes nothing. What others can see, the network switches in **Torrent settings**, blocklists and proxies: [Torrents and your security](torrent-security.md).
 
+### Finding files
+
+**Add torrent** and **Torrent → Files...** (and the phone's file list) have a search box over the files. What it finds stays in its folders: the folders on its way open, the others hide, and each folder's size and check box count only the files it shows. Clear the search (or press **Esc** in the box) and the folders are open or closed as you left them.
+
+- **Text** finds every file whose name, or one of whose folders' names, holds it, in any case: `season 1`, `sample`.
+- **Patterns**: `*.srt` finds the subtitles wherever they are. `*` is any part of one name, `?` one character, `[12]` one of those characters, `**` any number of folders. A pattern with a folder finds the files in that folder: `Season 1/*.srt`, `Subs/*`; one that starts with `/` starts at the top.
+- **Several at once**, apart by spaces or `;`: `*.mkv *.mp4` finds both. Words without a pattern are one text (`season 1`), and the words just before a pattern are part of it (`Season 1/*.srt`). Put a text in quotes to keep it whole.
+- **Leave out** with `!` or `-` before a pattern or text: `*.mkv !*sample*` finds the videos but not the samples; `!*.nfo` alone shows every file but those.
+- **A regular expression** between slashes: `/e0[1-5]/`, `/\.(mkv|mp4)$/`, matched against the file's path in the torrent, in any case. One that isn't valid filters nothing, and MDM says so.
+
+While a search shows only some files, **Select all** and **Select none** become **Select these** and **Leave these out**: they take or leave every file it shows, and a folder's check box takes or leaves the files it shows in that folder. Files the search hides keep their ticks.
+
+**Torrent → Files...** shows a torrent's files as the same tree, with how much of each file is here (**Done**), for a torrent that is running, stopped or finished; a double-click on a finished file opens it.
+
 ### Choosing files on a phone
 
 On a phone, **Add torrent** shows what the torrent holds; for a torrent of several files, **Choose files** says how many are chosen and opens them on a page of their own. A torrent's **Torrent files** page (in its **Properties**, or in the menu of a download you picked with a long press) shows the same list, with **Open folder** above it.
@@ -50,7 +64,7 @@ On a phone, **Add torrent** shows what the torrent holds; for a torrent of sever
 - The files are shown as folders, closed at first. When all of a torrent's files are in one folder, that folder starts open.
 - Each folder's check box is ticked when all its files are chosen, empty when none are, and half ticked when only some are. Under its name it says how many of its files are chosen and its size, for example "312 of 2,000 files · 4.1 GB". Tap the box to take or leave the whole folder; tap the rest of the row to open or close it.
 - A file's row is its check box: tap it to take or leave the file. Under its name: its size and, on **Torrent files**, how much of it is here, or **Skipped**.
-- **Search files** finds files by their name or their folder's name. The chips under it (**Audio**, **Video**, **Pictures**, **Archives**, **Other**, those the torrent has) show only files of that kind. While a search or a chip filters the list, **Select these** chooses every file it shows and **Leave these out** leaves them all out.
+- The search box finds files by their name or their folder's name, or by a pattern such as `*.srt` or a `/regular expression/` (see [Finding files](#finding-files)); what it finds stays in its folders. The chips under it (**Audio**, **Video**, **Pictures**, **Archives**, **Other**, those the torrent has) show only files of that kind. While a search or a chip filters the list, **Select these** chooses every file it shows and **Leave these out** leaves them all out.
 - **Select all**, **Select none** and **Invert** act on every file.
 - The bar at the bottom says what is chosen, for example "312 files · 4.2 GB of 38 GB chosen".
 

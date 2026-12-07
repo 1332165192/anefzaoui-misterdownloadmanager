@@ -157,7 +157,7 @@
 #. in a download's log, after extracting
 #. {n} = a number (keep the braces as they are)
 @plural	{n} file had the name of a file there already and was numbered|{n} files had the name of a file there already and were numbered	{n} file had the name of a file there already and was numbered|{n} files had the name of a file there already and were numbered
-#. count in phonefiletree.rs
+#. count in filetreeview.rs; count in phonefiletree.rs
 #. the phone's torrent files: how many files the search and the kind filter show
 #. {n} = a number (keep the braces as they are)
 @plural	{n} file matches|{n} files match	{n} file matches|{n} files match
@@ -1896,9 +1896,10 @@
 	Don't start downloading automatically from the following sites:	Don't start downloading automatically from the following sites:
 #. text in the Options window
 	Don't take files smaller than (KB, 0 = any size):	Don't take files smaller than (KB, 0 = any size):
-#. text in the Options window; text in phonesystem.rs; text in a download's progress window
+#. text in the Options window; text in phonesystem.rs; text in a download's progress window; text in torrentfiles.rs
 #. button: close the window (the device is paired)
 #. the phone's queue page: a download of the queue that is done
+#. column title in a torrent's files: how much of each file is downloaded
 	Done	Done
 #. item in the Categories tree in phonetorrent.rs
 	done	done
@@ -2414,7 +2415,7 @@
 #. text in preview.rs
 #. label in the preview pane: whether the downloaded file is still where it was saved
 	File:	File:
-#. text in batchphone.rs; text in phonefiletree.rs; text in phonetorrent.rs; text in a download's progress window; text in the Add torrent window; text in torrentphone.rs
+#. text in batchphone.rs; text in filetreeview.rs; text in phonefiletree.rs; text in phonetorrent.rs; text in a download's progress window; text in torrentphone.rs
 #. the phone's Batch download: the heading over the files the pattern makes
 #. tab title: the torrent's files
 	Files	Files
@@ -3272,7 +3273,8 @@
 	Latvia	Latvia
 #. text in the Options window; text in settingsnames.rs
 	Launch Mister Download Manager on startup	Launch Mister Download Manager on startup
-#. text in phonefiletree.rs
+#. text in filetreeview.rs; text in phonefiletree.rs
+#. a torrent's files: a button that leaves out every file the search shows
 #. the phone's torrent files: a button that leaves out every file the search and the kind filter show
 	Leave these out	Leave these out
 #. text in countries.rs
@@ -3892,10 +3894,9 @@
 #. text in a download's progress window
 #. column title: connection number (abbreviation of Number)
 	N.	N.
-#. message or event log entry in the main window; text in the Link grabber window; text in phonesystem.rs; text in a download's Properties window; text in settingsnames.rs; text in the Add torrent window
+#. message or event log entry in the main window; text in filetreeview.rs; text in the Link grabber window; text in phonesystem.rs; text in a download's Properties window; text in settingsnames.rs
 #. the phone's dialog: a queue's name
 #. a request header's name (X-Token), in its form on a phone
-#. column title: file name
 	Name	Name
 #. text in phonedl.rs
 #. the phone's sort dialog: by file name, A to Z
@@ -3903,6 +3904,9 @@
 #. text in phonedl.rs
 #. the phone's sort dialog: by file name, Z to A
 	Name (Z to A)	Name (Z to A)
+#. text in filematch.rs
+#. the hint in the search box over a torrent's files: type part of a name, a pattern such as *.srt, or a regular expression between slashes; keep "*.srt" and "/regex/" as they are
+	Name, *.srt or /regex/	Name, *.srt or /regex/
 #. text in categories.rs; text in the Link grabber window; text in rssdlg.rs
 #. Link grabber: the package's name (a label before its box)
 #. RSS feeds window, Download rules: the rule's name
@@ -4236,6 +4240,9 @@
 #. text in the Add torrent window
 #. Add trackers: a line that isn't a tracker's address (http, https or udp)
 	Not a tracker address: {line}	Not a tracker address: {line}
+#. text in filematch.rs
+#. under the search box over a torrent's files: what was typed between slashes is not a valid regular expression, so the list shows every file
+	Not a valid regular expression: every file is shown	Not a valid regular expression: every file is shown
 #. text in requestedit.rs
 #. a download's Connection settings: a line of the Mirrors box isn't a web address; {address} is what was typed; keep https:// as it is
 	Not a web address: {address} (type each mirror whole, from https://)	Not a web address: {address} (type each mirror whole, from https://)
@@ -4699,6 +4706,9 @@
 #. text in the Download video window
 #. label in Download video before the choice to download only a part of the video or sound (from one time to another)
 	Part	Part
+#. text in filematch.rs
+#. tooltip of the search box over a torrent's files; keep the examples (*.srt, *.mkv *.mp4, Season 1/*.srt, !*sample*, /e0[1-5]/) exactly as they are
+	Part of a name or folder; patterns: *.srt, *.mkv *.mp4 (any of them), Season 1/*.srt (in that folder); !*sample* leaves out; /e0[1-5]/ is a regular expression.	Part of a name or folder; patterns: *.srt, *.mkv *.mp4 (any of them), Season 1/*.srt (in that folder); !*sample* leaves out; /e0[1-5]/ is a regular expression.
 #. text in the Batch download window; text in batchphone.rs; text in a dialog box; label in the Options window; text in the Options window; text in phonedl.rs; text in phoneoptions.rs; text in a download's Properties window
 	Password	Password
 #. text in the Link grabber window; text in the Options window; text in phoneoptions.rs; text in requestedit.rs
@@ -5336,13 +5346,11 @@
 #. the phone's Settings → Browser: the site that searches what is typed in the address bar
 #. the phone's browser's settings: the search engine
 	Search engine	Search engine
-#. text in phonefiletree.rs
-#. the phone's torrent files: the hint in the search box over the list of files
-	Search files	Search files
 #. text in phonebrowser.rs
 #. the phone's browser: the address bar's hint
 	Search or type an address	Search or type an address
-#. text in langpick.rs
+#. text in filetreeview.rs; text in langpick.rs
+#. the label before a search box
 	Search:	Search:
 #. text in the Batch download window; text in batchphone.rs
 	Second file:	Second file:
@@ -5367,14 +5375,14 @@
 #. text in preview.rs
 #. the preview pane when no download is selected, under its title
 	Select a download to see its picture and details here.	Select a download to see its picture and details here.
-#. text in grabberphone.rs; button in the Options window; text in phone.rs; text in phonefiletree.rs; text in phonesel.rs; text in phonesettings.rs; button in playlistdlg.rs; text in playlistphone.rs; button in the Add torrent window; text in torrentfiles.rs; text in zipphone.rs; text in zippreview.rs
+#. text in grabberphone.rs; button in the Options window; text in phone.rs; text in phonefiletree.rs; text in phonesel.rs; text in phonesettings.rs; button in playlistdlg.rs; text in playlistphone.rs; text in zipphone.rs; text in zippreview.rs
 #. button in Download video for a playlist: tick every video
 	Select all	Select all
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 	Select all downloads	Select all downloads
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 	Select every download up to this one	Select every download up to this one
-#. button in the Options window; text in phonefiletree.rs; button in playlistdlg.rs; button in the Add torrent window
+#. button in the Options window; text in phonefiletree.rs; button in playlistdlg.rs
 #. button in Download video for a playlist: untick every video
 	Select none	Select none
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
@@ -5389,7 +5397,8 @@
 	Select the first / last download	Select the first / last download
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 	Select the previous / next download	Select the previous / next download
-#. text in phonefiletree.rs
+#. text in filetreeview.rs; text in phonefiletree.rs
+#. a torrent's files: a button that chooses every file the search shows
 #. the phone's torrent files: a button that chooses every file the search and the kind filter show
 	Select these	Select these
 #. text in the Add torrent window
@@ -5761,9 +5770,9 @@
 #. text in categories.rs
 #. label in the category window: the web sites a category takes files from
 	Sites:	Sites:
-#. text in the Link grabber window; text in a download's progress window; text in the Scheduler window; text in the Add torrent window
-#. column title: the file's size
+#. text in filetreeview.rs; text in the Link grabber window; text in a download's progress window; text in the Scheduler window
 #. column title: file size
+#. column title: the file's size
 	Size	Size
 #. text in phonebrowser.rs
 #. the phone's browser: the download sheet: the file's size is not known
