@@ -8785,10 +8785,8 @@ impl GroupDone {
 mod tests {
     use super::*;
 
-    /// Download File Info's labels sit on their boxes' text baselines (the owner saw Category
-    /// 3 px above its drop-down's text), and end at one x, a gap before their boxes.
-    /// #2488: widened by the user, Download File Info's boxes widen by as much and what sits on their
-    /// right moves with them; Category keeps its width.
+    /// #2488: widened by the user, Download File Info's boxes widen by as much and what sits on
+    /// their right moves with them; Category keeps its width.
     #[test]
     fn file_info_boxes_widen_with_its_window() {
         let at = FileInfoLayout::desktop(0.0, 0.0, 0.0, 0.0);
@@ -8808,6 +8806,8 @@ mod tests {
         assert_eq!(wider.client, at.client, "its least size stays IDM's");
     }
 
+    /// Download File Info's labels sit on their boxes' text baselines (the owner saw Category
+    /// 3 px above its drop-down's text), and end at one x, a gap before their boxes.
     #[test]
     fn file_info_labels_line_up_with_their_boxes() {
         for (wide, cx, dy) in [(0.0, 0.0, 0.0), (120.0, 60.0, 24.0)] {
