@@ -25,10 +25,41 @@ fn android_main(app: AndroidApp) {
             .with_max_level(log::LevelFilter::Info)
             .with_tag("mdm"),
     );
+    // The activity hears how the start-up goes (android/…/Startup.kt): a stage, the first frame,
+    // or why it stopped. Set before anything can fail, and independent of the Host, which
+    // MainActivity gives only after this thread has started (a fast start drew its first frames
+    // before it, and the old `ready` call through the Host found none and was lost: the launch
+    // screen stayed, the blue window).
+    install_reporter(&app);
+    mdm_app::android::set_startup_reporter(Box::new(report));
+    if let Some(reporter) = REPORTER.get() {
+        reporter.stage("engine-starting");
+    }
+    // A panic must not leave the activity with a launch screen and no engine: it is caught here
+    // (this frame is Rust's, so nothing unwinds into GameActivity's C++), logged, and reported.
+    let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| start(app)));
+    if let Err(payload) = outcome {
+        let why = panic_text(payload.as_ref());
+        log::error!("the app's start-up panicked: {why}");
+        if let Some(reporter) = REPORTER.get() {
+            reporter.failed("engine-starting", &why);
+        }
+    }
+}
+
+/// The app until the activity ends, as [`android_main`] runs it: every way it can stop is
+/// reported to the activity, so none of them leaves an empty window.
+fn start(app: AndroidApp) {
     let folders = match folders(&app) {
         Ok(f) => f,
         Err(e) => {
             log::error!("the activity's folders: {e}");
+            // The stage names are StartupMachine's (Startup.kt shows them in the phone's
+            // language): the folders are part of starting the engine.
+            report(mdm_app::android::StartupReport::Failed {
+                stage: "engine-starting",
+                why: &e,
+            });
             return;
         }
     };
@@ -40,8 +71,124 @@ fn android_main(app: AndroidApp) {
     }
     // yt-dlp's Python, ffmpeg, QuickJS and 7-Zip from the APK, unpacked on a thread of their own.
     mdm_tools::android::init(&folders.native_lib, &folders.data, &folders.cache);
+    report(mdm_app::android::StartupReport::Stage("ui-initializing"));
     if let Err(e) = mdm_app::android::run(app) {
         log::error!("the app stopped: {e}");
+        if !mdm_app::android::ending() {
+            report(mdm_app::android::StartupReport::Failed {
+                stage: "ui-initializing",
+                why: &e.to_string(),
+            });
+        }
+    } else if !mdm_app::android::ending() {
+        // The window loop ended without the activity asking it to: the interface would stay as
+        // it was drawn, with nothing behind it.
+        log::warn!("the engine stopped before the window closed");
+        report(mdm_app::android::StartupReport::Failed {
+            stage: "ui-initializing",
+            why: "the engine stopped before the window closed",
+        });
+    }
+}
+
+/// A panic's message, for the activity's error screen and the log.
+fn panic_text(payload: &(dyn std::any::Any + Send)) -> String {
+    if let Some(s) = payload.downcast_ref::<&'static str>() {
+        (*s).to_owned()
+    } else if let Some(s) = payload.downcast_ref::<String>() {
+        s.clone()
+    } else {
+        "a panic with no message".to_owned()
+    }
+}
+
+/// The activity's start-up reports (android/…/Startup.kt): `MainActivity.startupStage`,
+/// `startupReady` and `startupFailed`. Held as the activity's global reference and the VM, so a
+/// report can be made from any thread (the app's, a panicking one), before or after the Host.
+struct Reporter {
+    vm: JavaVM,
+    activity: jni::refs::Global<JObject<'static>>,
+}
+
+static REPORTER: std::sync::OnceLock<Reporter> = std::sync::OnceLock::new();
+
+/// Gives the start-up reports a way to the activity, once per process.
+fn install_reporter(app: &AndroidApp) {
+    if REPORTER.get().is_some() {
+        return;
+    }
+    // SAFETY: android-activity's JavaVM and its activity, a global reference that outlives this.
+    let vm = unsafe { JavaVM::from_raw(app.vm_as_ptr().cast()) };
+    let attached = vm.attach_current_thread(|env| -> jni::errors::Result<_> {
+        let activity = unsafe { JObject::from_raw(env, app.activity_as_ptr().cast()) };
+        env.new_global_ref(&activity)
+    });
+    match attached {
+        Ok(activity) => {
+            let _ = REPORTER.set(Reporter { vm, activity });
+        }
+        Err(e) => log::warn!("the activity can't be told of the start-up: {e}"),
+    }
+}
+
+impl Reporter {
+    /// One call into the activity. A failure is logged, never raised: a report must not break
+    /// the start-up it reports on.
+    fn call<F>(&self, what: &str, f: F)
+    where
+        F: FnOnce(&mut Env, &JObject<'_>) -> jni::errors::Result<()>,
+    {
+        let done = self.vm.attach_current_thread(|env| f(env, &self.activity));
+        if let Err(e) = done {
+            log::warn!("the activity's {what} report: {e}");
+        }
+    }
+
+    fn stage(&self, stage: &str) {
+        self.call("stage", |env, activity| {
+            let stage = env.new_string(stage)?;
+            env.call_method(
+                activity,
+                jni_str!("startupStage"),
+                jni_sig!("(Ljava/lang/String;)V"),
+                &[JValue::Object(&stage)],
+            )?;
+            Ok(())
+        });
+    }
+
+    fn first_frame(&self) {
+        self.call("first frame", |env, activity| {
+            env.call_method(activity, jni_str!("startupReady"), jni_sig!("()V"), &[])?;
+            Ok(())
+        });
+    }
+
+    fn failed(&self, stage: &str, why: &str) {
+        self.call("failure", |env, activity| {
+            let stage = env.new_string(stage)?;
+            let why = env.new_string(why)?;
+            env.call_method(
+                activity,
+                jni_str!("startupFailed"),
+                jni_sig!("(Ljava/lang/String;Ljava/lang/String;)V"),
+                &[JValue::Object(&stage), JValue::Object(&why)],
+            )?;
+            Ok(())
+        });
+    }
+}
+
+/// mdm_app's start-up reports, made into the activity's calls.
+fn report(report: mdm_app::android::StartupReport<'_>) {
+    use mdm_app::android::StartupReport;
+    let Some(reporter) = REPORTER.get() else {
+        return;
+    };
+    match report {
+        StartupReport::Stage(stage) => reporter.stage(stage),
+        StartupReport::FirstFrame => reporter.first_frame(),
+        StartupReport::Failed { stage, why } => reporter.failed(stage, why),
     }
 }
 
