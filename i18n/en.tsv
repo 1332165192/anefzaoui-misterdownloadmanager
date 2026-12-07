@@ -646,9 +646,13 @@
 	Add to queue:	Add to queue:
 #. message or event log entry in the main window; window title in the Add torrent window; text in torrentphone.rs
 	Add torrent	Add torrent
-#. text in the Add torrent window
+#. text in the Add torrent window; text in torrentphone.rs
 #. Add trackers window title
+#. Add torrent, a button: add the new trackers to the torrent already in the download list
 	Add trackers	Add trackers
+#. text in the Add torrent window
+#. Add torrent: under "Already in the download list"; "Add trackers" is the button: use its translation
+	Add trackers gives the torrent in the list the new trackers.	Add trackers gives the torrent in the list the new trackers.
 #. text in the Add torrent window
 #. the trailing ... means it is still going on: keep it
 	Add trackers...	Add trackers...
@@ -805,6 +809,9 @@
 	Allowed certificates	Allowed certificates
 #. text in errors.rs
 	already being downloaded: {path}	already being downloaded: {path}
+#. text in the Add torrent window
+#. Add torrent: the title in the empty list of files when the torrent is already in the download list
+	Already in the download list	Already in the download list
 #. text in the Link grabber window
 #. Link grabber: the package of links the download list has already
 	Already in the list	Already in the list
@@ -1207,7 +1214,7 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Canada	Canada
-#. text in android/notices.rs; button in the Batch download window; text in batchphone.rs; button in categories.rs; text in the Checksum window; button in a dialog box; text in a dialog box; button in extracting archives (a download's log, the Archive password window); text in extracting archives (a download's log, the Archive password window); button in the Find window; button in gallerydlg.rs; text in the Link grabber window; text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; button in the Options window; text in phonebrowser.rs; text in phonedl.rs; text in phonekit.rs; text in phonesettings.rs; text in a download's progress window; button in the Refresh download address window; text in remote.rs; button in the Scheduler window; button in sharelimits.rs; text in sharelimits.rs; button in softgl.rs; button in the Add torrent window; button in traypanel.rs; text in the Download video window; text in zipphone.rs; text in zippreview.rs
+#. text in android/notices.rs; button in the Batch download window; text in batchphone.rs; button in categories.rs; text in the Checksum window; button in a dialog box; text in a dialog box; button in extracting archives (a download's log, the Archive password window); text in extracting archives (a download's log, the Archive password window); button in the Find window; button in gallerydlg.rs; text in the Link grabber window; text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; button in the Options window; text in phonebrowser.rs; text in phonedl.rs; text in phonekit.rs; text in phonesettings.rs; text in a download's progress window; button in the Refresh download address window; text in remote.rs; button in the Scheduler window; button in sharelimits.rs; text in sharelimits.rs; button in softgl.rs; button in the Add torrent window; text in torrentphone.rs; button in traypanel.rs; text in the Download video window; text in zipphone.rs; text in zippreview.rs
 #. button: stop downloading the update
 #. the phone's browser: a button, cancel
 	Cancel	Cancel
@@ -7094,6 +7101,10 @@
 	this torrent has a file name that isn't safe to write, so it wasn't added: {name}	this torrent has a file name that isn't safe to write, so it wasn't added: {name}
 #. text in the Add torrent window
 	This torrent is already in the download list	This torrent is already in the download list
+#. text in the Add torrent window
+#. Add torrent, a question: the torrent added is already in the download list, and the new .torrent or magnet link has {n} trackers the list's copy doesn't; answered with the Add trackers button
+#. {n} = a number (keep the braces as they are)
+	This torrent is already in the download list. Add its {n} new tracker to it?	This torrent is already in the download list. Add its {n} new tracker to it?
 #. message or event log entry in the main window
 #. said when a torrent is added again while an action on the same torrent is still running
 	This torrent is busy. Wait for its current operation to finish before adding it again.	This torrent is busy. Wait for its current operation to finish before adding it again.

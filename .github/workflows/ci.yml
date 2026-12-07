@@ -363,6 +363,58 @@ jobs:
       - name: Reviewed translations kept
         run: python3 tools/i18n/reviewed_guard.py --base "origin/${{ github.base_ref }}"
 
+  # The Rust tests a pull request adds or edits, each run 10 times in a row on Linux
+  # (tools/ci/changed_tests.py): a test that passes by luck fails here, named with its run, before
+  # it is merged. Only those tests (a helper's change alone runs nothing), one job, a time cap;
+  # nothing is ever retried, and one failure fails the job. Without changed tests it stops after
+  # the checkout and one Python step.
+  flaky:
+    name: changed tests, 10 runs
+    needs: plan
+    if: github.event_name == 'pull_request' && needs.plan.outputs.rust == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          # The pull request's merge commit and its first parent, the base it is compared with.
+          fetch-depth: 2
+
+      - name: The tests this pull request adds or edits
+        id: tests
+        run: python3 -I tools/ci/changed_tests.py --base HEAD^1 --find --github-output
+
+      - name: Toolchain
+        if: steps.tests.outputs.count != '0'
+        run: rustup show active-toolchain || rustup toolchain install
+
+      # The Linux test job's cache (saved from main), restored only.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.tests.outputs.count != '0'
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-${{ runner.arch }}-cargo-${{ hashFiles('Cargo.lock') }}
+          restore-keys: ${{ runner.os }}-${{ runner.arch }}-cargo-
+
+      - name: Linux libraries
+        if: steps.tests.outputs.count != '0'
+        timeout-minutes: 20
+        run: |
+          echo 'Acquire::Retries "3"; Acquire::http::Timeout "30"; Acquire::https::Timeout "30";' | sudo tee /etc/apt/apt.conf.d/80-mdm-ci >/dev/null
+          sudo apt-get update
+          sudo apt-get install -y libgtk-3-dev libxkbcommon-dev libwayland-dev libgl1-mesa-dev \
+            libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev cmake libclang-dev
+
+      # 10 runs within 25 minutes (a run over 5 minutes is a hang: a failure); the table of
+      # tests and runs is in the run's summary.
+      - name: Each changed test, 10 times
+        if: steps.tests.outputs.count != '0'
+        run: python3 -I tools/ci/changed_tests.py --base HEAD^1 --runs 10 --cap-minutes 25 --run-timeout-minutes 5
+
   extension:
     name: browser extension
     needs: plan
@@ -409,7 +461,7 @@ jobs:
   ci-ok:
     name: CI passed
     if: always()
-    needs: [plan, rust, checks, translations, extension, windows-7, windows-link]
+    needs: [plan, rust, checks, translations, flaky, extension, windows-7, windows-link]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
