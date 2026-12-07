@@ -70,6 +70,10 @@ class Sleep(unittest.TestCase):
         got = find("sleep", {"crates/app/src/a.rs": src}, {"crates/app/src/a.rs": {2, 7}})
         self.assertEqual([f.line for f in got], [7])
 
+    def test_the_checkers_own_tests_are_skipped(self):
+        path = "tools/ci/tests/test_lint_rules.py"
+        self.assertEqual(find("sleep", {path: "time.sleep(1)"}, {path: {1}}), [])
+
     def test_non_test_files_ignored(self):
         self.assertEqual(find("sleep", {"tools/lab/x.ps1": "Start-Sleep 1"}, {"tools/lab/x.ps1": {1}}), [])
 

@@ -140,6 +140,8 @@ def rust_test_start(lines: list[str]) -> int | None:
 
 def check_sleep(tree: Tree) -> Iterator[Finding]:
     for path, added in sorted((tree.added or {}).items()):
+        if path in SELF:
+            continue
         lines = tree.lines(path)
         start = None
         if not TEST_PATH.search(path):
@@ -629,7 +631,8 @@ def main(argv: list[str] | None = None) -> int:
           f"{len(findings)} finding(s), {len(errors)} allowlist error(s)")
     if args.base:
         new = [ln for ln in git("diff", "--no-color", "-U0", args.base, "--", ALLOWLIST, cwd=root)
-               .splitlines() if ln.startswith("+") and not ln.startswith("+++")]
+               .splitlines() if ln.startswith("+") and not ln.startswith("+++")
+               and ln[1:].strip() and not ln[1:].lstrip().startswith("#")]
         if new:
             print("exceptions this change adds to the allowlist (a reviewer checks each reason):")
             print("\n".join("  " + ln[1:] for ln in new))
