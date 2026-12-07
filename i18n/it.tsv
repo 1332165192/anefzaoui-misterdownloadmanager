@@ -1232,6 +1232,10 @@
 #. a country's name (where a download's server is)
 	Bosnia and Herzegovina	Bosnia ed Erzegovina
 #. text in helpers.rs
+#. the first start's helpers window in MDM's Windows 7 version: yt-dlp's own builds no longer run on Windows 7, so MDM gets a yt-dlp built for Windows 7 (with QuickJS, the JavaScript runtime YouTube needs) and ffmpeg, and checks each file against the list of checked builds MDM publishes and signs (yt-dlp, ffmpeg and QuickJS are program names)
+#, machine
+	Both are open source. MDM gets ffmpeg and a yt-dlp built for Windows 7 (with QuickJS for YouTube) with its own downloader and checks each file against MDM's signed list before it runs. About 30 MB, once.	Entrambi sono open source. MDM scarica ffmpeg e un yt-dlp compilato per Windows 7 (con QuickJS per YouTube) con il proprio downloader e verifica ogni file rispetto all'elenco firmato di MDM prima di eseguirlo. Circa 30 MB, una sola volta.
+#. text in helpers.rs
 	Both are open source. MDM gets them from their official releases with its own downloader and checks each file's signature before it runs. About 100 MB, once.	Entrambi sono open source. MDM li scarica dalle release ufficiali con il proprio downloader e verifica la firma di ogni file prima di eseguirlo. Circa 100 MB, una sola volta.
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -1898,6 +1902,10 @@
 #. window title: an archive (zip, 7z, rar) that was downloaded is damaged
 #, machine
 	Damaged archive	Archivio danneggiato
+#. text in android/notices.rs
+#. a notification's title: a finished archive whose test found damaged files
+#, machine
+	Damaged download	Download danneggiato
 #. text in the download list (sizes, speeds, status)
 #. a download's status, whole (the Status cell's tip): its archive's test found it damaged; "Redownload" is the right-click command
 #, machine
@@ -2289,6 +2297,15 @@
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
 	Downloading Mesa's software renderer: {done} of {size}	Download del renderer software di Mesa in corso: {done} di {size}
+#. text in winupdate.rs
+#. Windows 7: MDM is starting to download Microsoft's update; {kb} = its number
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Downloading Microsoft's {kb}...	Download dell'aggiornamento {kb} di Microsoft...
+#. text in winupdate.rs
+#. Windows 7: MDM is downloading Microsoft's update; {kb} = its number, {percent} = how far, a number
+#, machine
+	Downloading Microsoft's {kb}... {percent}%	Download dell'aggiornamento {kb} di Microsoft... {percent}%
 #. text in archtest.rs
 #. in a download's log: after its archive test found damaged files, only their bytes are downloaded again from the same server; {size} like "1.20 MB"
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
@@ -2631,10 +2648,6 @@
 #, machine
 	Fetched once a day. Never added to private torrents.	Recuperato una volta al giorno. Mai aggiunto ai torrent privati.
 #. text in helpers.rs
-#. the first start's helpers window, where MDM downloads only ffmpeg (Windows 7)
-#, machine
-	ffmpeg is open source. MDM gets its own build with its own downloader and checks it against MDM's signed list before it runs. About 7 MB, once.	ffmpeg è open source. MDM scarica la propria versione con il proprio downloader e la verifica rispetto all'elenco firmato di MDM prima di eseguirla. Circa 7 MB, una sola volta.
-#. text in helpers.rs
 #. helper name and what it does (ffmpeg is a program's name)
 	ffmpeg: joins picture and sound	ffmpeg: unisce video e audio
 #. text in countries.rs
@@ -2845,6 +2858,10 @@
 #. text in helpers.rs
 #. a promise in the helpers window: the helpers are free, official and checked
 	Free, official and checked	Gratuiti, ufficiali e verificati
+#. text in helpers.rs
+#. a promise in the helpers window of MDM's Windows 7 version: the helpers are free, open source and checked
+#, machine
+	Free, open source and checked	Gratuiti, open source e verificati
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	French Guiana	Guyana francese
@@ -3273,6 +3290,10 @@
 #. text in extracting archives (a download's log, the Archive password window)
 #. in the "7-Zip needed" window, under why
 	Install 7-Zip (free), then right-click the download and choose Extract.	Installa 7-Zip (gratuito), poi fai clic destro sul download e scegli Estrai.
+#. text in winupdate.rs
+#. the title of the confirmation before MDM installs Microsoft's update on Windows 7
+#, machine
+	Install a Windows update	Installa un aggiornamento di Windows
 #. text in helpers.rs; text in the Download video window
 #. button: download and install the ffmpeg program
 	Install ffmpeg	Installa ffmpeg
@@ -3286,6 +3307,10 @@
 #. button in Download video: download and install Node.js, the JavaScript runtime YouTube needs (Node.js is a program's name)
 #, machine
 	Install Node.js	Installa Node.js
+#. text in winupdate.rs
+#. button where MDM's Windows 7 version offers yt-dlp and Windows lacks the update it needs: download Microsoft's update and install it (asks first)
+#, machine
+	Install the Windows update	Installa l'aggiornamento di Windows
 #. text in unix.rs
 #. Linux, after a missing library's name, on a distribution MDM doesn't know
 	Install what's missing from your distribution's packages.	Installa ciò che manca dai pacchetti della tua distribuzione.
@@ -4014,6 +4039,27 @@
 #. error installing Mesa's software renderer: the list of builds MDM accepts doesn't carry MDM's own signature
 #, machine
 	MDM's list of checked software renderers isn't signed by MDM's key, so nothing was installed	L'elenco dei renderer software verificati da MDM non è firmato dalla chiave di MDM, quindi non è stato installato nulla
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts couldn't be read; {detail} = the technical detail, in English
+#, machine
+	MDM's list of checked yt-dlp builds can't be read ({detail})	Impossibile leggere l'elenco delle build verificate di yt-dlp per MDM ({detail})
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: MDM installs only the Windows 7 builds named in a list it publishes, signed with its key, and that list couldn't be downloaded; {error} = why
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	MDM's list of checked yt-dlp builds could not be downloaded: {error}	Impossibile scaricare l'elenco delle build verificate di yt-dlp per MDM: {error}
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts has none for this computer's processor
+#, machine
+	MDM's list of checked yt-dlp builds has none for this computer	L'elenco delle build verificate di yt-dlp per MDM non ne contiene per questo computer
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts is older than one this copy of MDM already used (it never goes back to an older list)
+#, machine
+	MDM's list of checked yt-dlp builds is older than one already used, so yt-dlp wasn't installed	L'elenco delle build verificate di yt-dlp per MDM è meno recente di uno già usato, quindi yt-dlp non è stato installato
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts doesn't carry MDM's own signature
+#, machine
+	MDM's list of checked yt-dlp builds isn't signed by MDM's key, so yt-dlp wasn't installed	L'elenco delle build verificate di yt-dlp per MDM non è firmato con la chiave di MDM, quindi yt-dlp non è stato installato
 #. text in phoneoptions.rs
 #. the phone's Settings → Connection: no User-Agent of the user's own is set (MDM's own is sent)
 #, machine
@@ -4305,6 +4351,10 @@
 #. Link grabber, a link's status: a Google Drive folder that isn't shared with everyone needs the browser's Google sign-in. The sentence is the cell's hover tip
 #, machine
 	Needs a sign-in	Richiede un accesso
+#. text in winupdate.rs
+#. Helpers, yt-dlp's row on Windows 7 (one line): yt-dlp can't start without a Windows update this computer lacks; {kb} = its number (KB3063858)
+#, machine
+	Needs Microsoft's update {kb} first	Richiede prima l'aggiornamento {kb} di Microsoft
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Nepal	Nepal
@@ -5448,6 +5498,10 @@
 #. choice in Download video's Part: cut where the video has a keyframe, the streams copied as they are (fast; it may start a little before From)
 #, machine
 	Quick cut, at keyframes	Taglio rapido, ai fotogrammi chiave
+#. text in helpers.rs
+#. Helpers, Windows 7: no JavaScript runtime yet; MDM's yt-dlp for Windows 7 brings QuickJS (a program's name) with it
+#, machine
+	QuickJS comes with MDM's yt-dlp for Windows 7	QuickJS è incluso in yt-dlp per Windows 7 di MDM
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites: a note under the choices
 	Read on this computer only, and sent only to the video's site.	I cookie vengono letti solo su questo computer e inviati solo al sito del video.
@@ -5477,10 +5531,6 @@
 	Reading...	Lettura in corso...
 #. text in helpers.rs
 	Reads a page and lists every quality the site offers, up to 4K, from YouTube, Vimeo and over a thousand other sites.	Analizza una pagina ed elenca tutte le qualità offerte dal sito, fino al 4K, da YouTube, Vimeo e oltre mille altri siti.
-#. text in helpers.rs
-#. the first start's helpers window: yt-dlp's row where MDM has no copy of yt-dlp for this system (Windows 7, whose yt-dlp builds no longer start); the person can choose one that runs there
-#, machine
-	Reads a page and lists every quality the site offers. MDM has no copy of it for this system yet: choose one that runs here.	Analizza una pagina ed elenca tutte le qualità offerte dal sito. MDM non ne ha ancora una versione per questo sistema: scegline una compatibile.
 #. message or event log entry in the main window
 #. event log entry: Reannounce failed, with the reason
 #. {error} = an error message (keep the braces as they are)
@@ -6729,6 +6779,10 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Tanzania	Tanzania
+#. text in android/notices.rs
+#. a failed download's notification: a tap opens the app, where Retry is
+#, machine
+	Tap to open it and try again	Tocca per aprire e riprovare
 #. text in phoneoptions.rs
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #, machine
@@ -6971,6 +7025,10 @@
 #. error installing Mesa's software renderer: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
 #, machine
 	the downloaded software renderer isn't the build MDM's list of checked builds names, so it wasn't installed	Impossibile installare il renderer software scaricato: non corrisponde alla build indicata nell'elenco delle build verificate di MDM
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
+#, machine
+	the downloaded yt-dlp isn't the build MDM's list of checked builds names, so it wasn't installed	la versione di yt-dlp scaricata non corrisponde a quella indicata nell'elenco delle versioni verificate di MDM, quindi non è stata installata
 #. message or event log entry in the main window
 #. in the empty download list, under its title
 	The downloads you add, or drop on this window, show here.	I download che aggiungi o trascini su questa finestra compaiono qui.
@@ -7665,10 +7723,6 @@
 #. why Download Now is greyed in Download video: Part's To time isn't after its From time
 #, machine
 	To must come after From	A deve venire dopo Da
-#. text in helpers.rs
-#. the first start's helpers window, where MDM has no yt-dlp for the system (Windows 7): how to choose one; {path} = the menu, the window's button and the Helpers button that choose it, as the app names them (Tasks → Download video from a page... → Helpers... → Use another program...)
-#, machine
-	To save videos, choose a yt-dlp that runs here: {path}	Per salvare i video, scegli un eseguibile di yt-dlp compatibile con questo sistema: {path}
 #. text in the Batch download window; text in batchphone.rs
 	To:	A:
 #. text in phone.rs
@@ -7836,10 +7890,6 @@
 	Tuvalu	Tuvalu
 #. text in helpers.rs
 	Two free helpers make it work. Get them now, and saving a video is one click away when you find one.	Servono due programmi di supporto gratuiti. Scaricali ora: quando troverai un video, basterà un clic per salvarlo.
-#. text in helpers.rs
-#. the first start's helpers window, where MDM has no yt-dlp of its own for the system (Windows 7): it downloads only ffmpeg, and the person chooses a yt-dlp that runs there
-#, machine
-	Two free helpers make it work. MDM gets ffmpeg for you; yt-dlp is one you choose yourself on this system.	Servono due programmi di supporto gratuiti. MDM scarica ffmpeg per te; su questo sistema devi invece scegliere personalmente una versione adatta di yt-dlp.
 #. label in the Options window; text in the Options window; text in phoneoptions.rs
 #. Options → Proxy / Socks → Manual: label before the kind of proxy (HTTP, HTTPS, SOCKS5, SOCKS4)
 #, machine
@@ -8423,9 +8473,17 @@
 #. text in the Options window
 #. Options → Accounts: Windows Credential Manager didn't answer, so the sign-ins stay in MDM's settings, encrypted so that only this Windows account can read them
 	Windows Credential Manager didn't answer, so sign-ins and passwords are kept in MDM's settings, encrypted for your Windows account.	Gestione credenziali di Windows non ha risposto, quindi gli accessi e le password sono conservati nelle impostazioni di MDM, crittografate per il tuo account Windows.
+#. text in winupdate.rs
+#. Windows 7: Windows' own installer is installing the update (its window and the administrator prompt are Windows'); {kb} = its number
+#, machine
+	Windows is installing {kb}: follow its window.	Windows sta installando {kb}: segui le istruzioni nella finestra.
 #. text in a dialog box
 #. why the computer could not be put to sleep (fills {error})
 	Windows refused	Windows ha rifiutato l'operazione
+#. text in winupdate.rs
+#. Windows 7: Windows' installer says the update doesn't apply to this computer
+#, machine
+	Windows says {kb} isn't for this computer, so it wasn't installed.	Windows indica che l'aggiornamento {kb} non è applicabile a questo computer, pertanto non è stato installato.
 #. message or event log entry in the main window
 #. after ticking "Open magnet links and .torrent files with Mister Download Manager", when Windows' Default apps keeps another app; {apps}: their names. "MAGNET" as Windows' Default apps lists it
 #, machine
@@ -8600,6 +8658,15 @@
 	yt-dlp found no cookies of {browser} on this computer. Check the browser and its profile in Options → Sites Logins.	yt-dlp non ha trovato cookie di {browser} su questo computer. Controlla il browser e il suo profilo in Opzioni → Accessi ai siti.
 #. message or event log entry in the main window
 	yt-dlp is not installed (Tasks → Download video from a page installs it)	yt-dlp non è installato (lo installa Attività → Scarica video da una pagina)
+#. text in winupdate.rs
+#. Windows 7: yt-dlp can't start without a Windows update this computer lacks; {kb} = its number (KB3063858)
+#, machine
+	yt-dlp needs a Windows update first: Microsoft's {kb}, which this Windows 7 doesn't have yet.	yt-dlp richiede prima un aggiornamento di Windows: {kb} di Microsoft, che non è ancora installato su questo computer con Windows 7.
+#. text in winupdate.rs
+#. the confirmation before MDM installs Microsoft's update on Windows 7; {kb} = its number (KB3063858)
+#. \\n starts a new line: break lines where they fit the translation
+#, machine
+	yt-dlp needs Microsoft's update {kb} for Windows 7. MDM downloads it from Microsoft, checks it, and opens Windows' own installer for it. Windows asks for administrator rights, and may need to restart the computer afterwards.\n\nInstall it?	yt-dlp richiede l'aggiornamento {kb} di Microsoft per Windows 7. MDM lo scaricherà da Microsoft, ne verificherà l'integrità e aprirà il programma di installazione di Windows. Verranno richiesti i privilegi di amministratore e potrebbe essere necessario riavviare il computer al termine.\n\nVuoi installarlo?
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites: the tooltip of its choices
 	yt-dlp signs in to video sites with this browser's cookies, read from its files on this computer only. Used when the browser's extension didn't pass the page's own: a pasted address, a playlist.	yt-dlp accede ai siti video con i cookie di questo browser, letti dai suoi file solo su questo computer. Si usa quando l'estensione del browser non ha passato quelli della pagina: un indirizzo incollato, una playlist.
@@ -8792,6 +8859,23 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	{i} of {n}	{i} di {n}
+#. text in winupdate.rs
+#. Windows 7: the update is installed, and Windows must restart before yt-dlp can start
+#, machine
+	{kb} is installed: restart the computer, then yt-dlp works.	{kb} è stato installato: riavvia il computer per poter utilizzare yt-dlp.
+#. text in winupdate.rs
+#. Windows 7: the update is installed and yt-dlp can start
+#, machine
+	{kb} is installed: yt-dlp works now.	{kb} è stato installato: ora yt-dlp è pronto per l'uso.
+#. text in winupdate.rs
+#. Windows 7: the person said No to Windows' administrator prompt or to the installer; nothing was installed
+#, machine
+	{kb} wasn't installed: Windows' prompt was answered No.	{kb} non è stato installato: è stata selezionata la risposta No alla richiesta di Windows.
+#. text in winupdate.rs
+#. Windows 7: the update couldn't be downloaded or installed; {error} = why
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	{kb} wasn't installed: {error}	{kb} non è stato installato: {error}
 #. text in the Download video window
 #. in Download video's Sound list: a language's sound track that describes the picture for people who can't see it; {language} is the language's name
 #, machine

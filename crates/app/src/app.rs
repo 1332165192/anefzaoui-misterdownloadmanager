@@ -12833,12 +12833,18 @@ impl App {
             ctx.request_repaint_after(progress::SHOWN_WHOLE.saturating_sub(now.duration_since(at)));
         }
         if any_live {
-            // The list redraws as its progress clock ticks (every 250 ms), not a fixed
-            // 250 ms after this frame: a figure read on one tick is never left waiting
-            // for the next tick after the one it missed (#1441).
-            ctx.request_repaint_after(model::until_progress_tick(now));
-            // The speeds shown change on their own clock (#1176): a frame as it ticks.
-            ctx.request_repaint_after(model::until_shown(now));
+            if crate::renderer::on_processor() {
+                // Drawn on the processor (WARP, llvmpipe): once a second, on a tick of both
+                // clocks below (#2637).
+                ctx.request_repaint_after(model::until_on_processor_tick(now));
+            } else {
+                // The list redraws as its progress clock ticks (every 250 ms), not a fixed
+                // 250 ms after this frame: a figure read on one tick is never left waiting
+                // for the next tick after the one it missed (#1441).
+                ctx.request_repaint_after(model::until_progress_tick(now));
+                // The speeds shown change on their own clock (#1176): a frame as it ticks.
+                ctx.request_repaint_after(model::until_shown(now));
+            }
             // The list's progress figures, every 30 s while something runs: after a crash the
             // rows show about where each download was (torrents keep their own resume data,
             // files their state file; this is only what the list shows).
@@ -13953,6 +13959,10 @@ impl App {
                         Why::NoAdapter => off("No graphics card here has a driver for it"),
                         // i18n: View → Draw with: a greyed note under "… didn't start here"; why: the window stayed empty, so MDM started again with OpenGL
                         Why::NoFirstFrame => off("Its first frame didn't show within 10 seconds"),
+                        // i18n: View → Draw with: a greyed note under "… didn't start here"; why: MDM's window froze inside the graphics card's driver while it drew with that graphics system ("it": Direct3D), so MDM draws with OpenGL now
+                        Why::FrozeInDriver => {
+                            off("The window froze inside the graphics driver with it")
+                        }
                         // i18n: View → Draw with: a greyed note under "… didn't start here"; why: MDM crashed or was closed while starting with it
                         Why::EndedEarly => off("Its last start ended before its first frame"),
                         // i18n: View → Draw with: a greyed note under "… didn't start here"; why: the graphics card stopped working twice (a driver update or reset)
@@ -18553,8 +18563,15 @@ fn alt_alone_released(events: &[egui::Event], down: &mut bool, alone: &mut bool)
                 *alone = false;
             }
             egui::Event::WindowFocused(false) => {
+                // Alt+Tab away: Windows lets go of Alt for the window as it loses the focus
+                // (winit's ModifiersChanged comes just before Focused(false)), with no other key
+                // seen (the system keeps the Tab). When the press, that release and the focus
+                // loss come in one pass (a slow frame: llvmpipe, Windows 7), the release isn't
+                // Alt alone: it opened the first menu in a window without the focus, and the menu
+                // stayed over the other program (#2658).
                 *down = false;
                 *alone = false;
+                released = false;
             }
             _ => {}
         }
@@ -21961,6 +21978,22 @@ mod alt_key_tests {
             &mut alone
         ));
         assert!(!alt_alone_released(&[alt(false)], &mut down, &mut alone));
+        // Alt+Tab away in one pass, as Windows and winit give it: Alt down, its release as the
+        // window loses the focus, then the focus loss; the Tab never reaches the window (#2658).
+        let tab_away = [
+            alt(true),
+            key(Key::AltLeft, true),
+            alt(false),
+            Event::WindowFocused(false),
+        ];
+        assert!(!alt_alone_released(&tab_away, &mut down, &mut alone));
+        // In two passes the focus count makes the release stale ([`App::frame`]'s epoch).
+        assert!(!alt_alone_released(&[alt(true)], &mut down, &mut alone));
+        assert!(!alt_alone_released(
+            &[alt(false), Event::WindowFocused(false)],
+            &mut down,
+            &mut alone
+        ));
     }
 }
 

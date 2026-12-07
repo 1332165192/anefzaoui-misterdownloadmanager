@@ -348,6 +348,8 @@ impl VideoDialog {
                 Tool::JsRuntime => {
                     crate::i18n::t("Downloading and verifying Node.js (40 to 60 MB)...")
                 }
+                // Windows 7's only, never on a phone.
+                Tool::WindowsUpdate => "",
             };
             // How far it has come: "4.2 MB of 23.1 MB", and a bar, once the size is known.
             let got = self
