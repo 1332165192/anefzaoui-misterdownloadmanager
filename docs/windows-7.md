@@ -72,7 +72,8 @@ they are. **Not now** keeps the Windows 7 copy, and it isn't asked again.
   check refused its own, isn't in the Windows 7 build (its encryption library doesn't run on
   Windows 7). Such a download stays with the browser, as when that connection fails.
 - **The browser extension** needs Chrome 116 or Firefox 140 or later, and the last versions for
-  Windows 7 are Chrome 109 and Firefox ESR 115: the extension can't be added there yet. Add
+  Windows 7 are Chrome 109 and Firefox ESR 115: the extension can't be added there yet, so MDM
+  doesn't offer it there (on Windows 7 and 8.1; a Windows 7 copy on Windows 10 or 11 does). Add
   downloads with **Add URL**, the clipboard or the drop target
   ([Adding downloads](adding-downloads.md)).
 - **Crash reports** work as elsewhere ([Crash reports](crash-reports.md)). MDM and its crash
