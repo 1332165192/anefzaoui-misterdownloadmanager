@@ -155,6 +155,8 @@ mod tests {
         }
     }
 
+    // Windows only: the paths are Windows' (elsewhere `join` puts a `/` between them).
+    #[cfg(windows)]
     #[test]
     fn wusa_is_windows_own() {
         // Every build, a 32-bit one on 64-bit Windows too: System32's, never Sysnative's (which

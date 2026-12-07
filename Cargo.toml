@@ -1,9 +1,8 @@
 [workspace]
 resolver = "3"
 members = ["crates/*"]
-# windows-link's copies for Windows 7's build ([patch.crates-io] below) are patches, not members;
-# the fuzz targets are a workspace of their own (nightly, libFuzzer): see fuzz/Cargo.toml.
-exclude = ["tools/win7/windows-link", "fuzz"]
+# The fuzz targets are a workspace of their own (nightly, libFuzzer): see fuzz/Cargo.toml.
+exclude = ["fuzz"]
 
 [workspace.package]
 version = "0.6.0-pre.1"
@@ -313,14 +312,14 @@ overflow-checks = false
 [patch.crates-io]
 # Windows 7's build (docs/windows-7.md): windows-link, through which windows-rs (windows-core,
 # windows-result...) names each function's DLL, with one change that acts on Rust's win7 targets
-# only: what it links from Windows 8's combase.dll comes from ole32.dll, which Windows 7 has
-# (tools/win7/windows-link/<version>/src/lib.rs says more): 0.2.1, the one version in the tree.
-# A [patch] can't be limited to one target: these copies are compiled into every build,
-# Windows 10 and 11, Linux and macOS too (where the macro expands as windows-link's own), and
-# Cargo.lock carries no checksum for them. CI checks instead that they are the published crates
-# (their .crate files' SHA-256 as Cargo.lock had it) with that one change and nothing else
-# (tools/win7/check_windows_link.py).
-windows-link = { path = "tools/win7/windows-link/0.2.1" }
+# only: what it links from Windows 8's combase.dll comes from ole32.dll, which Windows 7 has.
+# 0.2.1, the one version in the tree, from the owner's fork anefzaoui/windows-link (branch
+# mdm-win7: the published crate, then the patch; its README says more), pinned by commit.
+# A [patch] can't be limited to one target: it is compiled into every build, Windows 10 and 11,
+# Linux and macOS too (where the macro expands as windows-link's own). CI checks that the pinned
+# commit's crate is the published one (its .crate file's SHA-256 as Cargo.lock had it) with that
+# one change and nothing else (tools/win7/check_windows_link.py, which names the same commit).
+windows-link = { git = "https://github.com/anefzaoui/windows-link.git", rev = "e2d5bea2b4d391d0a430a4fd69c07441c6535126" }
 # librqbit 9.1.0 with per-torrent rate limits that change while a torrent runs (#39), and a
 # magnet lookup's progress counted (#92), and every socket bound to one address (`bind_ip`,
 # #143), and every HTTP client of a session built through MDM's TLS setup (`configure_http_client`:
@@ -368,7 +367,12 @@ egui_glow = { git = "https://github.com/anefzaoui/egui.git", rev = "a85363f7280e
 egui-wgpu = { git = "https://github.com/anefzaoui/egui.git", rev = "a85363f7280e384541454fc2ffc4294f9f76e386" }
 egui_extras = { git = "https://github.com/anefzaoui/egui.git", rev = "a85363f7280e384541454fc2ffc4294f9f76e386" }
 eframe = { git = "https://github.com/anefzaoui/egui.git", rev = "a85363f7280e384541454fc2ffc4294f9f76e386" }
-winit = { git = "https://github.com/storytold/winit.git", rev = "a517b3846ee8457d84ee4975110bfda6797c44dc" }
+# winit: storytold's craft fork at a517b38 with one change, from the owner's fork (branch
+# fix/windows-taskbar-created-reentrancy, proposed to storytold/winit's craft/0.30.13): on
+# Windows, `TaskbarCreated` no longer holds the window-state lock across Explorer's COM call,
+# where a second `TaskbarCreated` re-entered and hung the window thread for good (#2728). Back to
+# storytold's commit once craft/0.30.13 has it.
+winit = { git = "https://github.com/anefzaoui/winit.git", rev = "1743232236b0f92a95b87f016f59385e64690e71" }
 # wgpu-hal 30.0.1 (the v30.0.1 release commit) with one change: a window's Direct3D 12 swap chain
 # is made with DXGI_SCALING_NONE instead of STRETCH, so while a dialog resizes, Windows shows the
 # last frame unscaled until one of the new size comes, instead of stretching it (#471, by

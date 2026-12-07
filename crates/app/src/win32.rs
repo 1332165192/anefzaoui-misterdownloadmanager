@@ -8721,6 +8721,71 @@ pub fn thread_id() -> u32 {
     unsafe { windows_sys::Win32::System::Threading::GetCurrentThreadId() }
 }
 
+/// Tell `power` when the computer is about to sleep (`true`) and when it woke (`false`), on a
+/// thread of the system's own, so a window thread that is stuck as the computer goes to sleep
+/// doesn't hold the news back (crash.rs's freeze watchdog, #2537). Windows 8 and later
+/// (`PowerRegisterSuspendResumeNotification`, looked up at run time: Windows 7 has none, and
+/// its watchdog sees a sleep by its clocks alone). False when it couldn't be asked for.
+pub fn watch_power(power: fn(bool)) -> bool {
+    use windows_sys::Win32::System::LibraryLoader::{
+        GetProcAddress, LOAD_LIBRARY_SEARCH_SYSTEM32, LoadLibraryExW,
+    };
+    use windows_sys::Win32::System::Power::DEVICE_NOTIFY_SUBSCRIBE_PARAMETERS;
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        DEVICE_NOTIFY_CALLBACK, PBT_APMRESUMEAUTOMATIC, PBT_APMRESUMESUSPEND, PBT_APMSUSPEND,
+    };
+    type Register = unsafe extern "system" fn(u32, *mut c_void, *mut *mut c_void) -> u32;
+    static POWER: std::sync::OnceLock<fn(bool)> = std::sync::OnceLock::new();
+    if POWER.set(power).is_err() {
+        return false;
+    }
+    unsafe extern "system" fn on_power(_: *const c_void, kind: u32, _: *const c_void) -> u32 {
+        let asleep = match kind {
+            PBT_APMSUSPEND => true,
+            PBT_APMRESUMEAUTOMATIC | PBT_APMRESUMESUSPEND => false,
+            _ => return 0,
+        };
+        if let Some(power) = POWER.get() {
+            power(asleep);
+        }
+        0
+    }
+    let name: Vec<u16> = "powrprof.dll\0".encode_utf16().collect();
+    // SAFETY: a NUL-terminated System32 DLL name; the module stays loaded for the process's
+    // life. The parameters are leaked: the system keeps the pointer for as long as the
+    // registration, which is never undone (the process's life). The callback only reads a
+    // `OnceLock` and stores atomics (crash.rs `power`), from any thread.
+    unsafe {
+        let module = LoadLibraryExW(
+            name.as_ptr(),
+            std::ptr::null_mut(),
+            LOAD_LIBRARY_SEARCH_SYSTEM32,
+        );
+        if module.is_null() {
+            return false;
+        }
+        let Some(register) = GetProcAddress(
+            module,
+            c"PowerRegisterSuspendResumeNotification".as_ptr().cast(),
+        ) else {
+            return false;
+        };
+        let register =
+            std::mem::transmute::<unsafe extern "system" fn() -> isize, Register>(register);
+        let params: &'static mut DEVICE_NOTIFY_SUBSCRIBE_PARAMETERS =
+            Box::leak(Box::new(DEVICE_NOTIFY_SUBSCRIBE_PARAMETERS {
+                Callback: Some(on_power),
+                Context: std::ptr::null_mut(),
+            }));
+        let mut handle: *mut c_void = std::ptr::null_mut();
+        register(
+            DEVICE_NOTIFY_CALLBACK,
+            (params as *mut DEVICE_NOTIFY_SUBSCRIBE_PARAMETERS).cast(),
+            &mut handle,
+        ) == 0
+    }
+}
+
 /// Give this process's working set back to the system while every window is out of sight
 /// (#72, #2446: hidden to the tray or minimized): the pages go to the standby list, still in
 /// RAM, and come back on first touch (soft faults, no disk). What Task Manager's "Memory" column
@@ -8871,8 +8936,109 @@ pub fn to_recycle_bin(files: &[std::path::PathBuf]) -> bool {
     r == 0 && op.fAnyOperationsAborted == 0
 }
 
+/// This process's hard page faults so far: the pages Windows had to read back from the disk
+/// (the paging file, or a mapped file such as a font) because they were no longer in memory
+/// (#2196). `NtQuerySystemInformation`'s list of processes is the one place Windows counts them
+/// per process (`HardFaultCount`, Windows 7 on); it lists every process of the computer, a few
+/// milliseconds, so the freeze watchdog asks only once a frame is already long. None when
+/// ntdll doesn't answer.
+pub fn hard_faults() -> Option<u64> {
+    use windows_sys::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress};
+    use windows_sys::Win32::System::Threading::GetCurrentProcessId;
+    type Query = unsafe extern "system" fn(u32, *mut c_void, u32, *mut u32) -> i32;
+    /// The start of a SYSTEM_PROCESS_INFORMATION entry, up to its process id: the same fields on
+    /// 32 and 64 bits, only the pointers' sizes (and so the id's place) differ.
+    #[repr(C)]
+    struct Head {
+        next: u32,
+        threads: u32,
+        private_set: i64,
+        hard_faults: u32,
+        threads_peak: u32,
+        cycles: u64,
+        created: i64,
+        user: i64,
+        kernel: i64,
+        name_len: u16,
+        name_max: u16,
+        name: *const u16,
+        priority: i32,
+        pid: usize,
+    }
+    const SYSTEM_PROCESS_INFORMATION: u32 = 5;
+    const STATUS_INFO_LENGTH_MISMATCH: i32 = 0xC000_0004_u32 as i32;
+    static QUERY: std::sync::OnceLock<Option<Query>> = std::sync::OnceLock::new();
+    let query = (*QUERY.get_or_init(|| {
+        let name: Vec<u16> = "ntdll.dll\0".encode_utf16().collect();
+        // SAFETY: ntdll is in every process and never unloaded; the name is NUL-terminated, and
+        // the function's signature is NtQuerySystemInformation's.
+        unsafe {
+            let module = GetModuleHandleW(name.as_ptr());
+            if module.is_null() {
+                return None;
+            }
+            GetProcAddress(module, c"NtQuerySystemInformation".as_ptr().cast())
+                .map(|p| std::mem::transmute::<unsafe extern "system" fn() -> isize, Query>(p))
+        }
+    }))?;
+    // SAFETY: a plain query.
+    let me = unsafe { GetCurrentProcessId() } as usize;
+    // u64s: the entries' 8-byte fields aligned.
+    let mut buf: Vec<u64> = vec![0; 64 * 1024];
+    for _ in 0..4 {
+        let bytes = (buf.len() * 8) as u32;
+        let mut needed = 0u32;
+        // SAFETY: the buffer is `bytes` long and written by the call only within that.
+        let status = unsafe {
+            query(
+                SYSTEM_PROCESS_INFORMATION,
+                buf.as_mut_ptr().cast(),
+                bytes,
+                &mut needed,
+            )
+        };
+        if status == STATUS_INFO_LENGTH_MISMATCH {
+            // More processes since: room for them and a few more.
+            buf = vec![0; (needed as usize + 64 * 1024) / 8 + 1];
+            continue;
+        }
+        if status < 0 {
+            return None;
+        }
+        let base = buf.as_ptr().cast::<u8>();
+        let end = bytes as usize;
+        let mut at = 0usize;
+        while at + size_of::<Head>() <= end {
+            // SAFETY: inside the buffer the call filled (checked above); entries start at
+            // 8-byte multiples, read unaligned anyway.
+            let head = unsafe { std::ptr::read_unaligned(base.add(at).cast::<Head>()) };
+            if head.pid == me {
+                return Some(u64::from(head.hard_faults));
+            }
+            if head.next == 0 {
+                return None;
+            }
+            at += head.next as usize;
+        }
+        return None;
+    }
+    None
+}
+
+#[cfg(test)]
+mod hard_fault_tests {
+    /// This process is found in the system's list, and its count only grows.
+    #[test]
+    fn this_process_hard_faults_are_counted() {
+        let first = super::hard_faults().expect("this process in the system's list");
+        let then = super::hard_faults().expect("still there");
+        assert!(then >= first, "{first} then {then}");
+    }
+}
+
 /// Thread `tid`'s processor time so far, and this process's page faults so far (soft ones
-/// included: Windows counts no hard faults per process here): crash.rs's freeze notes.
+/// included: Windows counts no hard faults per process here, [`hard_faults`] does): crash.rs's
+/// freeze notes.
 pub fn thread_usage(tid: u32) -> Option<crate::crash::Usage> {
     use windows_sys::Win32::Foundation::{CloseHandle, FILETIME};
     use windows_sys::Win32::System::ProcessStatus::{
@@ -9016,7 +9182,7 @@ pub fn gl_driver(gl: &eframe::glow::Context) -> String {
 /// delay-loaded (build.rs, `/DELAYLOAD:opengl32.dll`): nothing has loaded an `opengl32.dll` before
 /// OpenGL's first start, and once this one is loaded by its full path, every later load by name
 /// (eframe's, GDI's pixel formats, the delay-loaded imports) is answered with it, as Windows does
-/// for a DLL of that name loaded already. Its own DLLs (pal1000's `libgallium_wgl.dll`) come from
+/// for a DLL of that name loaded already. Its own DLLs (Mesa's `libgallium_wgl.dll`) come from
 /// its folder, the rest from System32 only. It stays loaded for the process's life.
 ///
 /// Refused when an `opengl32.dll` is loaded already (Windows' own: a start with OpenGL before
@@ -9043,9 +9209,10 @@ pub fn load_mesa(dll: &std::path::Path) -> Result<(), String> {
             path_of(before)
         ));
     }
-    // pal1000's gallium has Mesa's Direct3D 12 driver too, which would draw on WARP again:
-    // llvmpipe only. Set before Mesa is loaded (its C runtime takes the environment then); MDM
-    // itself reads no GALLIUM_ variable.
+    // llvmpipe only: MDM's own Mesa build has no Direct3D 12 driver, but pal1000's (what lists
+    // before it named, still installed where it was) has, which would draw on WARP again. Set
+    // before Mesa is loaded (its C runtime takes the environment then); MDM itself reads no
+    // GALLIUM_ variable.
     // SAFETY: Windows' environment is the process's own block, written through Rust's lock.
     unsafe { std::env::set_var("GALLIUM_DRIVER", "llvmpipe") };
     let path: Vec<u16> = dll.as_os_str().encode_wide().chain(Some(0)).collect();
@@ -10322,6 +10489,24 @@ mod classic_text {
     /// How much the smooth look thins its edges: 1.0 keeps DirectWrite's coverage as it is.
     const SMOOTH_COVERAGE_GAMMA: f32 = 1.8;
 
+    /// Below this width (px, the font's own) a letter is narrow: i, l, ı, I, j, t, f, !...
+    const NARROW: f32 = 4.0;
+
+    /// A letter's width in the classic look: the whole pixels GDI's hinting gives it (`hinted`),
+    /// as Windows' own controls draw it, but for a narrow letter that hinting makes a whole
+    /// pixel or more narrower than the font's own width (`linear`), which keeps that width,
+    /// rounded. Tahoma's hinting draws i, l, ı, I and İ two pixels wide at 14 and 15 px, beside
+    /// an n of 8: the size MDM's 11 px text takes at 125 % (13.75), where Windows' own dialogs
+    /// use 13 px and give them 3. Turkish, with an ı in most words, showed it most: "Bağlanılıyor"
+    /// with its ı, l, ı touching (#2594). Elsewhere (Tahoma at 11 px, its bold at 13) the
+    /// hinting keeps its look: the letters it narrows there are wide ones.
+    pub(super) fn classic_advance(hinted: f32, linear: Option<f32>) -> f32 {
+        match linear {
+            Some(linear) if linear < NARROW && linear - hinted >= 1.0 => linear.round(),
+            _ => hinted,
+        }
+    }
+
     pub struct Glyphs {
         factory: IDWriteFactory2,
         dir: PathBuf,
@@ -10507,10 +10692,21 @@ mod classic_text {
                     .ok()?;
                 }
             }
-            let advance = metrics.advanceWidth as f32 * em / f32::from(font.designUnitsPerEm);
+            let upem = f32::from(font.designUnitsPerEm);
+            let advance = metrics.advanceWidth as f32 * em / upem;
             // Smooth: the font's own width, as egui lays a line out by it (and places each letter
-            // at a quarter pixel). Classic: the whole pixels GDI's hinting gives.
-            let advance_px = if smooth { advance } else { advance.round() };
+            // at a quarter pixel). Classic: the whole pixels GDI's hinting gives, but for a narrow
+            // letter it squeezes ([`classic_advance`]).
+            let advance_px = if smooth {
+                advance
+            } else {
+                let mut design = DWRITE_GLYPH_METRICS::default();
+                // SAFETY: one element, the count given.
+                let linear = unsafe { face.GetDesignGlyphMetrics(&id, 1, &mut design, false) }
+                    .ok()
+                    .map(|()| design.advanceWidth as f32 * em / upem);
+                classic_advance(advance.round(), linear)
+            };
             let origin = if smooth { req.subpixel_offset_px } else { 0.0 };
             let bitmap = self
                 .draw(face, id, em, smooth, origin)
@@ -11020,6 +11216,40 @@ mod classic_text_tests {
                 }
             }
         }
+    }
+
+    /// #2594: at 14 and 15 px (MDM's 11 px text at 125 %), Tahoma's hinting gave i, l and ı two
+    /// pixels beside an n of eight, and Turkish's "Bağlanılıyor" ran its ı, l, ı together. They
+    /// get the font's own width there; at 11 px (100 %) and in bold at 13, GDI's widths stay.
+    #[test]
+    fn narrow_letters_keep_their_width_where_hinting_squeezes_them() {
+        use super::classic_text::classic_advance;
+        assert_eq!(classic_advance(2.0, Some(3.2)), 3.0, "i at 14 px");
+        assert_eq!(classic_advance(2.0, Some(3.43)), 3.0, "l at 15 px");
+        assert_eq!(classic_advance(2.0, Some(2.51)), 2.0, "i at 11 px: GDI's 2");
+        assert_eq!(
+            classic_advance(8.0, Some(9.2)),
+            8.0,
+            "m at 11 px: a wide letter"
+        );
+        assert_eq!(classic_advance(5.0, Some(6.3)), 5.0, "bold I at 13 px");
+        assert_eq!(classic_advance(3.0, None), 3.0);
+        let mut g = glyphs();
+        let tahoma = FontFamily::Name("tahoma".into());
+        let width = |g: &mut super::classic_text::Glyphs, ch: &str, size: f32| {
+            g.glyph(&req(ch, &tahoma, size), false, false)
+                .unwrap()
+                .advance_px
+        };
+        for size in [13.75, 15.0] {
+            for ch in ["i", "l", "ı"] {
+                assert!(width(&mut g, ch, size) >= 3.0, "{ch} at {size}");
+            }
+            assert!(width(&mut g, "n", size) >= 8.0);
+        }
+        // 100 %: as Windows' own dialogs draw Tahoma 8 pt.
+        assert_eq!(width(&mut g, "i", 11.0), 2.0);
+        assert_eq!(width(&mut g, "n", 11.0), 6.0);
     }
 
     /// #837: Chinese, Japanese and Korean characters are drawn by the same rasterizer as the

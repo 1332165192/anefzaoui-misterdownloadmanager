@@ -40,9 +40,10 @@ they are. **Not now** keeps the Windows 7 copy, and it isn't asked again.
   OpenGL only. Windows' own OpenGL (version 1.1, what a PC without its graphics driver, a virtual
   machine without its guest tools or Remote Desktop gets) can't draw them. MDM then offers **Mesa's
   software renderer** (llvmpipe), as Windows 10 and 11 do where no graphics card draws: a message
-  asks whether to download it (about 63 MB, from Mesa's builds on GitHub, checked against MDM's
-  signed list), Windows' own progress window shows the download, and MDM starts again and draws
-  with it, on 64-bit and 32-bit Windows 7. It uses the processor instead of a graphics card, so the
+  asks whether to download it (about 15 MB on 64-bit Windows 7 and 13 MB on 32-bit, MDM's own
+  build of Mesa on GitHub, made for Windows 7 and later, checked against MDM's signed list),
+  Windows' own progress window shows the download, and MDM starts again and draws with it, on
+  64-bit and 32-bit Windows 7. It uses the processor instead of a graphics card, so the
   windows come up a few seconds slower. Choose **No** to install your graphics card's driver
   instead. Once a graphics driver with OpenGL 2.1 or later is there, MDM draws with it again.
 - **For video pages, one Windows update for yt-dlp:** the yt-dlp built for Windows 7 needs two
@@ -97,7 +98,8 @@ they are. **Not now** keeps the Windows 7 copy, and it isn't asked again.
   check refused its own, isn't in the Windows 7 build (its encryption library doesn't run on
   Windows 7). Such a download stays with the browser, as when that connection fails.
 - **The browser extension** needs Chrome 116 or Firefox 140 or later, and the last versions for
-  Windows 7 are Chrome 109 and Firefox ESR 115: the extension can't be added there yet. Add
+  Windows 7 are Chrome 109 and Firefox ESR 115: the extension can't be added there yet, so MDM
+  doesn't offer it there (on Windows 7 and 8.1; a Windows 7 copy on Windows 10 or 11 does). Add
   downloads with **Add URL**, the clipboard or the drop target
   ([Adding downloads](adding-downloads.md)).
 - **Crash reports** work as elsewhere ([Crash reports](crash-reports.md)). MDM and its crash
@@ -117,7 +119,11 @@ The Windows 7 build is Rust's own Windows 7 targets, `x86_64-win7-windows-msvc` 
 `i686-win7-windows-msvc` ([their page](https://doc.rust-lang.org/nightly/rustc/platform-support/win7-windows-msvc.html)).
 They are tier 3: Rust ships no standard library for them, so it is built from source with the
 program (`-Zbuild-std`), which takes a nightly toolchain and its `rust-src`. The nightly is pinned
-in `tools/win7/toolchain.txt` and moved on on purpose.
+in `tools/win7/toolchain.txt` and moved on on purpose: once a week, the **Windows 7 toolchain**
+workflow (`.github/workflows/win7-toolchain.yml`) builds both processors with Rust's newest
+nightly, checks their imports and runs the tests, and when all pass proposes the new pin on a
+`win7-toolchain/<nightly>` branch (a pull request, or a link in the `win7-toolchain` issue where
+Actions can't open one). It is merged after a run on the Windows 7 test machines.
 
 ```
 tools\win7\cargo.ps1 -Arch x64 build --release --no-default-features -p mdm-app
@@ -165,8 +171,10 @@ targets. So `imports.py check` also fails on a program that holds the name `Proc
 `bcryptprimitives` at all, and on one whose header asks for a newer Windows than 7 (an operating
 system or subsystem version above 6.1).
 
-windows-rs links a few COM functions from Windows 8's `combase.dll`. A copy of windows-link (the
-crate that names each function's DLL), patched into the workspace, links them from `ole32.dll`
-instead, on these targets only. A patch can't be limited to one target, so the copy is compiled
-into every build (where it does what windows-link does), and CI checks it is the published crate
-with that one change (`tools/win7/check_windows_link.py`).
+windows-rs links a few COM functions from Windows 8's `combase.dll`. windows-link (the crate that
+names each function's DLL) comes from a fork,
+[anefzaoui/windows-link](https://github.com/anefzaoui/windows-link) (branch `mdm-win7`), patched
+into the workspace and pinned by commit: it links them from `ole32.dll` instead, on these targets
+only. A patch can't be limited to one target, so the fork's crate is compiled into every build
+(where it does what windows-link does), and CI checks that the pinned commit holds the published
+crate with that one change and nothing else (`tools/win7/check_windows_link.py`).

@@ -273,8 +273,19 @@ pub fn apply_mode(ctx: &egui::Context) {
     // The window's own theme (caption, DWM): otherwise winit follows the system theme.
     ctx.send_viewport_cmd_to(
         egui::ViewportId::ROOT,
-        egui::ViewportCommand::SetTheme(system_theme(dark_surface)),
+        egui::ViewportCommand::SetTheme(main_window_theme(dark_surface)),
     );
+}
+
+/// The main window's own theme for a dark (true) or light surface. macOS: the system's own (none
+/// set) when it is the same, so that AppKit tells winit when the system's changes and the theme
+/// check runs at once in the frame that wakes (#2529); set, winit hears no change of it.
+fn main_window_theme(dark: bool) -> egui::SystemTheme {
+    #[cfg(target_os = "macos")]
+    if crate::unix::macos_system_dark() == Some(dark) {
+        return egui::SystemTheme::SystemDefault;
+    }
+    system_theme(dark)
 }
 
 /// The winit window theme for a dark (true) or light caption.
@@ -288,7 +299,7 @@ pub fn system_theme(dark: bool) -> egui::SystemTheme {
 
 /// Decide the mode from the setting and the system's: Windows' app mode; on Linux the desktop's
 /// preference (the freedesktop portal), else what the window system reports; on macOS the
-/// appearance the window system reports (light when nothing says). True if it changed.
+/// application's appearance (the system's, live, #2529). True if it changed.
 /// `always_dark` (View → Always dark, #60): dark whatever the system says, for desktops that
 /// report no preference.
 /// On Windows the registry is read by `lookwatch`'s thread, never this one (#719).
@@ -303,10 +314,29 @@ pub fn update(dark_mode_support: bool, always_dark: bool, ctx: &egui::Context) -
     #[cfg(target_os = "android")]
     let system_dark = crate::android::system_dark()
         .unwrap_or_else(|| ctx.system_theme() == Some(egui::Theme::Dark));
-    #[cfg(not(any(windows, target_os = "linux", target_os = "android")))]
+    // macOS: the application's appearance, which follows the system's live; the window's (what
+    // egui hears from winit) is the one MDM set (#2529).
+    #[cfg(target_os = "macos")]
+    let system_dark = crate::unix::macos_system_dark()
+        .unwrap_or_else(|| ctx.system_theme() == Some(egui::Theme::Dark));
+    #[cfg(not(any(
+        windows,
+        target_os = "linux",
+        target_os = "android",
+        target_os = "macos"
+    )))]
     let system_dark = ctx.system_theme() == Some(egui::Theme::Dark);
     let want = wanted(dark_mode_support, always_dark, system_dark);
     let changed = DARK.swap(want, Ordering::Relaxed) != want;
+    // macOS: the system's own change re-applies the mode even when MDM's stays (dark mode support
+    // off, Always dark): the main window, following the system's when it was the same
+    // (`main_window_theme`), is given MDM's again.
+    #[cfg(target_os = "macos")]
+    let changed = {
+        static SYSTEM: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(u8::MAX);
+        let now = u8::from(system_dark);
+        (SYSTEM.swap(now, Ordering::Relaxed) != now) | changed
+    };
     #[cfg(target_os = "android")]
     if changed {
         tracing::info!("dark mode: {want} (the phone's: {system_dark})");

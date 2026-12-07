@@ -7,14 +7,15 @@ release source with only what MDM uses, and published, by github.com/anefzaoui/m
 MDMs from before it BtbN's builds (github.com/BtbN/FFmpeg-Builds, the `build` lines), but only
 when the zip's SHA-256 is in this list, signed with MDM's release key. Nothing a release says is
 trusted on its own: the list is made from builds downloaded (or built) and hashed here. Mesa's llvmpipe the
-same way, from pal1000's builds (github.com/pal1000/mesa-dist-win, MIT): the archive's SHA-256
-and size, and the SHA-256 of each file MDM takes from it. Windows 7's yt-dlp the same way, from
-the maintainer's own builds for Windows 7 (github.com/anefzaoui/mdm-win7-helpers): yt-dlp's own
+same way, from MDM's own build of it (github.com/anefzaoui/mesa-dist-win: pal1000's mesa-dist-win,
+MIT, made to build llvmpipe alone, one archive per processor): each archive's SHA-256 and size,
+and the SHA-256 of each file MDM takes from it. Windows 7's yt-dlp the same way, from the
+maintainer's own builds for Windows 7 (github.com/anefzaoui/mdm-win7-helpers): yt-dlp's own
 Windows builds no longer start there, and those aren't signed by yt-dlp's key, so MDM takes them
 only as this list names them.
 
     python tools/release/ffmpeg_list.py make autobuild-2026-10-31-12-59
-    python tools/release/ffmpeg_list.py mesa 26.3.1
+    python tools/release/ffmpeg_list.py mesa mdm-26.3.1-1
     python tools/release/ffmpeg_list.py ytdlp-win7 yt-dlp-2026.12.06
     python tools/release/ffmpeg_list.py own 9.1-20261207
     python tools/release/ffmpeg_list.py sign        # the maintainer, with MDM's release key
@@ -29,12 +30,14 @@ make TAG   Downloads, for each processor MDM installs ffmpeg on, the LGPL shared
            and its daily builds for about two weeks, and the list names the build's own address.
            GH_TOKEN (or GITHUB_TOKEN), when set, is sent to GitHub's API. The list's Mesa line
            is kept as it is.
-mesa TAG   Downloads pal1000's release TAG (a Mesa version, 26.3.1), its MSVC archive
-           (mesa3d-TAG-release-msvc.7z), checks it against GitHub's own digest of it (any
-           difference, or no digest, stops here), takes its x64 and x86 OpenGL files out with 7-Zip
-           (7z on PATH, or 7-Zip's own folder), hashes them, and writes the list's Mesa line with
-           a new sequence number (its ffmpeg lines kept). MDM offers what this line names: a
-           new Mesa is a new list, nothing in MDM itself.
+mesa TAG   Downloads, from MDM's Mesa build's release TAG (mdm-<Mesa version>-<build>,
+           mdm-26.3.1-1), each processor's archive (mesa-llvmpipe-<version>-<x64|x86>.7z),
+           checks it against GitHub's own digest of it and against the release's SHA256SUMS.txt
+           (any difference, or no digest, stops here), takes its OpenGL files out with 7-Zip (7z
+           on PATH, or 7-Zip's own folder), hashes them (and checks them against SHA256SUMS.txt
+           too), and writes the list's Mesa lines, one per processor, with a new sequence number
+           (its ffmpeg lines kept). MDM offers what these lines name: a new Mesa is a new list,
+           nothing in MDM itself.
 ytdlp-win7 TAG
            Downloads anefzaoui/mdm-win7-helpers' release TAG (yt-dlp-<version>; a nightly,
            yt-dlp-nightly-<version>, only with --pre-release): each program file it has (.exe,
@@ -111,14 +114,17 @@ MDM_REPO = "anefzaoui/misterdownloadmanager"
 # MDM's own ffmpeg builds (`own` lines): built and published there.
 OWN_REPO = "anefzaoui/mdm-ffmpeg"
 AGENT = "mdm-ffmpeg-list"
-MESA_REPO = "pal1000/mesa-dist-win"
-# (system, processor) as Rust names them, and the files MDM takes from pal1000's archive for it,
-# opengl32.dll first (the one MDM loads; the other sits beside it). pal1000 builds no ARM64. Its
-# 32-bit files (x86/, llvmpipe too since 26.x) are for the 32-bit builds, Windows 7's above all
-# (#2651: OpenGL is its only way to draw, so llvmpipe is its only way out).
+# MDM's own build of Mesa's llvmpipe: pal1000's mesa-dist-win (MIT, its credit kept), made to
+# build llvmpipe alone, for Windows 7 and later, one archive per processor
+# (mesa-llvmpipe-<version>-<x64|x86>.7z, with Mesa's, LLVM's and mesa-dist-win's licences in it).
+MESA_REPO = "anefzaoui/mesa-dist-win"
+# (system, processor) as Rust names them, the archive's name for it, and the files MDM takes from
+# that archive, opengl32.dll first (the one MDM loads; the other sits beside it). No ARM64 build.
+# The 32-bit one is for the 32-bit builds, Windows 7's above all (#2651: OpenGL is its only way to
+# draw, so llvmpipe is its only way out).
 MESA_BUILDS = [
-    ("windows", "x86_64", ["x64/opengl32.dll", "x64/libgallium_wgl.dll"]),
-    ("windows", "x86", ["x86/opengl32.dll", "x86/libgallium_wgl.dll"]),
+    ("windows", "x86_64", "x64", ["x64/opengl32.dll", "x64/libgallium_wgl.dll"]),
+    ("windows", "x86", "x86", ["x86/opengl32.dll", "x86/libgallium_wgl.dll"]),
 ]
 HEADER = (
     "# The ffmpeg builds Mister Download Manager installs: its own (`own` lines, built by\n"
@@ -347,34 +353,61 @@ def seven_zip():
     sys.exit("7-Zip isn't installed (7z on PATH, or 7-Zip's folder): it unpacks Mesa's archive")
 
 
+def sha256sums(text):
+    """A SHA256SUMS.txt's names (paths as written, `/` or `\\`, a leading `*` dropped) and their
+    SHA-256s."""
+    sums = {}
+    for line in text.splitlines():
+        parts = line.split()
+        if len(parts) == 2 and re.fullmatch(r"[0-9a-fA-F]{64}", parts[0]):
+            sums[parts[1].lstrip("*").replace("\\", "/")] = parts[0].lower()
+    return sums
+
+
 def mesa(args):
     tag = args.tag
-    if not re.fullmatch(r"\d+(\.\d+)+", tag):
-        sys.exit(f"{tag}: not a Mesa release of pal1000's (a version: 26.3.1; never a release candidate)")
+    m = re.fullmatch(r"mdm-(?P<version>\d+(?:\.\d+)+)-(?P<build>[1-9]\d*)", tag)
+    if not m:
+        sys.exit(f"{tag}: not one of MDM's Mesa releases (mdm-<Mesa version>-<build>: mdm-26.3.1-1)")
+    version = m["version"]
+    if m["build"] != "1":
+        # The list's version is Mesa's: an MDM that has this version keeps the one it has.
+        print(
+            f"warning: {tag} rebuilds Mesa {version}; MDMs that installed {version} already keep "
+            "theirs, only new installs take this one",
+            file=sys.stderr,
+        )
     token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
     with get(f"https://api.github.com/repos/{MESA_REPO}/releases/tags/{tag}", token) as resp:
         release = json.load(resp)
-    name = f"mesa3d-{tag}-release-msvc.7z"
-    asset = next((a for a in release["assets"] if a["name"] == name), None)
-    if asset is None:
-        sys.exit(f"{MESA_REPO} {tag} has no {name}")
-    digest = (asset.get("digest") or "").removeprefix("sha256:")
-    if not re.fullmatch(r"[0-9a-f]{64}", digest):
-        sys.exit(f"{name}: GitHub gives no SHA-256 digest for it, nothing to check it against")
+    assets = {a["name"]: a for a in release["assets"]}
+    if "SHA256SUMS.txt" not in assets:
+        sys.exit(f"{MESA_REPO} {tag} has no SHA256SUMS.txt")
+    with get(assets["SHA256SUMS.txt"]["browser_download_url"]) as resp:
+        published = sha256sums(resp.read().decode("utf-8"))
     work = Path(args.work) if args.work else Path(tempfile.mkdtemp(prefix="mesa-list-"))
     work.mkdir(parents=True, exist_ok=True)
     lines = []
     try:
-        url = asset["browser_download_url"]
-        print(f"{name} ({asset['size'] / 1e6:.0f} MB)")
-        archive = work / name
-        sha = download(url, archive)
-        if sha != digest:
-            sys.exit(f"{name}: SHA-256 {sha}, GitHub's digest says {digest}")
-        size = archive.stat().st_size
-        if size != asset["size"]:
-            sys.exit(f"{name}: {size} bytes, GitHub says {asset['size']}")
-        for os_name, arch, files in MESA_BUILDS:
+        for os_name, arch, build, files in MESA_BUILDS:
+            name = f"mesa-llvmpipe-{version}-{build}.7z"
+            asset = assets.get(name)
+            if asset is None:
+                sys.exit(f"{MESA_REPO} {tag} has no {name}")
+            digest = (asset.get("digest") or "").removeprefix("sha256:")
+            if not re.fullmatch(r"[0-9a-f]{64}", digest):
+                sys.exit(f"{name}: GitHub gives no SHA-256 digest for it, nothing to check it against")
+            url = asset["browser_download_url"]
+            print(f"{os_name} {arch}: {name} ({asset['size'] / 1e6:.1f} MB)")
+            archive = work / name
+            sha = download(url, archive)
+            if sha != digest:
+                sys.exit(f"{name}: SHA-256 {sha}, GitHub's digest says {digest}")
+            if published.get(name) != sha:
+                sys.exit(f"{name}: SHA-256 {sha}, its release's SHA256SUMS.txt says {published.get(name)}")
+            size = archive.stat().st_size
+            if size != asset["size"]:
+                sys.exit(f"{name}: {size} bytes, GitHub says {asset['size']}")
             out_dir = work / f"{os_name}-{arch}"
             out_dir.mkdir(exist_ok=True)
             members = [f.replace("/", "\\") for f in files]
@@ -388,9 +421,12 @@ def mesa(args):
                 got = out_dir / f.rsplit("/", 1)[-1]
                 if not got.is_file():
                     sys.exit(f"{name} has no {f}")
-                sums.append(f"{f}={hashlib.sha256(got.read_bytes()).hexdigest()}")
+                file_sha = hashlib.sha256(got.read_bytes()).hexdigest()
+                if f in published and published[f] != file_sha:
+                    sys.exit(f"{name}: {f}'s SHA-256 is {file_sha}, SHA256SUMS.txt says {published[f]}")
+                sums.append(f"{f}={file_sha}")
                 print(f"  {f}: {got.stat().st_size / 1e6:.1f} MB")
-            lines.append(f"mesa {os_name} {arch} {tag} {sha} {size} {url} " + " ".join(sums))
+            lines.append(f"mesa {os_name} {arch} {version} {sha} {size} {url} " + " ".join(sums))
     finally:
         if not args.work:
             shutil.rmtree(work, ignore_errors=True)
@@ -573,11 +609,11 @@ def main():
     m.add_argument("--out", help=f"where to write it (default: {LIST.relative_to(ROOT)})")
     m.add_argument("--work", help="keep the downloaded builds in this folder")
     m.set_defaults(run=make)
-    me = sub.add_parser("mesa", help="the list's Mesa line from one of pal1000's releases")
-    me.add_argument("tag", help="pal1000's release, a Mesa version (26.3.1)")
+    me = sub.add_parser("mesa", help="the list's Mesa lines from one of MDM's Mesa releases")
+    me.add_argument("tag", help=f"{MESA_REPO}'s release, mdm-<Mesa version>-<build> (mdm-26.3.1-1)")
     me.add_argument("--sequence", type=int, help="its sequence number (default: now, UTC)")
-    me.add_argument("--out", help=f"the list to write it in (default: {LIST.relative_to(ROOT)})")
-    me.add_argument("--work", help="keep the downloaded archive and files in this folder")
+    me.add_argument("--out", help=f"the list to write them in (default: {LIST.relative_to(ROOT)})")
+    me.add_argument("--work", help="keep the downloaded archives and files in this folder")
     me.set_defaults(run=mesa)
     w = sub.add_parser("ytdlp-win7", help=f"the list's lines for Windows 7's yt-dlp ({WIN7_REPO})")
     w.add_argument("tag", help=f"{WIN7_REPO}'s release, yt-dlp-<version>")
