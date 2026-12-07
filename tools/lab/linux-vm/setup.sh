@@ -29,6 +29,8 @@ while [ $# -gt 0 ]; do
   shift
 done
 
+# A guestcontrol session's PATH may lack /usr/local/bin (yt-dlp, gallery-dl, npm's globals).
+case ":$PATH:" in *:/usr/local/bin:*) ;; *) PATH=/usr/local/bin:$PATH ;; esac
 repo_url=https://github.com/anefzaoui/misterdownloadmanager.git
 checkout="$HOME/mdm"
 # sudo_ takes the password from MDM_SUDO_PASSWORD when set (through stdin, so never pipe into it).
@@ -101,6 +103,12 @@ else
     if command -v "$kw" >/dev/null 2>&1; then
       "$kw" --file kscreenlockerrc --group Daemon --key Autolock false
       "$kw" --file kscreenlockerrc --group Daemon --key LockOnResume false
+      # Power management: the screen never turns off or dims (a blanked screen shoots black).
+      for profile in AC Battery LowBattery; do
+        "$kw" --file powerdevilrc --group "$profile" --group Display --key TurnOffDisplayIdleTimeoutSec -- -1
+        "$kw" --file powerdevilrc --group "$profile" --group Display --key DimDisplayWhenIdle false
+        "$kw" --file powerdevilrc --group "$profile" --group SuspendAndShutdown --key AutoSuspendAction 0
+      done
       break
     fi
   done
@@ -156,10 +164,10 @@ case $family in
       ffmpeg 7zip gallery-dl \
       at-spi2-core python-atspi orca xdotool wmctrl xorg-xprop xorg-xwininfo xorg-xdpyinfo mesa-utils imagemagick ;;
 esac
-# gallery-dl where the distribution has none (Fedora): the project's standalone build.
+# gallery-dl where the distribution has none (Fedora): from PyPI into /usr/local (its releases
+# carry no standalone binary any more).
 if ! command -v gallery-dl >/dev/null; then
-  sudo_ curl -fsSL -o /usr/local/bin/gallery-dl https://github.com/mikf/gallery-dl/releases/latest/download/gallery-dl.bin
-  sudo_ chmod 755 /usr/local/bin/gallery-dl
+  sudo_ python3 -m pip install --prefix /usr/local gallery-dl
 fi
 
 # yt-dlp: the distribution's copy falls behind the sites, so the project's own build.
