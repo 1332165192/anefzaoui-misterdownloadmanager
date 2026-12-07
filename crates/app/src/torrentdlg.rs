@@ -2600,6 +2600,7 @@ mod tests {
                 if slot.lock().unwrap().is_some() {
                     break;
                 }
+                // sleep-ok: the pause between polls for the look-up's answer (5 s deadline).
                 tokio::time::sleep(Duration::from_millis(10)).await;
             }
         });
