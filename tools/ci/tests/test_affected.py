@@ -192,6 +192,22 @@ class OtherJobs(unittest.TestCase):
             self.assertEqual(run(f).outputs()["android"], "true", f)
         self.assertEqual(run("crates/nmhost/src/main.rs").outputs()["android"], "false")
 
+    def test_phone_shots(self):
+        # What the phone's screens show: the app, the Android project, the catalogs, the script.
+        for f in ("crates/app/src/phonekit.rs", "crates/app/src/theme.rs", "crates/android/src/lib.rs",
+                  "android/app/src/main/res/values/colors.xml", "i18n/de.tsv",
+                  "tools/shots/android.sh", "tools/android/device.sh", "Cargo.lock"):
+            o = run(f).outputs()
+            self.assertEqual((o["android"], o["phone_shots"]), ("true", "true"), f)
+        # Android runs, its screens don't: the engine, the build and smoke tools, Windows-only code.
+        for f in ("crates/engine/src/lib.rs", "tools/android/smoke.sh", "tools/android/build-android.mjs",
+                  "tools/ffmpeg/build.sh", "crates/app/src/win32.rs"):
+            o = run(f).outputs()
+            self.assertEqual((o["android"], o["phone_shots"]), ("true", "false"), f)
+        # No Android, no screens; main and manual runs take them.
+        self.assertEqual(run("crates/nmhost/src/main.rs").outputs()["phone_shots"], "false")
+        self.assertEqual(run("README.md", event="push").outputs()["phone_shots"], "true")
+
 
 class Content(unittest.TestCase):
     def test_a_help_link_anywhere_is_the_apps(self):
@@ -404,7 +420,9 @@ class Workflows(unittest.TestCase):
                 if job in ("plan", "ci-ok", "nightly-issue", "checks"):
                     continue
                 block = text.split(f"\n  {job}:\n", 1)[1].split("\n\n  ", 1)[0]
-                self.assertRegex(block, r"needs: plan\n\s+if: .*needs\.plan\.outputs\.", f"{wf}: {job}")
+                # `needs: plan`, or a list that starts with it.
+                self.assertRegex(block, r"needs: (?:plan|\[plan(?:, [\w-]+)*\])\n\s+(?:#.*\n\s+)*if: "
+                                 r".*needs\.plan\.outputs\.", f"{wf}: {job}")
 
     def test_no_other_pull_request_workflow_builds_the_code(self):
         for wf in sorted(self.WF.glob("*.yml")):

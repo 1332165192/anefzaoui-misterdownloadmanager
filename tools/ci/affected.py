@@ -59,6 +59,7 @@ ROOT_FULL = [
 # applies (a crate's own files get their crate as well). `crates` are package names; `flags`:
 #   windows / macos - that system's leg (pull requests; full runs have every leg)
 #   android, fuzz, extension, translations - those jobs
+#   phone-shots - the phone's screens (android.yml's shots job), when android runs too
 #   codeql - every CodeQL language
 # A new file a crate reads (include_str!, include_bytes!, build.rs, a test reading a file) must be
 # matched here or lie inside the crate: tools/ci/tests checks every such read.
@@ -74,6 +75,11 @@ class Rule:
 RULES = [
     # The app itself: Windows is its main system, so any change to it runs there.
     Rule("crates/app/**", flags=("windows",), why="the app runs on Windows first"),
+    # The phone's screens are drawn by mdm-app and mdm-android (Windows-only code aside).
+    Rule("crates/app/**", flags=("phone-shots",), why="the phone's screens are the app's",
+         unless=("**/win32.rs", "**/*.md")),
+    Rule("crates/android/**", flags=("phone-shots",), why="the phone's screens are the app's",
+         unless=("**/*.md",)),
     # Windows- and unix-only files, wherever they are.
     Rule("**/win32.rs", flags=("windows",), why="Windows-only code"),
     Rule("**/unix.rs", flags=("macos",), why="unix-only code (Linux and macOS)"),
@@ -87,7 +93,7 @@ RULES = [
     Rule("crates/app/assets/icons/app/mdm-256.png", crates=("mdm-remote",), why="mdm-remote serves it"),
     # The app's catalogs (build.rs packs them; theme.rs' tests read them; the extension's
     # locale files are made from them; the translations guard reads them).
-    Rule("i18n/*.tsv", crates=("mdm-app",), flags=("extension", "translations"),
+    Rule("i18n/*.tsv", crates=("mdm-app",), flags=("extension", "translations", "phone-shots"),
          why="the app's catalogs"),
     Rule("i18n/style/**", flags=("translations",), why="the translators' style guides"),
     Rule("i18n/terms/**", flags=("translations",), why="the translators' terms"),
@@ -123,10 +129,12 @@ RULES = [
     # Android: the Gradle project and its tools.
     # phonebrowser.rs' tests check every text the browser's Kotlin side shows is translated.
     Rule("android/app/src/main/java/com/misterdownloadmanager/android/*.kt", crates=("mdm-app",),
-         flags=("android",), why="phonebrowser.rs' tests read the browser's texts"),
-    Rule("android/**", flags=("android",), why="the Android project", unless=("**/*.md",)),
+         flags=("android", "phone-shots"), why="phonebrowser.rs' tests read the browser's texts"),
+    Rule("android/**", flags=("android", "phone-shots"), why="the Android project",
+         unless=("**/*.md",)),
     Rule("tools/android/**", flags=("android",), why="the Android build tools"),
-    Rule("tools/shots/android.sh", flags=("android",), why="the phone's screenshots"),
+    Rule("tools/android/device.sh", flags=("phone-shots",), why="tools/shots/android.sh runs on it"),
+    Rule("tools/shots/android.sh", flags=("android", "phone-shots"), why="the phone's screenshots"),
     # MDM's own ffmpeg: its recipe builds the APK's (android/app/build.gradle.kts, slimFfmpeg);
     # Windows' is built and tested by its own workflow (ffmpeg.yml).
     Rule("tools/ffmpeg/**", flags=("android",), why="the APK's ffmpeg is built from it"),
@@ -451,6 +459,7 @@ class Decision:
             "cargo_args": self.cargo_args(),
             "matrix": json.dumps(self.legs(), separators=(",", ":")),
             "android": b(self.on("android")),
+            "phone_shots": b(self.on("android") and self.on("phone-shots")),
             "fuzz": b(self.on("fuzz")),
             "extension": b(self.on("extension")),
             "translations": b(self.on("translations")),
@@ -648,7 +657,7 @@ def summary(d: Decision) -> str:
                      + ", ".join(leg.get("name", leg["os"]) for leg in d.legs()))
     else:
         lines.append("- Rust: nothing to build")
-    for flag in ("android", "fuzz", "extension", "translations"):
+    for flag in ("android", "phone_shots", "fuzz", "extension", "translations"):
         lines.append(f"- {flag}: {'yes' if o[flag] == 'true' else 'no'}")
     langs = d.codeql_languages()
     lines.append(f"- CodeQL: {', '.join(langs) if langs else 'no'}")
