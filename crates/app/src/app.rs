@@ -19263,10 +19263,20 @@ impl App {
         for item in &mut self.items {
             item.freeze_active(exit_us);
         }
+        // Android ends the app itself (the activity closed, the app swiped away, the app without
+        // a screen a queue's alarm started, opened): the queues running go on at the next start
+        // (#2515), with what was downloading.
+        #[cfg(target_os = "android")]
+        crate::interrupted::note_queues(
+            &self
+                .queues
+                .iter()
+                .filter(|q| q.running)
+                .map(|q| q.name.clone())
+                .collect::<Vec<_>>(),
+        );
         // The longest first: the downloads save while the rest is done.
         let stopping = self.stop_for_the_end();
-        // Android ends the app itself (the activity closed, the app swiped away): what was
-        // downloading goes on at the next start.
         #[cfg(target_os = "android")]
         crate::interrupted::note(&stopping);
         // yt-dlp, gallery-dl and all they started end, and none starts any more (#1301: on

@@ -6785,11 +6785,12 @@ mod startup_tests {
 // keyring leaves the secrets in the owner-only settings. macOS: the login keychain's generic
 // passwords (SecItemAdd / SecItemCopyMatching, through security-framework).
 
-// Android: the keystore, exact alarms and wake locks, which the Android app holds (android.rs).
+// Android: the keystore and wake locks, which the Android app holds (android.rs); its exact
+// alarm is set from wake.rs itself (it takes the queue and its start as well).
 #[cfg(target_os = "android")]
 pub use crate::android::{
     default_browser, file_icon, keep_awake, keychain_delete, keychain_list, keychain_probe,
-    keychain_read, keychain_write, thumbnail, wake_at,
+    keychain_read, keychain_write, thumbnail,
 };
 
 #[cfg(target_os = "linux")]

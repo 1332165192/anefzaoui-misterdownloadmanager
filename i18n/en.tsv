@@ -780,7 +780,7 @@
 	Allow	Allow
 #. text in phonesystem.rs
 #. the phone's queue page: a row under the start time when Android's "Alarms & reminders" doesn't allow MDM's alarms; a tap opens that setting
-	Allow alarms for an exact start	Allow alarms for an exact start
+	Allow alarms to start while closed	Allow alarms to start while closed
 #. text in netcheck.rs
 #. the network notice's steps (#2545) when no security program is known: {windows} = the steps for Windows' own firewall; {program} = MDM's program file
 	Allow MDM ({program}) in your security program's firewall (its application rules or exceptions). {windows}	Allow MDM ({program}) in your security program's firewall (its application rules or exceptions). {windows}
@@ -6034,6 +6034,10 @@
 #. message or event log entry in the main window
 #. {version} = a version number; {format} = a video format code (keep the braces as they are)
 	Started with yt-dlp {version} ({format})	Started with yt-dlp {version} ({format})
+#. text in android.rs
+#. the phone's notification while Mister Download Manager, closed, waits a moment for a queue's start time to start it; {queue} = the queue's name
+#. {queue} = a queue name such as "Main queue" (keep the braces as they are)
+	Starting the queue "{queue}" at its start time	Starting the queue "{queue}" at its start time
 #. text in helpers.rs
 #. the first start's video helpers: a helper's download has started, its size not known yet
 #. the trailing ... means it is still going on: keep it
@@ -6228,6 +6232,9 @@
 #. text in android/notices.rs
 #. a failed download's notification: a tap opens the app, where Retry is
 	Tap to open it and try again	Tap to open it and try again
+#. text in android.rs
+#. the phone's notice at a queue's start time, under "The queue … is due to start": a tap opens Mister Download Manager and starts the queue
+	Tap to start it now	Tap to start it now
 #. text in phoneoptions.rs
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 	Tell a &friend	Tell a &friend
@@ -6609,6 +6616,10 @@
 #. text in requestedit.rs
 #. Site rule: the proxy's user name or password holds a control character (a line break, a tab)
 	The proxy's user name and password can't hold line breaks or tabs	The proxy's user name and password can't hold line breaks or tabs
+#. text in android.rs
+#. the phone's notice at a queue's start time when Android doesn't let Mister Download Manager start it while it is closed; {queue} = the queue's name
+#. {queue} = a queue name such as "Main queue" (keep the braces as they are)
+	The queue "{queue}" is due to start	The queue "{queue}" is due to start
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #. why updates could not be checked: the newest release on the site has no number
 	the release has no version	the release has no version
@@ -7121,7 +7132,7 @@
 	To must come after From	To must come after From
 #. text in phonesystem.rs
 #. the phone's dialog after a queue's start time is set, when Android's "Alarms & reminders" doesn't allow MDM's alarms; "Alarms & reminders" is the name of Android's setting
-	To open Mister Download Manager at the start time, Android needs it allowed in Alarms & reminders. Without it, the queue may start a few minutes early, or late while the phone sleeps.	To open Mister Download Manager at the start time, Android needs it allowed in Alarms & reminders. Without it, the queue may start a few minutes early, or late while the phone sleeps.
+	To start the queue at its start time while Mister Download Manager is closed, Android needs it allowed in Alarms & reminders. Without it, the queue starts by itself only while the app is open; otherwise a notice around the start time lets you start it.	To start the queue at its start time while Mister Download Manager is closed, Android needs it allowed in Alarms & reminders. Without it, the queue starts by itself only while the app is open; otherwise a notice around the start time lets you start it.
 #. text in the Batch download window; text in batchphone.rs
 	To:	To:
 #. text in phone.rs
@@ -7854,8 +7865,8 @@
 #. the phone's browser's settings: under "Block ads and trackers"; EasyList and EasyPrivacy are names
 	With the EasyList and EasyPrivacy lists. Each site's shield turns it off for that site.	With the EasyList and EasyPrivacy lists. Each site's shield turns it off for that site.
 #. text in phonesystem.rs
-#. the phone's queue page: under "Allow alarms for an exact start"
-	Without Alarms & reminders, Android may start the queue a few minutes early, or late while the phone sleeps.	Without Alarms & reminders, Android may start the queue a few minutes early, or late while the phone sleeps.
+#. the phone's queue page: under "Allow alarms to start while closed"
+	Without Alarms & reminders, the queue starts by itself only while the app is open; otherwise a notice around the start time lets you start it.	Without Alarms & reminders, the queue starts by itself only while the app is open; otherwise a notice around the start time lets you start it.
 #. text in rssdlg.rs
 #. RSS feeds window, Download rules: under the boxes; | separates alternatives, * and ? are wildcards, 1x2 is season 1 episode 2
 	Words: all of them; | between alternatives; * and ?. Episodes: 1x2;1x5-8;2x1-. Each episode once.	Words: all of them; | between alternatives; * and ?. Episodes: 1x2;1x5-8;2x1-. Each episode once.
