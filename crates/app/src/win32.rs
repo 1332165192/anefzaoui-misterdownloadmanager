@@ -12151,6 +12151,41 @@ pub fn dll_directories_missing() -> bool {
     unsafe { GetProcAddress(kernel32, c"AddDllDirectory".as_ptr().cast()) }.is_none()
 }
 
+/// Windows' System32 folder as Windows gives it (GetSystemDirectoryW; System32 for a 32-bit MDM
+/// on 64-bit Windows too): never from `%SystemRoot%`, which any program that starts MDM sets.
+/// None unless absolute.
+pub fn system_folder() -> Option<std::path::PathBuf> {
+    use std::os::windows::ffi::OsStringExt;
+    use windows_sys::Win32::System::SystemInformation::GetSystemDirectoryW;
+    let mut buf = vec![0u16; 512];
+    loop {
+        // SAFETY: a buffer of the length given, which the call writes at most.
+        let n = unsafe { GetSystemDirectoryW(buf.as_mut_ptr(), buf.len() as u32) } as usize;
+        if n == 0 {
+            return None;
+        }
+        // Too small: `n` is the length it needs, its NUL included.
+        if n >= buf.len() {
+            buf.resize(n + 1, 0);
+            continue;
+        }
+        let path = std::path::PathBuf::from(std::ffi::OsString::from_wide(&buf[..n]));
+        return path.is_absolute().then_some(path);
+    }
+}
+
+/// Opens `path` to read it, letting others read it too but nobody write, rename or delete it
+/// while it is open: a file checked through this handle stays the file checked (KB3063858's
+/// package, until Windows' installer has read it).
+pub fn open_held(path: &std::path::Path) -> std::io::Result<std::fs::File> {
+    use std::os::windows::fs::OpenOptionsExt;
+    use windows_sys::Win32::Storage::FileSystem::FILE_SHARE_READ;
+    std::fs::OpenOptions::new()
+        .read(true)
+        .share_mode(FILE_SHARE_READ)
+        .open(path)
+}
+
 /// Whether Windows itself is 64-bit, whatever this program's build (a 32-bit MDM on 64-bit
 /// Windows runs under WOW64).
 pub fn windows_is_64_bit() -> bool {

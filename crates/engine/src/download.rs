@@ -2033,6 +2033,22 @@ pub async fn fetch(
     opts: Options,
     progress: impl Fn(u64, Option<u64>),
 ) -> Result<Outcome, Error> {
+    fetch_while(url, path, opts, |done, total| {
+        progress(done, total);
+        true
+    })
+    .await
+}
+
+/// [`fetch`], told how far it is (`go_on(done, total)`, as `progress`) and stopped
+/// ([`Error::Cancelled`]) as soon as `go_on` answers false: a file of a known size refused once
+/// the server announces another size, or once more than that arrived (checked every 150 ms).
+pub async fn fetch_while(
+    url: Url,
+    path: &Path,
+    opts: Options,
+    go_on: impl Fn(u64, Option<u64>) -> bool,
+) -> Result<Outcome, Error> {
     let state = crate::state::state_path(path);
     let fresh = || {
         Download::start(
@@ -2053,7 +2069,11 @@ pub async fn fetch(
     };
     loop {
         let s = dl.snapshot();
-        progress(s.downloaded, s.size);
+        if !go_on(s.downloaded, s.size) {
+            dl.cancel();
+            let _ = dl.wait().await;
+            return Err(Error::Cancelled);
+        }
         if matches!(s.state, State::Done | State::Failed | State::Cancelled) {
             break;
         }

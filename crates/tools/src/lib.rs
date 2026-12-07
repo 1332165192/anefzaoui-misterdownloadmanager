@@ -334,6 +334,20 @@ pub(crate) async fn fetch_verified(
     net: &mdm_engine::Options,
     progress: Option<&update::Progress>,
 ) -> Result<(), Error> {
+    fetch_verified_sized(url, path, expected, None, net, progress).await
+}
+
+/// [`fetch_verified`] for a file whose size is pinned too (`size`): a server that announces
+/// another size is refused at once, and one that sends more than it is stopped there, both as
+/// [`Error::BadChecksum`] (it can't be the pinned file), nothing kept.
+pub(crate) async fn fetch_verified_sized(
+    url: &str,
+    path: &Path,
+    expected: [u8; 32],
+    size: Option<u64>,
+    net: &mdm_engine::Options,
+    progress: Option<&update::Progress>,
+) -> Result<(), Error> {
     use mdm_engine::verify::{Algo, Hash, Origin};
     if helpers_frozen() {
         return Err(Error::Frozen);
@@ -349,12 +363,18 @@ pub(crate) async fn fetch_verified(
         }),
         ..net.clone()
     };
-    let got = mdm_engine::fetch(url, path, opts, |done, total| {
+    let wrong_size = std::sync::atomic::AtomicBool::new(false);
+    let got = mdm_engine::fetch_while(url, path, opts, |done, total| {
         if let Some(p) = progress {
             use std::sync::atomic::Ordering::Relaxed;
             p.got.store(done, Relaxed);
             p.total.store(total.unwrap_or(0), Relaxed);
         }
+        let within = size.is_none_or(|size| done <= size && total.is_none_or(|t| t == size));
+        if !within {
+            wrong_size.store(true, std::sync::atomic::Ordering::Relaxed);
+        }
+        within
     })
     .await;
     let state = mdm_engine::state::state_path(path);
@@ -363,6 +383,11 @@ pub(crate) async fn fetch_verified(
         let _ = std::fs::remove_file(mdm_engine::naming::part_path(path));
         let _ = std::fs::remove_file(&state);
     };
+    if wrong_size.load(std::sync::atomic::Ordering::Relaxed) {
+        tracing::warn!("{host}: {} isn't the size pinned for it", path.display());
+        forget();
+        return Err(Error::BadChecksum);
+    }
     match got {
         Ok(_) if sha256_of(path)? == expected => Ok(()),
         Ok(_) | Err(mdm_engine::Error::ChecksumMismatch(_)) => {
@@ -375,16 +400,21 @@ pub(crate) async fn fetch_verified(
 
 /// The SHA-256 of the file at `path`.
 fn sha256_of(path: &Path) -> Result<[u8; 32], Error> {
-    use std::io::Read;
-    let mut file = std::fs::File::open(path)?;
+    Ok(sha256_sized(std::fs::File::open(path)?)?.0)
+}
+
+/// The SHA-256 of what `from` reads, to its end, and how many bytes that was.
+pub(crate) fn sha256_sized(mut from: impl std::io::Read) -> std::io::Result<([u8; 32], u64)> {
     let mut hash = Sha256::new();
     let mut buf = vec![0u8; 1 << 16];
+    let mut len = 0u64;
     loop {
-        let n = file.read(&mut buf)?;
+        let n = from.read(&mut buf)?;
         if n == 0 {
-            return Ok(hash.finalize().into());
+            return Ok((hash.finalize().into(), len));
         }
         hash.update(&buf[..n]);
+        len += n as u64;
     }
 }
 

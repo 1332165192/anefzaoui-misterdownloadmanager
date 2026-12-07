@@ -7641,3 +7641,9 @@ pub fn network_state() -> Option<crate::metered::NetState> {
 pub fn dll_directories_missing() -> bool {
     false
 }
+
+/// win32.rs' `open_held`: opened to read. Nothing here keeps others from changing the file
+/// meanwhile, and nothing needs to: only Windows installs Microsoft's update from it.
+pub fn open_held(path: &std::path::Path) -> std::io::Result<std::fs::File> {
+    std::fs::File::open(path)
+}

@@ -9746,10 +9746,18 @@
 #. Options → Accounts: Windows Credential Manager didn't answer, so the sign-ins stay in MDM's settings, encrypted so that only this Windows account can read them
 #, machine
 	Windows Credential Manager didn't answer, so sign-ins and passwords are kept in MDM's settings, encrypted for your Windows account.	Windows Credential Manager پاسخ نداد، بنابراین ورودها و گذرواژه‌ها در تنظیمات MDM نگهداری می‌شوند، که برای حساب Windows شما رمزگذاری شده‌اند.
+#. text in winupdate.rs
+#. Windows 7: Windows' own installer is installing the update (its window and the administrator prompt are Windows'); {kb} = its number
+#, machine
+	Windows is installing {kb}: follow its window.	Windows در حال نصب {kb} است: دستورالعمل‌های پنجره را دنبال کنید.
 #. text in a dialog box
 #. why the computer could not be put to sleep (fills {error})
 #, machine
 	Windows refused	Windows نپذیرفت
+#. text in winupdate.rs
+#. Windows 7: Windows' installer says the update doesn't apply to this computer
+#, machine
+	Windows says {kb} isn't for this computer, so it wasn't installed.	Windows اعلام کرد {kb} برای این رایانه مناسب نیست، بنابراین نصب نشد.
 #. text in the Scheduler window
 #. the Scheduler, under "Wake the computer to run this queue" (Windows): its power option "Allow wake timers" is off
 #, machine
@@ -10184,6 +10192,10 @@
 #. Windows 7: the update is installed and yt-dlp can start
 #, machine
 	{kb} is installed: yt-dlp works now.	{kb} نصب شد: yt-dlp اکنون کار می کند.
+#. text in winupdate.rs
+#. Windows 7: the person said No to Windows' administrator prompt or to the installer; nothing was installed
+#, machine
+	{kb} wasn't installed: Windows' prompt was answered No.	{kb} نصب نشد: به اعلان Windows پاسخ منفی داده شد.
 #. text in winupdate.rs
 #. Windows 7: the update couldn't be downloaded or installed; {error} = why
 #. {error} = an error message (keep the braces as they are)

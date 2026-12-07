@@ -263,18 +263,29 @@ pub fn start(rt: &tokio::runtime::Handle, ctx: &egui::Context) {
         let net = crate::settings::own_net();
         let got = mdm_tools::winupdate::fetch(&dir, package, &net, Some(&progress)).await;
         watch.abort();
-        let msu = match got {
-            Ok(msu) => msu,
+        // Held open from its check until Windows' installer ends: nobody can change or replace
+        // the file in between (others may only read it, as the installer does).
+        let held = got.and_then(|msu| {
+            let mut file = open_held(&msu)?;
+            mdm_tools::winupdate::check(&mut file, package)?;
+            Ok((msu, file))
+        });
+        let (msu, held) = match held {
+            Ok(got) => got,
             Err(e) => {
-                tracing::warn!("{}: download failed: {e}", package.kb);
+                tracing::warn!("{}: not downloaded or not the pinned file: {e}", package.kb);
                 set(Stage::Done(Ended::Failed(crate::errors::tools(&e))), &ctx);
                 return;
             }
         };
         set(Stage::Installing, &ctx);
-        let answer = tokio::task::spawn_blocking(move || install(&msu))
-            .await
-            .unwrap_or_else(|e| Err(e.to_string()));
+        let answer = tokio::task::spawn_blocking(move || {
+            let answer = install(&msu);
+            drop(held);
+            answer
+        })
+        .await
+        .unwrap_or_else(|e| Err(e.to_string()));
         tracing::info!("{}: Windows Update Standalone Installer: {answer:?}", package.kb);
         let end = ended(answer, needed_still());
         let retry = matches!(end, Ended::Installed | Ended::Restart);
@@ -298,12 +309,23 @@ fn needed_still() -> bool {
     missing_here()
 }
 
-/// Windows Update Standalone Installer on `msu`, with the administrator prompt, its windows shown.
+/// `path` opened to be checked and held until the installer ends (win32.rs `open_held`).
+fn open_held(path: &std::path::Path) -> std::io::Result<std::fs::File> {
+    #[cfg(windows)]
+    return crate::win32::open_held(path);
+    #[cfg(unix)]
+    return crate::unix::open_held(path);
+}
+
+/// Windows Update Standalone Installer on `msu`, with the administrator prompt, its windows shown:
+/// System32's, as Windows names its folder (win32.rs `system_folder`, mdm_tools' `wusa`, which
+/// says why not Sysnative's for a 32-bit MDM).
 #[cfg(windows)]
 fn install(msu: &std::path::Path) -> Result<u32, String> {
-    let wusa = std::env::var_os("SystemRoot")
-        .map(|r| std::path::Path::new(&r).join("System32").join("wusa.exe"))
-        .unwrap_or_else(|| "wusa.exe".into());
+    let system =
+        crate::win32::system_folder().ok_or("Windows' System32 folder couldn't be found")?;
+    let wusa = mdm_tools::winupdate::wusa(&system);
+    tracing::info!("Windows Update Standalone Installer: {}", wusa.display());
     crate::win32::run_elevated(&wusa, &format!("\"{}\"", msu.display()), true)
 }
 

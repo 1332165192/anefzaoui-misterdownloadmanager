@@ -8,8 +8,10 @@
 //! MDM downloads Microsoft's own package of it (`.msu`) from Microsoft's Download Center
 //! (download.microsoft.com: Windows 7's KB3063858 is no longer in the Microsoft Update Catalog)
 //! through its own engine, and keeps it only when its SHA-256 is the one pinned here (each checked
-//! by hand: Authenticode-signed by Microsoft Corporation). Running it is the app's
-//! (`wusa.exe`, with Windows' administrator prompt), never this crate's.
+//! by hand: Authenticode-signed by Microsoft Corporation), its size pinned too. Running it is the
+//! app's (`wusa.exe`, with Windows' administrator prompt), never this crate's: the app holds the
+//! file open so that nothing can change it, checks it through that handle ([`check`]) and keeps
+//! it open until Windows' installer ends.
 
 use std::path::{Path, PathBuf};
 
@@ -85,7 +87,15 @@ pub async fn fetch(
     }
     let _ = std::fs::remove_file(&path);
     let part = folder.join(format!("{}.download", package.name));
-    crate::fetch_verified(package.url, &part, expected, net, progress).await?;
+    crate::fetch_verified_sized(
+        package.url,
+        &part,
+        expected,
+        Some(package.size),
+        net,
+        progress,
+    )
+    .await?;
     std::fs::rename(&part, &path)?;
     tracing::info!(
         "{} ({}) downloaded from Microsoft and checked against its pinned SHA-256",
@@ -93,6 +103,35 @@ pub async fn fetch(
         package.name
     );
     Ok(path)
+}
+
+/// Checks the package the app holds open (`file`, from its start) against its pinned size and
+/// SHA-256, right before Windows' installer reads it: [`Error::BadChecksum`] when it isn't the
+/// pinned file.
+pub fn check(file: &mut std::fs::File, package: &Package) -> Result<(), Error> {
+    use std::io::Seek;
+    file.seek(std::io::SeekFrom::Start(0))?;
+    let (sum, len) = crate::sha256_sized(&mut *file)?;
+    if len == package.size && hex::encode(sum) == package.sha256 {
+        Ok(())
+    } else {
+        Err(Error::BadChecksum)
+    }
+}
+
+/// Windows Update Standalone Installer (`wusa.exe`) in Windows' System32 folder as Windows gives
+/// it (`system`, GetSystemDirectoryW: never an environment variable, never a search, which would
+/// find a `wusa.exe` planted next to MDM or in the current folder first, and run it with
+/// administrator rights).
+///
+/// The same path for a 32-bit MDM on 64-bit Windows, not `Sysnative`: Windows' elevation (its
+/// 64-bit AppInfo service) has no `Sysnative` and answers "the specified path does not exist",
+/// and it starts SysWOW64's `wusa.exe` for a 32-bit caller's System32 path, whatever the
+/// caller's own redirection. That one installs the 64-bit package: the install itself is Windows'
+/// servicing (TrustedInstaller), and KB3063858 x64 installed through it gives 64-bit kernel32 its
+/// `AddDllDirectory` (checked on a 64-bit Windows 7 SP1).
+pub fn wusa(system: &Path) -> PathBuf {
+    system.join("wusa.exe")
 }
 
 #[cfg(test)]
@@ -114,6 +153,60 @@ mod tests {
             assert_eq!(sum.len(), 32);
             assert!(p.size > 500_000);
         }
+    }
+
+    #[test]
+    fn wusa_is_windows_own() {
+        // Every build, a 32-bit one on 64-bit Windows too: System32's, never Sysnative's (which
+        // Windows' elevation can't find).
+        assert_eq!(
+            wusa(Path::new(r"C:\Windows\system32")),
+            Path::new(r"C:\Windows\system32\wusa.exe")
+        );
+        assert_eq!(
+            wusa(Path::new(r"D:\WIN\System32")),
+            Path::new(r"D:\WIN\System32\wusa.exe")
+        );
+    }
+
+    /// The held file is checked through its handle: the pinned bytes pass; other bytes, or the
+    /// same bytes with more after them, don't.
+    #[test]
+    fn check_reads_the_held_file() {
+        let body = b"Microsoft's update, as a test";
+        let sum: &'static str =
+            Box::leak(hex::encode(<sha2::Sha256 as sha2::Digest>::digest(body)).into_boxed_str());
+        let pinned = Package {
+            kb: "KB0000001",
+            name: "held.msu",
+            url: "https://download.microsoft.com/download/held.msu",
+            sha256: sum,
+            size: body.len() as u64,
+        };
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("held.msu");
+        std::fs::write(&path, body).unwrap();
+        let mut file = std::fs::File::open(&path).unwrap();
+        // Twice through the same handle: each check reads it from its start.
+        check(&mut file, &pinned).unwrap();
+        check(&mut file, &pinned).unwrap();
+        std::fs::write(
+            dir.path().join("other.msu"),
+            b"Microsoft's update, as a tesT",
+        )
+        .unwrap();
+        let mut other = std::fs::File::open(dir.path().join("other.msu")).unwrap();
+        assert!(matches!(
+            check(&mut other, &pinned),
+            Err(Error::BadChecksum)
+        ));
+        let longer = [&body[..], b"more"].concat();
+        std::fs::write(dir.path().join("longer.msu"), longer).unwrap();
+        let mut longer = std::fs::File::open(dir.path().join("longer.msu")).unwrap();
+        assert!(matches!(
+            check(&mut longer, &pinned),
+            Err(Error::BadChecksum)
+        ));
     }
 
     /// Against a lab server: the pinned file is kept (and used again without a download); one
@@ -167,5 +260,45 @@ mod tests {
             .map(|e| e.unwrap().file_name())
             .collect();
         assert_eq!(left, vec![std::ffi::OsString::from("good.msu")]);
+    }
+
+    /// The pinned size is the download's limit: a server announcing another size is refused at
+    /// once, and one sending without a length is stopped once more than the size came; nothing
+    /// is left of either.
+    #[tokio::test]
+    async fn refuses_another_size() {
+        let lab = mdm_labserver::LabServer::start(mdm_labserver::Config::default())
+            .await
+            .unwrap();
+        let net = crate::net(mdm_engine::Proxy::None);
+        let pinned = |url: String| Package {
+            kb: "KB0000001",
+            name: "sized.msu",
+            url: Box::leak(url.into_boxed_str()),
+            // Any hash: the size refuses these first.
+            sha256: "6fec4e38cdcbdaa334937a2ef38bad6800e9c80cb513183451b4049e84479a85",
+            size: 64 * 1024,
+        };
+        // 1 MB announced where 64 KB is pinned.
+        let dir = tempfile::tempdir().unwrap();
+        let started = std::time::Instant::now();
+        let bigger = pinned(lab.url("/gen/1M/sized.msu?seed=71&rate=64K"));
+        assert!(matches!(
+            fetch(dir.path(), &bigger, &net, None).await,
+            Err(Error::BadChecksum)
+        ));
+        // Refused on the announced size, long before 1 MB at 64 KB/s (16 s) could come.
+        assert!(started.elapsed() < std::time::Duration::from_secs(8));
+        assert_eq!(std::fs::read_dir(folder(dir.path())).unwrap().count(), 0);
+        // No length announced (a stream): stopped once past 64 KB.
+        let dir = tempfile::tempdir().unwrap();
+        let endless = pinned(lab.url("/gen/1M/sized.msu?endless=1&seed=72&rate=256K"));
+        let started = std::time::Instant::now();
+        assert!(matches!(
+            fetch(dir.path(), &endless, &net, None).await,
+            Err(Error::BadChecksum)
+        ));
+        assert!(started.elapsed() < std::time::Duration::from_secs(8));
+        assert_eq!(std::fs::read_dir(folder(dir.path())).unwrap().count(), 0);
     }
 }
