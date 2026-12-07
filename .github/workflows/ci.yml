@@ -291,8 +291,9 @@ jobs:
       - name: The pinned commit holds the published crate with only the Windows 7 change
         run: python3 tools/win7/check_windows_link.py
 
-  # Every run, whatever it affects: the formatting, the English catalog against the code, and the
-  # analyzer's own tests (every tracked file classified, every file a crate reads mapped to it).
+  # Every run, whatever it affects: the formatting, the English catalog against the code, the
+  # review catches checked by script, and the analyzer's own tests (every tracked file
+  # classified, every file a crate reads mapped to it).
   checks:
     name: format, catalog and CI analyzer
     runs-on: ubuntu-latest
@@ -301,6 +302,23 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
+          # A pull request's merge commit and its first parent, the base the lint's diff rules
+          # compare with.
+          fetch-depth: 2
+
+      # What review kept asking for, as rules (tools/ci/lint_rules.py; exceptions, each with its
+      # reason, in tools/ci/lint_allowlist.txt or a `<rule>-ok:` comment): every tracked file, and
+      # on a pull request the lines it adds (a fixed sleep in a test). Python only, so it runs
+      # first and fails fast.
+      - name: Review catches
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" = pull_request ]; then
+            python3 -I tools/ci/lint_rules.py --base HEAD^1
+          else
+            python3 -I tools/ci/lint_rules.py
+          fi
 
       - name: Toolchain
         run: rustup show active-toolchain || rustup toolchain install
@@ -315,6 +333,7 @@ jobs:
           python3 tools/i18n/extract.py
           git diff --exit-code -- i18n/en.tsv
 
+      # The analyzer's, the review catches' and the PR description check's tests.
       - name: The CI analyzer's tests
         run: python3 -I -m unittest discover -s tools/ci/tests -v
 

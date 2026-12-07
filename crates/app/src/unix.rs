@@ -4613,7 +4613,8 @@ fn set_xattr(path: &Path, name: &str, value: &str) {
 }
 
 /// Tests: one extended attribute of `path` (`webmark::assert_marked`): None when it has none of
-/// that name; `Err` when its file system takes none at all (ENOTSUP) or it can't be read.
+/// that name; `Err` when its file system takes none at all (ENOTSUP, said as
+/// `ErrorKind::Unsupported`, so the caller needs no libc) or it can't be read.
 #[cfg(test)]
 #[allow(unsafe_code)]
 pub fn xattr(path: &Path, name: &str) -> std::io::Result<Option<String>> {
@@ -4646,6 +4647,8 @@ pub fn xattr(path: &Path, name: &str) -> std::io::Result<Option<String>> {
         let missing = libc::ENODATA;
         return if e.raw_os_error() == Some(missing) {
             Ok(None)
+        } else if e.raw_os_error() == Some(libc::ENOTSUP) {
+            Err(std::io::Error::new(std::io::ErrorKind::Unsupported, e))
         } else {
             Err(e)
         };

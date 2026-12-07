@@ -3028,6 +3028,12 @@ Everything below ships together, in version 0.6.0, the next release.
   phone's facts — the storage left, the connection and whether it is metered, when the next scheduled
   queue starts and the torrents' upload — with the downloads waiting in a queue said under them; every
   figure read from what the app already holds, and nothing drawn as a row that can't be tapped
+- ✅ CI checks what review kept asking for: a pull request's description says what was verified
+  and what wasn't, a change users see updates the roadmap (and the changelog, as a warning), and
+  scripts and tests keep to the project's rules (no fixed sleeps in new tests, platform calls in
+  their own files, test servers on 127.0.0.1 only, a test copy with its own data folder, deletes
+  by full path, no secrets or conflict markers, no English copied in as a translation); a few
+  scripts and a test fixed to match
 
 ## Being worked on
 
