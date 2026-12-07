@@ -154,7 +154,8 @@ pub struct Options {
     /// followed. When the address asked for is refused before any byte (`link_refused`: a
     /// one-time link the browser already spent, whatever status it then answers, #2358; a token
     /// bound to its session, a site that turns away whatever isn't that browser, or answers
-    /// with its page, #701), the download and its look (`probe_kept`) ask there once instead
+    /// with its page, #701; a bot check in front of the link only, #2614), the download and its
+    /// look (`probe_kept`) ask there once instead
     /// (#630), the address's cookies and logins going only if it is the same site
     /// (`scoped_headers`).
     /// A form's fallback is a GET; its POST body goes only to the original address.
@@ -4743,6 +4744,9 @@ fn link_refused(e: &Error) -> bool {
         // The site's page where the browser got the file (#701): its link spent, or bound to
         // the browser's visit. So is an answer far smaller than the browser's file (#1460).
         || matches!(e, Error::GotWebPage | Error::NotTheFile { .. })
+        // A bot check on the link while the browser's download ended where there is none
+        // (#2614: Moddb's mirror address behind Cloudflare, its file on a CDN without it).
+        || matches!(e, Error::BotCheck)
 }
 
 tokio::task_local! {
