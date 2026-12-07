@@ -56,6 +56,8 @@ CROPS = [
 # Right-to-left languages: the window mirrored, so are the crops.
 RTL = ("ar", "he", "fa", "ur")
 MAGENTA = (255, 0, 255)
+# MDM_RENDERER's names for Mesa's llvmpipe (renderer.rs).
+LLVMPIPE = ("llvmpipe", "mesa")
 
 
 def themes() -> list[str]:
@@ -71,8 +73,11 @@ def variant(lang: str, state: str) -> str:
 
 
 def shoot_host(raw: Path, exe: Path, server: Path, names: list[str], renderer: str, zoom: float,
-               modes: list[str], work: str, port: int, lang: str = "en", state: str = "rest") -> None:
-    """The host's pictures: one docs-shots run per mode, every theme's main window and About."""
+               modes: list[str], work: str, port: int, lang: str = "en", state: str = "rest",
+               mesa: str = "") -> None:
+    """The host's pictures: one docs-shots run per mode, every theme's main window and About.
+    `mesa`: the folder of Mesa's opengl32.dll, for the llvmpipe renderer (the run's data folder
+    is a new one, without the Mesa MDM downloads: without it, llvmpipe would be WARP)."""
     show = ",".join([f"m-{t}=theme:{t}+@main" for t in names] + [f"d-{t}=theme:{t}+about" for t in names])
     env = dict(os.environ)
     if renderer != "default":
@@ -92,6 +97,8 @@ def shoot_host(raw: Path, exe: Path, server: Path, names: list[str], renderer: s
                 "-Lang", lang]
         if mode == "dark":
             args.append("-Dark")
+        if renderer in LLVMPIPE:
+            args += ["-Mesa", mesa]
         if work:
             args += ["-Work", work]
         print(f"  shoot {raw.name} {out.name}: {len(names)} themes")
@@ -140,17 +147,34 @@ def label_font():
 
 def diff_box(a, b):
     """The pixels of b that differ from a: a mask image and the box round them (None: same)."""
+    mask, bbox, _ = diff_stats(a, b)
+    return mask, bbox
+
+
+def diff_stats(a, b, scale: int = 1, bar: int = 0):
+    """diff_box, and how much differs: (pixels, the largest difference in any channel, the
+    pixels of those in the crop's first `bar` rows, the title bar, and their largest difference),
+    counted in the window's own pixels (`scale`: the crop's enlargement; `bar` in its rows)."""
     from PIL import Image, ImageChops
     if a is None or b is None:
-        return None, None
+        return None, None, (0, 0, 0, 0)
     if a.size != b.size:
         w, h = max(a.size[0], b.size[0]), max(a.size[1], b.size[1])
         pa, pb = Image.new("RGB", (w, h), MAGENTA), Image.new("RGB", (w, h), MAGENTA)
         pa.paste(a, (0, 0))
         pb.paste(b, (0, 0))
         a, b = pa, pb
-    d = ImageChops.difference(a, b).convert("L").point(lambda v: 255 if v else 0)
-    return d, d.getbbox()
+    diff = ImageChops.difference(a, b)
+    most = max(hi for _, hi in diff.getextrema())
+    d = diff.convert("L").point(lambda v: 255 if v else 0)
+    count = d.histogram()[255] // (scale * scale)
+    rows = min(bar * scale, d.size[1])
+    in_bar, most_bar = 0, 0
+    if rows > 0:
+        top = (0, 0, d.size[0], rows)
+        in_bar = d.crop(top).histogram()[255] // (scale * scale)
+        most_bar = max(hi for _, hi in diff.crop(top).getextrema())
+    return d, d.getbbox(), (count, most, in_bar, most_bar)
 
 
 def sheet(raw: Path, names: list[str], modes: list[str], zoom: float, out: Path, base: Path | None,
@@ -193,9 +217,13 @@ def sheet(raw: Path, names: list[str], modes: list[str], zoom: float, out: Path,
         for i, c in enumerate(head):
             if c is not None:
                 page.paste(c, (x, y))
-                mask, bbox = diff_box(old[i], c)
+                # The title bar: the first rows of a crop from the window's top (MDM's bar is
+                # 32 points; a system's about as high).
+                bar = round(32 * zoom) if CROPS[i][2][1] == 0 else 0
+                mask, bbox, (count, most, in_bar, most_bar) = diff_stats(old[i], c, CROPS[i][3], bar)
                 if bbox:
-                    changed.append(f"{raw.name} {label} {CROPS[i][0]}")
+                    where = f" ({in_bar} in the title bar, up to {most_bar})" if bar else " (none in the title bar)"
+                    changed.append(f"{raw.name} {label} {CROPS[i][0]}: {count} px, up to {most}{where}")
                     d.rectangle((x + bbox[0] - 2, y + bbox[1] - 2, x + bbox[2] + 1, y + bbox[3] + 1), outline=MAGENTA, width=2)
                 row_diff.append((old[i], c, mask, bbox))
             else:
@@ -267,6 +295,15 @@ def run(a) -> int:
                              or button not in ("close", "maximize", "minimize", "tray")):
             sys.exit(f"--states {st}: rest, or hover|pressed:close|maximize|minimize|tray")
     variants = [(lang, st) for lang in langs for st in states]
+    mesa = getattr(a, "mesa", "") or ""
+    if any(r in LLVMPIPE for r in renderers) and not a.no_shoot and not a.no_host:
+        if not (Path(mesa) / "opengl32.dll").is_file():
+            sys.exit("--renderer llvmpipe needs --mesa <folder with Mesa's opengl32.dll>: "
+                     "each run's data folder is new, and without Mesa MDM draws with WARP instead")
+        mesa = str(Path(mesa).resolve())
+    compare = getattr(a, "compare_renderers", False)
+    if compare and len(renderers) < 2:
+        sys.exit("--compare-renderers needs two renderers or more (--renderer default,opengl,llvmpipe)")
     out = Path(a.out) if a.out else Path(os.environ.get("CARGO_TARGET_DIR", ROOT / "target")) / "shots" / "matrix"
     systems: list[tuple[str, Path | None]] = []
     if not a.no_host:
@@ -299,7 +336,8 @@ def run(a) -> int:
                             if not p.is_file():
                                 sys.exit(f"{p} missing: cargo build --release -p mdm-app -p mdm-labserver")
                         for lang, st in variants:
-                            shoot_host(where, exe, server, names, renderer, zoom, modes, a.work, port, lang, st)
+                            shoot_host(where, exe, server, names, renderer, zoom, modes, a.work, port, lang, st,
+                                       mesa)
                 base_raw = None
                 if base_out:
                     base_raw = base_out / "raw" / tag
@@ -310,4 +348,27 @@ def run(a) -> int:
                 with open(out / "summary.txt", "a", encoding="utf-8") as f:
                     f.write(f"{tag}: {len(changed)} crops changed\n" + "".join(f"  {c}\n" for c in changed))
                 print(f"  {tag}: {len(changed)} crops changed against the base" if base_raw else f"  {tag}: no base")
+    if compare and not a.no_host:
+        compare_renderers(out, names, modes, renderers, zooms, variants)
     return 0
+
+
+def compare_renderers(out: Path, names: list[str], modes: list[str], renderers: list[str],
+                      zooms: list[float], variants) -> None:
+    """The same build's pictures from each renderer against the first one's, at each scale
+    (`--compare-renderers`): the theme API's renderer half says they are the same pixels
+    (docs/themes.md). `<out>/host-<renderer>-vs-<first>-z<zoom>.png` and its -diff sheet, and
+    each crop that differs in summary.txt, with how many pixels and by how much."""
+    first = renderers[0]
+    for zoom in zooms:
+        base_raw = out / "raw" / f"host-{first}-z{round(zoom * 100)}"
+        for renderer in renderers[1:]:
+            raw = out / "raw" / f"host-{renderer}-z{round(zoom * 100)}"
+            if not raw.is_dir() or not base_raw.is_dir():
+                print(f"  {raw.name}: no pictures to compare")
+                continue
+            tag = f"host-{renderer}-vs-{first}-z{round(zoom * 100)}"
+            changed = sheet(raw, names, modes, zoom, out / f"{tag}.png", base_raw, variants)
+            with open(out / "summary.txt", "a", encoding="utf-8") as f:
+                f.write(f"{tag}: {len(changed)} crops differ\n" + "".join(f"  {c}\n" for c in changed))
+            print(f"  {tag}: {len(changed)} crops differ")

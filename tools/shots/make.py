@@ -450,6 +450,9 @@ def main() -> int:
     m.add_argument("--base-bin", type=Path, default=None, help="matrix: a build to shoot and compare with (origin/main's)")
     m.add_argument("--no-shoot", action="store_true", help="matrix: the sheets again from the raw pictures")
     m.add_argument("--no-host", action="store_true", help="matrix: only the imported systems")
+    m.add_argument("--compare-renderers", action="store_true",
+                   help="matrix: each --renderer's pictures against the first one's (the same build)")
+    m.add_argument("--mesa", default="", help="matrix: the folder of Mesa's opengl32.dll, for --renderer llvmpipe")
     a = ap.parse_args()
     if a.step == "matrix":
         sys.path.insert(0, str(Path(__file__).resolve().parent))
