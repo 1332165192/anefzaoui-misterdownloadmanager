@@ -194,11 +194,26 @@ jobs:
           key: android-cargo-${{ hashFiles('Cargo.lock') }}
           restore-keys: android-cargo-
 
+      # The compiled-code cache (.github/actions/sccache): read by pull requests, written by main
+      # and manual runs; without its secrets, nothing.
+      - id: sccache
+        uses: ./.github/actions/sccache
+        with:
+          account-id: ${{ secrets.SCCACHE_R2_ACCOUNT_ID }}
+          access-key-id: ${{ secrets.SCCACHE_R2_ACCESS_KEY_ID }}
+          secret-access-key: ${{ secrets.SCCACHE_R2_SECRET_ACCESS_KEY }}
+          bucket: ${{ secrets.SCCACHE_R2_BUCKET }}
+          prefix: android-host/
+
       - name: Android core tests
         run: "cargo test -p mdm-app --features android-core --lib -- android:: edition::"
 
       - name: Lab server
         run: cargo build -p mdm-labserver
+
+      - name: The compiled-code cache's hits
+        if: always() && steps.sccache.outputs.enabled == 'true'
+        run: '"$RUSTC_WRAPPER" --show-stats'
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -270,10 +285,26 @@ jobs:
           key: android-cargo-${{ hashFiles('Cargo.lock') }}
           restore-keys: android-cargo-
 
+      # The compiled-code cache, as in `host` (Gradle's cargo-ndk runs take RUSTC_WRAPPER). Not in
+      # the release job: main's unsigned release builds its libraries without it (a pull request's
+      # packs these, as it packs nothing shipped); android-release.yml never uses it.
+      - id: sccache
+        uses: ./.github/actions/sccache
+        with:
+          account-id: ${{ secrets.SCCACHE_R2_ACCOUNT_ID }}
+          access-key-id: ${{ secrets.SCCACHE_R2_ACCESS_KEY_ID }}
+          secret-access-key: ${{ secrets.SCCACHE_R2_SECRET_ACCESS_KEY }}
+          bucket: ${{ secrets.SCCACHE_R2_BUCKET }}
+          prefix: android-apk/
+
       # Both editions, for the emulator (x86_64), optimised without the release build's
       # whole-program optimisation (the android-ci profile, Cargo.toml).
       - name: Debug APKs (full and play)
         run: gradle -p android assembleFullDebug assemblePlayDebug -Pmdm.abis=x86_64 -Pmdm.cargoProfile=android-ci --no-daemon
+
+      - name: The compiled-code cache's hits
+        if: always() && steps.sccache.outputs.enabled == 'true'
+        run: '"$RUSTC_WRAPPER" --show-stats'
 
       - name: APKs' contents
         run: |

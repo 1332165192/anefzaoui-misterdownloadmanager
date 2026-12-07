@@ -1,0 +1,114 @@
+name: Compiled-code cache
+description: >-
+  sccache 0.20.1 (mozilla/sccache, Apache-2.0), checked against its pinned SHA256, as the Rust
+  compiler's wrapper for the rest of the job, its cache in a Cloudflare R2 bucket (S3's protocol).
+  Pull requests only read it (SCCACHE_S3_RW_MODE=READ_ONLY); main's pushes, the nightly and manual
+  runs write it too. Without the four inputs (a fork's pull request, Dependabot's, or before the
+  maintainer has set the repository's secrets) it does nothing and the job builds as before; a
+  failed download or server start is a warning and the same. Never used by a job whose output is
+  shipped: release.yml and android-release.yml build without it. The credentials stay in this
+  step and the sccache server it starts: they are never written to the job's environment.
+  Linux and Windows x64 runners.
+inputs:
+  account-id:
+    description: "the Cloudflare account's id (secrets.SCCACHE_R2_ACCOUNT_ID)"
+    required: false
+    default: ""
+  access-key-id:
+    description: "the R2 API token's access key id (secrets.SCCACHE_R2_ACCESS_KEY_ID)"
+    required: false
+    default: ""
+  secret-access-key:
+    description: "the R2 API token's secret access key (secrets.SCCACHE_R2_SECRET_ACCESS_KEY)"
+    required: false
+    default: ""
+  bucket:
+    description: "the R2 bucket (secrets.SCCACHE_R2_BUCKET)"
+    required: false
+    default: ""
+  prefix:
+    description: "the folder in the bucket for this job's objects (one per job kind, so each can be emptied alone)"
+    required: true
+outputs:
+  enabled:
+    description: "true when RUSTC_WRAPPER is sccache for the rest of the job"
+    value: ${{ steps.start.outputs.enabled }}
+runs:
+  using: composite
+  steps:
+    - id: start
+      shell: bash
+      env:
+        R2_ACCOUNT: ${{ inputs.account-id }}
+        R2_KEY_ID: ${{ inputs.access-key-id }}
+        R2_SECRET: ${{ inputs.secret-access-key }}
+        R2_BUCKET: ${{ inputs.bucket }}
+        PREFIX: ${{ inputs.prefix }}
+        EVENT: ${{ github.event_name }}
+      run: |
+        set -euo pipefail
+        echo "enabled=false" >> "$GITHUB_OUTPUT"
+        if [ -z "$R2_ACCOUNT" ] || [ -z "$R2_KEY_ID" ] || [ -z "$R2_SECRET" ] || [ -z "$R2_BUCKET" ]; then
+          echo "No compiled-code cache here (its secrets aren't available to this run): building without it."
+          exit 0
+        fi
+        version=0.20.1
+        # SHA256 of each archive as mozilla/sccache's v0.20.1 release publishes it (the release's
+        # own .sha256 files and GitHub's digests agree, 2026-12-07).
+        case "$RUNNER_OS-$RUNNER_ARCH" in
+          Linux-X64)
+            name=sccache-v$version-x86_64-unknown-linux-musl
+            sha256=c9f6c5a3ae84d9da0956b28c357a365827bda33f3383647fc0b67484c74a5ea9
+            exe=sccache ;;
+          Windows-X64)
+            name=sccache-v$version-x86_64-pc-windows-msvc
+            sha256=d96117e04c04449151a84818596356df7887026809f6fb988817ff76460d1073
+            exe=sccache.exe ;;
+          *)
+            echo "No compiled-code cache on $RUNNER_OS $RUNNER_ARCH: building without it."
+            exit 0 ;;
+        esac
+        dir="$RUNNER_TEMP/sccache"
+        if [ "$RUNNER_OS" = Windows ]; then dir="$(cygpath -u "$RUNNER_TEMP")/sccache"; fi
+        mkdir -p "$dir"
+        archive="$dir/$name.tar.gz"
+        if ! curl -fsSL --retry 3 --max-time 120 -o "$archive" \
+            "https://github.com/mozilla/sccache/releases/download/v$version/$name.tar.gz"; then
+          echo "::warning::sccache's download failed: building without the compiled-code cache"
+          exit 0
+        fi
+        # A different file is never run.
+        got=$(sha256sum "$archive" | cut -d' ' -f1)
+        if [ "$got" != "$sha256" ]; then
+          echo "::error::$name.tar.gz: SHA256 $got, expected $sha256"
+          exit 1
+        fi
+        # (In its folder: Git Bash's tar reads `D:\...` as a remote host.)
+        (cd "$dir" && tar -xzf "$name.tar.gz")
+        bin="$dir/$name/$exe"
+        # Cargo's form of its path (Windows': D:\a\_temp\...).
+        wrapper="$bin"
+        if [ "$RUNNER_OS" = Windows ]; then wrapper=$(cygpath -w "$bin"); fi
+        "$bin" --version
+        # The server keeps the bucket's settings and credentials; the compiles cargo starts only
+        # talk to it. Pull requests read, never write.
+        mode=READ_ONLY
+        case "$EVENT" in push|schedule|workflow_dispatch) mode=READ_WRITE ;; esac
+        if ! env SCCACHE_BUCKET="$R2_BUCKET" SCCACHE_REGION=auto \
+            SCCACHE_ENDPOINT="https://$R2_ACCOUNT.r2.cloudflarestorage.com" \
+            SCCACHE_S3_KEY_PREFIX="$PREFIX" SCCACHE_S3_RW_MODE="$mode" \
+            AWS_ACCESS_KEY_ID="$R2_KEY_ID" AWS_SECRET_ACCESS_KEY="$R2_SECRET" \
+            SCCACHE_IDLE_TIMEOUT=0 "$bin" --start-server; then
+          echo "::warning::sccache's server didn't start: building without the compiled-code cache"
+          exit 0
+        fi
+        "$bin" --show-stats | grep -iE '^cache location|^use direct|^version' || true
+        echo "The compiled-code cache: $mode"
+        {
+          echo "RUSTC_WRAPPER=$wrapper"
+          # sccache can't cache incremental compiles (the debug profile's default).
+          echo "CARGO_INCREMENTAL=0"
+          # A server that stops answering: the compiler runs as without it.
+          echo "SCCACHE_IGNORE_SERVER_IO_ERROR=1"
+        } >> "$GITHUB_ENV"
+        echo "enabled=true" >> "$GITHUB_OUTPUT"

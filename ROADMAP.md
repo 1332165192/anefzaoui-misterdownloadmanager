@@ -2975,6 +2975,9 @@ These ship in a later version, when they're ready.
 
 ### Being built
 
+- 🔄 CI: a shared cache of compiled code for the Android and Windows 7 builds, so a pull request
+  doesn't compile from scratch what main already compiled; written and waiting for its storage
+  to be set up, then measured. Release builds never use it
 - 🔄 Automatic crash, freeze and error reports, for those who agree: a relay files each problem
   as one GitHub issue, kept up to date, with nothing personal in it; the relay and the report MDM
   would send, with its checks, are done; the crash report window's **Send automatically** and
