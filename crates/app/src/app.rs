@@ -9202,7 +9202,7 @@ impl App {
             self.queue_later(ids.clone(), self.settings.queue_panel_later);
         }
         self.dirty = true;
-        eprintln!(
+        tracing::info!(
             "playlist: {} downloads added in {} ms",
             ids.len(),
             started.elapsed().as_millis()

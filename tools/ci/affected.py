@@ -159,6 +159,8 @@ INERT = [
     ".github/ISSUE_TEMPLATE/**",
     ".gitignore",
     ".dockerignore",
+    # The docs' spelling words: read by the Docs workflow (docs.yml) only.
+    ".typos.toml",
     "Dockerfile",
     "docker/**",
     "funding.json",
