@@ -8,7 +8,7 @@ description: >-
   failed download or server start is a warning and the same. Never used by a job whose output is
   shipped: release.yml and android-release.yml build without it. The credentials stay in this
   step and the sccache server it starts: they are never written to the job's environment.
-  Linux and Windows x64 runners.
+  Linux and Windows (x64, ARM64) and macOS (ARM64, x64) runners.
 inputs:
   account-id:
     description: "the Cloudflare account's id (secrets.SCCACHE_R2_ACCOUNT_ID)"
@@ -60,10 +60,26 @@ runs:
             name=sccache-v$version-x86_64-unknown-linux-musl
             sha256=c9f6c5a3ae84d9da0956b28c357a365827bda33f3383647fc0b67484c74a5ea9
             exe=sccache ;;
+          Linux-ARM64)
+            name=sccache-v$version-aarch64-unknown-linux-musl
+            sha256=505324daad5fcbb1a3cab5d57d26ef42baf4d10b236df7de93a008196f1f2230
+            exe=sccache ;;
           Windows-X64)
             name=sccache-v$version-x86_64-pc-windows-msvc
             sha256=d96117e04c04449151a84818596356df7887026809f6fb988817ff76460d1073
             exe=sccache.exe ;;
+          Windows-ARM64)
+            name=sccache-v$version-aarch64-pc-windows-msvc
+            sha256=5c6ccc53c310bbcfaf5909f1ca77ea0b8fe237c4c6c553ae342a7c88e23170c2
+            exe=sccache.exe ;;
+          macOS-ARM64)
+            name=sccache-v$version-aarch64-apple-darwin
+            sha256=d2658c9a24bab25a24fdc1917cb5b614b7c20a4ce8f363e5303d37b7e699d5ec
+            exe=sccache ;;
+          macOS-X64)
+            name=sccache-v$version-x86_64-apple-darwin
+            sha256=9e828824e52e12bd9c164859e893f0fb344cb3811faf7ea708f3c718d108c100
+            exe=sccache ;;
           *)
             echo "No compiled-code cache on $RUNNER_OS $RUNNER_ARCH: building without it."
             exit 0 ;;
@@ -78,7 +94,11 @@ runs:
           exit 0
         fi
         # A different file is never run.
-        got=$(sha256sum "$archive" | cut -d' ' -f1)
+        if command -v sha256sum > /dev/null; then
+          got=$(sha256sum "$archive" | cut -d' ' -f1)
+        else
+          got=$(shasum -a 256 "$archive" | cut -d' ' -f1)  # macOS
+        fi
         if [ "$got" != "$sha256" ]; then
           echo "::error::$name.tar.gz: SHA256 $got, expected $sha256"
           exit 1
