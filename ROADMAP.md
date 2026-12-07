@@ -692,6 +692,9 @@ Everything below ships together, in version 0.6.0, the next release.
 - ✅ Windows 7 without a graphics driver: Mesa's software renderer (llvmpipe) offered, installed
   and drawn with, as on Windows 10 and 11, on 64-bit and 32-bit Windows 7
   ([#2651](https://github.com/anefzaoui/misterdownloadmanager/issues/2651))
+- ✅ Every theme's title bar and frame reviewed at once: one command takes every theme light and
+  dark at each scale, and shows what a change did to each window's corners and caption buttons
+  against the build before it (part of [#2729](https://github.com/anefzaoui/misterdownloadmanager/issues/2729))
 - ✅ Options → General: the menu items' Edit... button as wide as its label, its caption ending before it;
   a scroll bar too short for a thumb shows its arrows only, a list row that fits counts as shown
   ([#2729](https://github.com/anefzaoui/misterdownloadmanager/issues/2729))

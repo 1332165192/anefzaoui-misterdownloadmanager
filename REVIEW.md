@@ -78,6 +78,12 @@ What is left to judge:
   - [ ] The size is measured on the real window, not only worked out: check a theme that draws
         its own title bar as well as Classic, at more than 100% display scale, and on Windows 10
         frames if the code differs by version.
+- **Triggered by:** a theme file, a caption style, the title bar's or the window frame's painting.
+  - [ ] The theme matrix (`python tools/shots/make.py matrix`, tools/shots/README.md) was run
+        against origin/main's build, for every theme, light and dark, at 100% and 125%, and with
+        the systems whose frame the change touches imported (Windows 7 Basic and Classic for a
+        frame drawn without composition); every crop it lists as changed is meant, and the PR
+        shows its sheets.
 
 ## Merges and conflicts
 
