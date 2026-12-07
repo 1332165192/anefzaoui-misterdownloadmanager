@@ -4,7 +4,7 @@
 //! window's mode, so a light dialog in dark mode would get heavy text.
 
 use std::collections::HashSet;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -103,6 +103,18 @@ mod phonepage;
 struct DestinationScan {
     consent: Vec<crate::torrent_ownership::Consent>,
     claimed: Vec<PathBuf>,
+    /// The folder refused a test write (#2738): the system's reason.
+    unwritable: Option<String>,
+}
+
+/// Why MDM can't write where a torrent goes (#2738), found before any peer sends data: a test
+/// file written and removed in the torrent's own folder when it is there already, else in the
+/// Save to folder `there` (made by then: `ensure_folder`). None: it can be written. Disk work:
+/// off the window's thread.
+fn write_refused(root: &Path, there: &Path) -> Option<String> {
+    let dir = if root.is_dir() { root } else { there };
+    let (_, e) = mdm_ipc::writable::try_write(dir).err()?;
+    Some(e.to_string())
 }
 
 /// The category of a torrent: its largest file's.
@@ -472,9 +484,18 @@ impl TorrentDialog {
                     (meta.clone(), folder.clone(), claims(), self.scanned.clone());
                 move || {
                     let Some(m) = meta else { return Vec::new() };
+                    let root = m.folder_in_with_subfolder(&there, create_subfolder);
+                    // A folder MDM can't write to is said here, not when the first peer sends
+                    // data (#2738); nothing else is asked about it.
+                    if let Some(why) = write_refused(&root, &there) {
+                        *scanned.lock().unwrap() = DestinationScan {
+                            unwritable: Some(why),
+                            ..Default::default()
+                        };
+                        return Vec::new();
+                    }
                     let existing = m.existing_in_with_subfolder(&there, create_subfolder);
                     let owner = crate::torrent_ownership::Ownership::new(&m);
-                    let root = m.folder_in_with_subfolder(&there, create_subfolder);
                     let dest = crate::torrents::dest_for(&m, &there, None, create_subfolder);
                     let claimed = crate::torrent_ownership::conflicts(
                         &owner.paths(&root, &dest),
@@ -487,7 +508,11 @@ impl TorrentDialog {
                         Vec::new()
                     };
                     let consent = crate::torrent_ownership::consent_for(&existing);
-                    *scanned.lock().unwrap() = DestinationScan { consent, claimed };
+                    *scanned.lock().unwrap() = DestinationScan {
+                        consent,
+                        claimed,
+                        unwritable: None,
+                    };
                     found
                 }
             });
@@ -496,6 +521,19 @@ impl TorrentDialog {
             Outcome::Closed => Outcome::Closed,
             Outcome::Done(()) => {
                 let scan = self.scanned.lock().unwrap();
+                if let Some(why) = &scan.unwritable {
+                    self.error = Some(crate::i18n::fmt(
+                        crate::i18n::t(
+                            // i18n: Add torrent: the chosen folder can't be written (read-only, no permission); {error} is the system's reason
+                            "MDM can't write to this folder ({error}). Choose another folder.",
+                        ),
+                        &[("error", why)],
+                    ));
+                    drop(scan);
+                    self.scanned = Default::default();
+                    ctx.request_repaint();
+                    return Outcome::Open;
+                }
                 if let Some(path) = scan.claimed.first() {
                     self.error = Some(crate::i18n::fmt(
                         crate::i18n::t(
@@ -2371,6 +2409,30 @@ mod tests {
         padded.files[0].padding = true;
         assert_eq!(padded.existing_in(dir.path()), vec![base.join("sub/b.bin")]);
         assert!(m.existing_in(&dir.path().join("elsewhere")).is_empty());
+    }
+
+    /// #2738: a folder that can't take a file is found before the torrent is added; one that
+    /// can says nothing, and the test file is gone again.
+    #[test]
+    fn a_folder_that_refuses_writes_is_caught() {
+        let tmp = tempfile::tempdir().unwrap();
+        let there = tmp.path().join("Torrents");
+        std::fs::create_dir_all(&there).unwrap();
+        let root = there.join("Set");
+        assert_eq!(write_refused(&root, &there), None);
+        assert_eq!(
+            std::fs::read_dir(&there).unwrap().count(),
+            0,
+            "no test file left"
+        );
+        assert!(
+            !root.exists(),
+            "the torrent's folder isn't made by the check"
+        );
+        // A file where the folder should be: it can't take a file.
+        let not_a_folder = tmp.path().join("file.bin");
+        std::fs::write(&not_a_folder, b"x").unwrap();
+        assert!(write_refused(&not_a_folder.join("Set"), &not_a_folder).is_some());
     }
 
     #[test]
