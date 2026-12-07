@@ -1334,6 +1334,10 @@
 #, machine
 	Bosnia and Herzegovina	বসনিয়া ও হার্জেগোভিনা
 #. text in helpers.rs
+#. the first start's helpers window in MDM's Windows 7 version: yt-dlp's own builds no longer run on Windows 7, so MDM gets a yt-dlp built for Windows 7 (with QuickJS, the JavaScript runtime YouTube needs) and ffmpeg, and checks each file against the list of checked builds MDM publishes and signs (yt-dlp, ffmpeg and QuickJS are program names)
+#, machine
+	Both are open source. MDM gets ffmpeg and a yt-dlp built for Windows 7 (with QuickJS for YouTube) with its own downloader and checks each file against MDM's signed list before it runs. About 30 MB, once.	উভয়ই ওপেন সোর্স। MDM নিজস্ব ডাউনলোডার দিয়ে ffmpeg এবং Windows 7-এর জন্য তৈরি yt-dlp (YouTube-এর জন্য QuickJS সহ) সংগ্রহ করে এবং চালানোর আগে MDM-এর স্বাক্ষরিত তালিকার সাথে প্রতিটি ফাইল যাচাই করে। মাত্র একবার, প্রায় 30 MB।
+#. text in helpers.rs
 #, machine
 	Both are open source. MDM gets them from their official releases with its own downloader and checks each file's signature before it runs. About 100 MB, once.	উভয়ই ওপেন সোর্স। MDM সেগুলোকে নিজস্ব ডাউনলোডার ব্যবহার করে তাদের অফিসিয়াল রিলিজ থেকে পায় এবং চালানোর আগে প্রতিটি ফাইলের স্বাক্ষর পরীক্ষা করে। প্রায় 100 MB, একবার।
 #. text in countries.rs
@@ -2076,6 +2080,10 @@
 #. window title: an archive (zip, 7z, rar) that was downloaded is damaged
 #, machine
 	Damaged archive	ক্ষতিগ্রস্ত আর্কাইভ
+#. text in android/notices.rs
+#. a notification's title: a finished archive whose test found damaged files
+#, machine
+	Damaged download	ক্ষতিগ্রস্ত ডাউনলোড
 #. text in the download list (sizes, speeds, status)
 #. a download's status, whole (the Status cell's tip): its archive's test found it damaged; "Redownload" is the right-click command
 #, machine
@@ -2515,6 +2523,15 @@
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
 	Downloading Mesa's software renderer: {done} of {size}	Mesa-এর সফটওয়্যার রেন্ডারার ডাউনলোড করা হচ্ছে: {done}/{size}
+#. text in winupdate.rs
+#. Windows 7: MDM is starting to download Microsoft's update; {kb} = its number
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Downloading Microsoft's {kb}...	Microsoft-এর {kb} ডাউনলোড করা হচ্ছে...
+#. text in winupdate.rs
+#. Windows 7: MDM is downloading Microsoft's update; {kb} = its number, {percent} = how far, a number
+#, machine
+	Downloading Microsoft's {kb}... {percent}%	Microsoft-এর {kb} ডাউনলোড করা হচ্ছে... {percent}%
 #. text in archtest.rs
 #. in a download's log: after its archive test found damaged files, only their bytes are downloaded again from the same server; {size} like "1.20 MB"
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
@@ -2894,10 +2911,6 @@
 #, machine
 	Fetched once a day. Never added to private torrents.	দিনে একবার আনা হয়। ব্যক্তিগত টরেন্টগুলোতে কখনো যোগ করা হয় না।
 #. text in helpers.rs
-#. the first start's helpers window, where MDM downloads only ffmpeg (Windows 7)
-#, machine
-	ffmpeg is open source. MDM gets its own build with its own downloader and checks it against MDM's signed list before it runs. About 7 MB, once.	ffmpeg একটি ওপেন সোর্স প্রোগ্রাম। MDM নিজস্ব ডাউনলোডার দিয়ে এর নিজস্ব বিল্ড সংগ্রহ করে এবং চালানোর আগে MDM-এর স্বাক্ষরিত তালিকার সাথে মিলিয়ে যাচাই করে। প্রায় 7 MB, একবারই নিতে হয়।
-#. text in helpers.rs
 #. helper name and what it does (ffmpeg is a program's name)
 	ffmpeg: joins picture and sound	ffmpeg: ছবি এবং শব্দকে একত্র করে
 #. text in countries.rs
@@ -3137,6 +3150,10 @@
 #. a promise in the helpers window: the helpers are free, official and checked
 #, machine
 	Free, official and checked	বিনামূল্যে, অফিসিয়াল এবং পরীক্ষিত
+#. text in helpers.rs
+#. a promise in the helpers window of MDM's Windows 7 version: the helpers are free, open source and checked
+#, machine
+	Free, open source and checked	বিনামূল্যে, ওপেন সোর্স এবং যাচাইকৃত
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -3626,6 +3643,10 @@
 #. in the "7-Zip needed" window, under why
 #, machine
 	Install 7-Zip (free), then right-click the download and choose Extract.	7-Zip (বিনামূল্যে) ইনস্টল করুন, তারপর ডাউনলোডে ডান-ক্লিক করে এক্সট্র্যাক্ট নির্বাচন করুন।
+#. text in winupdate.rs
+#. the title of the confirmation before MDM installs Microsoft's update on Windows 7
+#, machine
+	Install a Windows update	Windows আপডেট ইনস্টল করুন
 #. text in helpers.rs; text in the Download video window
 #. button: download and install the ffmpeg program
 #, machine
@@ -3642,6 +3663,10 @@
 #. button in Download video: download and install Node.js, the JavaScript runtime YouTube needs (Node.js is a program's name)
 #, machine
 	Install Node.js	Node.js ইনস্টল করুন
+#. text in winupdate.rs
+#. button where MDM's Windows 7 version offers yt-dlp and Windows lacks the update it needs: download Microsoft's update and install it (asks first)
+#, machine
+	Install the Windows update	Windows আপডেট ইনস্টল করুন
 #. text in unix.rs
 #. Linux, after a missing library's name, on a distribution MDM doesn't know
 #, machine
@@ -4467,6 +4492,27 @@
 #. error installing Mesa's software renderer: the list of builds MDM accepts doesn't carry MDM's own signature
 #, machine
 	MDM's list of checked software renderers isn't signed by MDM's key, so nothing was installed	MDM-এর যাচাই করা সফটওয়্যার রেন্ডারারগুলোর তালিকা MDM-এর কী দ্বারা স্বাক্ষরিত নয়, তাই কিছুই ইনস্টল করা হয়নি
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts couldn't be read; {detail} = the technical detail, in English
+#, machine
+	MDM's list of checked yt-dlp builds can't be read ({detail})	MDM-এর যাচাইকৃত yt-dlp বিল্ডের তালিকা পড়া যাচ্ছে না ({detail})
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: MDM installs only the Windows 7 builds named in a list it publishes, signed with its key, and that list couldn't be downloaded; {error} = why
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	MDM's list of checked yt-dlp builds could not be downloaded: {error}	MDM-এর যাচাইকৃত yt-dlp বিল্ডের তালিকা ডাউনলোড করা যায়নি: {error}
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts has none for this computer's processor
+#, machine
+	MDM's list of checked yt-dlp builds has none for this computer	MDM-এর যাচাইকৃত yt-dlp বিল্ডের তালিকায় এই কম্পিউটারের জন্য কোনোটি নেই
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts is older than one this copy of MDM already used (it never goes back to an older list)
+#, machine
+	MDM's list of checked yt-dlp builds is older than one already used, so yt-dlp wasn't installed	MDM-এর যাচাইকৃত yt-dlp বিল্ডের তালিকাটি ইতোমধ্যে ব্যবহৃত তালিকার চেয়ে পুরোনো, তাই yt-dlp ইনস্টল করা হয়নি
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts doesn't carry MDM's own signature
+#, machine
+	MDM's list of checked yt-dlp builds isn't signed by MDM's key, so yt-dlp wasn't installed	MDM-এর যাচাইকৃত yt-dlp বিল্ডের তালিকাটি MDM-এর নিজস্ব চাবি দিয়ে স্বাক্ষরিত নয়, তাই yt-dlp ইনস্টল করা হয়নি
 #. text in phoneoptions.rs
 #. the phone's Settings → Connection: no User-Agent of the user's own is set (MDM's own is sent)
 #, machine
@@ -4802,6 +4848,10 @@
 #. Link grabber, a link's status: a Google Drive folder that isn't shared with everyone needs the browser's Google sign-in. The sentence is the cell's hover tip
 #, machine
 	Needs a sign-in	সাইন ইন করা প্রয়োজন
+#. text in winupdate.rs
+#. Helpers, yt-dlp's row on Windows 7 (one line): yt-dlp can't start without a Windows update this computer lacks; {kb} = its number (KB3063858)
+#, machine
+	Needs Microsoft's update {kb} first	প্রথমে Microsoft-এর {kb} আপডেট প্রয়োজন
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -6076,6 +6126,10 @@
 #. choice in Download video's Part: cut where the video has a keyframe, the streams copied as they are (fast; it may start a little before From)
 #, machine
 	Quick cut, at keyframes	দ্রুত কাট, কীফ্রেমগুলোতে
+#. text in helpers.rs
+#. Helpers, Windows 7: no JavaScript runtime yet; MDM's yt-dlp for Windows 7 brings QuickJS (a program's name) with it
+#, machine
+	QuickJS comes with MDM's yt-dlp for Windows 7	Windows 7-এর জন্য MDM-এর yt-dlp-এর সাথে QuickJS অন্তর্ভুক্ত থাকে
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites: a note under the choices
 #, machine
@@ -6109,10 +6163,6 @@
 	Reading...	পড়া হচ্ছে...
 #. text in helpers.rs
 	Reads a page and lists every quality the site offers, up to 4K, from YouTube, Vimeo and over a thousand other sites.	একটি পেজ পড়ে এবং YouTube, Vimeo এবং হাজারেরও বেশি অন্যান্য সাইট থেকে সাইটটি অফার করা প্রতিটি গুণমান, 4K পর্যন্ত তালিকাভুক্ত করে।
-#. text in helpers.rs
-#. the first start's helpers window: yt-dlp's row where MDM has no copy of yt-dlp for this system (Windows 7, whose yt-dlp builds no longer start); the person can choose one that runs there
-#, machine
-	Reads a page and lists every quality the site offers. MDM has no copy of it for this system yet: choose one that runs here.	একটি পেজ পড়ে এবং সাইটটি যেসব কোয়ালিটি প্রদান করে তার তালিকা তৈরি করে। এই সিস্টেমের জন্য MDM-এর কাছে এখনো এর কোনো কপি নেই: এখানে চলবে এমন একটি বেছে নিন।
 #. message or event log entry in the main window
 #. event log entry: Reannounce failed, with the reason
 #. {error} = an error message (keep the braces as they are)
@@ -7479,6 +7529,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Tanzania	তানজানিয়া
+#. text in android/notices.rs
+#. a failed download's notification: a tap opens the app, where Retry is
+#, machine
+	Tap to open it and try again	খুলতে ট্যাপ করুন এবং আবার চেষ্টা করুন
 #. text in phoneoptions.rs
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #, machine
@@ -7745,6 +7799,10 @@
 #. error installing Mesa's software renderer: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
 #, machine
 	the downloaded software renderer isn't the build MDM's list of checked builds names, so it wasn't installed	ডাউনলোড করা সফটওয়্যার রেন্ডারারটি MDM-এর যাচাই করা বিল্ডগুলোর তালিকায় থাকা বিল্ড নয়, তাই এটি ইনস্টল করা হয়নি
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
+#, machine
+	the downloaded yt-dlp isn't the build MDM's list of checked builds names, so it wasn't installed	ডাউনলোড করা yt-dlp MDM-এর যাচাইকৃত বিল্ডের তালিকায় থাকা বিল্ডটির সঙ্গে মেলেনি, তাই ইনস্টল করা হয়নি
 #. message or event log entry in the main window
 #. in the empty download list, under its title
 	The downloads you add, or drop on this window, show here.	আপনি যে ডাউনলোডগুলো যোগ করেন, বা এই উইন্ডোতে ড্রপ করেন, সেগুলো এখানে দেখাবে।
@@ -8497,10 +8555,6 @@
 #. why Download Now is greyed in Download video: Part's To time isn't after its From time
 #, machine
 	To must come after From	To অবশ্যই From-এর পরে আসতে হবে
-#. text in helpers.rs
-#. the first start's helpers window, where MDM has no yt-dlp for the system (Windows 7): how to choose one; {path} = the menu, the window's button and the Helpers button that choose it, as the app names them (Tasks → Download video from a page... → Helpers... → Use another program...)
-#, machine
-	To save videos, choose a yt-dlp that runs here: {path}	ভিডিও সংরক্ষণ করতে, এখানে চলে এমন একটি yt-dlp বেছে নিন: {path}
 #. text in the Batch download window; text in batchphone.rs
 #, machine
 	To:	প্রাপক:
@@ -8690,10 +8744,6 @@
 #. text in helpers.rs
 #, machine
 	Two free helpers make it work. Get them now, and saving a video is one click away when you find one.	দুটি বিনামূল্যে সহায়ক এটিকে কাজ করে তোলে। সেগুলোকে এখনই পান, এবং একটি ভিডিও খুঁজে পেলে সেটি সংরক্ষণ করা এক ক্লিকেই সম্ভব।
-#. text in helpers.rs
-#. the first start's helpers window, where MDM has no yt-dlp of its own for the system (Windows 7): it downloads only ffmpeg, and the person chooses a yt-dlp that runs there
-#, machine
-	Two free helpers make it work. MDM gets ffmpeg for you; yt-dlp is one you choose yourself on this system.	দুটি বিনামূল্যের সহায়ক প্রোগ্রাম এটি চালাতে সাহায্য করে। MDM আপনার জন্য ffmpeg ডাউনলোড করে; এই সিস্টেমে চলে এমন yt-dlp আপনাকেই বেছে নিতে হবে।
 #. label in the Options window; text in the Options window; text in phoneoptions.rs
 #. Options → Proxy / Socks → Manual: label before the kind of proxy (HTTP, HTTPS, SOCKS5, SOCKS4)
 #, machine
@@ -9348,9 +9398,17 @@
 #. text in the Options window
 #. Options → Accounts: Windows Credential Manager didn't answer, so the sign-ins stay in MDM's settings, encrypted so that only this Windows account can read them
 	Windows Credential Manager didn't answer, so sign-ins and passwords are kept in MDM's settings, encrypted for your Windows account.	Windows ক্রেডেনশিয়াল ম্যানেজার উত্তর দেয়নি, তাই সাইন-ইন এবং পাসওয়ার্ডগুলো MDM-এর সেটিংসে রাখা হয়েছে, যা আপনার Windows অ্যাকাউন্টের জন্য এনক্রিপ্ট করা হয়েছে।
+#. text in winupdate.rs
+#. Windows 7: Windows' own installer is installing the update (its window and the administrator prompt are Windows'); {kb} = its number
+#, machine
+	Windows is installing {kb}: follow its window.	Windows {kb} ইনস্টল করছে: এর উইন্ডোর নির্দেশনা অনুসরণ করুন।
 #. text in a dialog box
 #. why the computer could not be put to sleep (fills {error})
 	Windows refused	Windows প্রত্যাখ্যান করেছে
+#. text in winupdate.rs
+#. Windows 7: Windows' installer says the update doesn't apply to this computer
+#, machine
+	Windows says {kb} isn't for this computer, so it wasn't installed.	Windows জানিয়েছে যে {kb} এই কম্পিউটারের জন্য প্রযোজ্য নয়, তাই এটি ইনস্টল করা হয়নি।
 #. message or event log entry in the main window
 #. after ticking "Open magnet links and .torrent files with Mister Download Manager", when Windows' Default apps keeps another app; {apps}: their names. "MAGNET" as Windows' Default apps lists it
 #, machine
@@ -9541,6 +9599,15 @@
 	yt-dlp found no cookies of {browser} on this computer. Check the browser and its profile in Options → Sites Logins.	yt-dlp এই কম্পিউটারে {browser}-এর কোনো কুকিজ খুঁজে পায়নি। বিকল্প → সাইট লগইন-এ ব্রাউজার এবং তার প্রোফাইল পরীক্ষা করুন।
 #. message or event log entry in the main window
 	yt-dlp is not installed (Tasks → Download video from a page installs it)	yt-dlp ইনস্টল করা নেই (টাস্ক → একটি পেজ থেকে ভিডিও ডাউনলোড করুন এটি ইনস্টল করে)
+#. text in winupdate.rs
+#. Windows 7: yt-dlp can't start without a Windows update this computer lacks; {kb} = its number (KB3063858)
+#, machine
+	yt-dlp needs a Windows update first: Microsoft's {kb}, which this Windows 7 doesn't have yet.	yt-dlp-এর জন্য প্রথমে একটি Windows আপডেট প্রয়োজন: Microsoft-এর {kb}, যা এই Windows 7-এ এখনও নেই।
+#. text in winupdate.rs
+#. the confirmation before MDM installs Microsoft's update on Windows 7; {kb} = its number (KB3063858)
+#. \\n starts a new line: break lines where they fit the translation
+#, machine
+	yt-dlp needs Microsoft's update {kb} for Windows 7. MDM downloads it from Microsoft, checks it, and opens Windows' own installer for it. Windows asks for administrator rights, and may need to restart the computer afterwards.\n\nInstall it?	Windows 7-এর জন্য yt-dlp-এর Microsoft-এর {kb} আপডেট প্রয়োজন। MDM এটি Microsoft থেকে ডাউনলোড করে, যাচাই করে এবং এর নিজস্ব Windows ইনস্টলার খোলে। Windows প্রশাসকের অনুমতি চাইবে এবং পরে কম্পিউটার রিস্টার্ট করার প্রয়োজন হতে পারে।\n\nএটি কি ইনস্টল করবেন?
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites: the tooltip of its choices
 	yt-dlp signs in to video sites with this browser's cookies, read from its files on this computer only. Used when the browser's extension didn't pass the page's own: a pasted address, a playlist.	yt-dlp শুধুমাত্র এই কম্পিউটারে তার ফাইল থেকে পড়া এই ব্রাউজারের কুকিজ দিয়ে ভিডিও সাইটে সাইন ইন করে। ব্রাউজারের এক্সটেনশন পেজের নিজস্ব কুকিজ পাস না করলে এটি ব্যবহৃত হয়: একটি পেস্ট করা ঠিকানা, একটি প্লেলিস্ট।
@@ -9750,6 +9817,23 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	{i} of {n}	{n}টির মধ্যে {i}টি
+#. text in winupdate.rs
+#. Windows 7: the update is installed, and Windows must restart before yt-dlp can start
+#, machine
+	{kb} is installed: restart the computer, then yt-dlp works.	{kb} ইনস্টল করা হয়েছে: কম্পিউটারটি রিস্টার্ট করুন, তারপর yt-dlp কাজ করবে।
+#. text in winupdate.rs
+#. Windows 7: the update is installed and yt-dlp can start
+#, machine
+	{kb} is installed: yt-dlp works now.	{kb} ইনস্টল করা হয়েছে: yt-dlp এখন কাজ করছে।
+#. text in winupdate.rs
+#. Windows 7: the person said No to Windows' administrator prompt or to the installer; nothing was installed
+#, machine
+	{kb} wasn't installed: Windows' prompt was answered No.	{kb} ইনস্টল করা হয়নি: Windows-এর প্রম্পটে 'না' বেছে নেওয়া হয়েছে।
+#. text in winupdate.rs
+#. Windows 7: the update couldn't be downloaded or installed; {error} = why
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	{kb} wasn't installed: {error}	{kb} ইনস্টল করা হয়নি: {error}
 #. text in the Download video window
 #. in Download video's Sound list: a language's sound track that describes the picture for people who can't see it; {language} is the language's name
 #, machine

@@ -128,10 +128,13 @@ RULES = [
     Rule("tools/android/**", flags=("android",), why="the Android build tools"),
     Rule("tools/shots/android.sh", flags=("android",), why="the phone's screenshots"),
     # MDM's own ffmpeg: its recipe builds the APK's (android/app/build.gradle.kts, slimFfmpeg);
-    # Windows' is built and tested by its own workflow (ffmpeg.yml).
+    # its Windows targets are checked by their own workflow (ffmpeg.yml); the ffmpeg MDM installs
+    # on Windows comes from github.com/anefzaoui/mdm-ffmpeg.
     Rule("tools/ffmpeg/**", flags=("android",), why="the APK's ffmpeg is built from it"),
     # The browser extension and its tools.
     Rule("extension/**", flags=("extension",), why="the browser extension"),
+    Rule("extension/manifest.json", crates=("mdm-app",),
+         why="include_str! in extension.rs' tests (the Windows 7 offer follows its minimum)"),
     Rule("tools/extension/**", flags=("extension",), why="the extension's tools"),
     Rule("crates/ipc/src/extension.rs", flags=("extension",), why="tools/extension/check-pack.mjs reads it"),
     # CodeQL's own configuration: every language.
@@ -156,6 +159,8 @@ INERT = [
     ".github/ISSUE_TEMPLATE/**",
     ".gitignore",
     ".dockerignore",
+    # The docs' spelling words: read by the Docs workflow (docs.yml) only.
+    ".typos.toml",
     "Dockerfile",
     "docker/**",
     "funding.json",
