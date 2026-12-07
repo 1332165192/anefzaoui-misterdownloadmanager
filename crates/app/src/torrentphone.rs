@@ -337,9 +337,9 @@ impl TorrentDialog {
                 }
                 if let Some(m) = self.meta.as_mut() {
                     self.rename.apply_to_meta(m);
-                    self.tree = build_tree(m, self.create_subfolder);
                     self.phone.tree = None;
                 }
+                self.rebuild_files();
                 self.phone.rename = None;
             }
             _ => self.phone.rename = None,
