@@ -30,11 +30,17 @@
         </intent>
     </queries>
 
+    <!-- The network security config (res/xml/network_security_config.xml) lets the phone's
+         browser open http:// pages; MDM's downloads are its engine's (Rust), which it doesn't
+         touch. Named here, not only through rustls-platform-verifier's manifest (which names a
+         config of the same name): it stays the app's whatever that library's next version does.
+         With a config, android:usesCleartextTraffic is ignored (Android 7 and later). -->
     <application
         android:allowBackup="false"
         android:enableOnBackInvokedCallback="true"
         android:requestLegacyExternalStorage="true"
         android:extractNativeLibs="true"
+        android:networkSecurityConfig="@xml/network_security_config"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"

@@ -1880,13 +1880,22 @@ impl OptionsDialog {
         {
             self.sub = Some(Sub::Keys(self.s.capture_opened));
         }
+        // Its button as the panels' below it: as wide as its label, the caption ending 6 px before
+        // it (a fixed 103 px button at 289 ran 24 px over the end of the caption).
+        let menu_at = fit_right("Edit...");
         let label = crate::i18n::t("Customize MDM menu items in context menu of browsers");
-        let (rect, cut) = winui::text_right(&p, o.x + 313.0, o.y + 428.0, label, LIGHT_DISABLED());
+        let (rect, cut) = winui::text_right(
+            &p,
+            o.x + menu_at.0 - 6.0,
+            o.y + 428.0,
+            label,
+            LIGHT_DISABLED(),
+        );
         if cut {
             winui::full_on_hover(ui, rect, ("general-right", 419), label);
         }
         // i18n: verb: edit the item
-        let menu_edit = off(ui, r(o, 289.0, 415.0, 103.0, 21.0), "Edit...");
+        let menu_edit = off(ui, r(o, menu_at.0, 415.0, menu_at.1, 21.0), "Edit...");
         winui::name(&menu_edit, label);
         // The download button over videos in the browsers (our own panel, Sub::Panels).
         let label = crate::i18n::t("Customize MDM Download panels in browsers");

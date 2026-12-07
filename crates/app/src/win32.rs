@@ -8721,6 +8721,71 @@ pub fn thread_id() -> u32 {
     unsafe { windows_sys::Win32::System::Threading::GetCurrentThreadId() }
 }
 
+/// Tell `power` when the computer is about to sleep (`true`) and when it woke (`false`), on a
+/// thread of the system's own, so a window thread that is stuck as the computer goes to sleep
+/// doesn't hold the news back (crash.rs's freeze watchdog, #2537). Windows 8 and later
+/// (`PowerRegisterSuspendResumeNotification`, looked up at run time: Windows 7 has none, and
+/// its watchdog sees a sleep by its clocks alone). False when it couldn't be asked for.
+pub fn watch_power(power: fn(bool)) -> bool {
+    use windows_sys::Win32::System::LibraryLoader::{
+        GetProcAddress, LOAD_LIBRARY_SEARCH_SYSTEM32, LoadLibraryExW,
+    };
+    use windows_sys::Win32::System::Power::DEVICE_NOTIFY_SUBSCRIBE_PARAMETERS;
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        DEVICE_NOTIFY_CALLBACK, PBT_APMRESUMEAUTOMATIC, PBT_APMRESUMESUSPEND, PBT_APMSUSPEND,
+    };
+    type Register = unsafe extern "system" fn(u32, *mut c_void, *mut *mut c_void) -> u32;
+    static POWER: std::sync::OnceLock<fn(bool)> = std::sync::OnceLock::new();
+    if POWER.set(power).is_err() {
+        return false;
+    }
+    unsafe extern "system" fn on_power(_: *const c_void, kind: u32, _: *const c_void) -> u32 {
+        let asleep = match kind {
+            PBT_APMSUSPEND => true,
+            PBT_APMRESUMEAUTOMATIC | PBT_APMRESUMESUSPEND => false,
+            _ => return 0,
+        };
+        if let Some(power) = POWER.get() {
+            power(asleep);
+        }
+        0
+    }
+    let name: Vec<u16> = "powrprof.dll\0".encode_utf16().collect();
+    // SAFETY: a NUL-terminated System32 DLL name; the module stays loaded for the process's
+    // life. The parameters are leaked: the system keeps the pointer for as long as the
+    // registration, which is never undone (the process's life). The callback only reads a
+    // `OnceLock` and stores atomics (crash.rs `power`), from any thread.
+    unsafe {
+        let module = LoadLibraryExW(
+            name.as_ptr(),
+            std::ptr::null_mut(),
+            LOAD_LIBRARY_SEARCH_SYSTEM32,
+        );
+        if module.is_null() {
+            return false;
+        }
+        let Some(register) = GetProcAddress(
+            module,
+            c"PowerRegisterSuspendResumeNotification".as_ptr().cast(),
+        ) else {
+            return false;
+        };
+        let register =
+            std::mem::transmute::<unsafe extern "system" fn() -> isize, Register>(register);
+        let params: &'static mut DEVICE_NOTIFY_SUBSCRIBE_PARAMETERS =
+            Box::leak(Box::new(DEVICE_NOTIFY_SUBSCRIBE_PARAMETERS {
+                Callback: Some(on_power),
+                Context: std::ptr::null_mut(),
+            }));
+        let mut handle: *mut c_void = std::ptr::null_mut();
+        register(
+            DEVICE_NOTIFY_CALLBACK,
+            (params as *mut DEVICE_NOTIFY_SUBSCRIBE_PARAMETERS).cast(),
+            &mut handle,
+        ) == 0
+    }
+}
+
 /// Give this process's working set back to the system while every window is out of sight
 /// (#72, #2446: hidden to the tray or minimized): the pages go to the standby list, still in
 /// RAM, and come back on first touch (soft faults, no disk). What Task Manager's "Memory" column
