@@ -1244,6 +1244,9 @@ Everything below ships together, in version 0.6.0, the next release.
   screenshots only when what they show can change
 - ✅ CI: a pull request compiles the Android app's Rust once: its unsigned release build packs the
   library the debug APKs were built with; main still builds the release for every processor
+- ✅ CI: the Android jobs' cache of Rust's downloads is saved from main only: each pull request's
+  own copy (about 470 MB) had filled GitHub's 10 GB and pushed out the Gradle caches, so Gradle
+  fetched from Maven Central again, which refused it at times (429)
 - ✅ Torrents: trackers are checked more carefully.
 - ✅ Download video: **Split into chapters** saves a video with chapters as one file per chapter
   too (numbered, titled, without encoding again), the whole video kept; `--split-chapters` on the
