@@ -2,16 +2,49 @@
 //! Torrent settings' for all torrents (a share ratio, a time shared, a time without uploading),
 //! and what happens when one is reached: sharing stops, the torrent goes from the list, or it
 //! goes with its files. That last one is asked once, when it is chosen (nothing destructive on
-//! one click).
+//! one click). On a phone, a page of phonekit's rows: each limit's switch, then its value
+//! opening a number dialog, as the phone's Settings → Torrents has them.
 
 use egui::{Ui, pos2};
 
 use crate::dialogs::{Outcome, window};
+use crate::phonekit::{self as kit, Dialog, DialogOut, Row, Trailing, Type};
 use crate::torrents::{OwnShare, ShareEnd};
 use crate::winui::{self, ButtonKind, r};
 
 /// The three choices of "When a limit is reached", in the list's order.
 const ENDS: [ShareEnd; 3] = [ShareEnd::Stop, ShareEnd::Remove, ShareEnd::RemoveWithFiles];
+
+/// [`ENDS`]' labels, translated.
+fn end_labels() -> [&'static str; 3] {
+    [
+        // i18n: Share limits, what happens once a limit is reached: the torrent stops being shared and stays in the list
+        crate::i18n::t("Stop sharing"),
+        // i18n: Share limits, what happens once a limit is reached: the torrent goes from the download list; its files stay
+        crate::i18n::t("Remove it from the list"),
+        // i18n: Share limits, what happens once a limit is reached: the torrent goes from the list and the files MDM made for it are deleted
+        crate::i18n::t("Remove it and its files"),
+    ]
+}
+
+fn ratio_error() -> &'static str {
+    // i18n: Share limits: the share ratio box holds no number above 0
+    crate::i18n::t("Enter a share ratio above 0, such as 1.50")
+}
+
+fn minutes_error() -> &'static str {
+    // i18n: Share limits: a minutes box holds no whole number above 0
+    crate::i18n::t("Enter a number of minutes above 0")
+}
+
+/// What the phone's dialog over the page sets.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+enum Field {
+    Ratio,
+    Minutes,
+    Idle,
+    Then,
+}
 
 pub struct ShareLimits {
     /// The download it is for.
@@ -32,6 +65,8 @@ pub struct ShareLimits {
     /// "Remove with its files" chosen: the question before it is kept.
     asking: Option<crate::dialogs::Confirm>,
     error: Option<String>,
+    /// The phone's dialog open over its page: what it sets, and the dialog.
+    phone_dialog: Option<(Field, Dialog)>,
 }
 
 impl ShareLimits {
@@ -68,6 +103,7 @@ impl ShareLimits {
             was: share,
             asking: None,
             error: None,
+            phone_dialog: None,
         }
     }
 
@@ -78,10 +114,8 @@ impl ShareLimits {
         }
         let ratio = if self.ratio_on {
             Some(
-                crate::torrentdlg::ratio_hundredths(&self.ratio).ok_or_else(|| {
-                    // i18n: Share limits: the share ratio box holds no number above 0
-                    crate::i18n::t("Enter a share ratio above 0, such as 1.50").to_owned()
-                })?,
+                crate::torrentdlg::ratio_hundredths(&self.ratio)
+                    .ok_or_else(|| ratio_error().to_owned())?,
             )
         } else {
             None
@@ -92,8 +126,7 @@ impl ShareLimits {
             }
             match s.trim().parse::<u32>() {
                 Ok(m) if m > 0 => Ok(Some(m)),
-                // i18n: Share limits: a minutes box holds no whole number above 0
-                _ => Err(crate::i18n::t("Enter a number of minutes above 0").to_owned()),
+                _ => Err(minutes_error().to_owned()),
             }
         };
         Ok(Some(OwnShare {
@@ -124,7 +157,43 @@ impl ShareLimits {
             }
         }
         let modal = self.asking.is_some();
-        let out = window(
+        let out = if crate::app::phone::active(ctx) {
+            self.phone_page(ctx, modal)
+        } else {
+            self.desktop(ctx, modal)
+        };
+        match out {
+            Outcome::Open => Outcome::Open,
+            Outcome::Closed => Outcome::Closed,
+            Outcome::Done(()) => match self.choice() {
+                Err(e) => {
+                    self.error = Some(e);
+                    Outcome::Open
+                }
+                Ok(share) if self.asks(share) => {
+                    self.error = None;
+                    self.asking = Some(crate::dialogs::Confirm::new(
+                        // i18n: the question's window title before a torrent is set to be deleted with its files once it reaches a share limit
+                        crate::i18n::mark("Remove it and its files"),
+                        crate::i18n::fmt(
+                            // i18n: asked once, when "Remove it and its files" is chosen in Share limits; {name} is the torrent's name
+                            crate::i18n::t(
+                                "When {name} reaches a share limit, it will be taken off the list and the files MDM made for it deleted from the disk. Files that were already there stay. Do that?",
+                            ),
+                            &[("name", &crate::i18n::isolate(&self.name))],
+                        ),
+                    ));
+                    ctx.request_repaint();
+                    Outcome::Open
+                }
+                Ok(share) => Outcome::Done(share),
+            },
+        }
+    }
+
+    /// The desktop's window; Done is OK.
+    fn desktop(&mut self, ctx: &egui::Context, modal: bool) -> Outcome<()> {
+        window(
             ctx,
             "share-limits",
             // i18n: Share limits window title (a torrent's own limits for sharing it once finished)
@@ -257,14 +326,7 @@ impl ShareLimits {
                     o.x + 210.0,
                     ("share-limits", 4),
                 );
-                let ends = [
-                    // i18n: Share limits, what happens once a limit is reached: the torrent stops being shared and stays in the list
-                    crate::i18n::t("Stop sharing"),
-                    // i18n: Share limits, what happens once a limit is reached: the torrent goes from the download list; its files stay
-                    crate::i18n::t("Remove it from the list"),
-                    // i18n: Share limits, what happens once a limit is reached: the torrent goes from the list and the files MDM made for it are deleted
-                    crate::i18n::t("Remove it and its files"),
-                ];
+                let ends = end_labels();
                 let at = ENDS.iter().position(|e| *e == self.then).unwrap_or(0);
                 if let Some(k) = winui::combo_light(
                     ui,
@@ -331,33 +393,219 @@ impl ShareLimits {
                 }
                 Outcome::Open
             },
-        );
-        match out {
-            Outcome::Open => Outcome::Open,
-            Outcome::Closed => Outcome::Closed,
-            Outcome::Done(()) => match self.choice() {
-                Err(e) => {
-                    self.error = Some(e);
-                    Outcome::Open
-                }
-                Ok(share) if self.asks(share) => {
-                    self.error = None;
-                    self.asking = Some(crate::dialogs::Confirm::new(
-                        // i18n: the question's window title before a torrent is set to be deleted with its files once it reaches a share limit
-                        crate::i18n::mark("Remove it and its files"),
-                        crate::i18n::fmt(
-                            // i18n: asked once, when "Remove it and its files" is chosen in Share limits; {name} is the torrent's name
-                            crate::i18n::t(
-                                "When {name} reaches a share limit, it will be taken off the list and the files MDM made for it deleted from the disk. Files that were already there stay. Do that?",
-                            ),
-                            &[("name", &crate::i18n::isolate(&self.name))],
-                        ),
-                    ));
-                    ctx.request_repaint();
-                    Outcome::Open
-                }
-                Ok(share) => Outcome::Done(share),
+        )
+    }
+
+    /// The phone's page (#2738): the same choices as the window, from phonekit's parts; Done is
+    /// OK.
+    fn phone_page(&mut self, ctx: &egui::Context, modal: bool) -> Outcome<()> {
+        crate::crash::window("share-limits");
+        let id = egui::Id::unique("share-limits-phone");
+        let modal = modal || self.phone_dialog.is_some();
+        let out = kit::page(
+            ctx,
+            id,
+            crate::i18n::t("Share limits"),
+            false,
+            modal,
+            |ui| self.phone_body(ui, id),
+            kit::footer_pair_h(ctx, id.with("buttons")),
+            |ui, foot| {
+                kit::footer_pair(
+                    ui,
+                    foot,
+                    id.with("buttons"),
+                    crate::i18n::t("Cancel"),
+                    true,
+                    crate::i18n::t("OK"),
+                    kit::Style::Primary,
+                    true,
+                )
             },
+        );
+        self.phone_dialog(ctx);
+        let (cancel, ok) = out.footer;
+        if modal {
+            return Outcome::Open;
+        }
+        if ok {
+            kit::haptic();
+            return Outcome::Done(());
+        }
+        if cancel || out.back {
+            return Outcome::Closed;
+        }
+        Outcome::Open
+    }
+
+    fn phone_body(&mut self, ui: &mut Ui, id: egui::Id) {
+        let t = kit::tones();
+        let font = Type::BodyMedium.font();
+        kit::paragraph(
+            ui,
+            &crate::i18n::fmt(
+                crate::i18n::t("When {name} stops being shared once finished:"),
+                &[("name", &crate::i18n::isolate(&self.name))],
+            ),
+            font.clone(),
+            t.on_surface_variant,
+            16.0,
+            8.0,
+        );
+        let global = Row::new(crate::i18n::t("Use the limits in Torrent settings"))
+            .trailing(Trailing::Radio(!self.own));
+        if kit::row(ui, id.with("global"), &global).clicked() {
+            self.own = false;
+        }
+        let own_label = crate::i18n::t("Its own limits:").trim_end_matches([':', '：', ' ']);
+        let own_row = Row::new(own_label).trailing(Trailing::Radio(self.own));
+        if kit::row(ui, id.with("own"), &own_row).clicked() {
+            self.own = true;
+        }
+        kit::divider(ui, kit::dp::MARGIN);
+        let own = self.own;
+        // Each limit: its switch, then its value by its noun, opening its dialog while it's on.
+        let ratio = self.ratio.replace(',', ".");
+        let r = Row::new(crate::i18n::t("Stop at a share ratio"))
+            .trailing(Trailing::Switch(self.ratio_on))
+            .enabled(own);
+        if kit::row(ui, id.with("ratio-on"), &r).clicked() {
+            self.ratio_on = !self.ratio_on;
+        }
+        let r = Row::new(crate::i18n::t("Share ratio"))
+            .trailing(Trailing::Value(&ratio))
+            .enabled(own && self.ratio_on);
+        if kit::row(ui, id.with("ratio"), &r).clicked() {
+            let d = Dialog::text(
+                crate::i18n::t("Share ratio"),
+                // i18n: the phone's Settings → Torrents → Share ratio's dialog: what it takes (uploaded / downloaded, 2 = twice the torrent's size)
+                crate::i18n::t("Uploaded ÷ downloaded, more than 0 (2: twice its size)"),
+                &ratio,
+                true,
+                None,
+            );
+            self.phone_dialog = Some((Field::Ratio, d));
+        }
+        let time = |s: &str| {
+            crate::app::phonesettings::sharing_time(s.trim().parse::<u32>().unwrap_or(1).max(1))
+        };
+        let shared = time(&self.minutes);
+        let r = Row::new(crate::i18n::t("Stop after a sharing time"))
+            .trailing(Trailing::Switch(self.minutes_on))
+            .enabled(own);
+        if kit::row(ui, id.with("minutes-on"), &r).clicked() {
+            self.minutes_on = !self.minutes_on;
+        }
+        let r = Row::new(crate::i18n::t("Sharing time"))
+            .trailing(Trailing::Value(&shared))
+            .enabled(own && self.minutes_on);
+        if kit::row(ui, id.with("minutes"), &r).clicked() {
+            self.phone_dialog = Some((
+                Field::Minutes,
+                Dialog::text(
+                    crate::i18n::t("Sharing time"),
+                    &crate::app::phonesettings::range_text(1, 1_000_000),
+                    &self.minutes,
+                    true,
+                    Some(crate::i18n::t("minutes")),
+                ),
+            ));
+        }
+        let idle = time(&self.idle);
+        let r = Row::new(
+            // i18n: the phone's Share limits page: a switch; the time without uploading is under it
+            crate::i18n::t("Stop after a time without uploading"),
+        )
+        .trailing(Trailing::Switch(self.idle_on))
+        .enabled(own);
+        if kit::row(ui, id.with("idle-on"), &r).clicked() {
+            self.idle_on = !self.idle_on;
+        }
+        // i18n: the phone's Share limits page: how long a finished torrent may share without sending anything to anyone
+        let idle_title = crate::i18n::t("Time without uploading");
+        let r = Row::new(idle_title)
+            .trailing(Trailing::Value(&idle))
+            .enabled(own && self.idle_on);
+        if kit::row(ui, id.with("idle"), &r).clicked() {
+            self.phone_dialog = Some((
+                Field::Idle,
+                Dialog::text(
+                    idle_title,
+                    &crate::app::phonesettings::range_text(1, 1_000_000),
+                    &self.idle,
+                    true,
+                    Some(crate::i18n::t("minutes")),
+                ),
+            ));
+        }
+        kit::divider(ui, kit::dp::MARGIN);
+        let ends = end_labels();
+        let at = ENDS.iter().position(|e| *e == self.then).unwrap_or(0);
+        let then_title =
+            crate::i18n::t("When a limit is reached:").trim_end_matches([':', '：', ' ']);
+        let r = Row::new(then_title).summary(ends[at]).enabled(own);
+        if kit::row(ui, id.with("then"), &r).clicked() {
+            self.phone_dialog = Some((
+                Field::Then,
+                Dialog::choice(
+                    then_title,
+                    ends.iter().map(|e| (*e).to_owned()).collect(),
+                    Some(at),
+                ),
+            ));
+        }
+        if let Some(e) = &self.error {
+            kit::paragraph(ui, e, font, t.error, 8.0, 0.0);
+        }
+    }
+
+    /// The phone's dialog over the page: a number checked as the window's boxes are (wrong, it
+    /// stays open and says why), or what happens once a limit is reached.
+    fn phone_dialog(&mut self, ctx: &egui::Context) {
+        let Some((field, d)) = &mut self.phone_dialog else {
+            return;
+        };
+        let field = *field;
+        let out = kit::dialog(
+            ctx,
+            egui::Id::unique(("share-limits-phone-dialog", field)),
+            d,
+        );
+        let error = match out {
+            DialogOut::Open => return,
+            DialogOut::Cancelled | DialogOut::Confirmed => None,
+            DialogOut::Chose(k) => {
+                self.then = ENDS[k.min(ENDS.len() - 1)];
+                None
+            }
+            DialogOut::Text(text) => match field {
+                Field::Ratio if crate::torrentdlg::ratio_hundredths(&text).is_some() => {
+                    self.ratio = text.trim().to_owned();
+                    None
+                }
+                Field::Ratio => Some(ratio_error()),
+                Field::Minutes | Field::Idle => match text.trim().parse::<u32>() {
+                    Ok(m) if m > 0 => {
+                        let to = if field == Field::Minutes {
+                            &mut self.minutes
+                        } else {
+                            &mut self.idle
+                        };
+                        *to = m.to_string();
+                        None
+                    }
+                    _ => Some(minutes_error()),
+                },
+                Field::Then => None,
+            },
+        };
+        match error {
+            Some(e) => {
+                if let Some((_, d)) = &mut self.phone_dialog {
+                    d.set_error(Some(e.to_owned()));
+                }
+            }
+            None => self.phone_dialog = None,
         }
     }
 }

@@ -1496,7 +1496,6 @@ impl Host {
         protected: Vec<PathBuf>,
         name: String,
     ) {
-        crate::torrent_rename::ensure_loaded();
         self.start_delete(
             rt,
             DeleteRequest {
@@ -1533,6 +1532,9 @@ impl Host {
         let rename_dir = data.as_ref().map(|p| p.join("session"));
         rt.spawn(async move {
             let result = async {
+                // The saved renames, read once, beside the window (a removal by a share limit
+                // runs in its tick, #2738): its thread never reads a file.
+                let _ = tokio::task::spawn_blocking(crate::torrent_rename::ensure_loaded).await;
                 if let Some(owner) = &spec.ownership {
                     host.ownership_ready(owner).await?;
                 }

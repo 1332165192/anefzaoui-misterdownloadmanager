@@ -1194,7 +1194,7 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Canada	Canada
-#. button in the Batch download window; text in batchphone.rs; button in categories.rs; text in the Checksum window; button in a dialog box; text in a dialog box; button in extracting archives (a download's log, the Archive password window); text in extracting archives (a download's log, the Archive password window); button in the Find window; button in gallerydlg.rs; text in the Link grabber window; text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; button in the Options window; text in phonebrowser.rs; text in phonedl.rs; text in phonekit.rs; text in phonesettings.rs; button in a download's progress window; text in a download's progress window; button in the Refresh download address window; text in remote.rs; button in the Scheduler window; button in sharelimits.rs; button in softgl.rs; button in the Add torrent window; button in traypanel.rs; text in the Download video window; text in zipphone.rs; text in zippreview.rs
+#. button in the Batch download window; text in batchphone.rs; button in categories.rs; text in the Checksum window; button in a dialog box; text in a dialog box; button in extracting archives (a download's log, the Archive password window); text in extracting archives (a download's log, the Archive password window); button in the Find window; button in gallerydlg.rs; text in the Link grabber window; text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; button in the Options window; text in phonebrowser.rs; text in phonedl.rs; text in phonekit.rs; text in phonesettings.rs; button in a download's progress window; text in a download's progress window; button in the Refresh download address window; text in remote.rs; button in the Scheduler window; button in sharelimits.rs; text in sharelimits.rs; button in softgl.rs; button in the Add torrent window; button in traypanel.rs; text in the Download video window; text in zipphone.rs; text in zippreview.rs
 #. button: stop downloading the update
 #. the phone's browser: a button, cancel
 	Cancel	Cancel
@@ -4406,7 +4406,7 @@
 #. text in the Link grabber window
 #. Link grabber, a link's status: the server hasn't the file; {status} is the HTTP code (404)
 	Offline ({status})	Offline ({status})
-#. button in the Batch download window; button in categories.rs; text in the Checksum window; button in a dialog box; text in a dialog box; text in extracting archives (a download's log, the Archive password window); text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; text in moved.rs; button in the Options window; text in phonebrowser.rs; text in phonekit.rs; button in a download's Properties window; button in the Scheduler window; button in sharelimits.rs; button in softgl.rs; button in the Add torrent window; text in zipphone.rs; text in zippreview.rs
+#. button in the Batch download window; button in categories.rs; text in the Checksum window; button in a dialog box; text in a dialog box; text in extracting archives (a download's log, the Archive password window); text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; text in moved.rs; button in the Options window; text in phonebrowser.rs; text in phonekit.rs; button in a download's Properties window; button in the Scheduler window; button in sharelimits.rs; text in sharelimits.rs; button in softgl.rs; button in the Add torrent window; text in zipphone.rs; text in zippreview.rs
 #. the phone's browser: OK
 	OK	OK
 #. text in countries.rs
@@ -5541,7 +5541,7 @@
 #. text in phone.rs
 #. the phone's empty list, under "No downloads yet"
 	Share a link to Mister Download Manager from any app, or copy it and tap Add link.	Share a link to Mister Download Manager from any app, or copy it and tap Add link.
-#. text in phonedl.rs; window title in sharelimits.rs
+#. text in phonedl.rs; window title in sharelimits.rs; text in sharelimits.rs
 #. the phone's selection menu: the torrent's own share limits
 #. Share limits window title (a torrent's own limits for sharing it once finished)
 	Share limits	Share limits
@@ -5557,7 +5557,7 @@
 #. text in phonesettings.rs
 #. the phone's Settings → Torrents: a switch: finished torrents are shared over Wi-Fi only, never over mobile data or a hotspot
 	Share over Wi-Fi only	Share over Wi-Fi only
-#. text in phonesettings.rs; text in phonetorrent.rs; text in a download's progress window; text in settingsnames.rs
+#. text in phonesettings.rs; text in phonetorrent.rs; text in a download's progress window; text in settingsnames.rs; text in sharelimits.rs
 #. the phone's Settings → Torrents: the share ratio sharing stops at (uploaded / downloaded)
 #. sent divided by received
 	Share ratio	Share ratio
@@ -5599,7 +5599,7 @@
 #. event log entry on a finished torrent when re-attaching it to keep sharing failed; {error} = why
 #. {error} = an error message (keep the braces as they are)
 	Sharing stopped: {error}	Sharing stopped: {error}
-#. text in phonesettings.rs; text in settingsnames.rs
+#. text in phonesettings.rs; text in settingsnames.rs; text in sharelimits.rs
 #. the phone's Settings → Torrents: how long a finished torrent is shared
 	Sharing time	Sharing time
 #. message or event log entry in the main window
@@ -6037,9 +6037,12 @@
 #. the phone's browser: a button, stop loading the page
 #. remote control page (on a phone): button: stop a queue
 	Stop	Stop
-#. text in phonesettings.rs; text in settingsnames.rs
+#. text in phonesettings.rs; text in settingsnames.rs; text in sharelimits.rs
 #. the phone's Settings → Torrents: a switch; the sharing time is under it
 	Stop after a sharing time	Stop after a sharing time
+#. text in sharelimits.rs
+#. the phone's Share limits page: a switch; the time without uploading is under it
+	Stop after a time without uploading	Stop after a time without uploading
 #. checkbox in sharelimits.rs
 #. Share limits: stop once nothing was sent to anyone for the number of minutes in the box after it
 	Stop after sending nothing for	Stop after sending nothing for
@@ -6055,7 +6058,7 @@
 #. text in phonesystem.rs
 #. the phone's queue page: a switch: the queue stops by itself at a time
 	Stop at a set time	Stop at a set time
-#. text in phonesettings.rs; text in settingsnames.rs
+#. text in phonesettings.rs; text in settingsnames.rs; text in sharelimits.rs
 #. the phone's Settings → Torrents: a switch; the share ratio is under it
 	Stop at a share ratio	Stop at a share ratio
 #. checkbox in sharelimits.rs
@@ -7071,6 +7074,9 @@
 	Ticked: {files}, {size}	Ticked: {files}, {size}
 #. text in a download's progress window; text in the Scheduler window
 	Time left	Time left
+#. text in sharelimits.rs
+#. the phone's Share limits page: how long a finished torrent may share without sending anything to anyone
+	Time without uploading	Time without uploading
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Timor-Leste	Timor-Leste
@@ -7423,7 +7429,7 @@
 	Upload speed	Upload speed
 #. text in phonetorrent.rs
 	Uploaded	Uploaded
-#. text in phonesettings.rs
+#. text in phonesettings.rs; text in sharelimits.rs
 #. the phone's Settings → Torrents → Share ratio's dialog: what it takes (uploaded / downloaded, 2 = twice the torrent's size)
 	Uploaded ÷ downloaded, more than 0 (2: twice its size)	Uploaded ÷ downloaded, more than 0 (2: twice its size)
 #. text in a dialog box

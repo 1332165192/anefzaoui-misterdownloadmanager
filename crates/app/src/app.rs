@@ -4207,13 +4207,14 @@ impl App {
         self.accountant.keep(&hashes);
         for (id, files, why) in share_removals {
             // Busy with an action, it stays until the next pass.
-            if self.torrent_host.busy(
-                &self
-                    .item(id)
-                    .and_then(|i| i.torrent.as_ref())
-                    .map(|t| t.hash.clone())
-                    .unwrap_or_default(),
-            ) {
+            let hash = self
+                .items
+                .iter()
+                .find(|i| i.id == id)
+                .and_then(|i| i.torrent.as_ref())
+                .map(|t| t.hash.clone())
+                .unwrap_or_default();
+            if self.torrent_host.busy(&hash) {
                 continue;
             }
             tracing::info!(
@@ -9931,6 +9932,8 @@ impl App {
                 in_order: add.in_order,
                 ends_first: true,
                 public_list,
+                share: None,
+                idle_secs: 0,
             });
         }
         if let Some(item) = self.items.iter().find(|i| i.id == id)
