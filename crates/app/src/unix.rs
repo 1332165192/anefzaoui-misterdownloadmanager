@@ -4073,6 +4073,14 @@ pub fn thread_usage(tid: u32) -> Option<crate::crash::Usage> {
     })
 }
 
+/// The process's pages read back from disk so far, where the window thread's use doesn't carry
+/// them (crash.rs's freeze notes, win32.rs counts Windows' hard faults): None here, as Linux's
+/// use already has the window thread's major faults and macOS's the task's page-ins
+/// ([`thread_usage`]).
+pub fn hard_faults() -> Option<u64> {
+    None
+}
+
 /// The window thread's Mach port (macOS): the dump can't name the thread (`thread_id` is 0), so
 /// its use is asked of the kernel by this port instead ([`thread_usage`], #1515).
 #[cfg(target_os = "macos")]

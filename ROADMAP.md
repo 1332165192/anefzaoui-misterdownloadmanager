@@ -583,6 +583,8 @@ Bug fixes from the first days of 0.5.0, a Safari extension, and more file types.
 
 Everything below ships together, in version 0.6.0, the next release.
 
+- ✅ Freeze reports: a window waiting while the computer reads MDM's memory back from its disk isn't reported as a freeze ([#2196](https://github.com/anefzaoui/misterdownloadmanager/issues/2196))
+- ✅ No freeze report for a window that stalls as the PC goes to sleep: the time Windows says it sleeps and wakes isn't counted ([#2537](https://github.com/anefzaoui/misterdownloadmanager/issues/2537))
 - ✅ A file the browser hands over under a hash name is named by the server's own name, else by
   its page's title ([#2730](https://github.com/anefzaoui/misterdownloadmanager/issues/2730),
   [discussion #2709](https://github.com/anefzaoui/misterdownloadmanager/discussions/2709))
