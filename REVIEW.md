@@ -17,7 +17,8 @@ fix. Exceptions are a `<rule>-ok: <reason>` comment on the line or the line abov
 
 - `tools/ci/pr_body.py` (the PR description workflow, run from the base branch's copy): the
   description has `Verified:` and `Not verified:` lines; a change users see moves ROADMAP.md or
-  says `Roadmap: none (<why>)`; CHANGELOG.md likewise, as a warning. A fork's PR is warned only.
+  says `Roadmap: none (<why>)`; CHANGELOG.md likewise, as a warning; the description holds no
+  local private path (`pr-private-path`). A fork's PR is warned only.
 - `tools/ci/lint_rules.py` (the `checks` job): a fixed sleep added to test code (`sleep`); a
   Windows API call outside `win32.rs` or a libc call outside `unix.rs` in the app
   (`platform-calls`); `allow(unsafe_code)` outside the files that own it (`unsafe-code`); a test
@@ -25,7 +26,16 @@ fix. Exceptions are a `<rule>-ok: <reason>` comment on the line or the line abov
   `MDM_DATA_DIR` (`data-dir`); a delete by a relative path or a wildcard (`delete-path`); a
   PowerShell function named after a built-in alias (`ps-alias`); a secret-shaped string
   (`secret`); an exported Android component not on the list (`android-exported`); a
-  merge-conflict marker (`conflict-marker`).
+  merge-conflict marker (`conflict-marker`); a translation whose placeholders differ from its
+  English (`translation-placeholders`: `i18n/*.tsv`, `extension/_locales`); `dbg!`, `todo!`,
+  `unimplemented!`, or a `println!`/`eprintln!` outside a program's entry point in a crate that
+  logs through tracing, in the crates' non-test code (`debug-code`); a local private path in a
+  tracked file (`private-path`); a dead link to another page, heading or picture inside the docs
+  and the website (`doc-links`); a CHANGELOG line or changelog fragment that names an attack
+  (`security-wording`, a warning only).
+- The Docs workflow (`.github/workflows/docs.yml`, for changes to the docs and the website):
+  spelling with typos (MDM's words in `.typos.toml`) and the `doc-links` rule; links to other
+  sites weekly, as a report that never fails.
 - `tools/i18n/reviewed_guard.py` (the translations job): a new or rewritten row of a
   non-English catalog that is the English text without `#, machine` (`english-row`).
 

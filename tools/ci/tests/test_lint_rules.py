@@ -6,9 +6,12 @@ Run: python3 -m unittest discover -s tools/ci/tests -v
 
 from __future__ import annotations
 
+import contextlib
+import io
 import shutil
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -160,7 +163,7 @@ class DeletePath(unittest.TestCase):
                 "Remove-Item Env:MDM_DATA_DIR, Env:MDM_ZOOM -ErrorAction SilentlyContinue",
                 "Remove-Item $msg, $out -ErrorAction SilentlyContinue",
                 "ForEach-Object { Remove-Item -Recurse -Force $_.FullName }",
-                'Remove-Item "C:\\mdm-wt\\x" -Recurse'])}
+                'Remove-Item "C:\\work\\x" -Recurse'])}
         self.assertEqual(find("delete-path", files), [])
 
 
@@ -219,6 +222,183 @@ class ConflictMarker(unittest.TestCase):
 
     def test_a_heading_underline_alone_passes(self):
         self.assertEqual(find("conflict-marker", {"a.md": "Title\n=======\n"}), [])
+
+
+class TranslationPlaceholders(unittest.TestCase):
+    HEAD = "# a comment\n@id\tlanguage.name\tDeutsch\n"
+
+    def test_fires_on_a_dropped_renamed_or_doubled_placeholder(self):
+        for row in ("menu\tDelete {name}?\tLöschen?",
+                    "menu\tDelete {name}?\t{file} löschen?",
+                    "menu\tDelete {name}?\t{name} {name} löschen?",
+                    "@plural\t{n} file|{n} files\t{n} Datei|Dateien",
+                    "@plural\tOne file|{n} files\tEine Datei|{n} Dateien"):
+            with self.subTest(row=row):
+                got = find("translation-placeholders", {"i18n/de.tsv": self.HEAD + row + "\n"})
+                self.assertEqual([f.line for f in got], [3])
+
+    def test_same_placeholders_in_any_order_pass(self):
+        rows = ("menu\t{name}: {error}\t{error} ({name})", "menu\tOptions\tOptionen",
+                "@plural\tAdd {n} file|Add {n} files\t{n} Datei hinzufügen|{n} Dateien hinzufügen",
+                "#. {n} = a number\n#, machine\nmenu\t{n} left\tnoch {n}")
+        files = {"i18n/de.tsv": self.HEAD + "\n".join(rows) + "\n",
+                 "i18n/en.tsv": "menu\tDelete {name}?\tDelete?\n",
+                 "i18n/languages.tsv": "x\t{a}\t\n"}
+        self.assertEqual(find("translation-placeholders", files), [])
+
+    def test_extension_locales(self):
+        en = '{"never": {"message": "Never on $site$"}, "ok": {"message": "OK $A$"}}'
+        de = '{\n  "never": {"message": "Nie"},\n  "ok": {"message": "OK $a$"},\n  "x": {"message": "$y$"}\n}'
+        got = find("translation-placeholders", {"extension/_locales/en/messages.json": en,
+                                                "extension/_locales/de/messages.json": de})
+        self.assertEqual([(f.line, f.text) for f in got], [(2, "never")])
+
+    def test_allowlist_by_english_text(self):
+        files = {"i18n/de.tsv": self.HEAD + "menu\tDelete {name}?\tLöschen?\n"}
+        allow = "translation-placeholders | i18n/*.tsv | Delete {name}? | a follow-up fixes it\n"
+        self.assertEqual(find("translation-placeholders", files, allow=allow), [])
+
+
+class DebugCode(unittest.TestCase):
+    TOML = {"crates/a/Cargo.toml": "[dependencies]\ntracing.workspace = true\n",
+            "crates/b/Cargo.toml": "[dependencies]\nserde = \"1\"\n[dev-dependencies]\ntracing = \"0.1\"\n"}
+
+    def lines(self, files: dict[str, str]) -> list[tuple[str, int]]:
+        return [(f.path, f.line) for f in find("debug-code", {**self.TOML, **files})]
+
+    def test_fires_on_leftovers_and_prints_where_the_crate_logs(self):
+        src = ("fn f() {\n    dbg!(x);\n    todo!()\n}\nfn g() { unimplemented!(\"later\") }\n"
+               "fn h() { eprintln!(\"took {} ms\", t); }\nfn i() { print!(\"x\"); }\n")
+        self.assertEqual(self.lines({"crates/a/src/x.rs": src}),
+                         [("crates/a/src/x.rs", n) for n in (2, 3, 5, 6, 7)])
+
+    def test_prints_pass_where_the_crate_has_no_log_and_in_programs(self):
+        files = {"crates/b/src/x.rs": "fn f() { println!(\"done\"); }\n",
+                 "crates/a/src/main.rs": "fn main() { println!(\"usage\"); }\n",
+                 "crates/a/src/bin/tool.rs": "fn main() { eprintln!(\"usage\"); }\n"}
+        self.assertEqual(self.lines(files), [])
+        self.assertEqual(self.lines({"crates/b/src/x.rs": "fn f() { dbg!(1); }\n"}),
+                         [("crates/b/src/x.rs", 1)])
+
+    def test_test_code_comments_and_strings_pass(self):
+        src = ("fn work() {}\n"
+               "// dbg!(x) in a comment, \"todo!()\" in a string\n"
+               "const HELP: &str = \"println!(\\\"x\\\")\";\n"
+               "const RAW: &str = r#\"dbg!(\"{\")\"#;\n"
+               "const BRACE: char = '{';\n"
+               "#[cfg(test)]\nmod tests {\n    #[test]\n    fn t() { println!(\"{}\", 1); dbg!(2); }\n}\n"
+               "#[cfg(all(test, unix))]\nfn helper() { eprintln!(\"x\"); }\n"
+               "#[tokio::test(flavor = \"multi_thread\")]\nasync fn u() { println!(\"y\"); }\n"
+               "fn after() { println!(\"real\"); }\n")
+        self.assertEqual(self.lines({"crates/a/src/x.rs": src}), [("crates/a/src/x.rs", 15)])
+
+    def test_test_module_files_pass(self):
+        files = {"crates/a/src/lib.rs": "#[cfg(test)]\nmod tests;\n",
+                 "crates/a/src/tests.rs": "fn t() { dbg!(1); }\n",
+                 "crates/a/src/net.rs": "#[cfg(test)]\n#[path = \"net_cases.rs\"]\nmod cases;\n",
+                 "crates/a/src/net_cases.rs": "fn t() { dbg!(1); }\n",
+                 "crates/a/src/whole.rs": "#![cfg(test)]\nfn t() { dbg!(1); }\n",
+                 "crates/a/tests/it.rs": "fn t() { dbg!(1); }\n"}
+        self.assertEqual(self.lines(files), [])
+
+    def test_marker(self):
+        src = "fn f() {\n    // debug-code-ok: the command line's answer, on its terminal\n    println!(\"ok\");\n}\n"
+        self.assertEqual(self.lines({"crates/a/src/x.rs": src}), [])
+
+
+class PrivatePath(unittest.TestCase):
+    def test_fires(self):
+        for line in ("see C:\\Users\\" + "Kimberly\\Documents\\x.txt", "c:/users/" + "jdoe/AppData/x",
+                     "C:\\Users\\" + "KIMBER~1\\AppData\\Local\\Temp", "cd C:\\" + "mdm-wt\\task",
+                     "D:/" + "mdm-wt/rd", "read notes/" + "CLAUDE.private.md",
+                     "E:\\dev\\" + ".mdm-dev\\a.key", "/home/" + "ann/.mdm-dev/openrouter.key",
+                     "the key in `k/" + "amo.txt`", "copy ./k\\" + "sign.p12",
+                     "D:\\Projects\\misterdownloadmanager\\" + "k\\x"):
+            with self.subTest(line=line):
+                self.assertTrue(find("private-path", {"docs/a.md": line}), line)
+
+    def test_examples_and_variables_pass(self):
+        lines = ["C:\\Users\\you\\AppData\\Local\\MDM", "C:\\Users\\a\\Downloads",
+                 "C:\\Users\\Someone\\file.zip", "C:\\Users\\%USERNAME%\\x", "C:\\Users\\<name>\\x",
+                 "%USERPROFILE%\\.mdm-dev\\openrouter.key", "$env:USERPROFILE\\.mdm-dev\\zig",
+                 "Path.home() / \".mdm-dev\"", "https://web.telegram.org/k/d/1", "a = b/k/c",
+                 "(`k/` at the root) is ignored", "/k/", "1k/s"]
+        self.assertEqual(find("private-path", {"docs/a.md": "\n".join(lines)}), [])
+
+    def test_vendored_code_is_skipped(self):
+        self.assertEqual(find("private-path", {"website/vendor/x.min.js": "a(k/" + "_)"}), [])
+
+    def test_message_is_generic(self):
+        line = "C:\\Users\\" + "Kimberly\\x"
+        got = find("private-path", {"docs/a.md": line})
+        self.assertNotIn("Kimberly", got[0].what)
+        self.assertIn("a local private path", got[0].what)
+
+
+class SecurityWording(unittest.TestCase):
+    def test_warns_on_added_changelog_lines_only(self):
+        text = "- Fixed a path traversal in archives.\n- An old CVE-2024-1234 note.\n- Proxies honour their bypass list.\n"
+        got = find("security-wording", {"CHANGELOG.md": text}, {"CHANGELOG.md": {1, 3}})
+        self.assertEqual([f.line for f in got], [1])
+        self.assertEqual(L.BY_ID["security-wording"].level, "warning")
+
+    def test_fragments_and_other_files(self):
+        files = {"changes/123.md": "Closes an XSS in the page.\n", "docs/a.md": "an exploit\n"}
+        got = find("security-wording", files, {"changes/123.md": {1}, "docs/a.md": {1}})
+        self.assertEqual([f.path for f in got], ["changes/123.md"])
+
+    def test_a_warning_never_fails_the_run(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            git = lambda *a: subprocess.run(["git", *a], cwd=root, check=True, capture_output=True)
+            git("init", "-q")
+            git("config", "user.email", "t@example.com")
+            git("config", "user.name", "t")
+            (root / "CHANGELOG.md").write_text("# Changes\n", encoding="utf-8")
+            git("add", "-A")
+            git("commit", "-qm", "base")
+            (root / "CHANGELOG.md").write_text("# Changes\n- Fixed an injection.\n", encoding="utf-8")
+            git("commit", "-qam", "change")
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = L.main(["--root", d, "--base", "HEAD^", "--only", "security-wording"])
+            self.assertEqual(code, 0, out.getvalue())
+            self.assertIn("(a warning only)", out.getvalue())
+
+
+class DocLinks(unittest.TestCase):
+    DOCS = {"docs/a.md": "# Proxy / Socks\n## Proxy / Socks\n### `--cli` and [more](a.md)\n"
+                         "## Own {#not-running}\n<a id=\"old\"></a>\n```\n# not a heading\n```\n",
+            "docs/images/x.webp": "", "README.md": "", "website/content/features/rss.md": "# RSS\n"}
+
+    def bad(self, link: str, where: str = "docs/b.md") -> list[str]:
+        return [f.what for f in find("doc-links", {**self.DOCS, where: link})]
+
+    def test_good_links_pass(self):
+        for link in ("[a](a.md)", "[a](a.md#proxy--socks)", "[a](a.md#proxy--socks-1)",
+                     "[a](a.md#--cli-and-more)", "[a](a.md#not-running)", "[a](a.md#old)",
+                     "![x](images/x.webp)", "[r](../README.md)", "[s](https://x.org/nope)",
+                     "[t](#top)\n# Top", "`[c](nowhere.md)`", "[f](/features/rss.html)",
+                     "[h](/help/a.html#proxy--socks)", "[u](/news.html)", "[g]({{REPO}}/x)",
+                     "[d](images/)", "[ref]: a.md#old", "<a href=\"a.md\">a</a>"):
+            with self.subTest(link=link):
+                self.assertEqual(self.bad(link), [])
+
+    def test_dead_links_fire(self):
+        for link in ("[a](c.md)", "[a](a.md#proxy-socks)", "[a](a.md#not-a-heading)",
+                     "![x](images/y.webp)", "[t](#nowhere)", "[f](/features/nope.html)",
+                     "[h](/help/a.html#nope)", "[ref]: gone.md"):
+            with self.subTest(link=link):
+                self.assertEqual(len(self.bad(link)), 1, link)
+
+    def test_site_pages_resolve_as_the_site_does(self):
+        self.assertEqual(self.bad("[r](rss.html)", "website/content/features/x.md"), [])
+        self.assertEqual(len(self.bad("[r](gone.html)", "website/content/features/x.md")), 1)
+        self.assertEqual(self.bad('<svg><use href="#i-star"/></svg>', "website/index.html"), [])
+
+    def test_out_of_scope_files_skipped(self):
+        self.assertEqual(self.bad("[a](c.md)", "tools/x/README.md"), [])
+        self.assertEqual(self.bad("[a](c.md)", "website/vendor/x.md"), [])
 
 
 class Allowlist(unittest.TestCase):
