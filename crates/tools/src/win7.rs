@@ -561,7 +561,9 @@ mod tests {
         let list = publish("good.txt", &first, &key);
         let got = install(d.clone(), list.clone()).await.unwrap();
         assert_eq!(got.latest, "2026.12.06");
-        let now = crate::installed(&d).unwrap();
+        // The record the install wrote (not `crate::installed`: on macOS it passes over a one-file
+        // build, which these Windows 7 files are, and it falls back to a yt-dlp on the PATH).
+        let now = crate::autoupdate::current_in(&d.join(TOOL)).unwrap();
         assert_eq!(now.version, "2026.12.06");
         assert_eq!(std::fs::read(&now.exe).unwrap(), b"yt-dlp for Windows 7");
         let folder = now.exe.parent().unwrap().to_owned();
@@ -600,7 +602,7 @@ mod tests {
         let newer_list = publish("newer.txt", &second, &key);
         let got = install(d.clone(), newer_list.clone()).await.unwrap();
         assert!(got.settled.is_some());
-        let now = crate::installed(&d).unwrap();
+        let now = crate::autoupdate::current_in(&d.join(TOOL)).unwrap();
         assert_ne!(now.exe.parent().unwrap(), folder);
         assert_eq!(
             std::fs::read(quickjs(&d).unwrap()).unwrap(),
