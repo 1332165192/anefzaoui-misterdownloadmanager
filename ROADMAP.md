@@ -583,7 +583,25 @@ Bug fixes from the first days of 0.5.0, a Safari extension, and more file types.
 
 Everything below ships together, in version 0.6.0, the next release.
 
+- ✅ The daily User-Agent test also looks each video up from a home connection's address, and a
+  site's "too many requests" on GitHub's shared addresses no longer drops a User-Agent that
+  passed elsewhere ([#2656](https://github.com/anefzaoui/misterdownloadmanager/issues/2656))
+- ✅ Windows: MDM waiting in the notification area no longer stops answering for good when
+  Explorer announces a new taskbar twice in quick succession (restarts, display or session
+  changes); the tray icon and the window keep answering
+  ([#2728](https://github.com/anefzaoui/misterdownloadmanager/issues/2728); thanks to
+  [@3ALLBUY14](https://github.com/3ALLBUY14))
+- ✅ The app's own tests keep a torrent session they start on this computer (loopback, no DHT,
+  local discovery or trackers), so running them no longer makes Windows Firewall ask about the
+  test build
+- ✅ Extracting keeps files and folders whose names are 231 to 255 characters long instead of deleting them as unsafe ([#2754](https://github.com/anefzaoui/misterdownloadmanager/pull/2754))
+- ✅ Torrents: IP blocklists keep lines whose description has colons or hyphens, and `.gz` lists of several parts are read whole ([#2753](https://github.com/anefzaoui/misterdownloadmanager/pull/2753))
 - ✅ Proxy auto-config: `dateRange()` reads single dates, ranges with years and wrong calls by the rules ([#2757](https://github.com/anefzaoui/misterdownloadmanager/pull/2757))
+- ✅ A link the browser hands over that a site's bot check refuses goes on from where the
+  browser's own download of it ended, when that is somewhere else (Moddb's mirror link, its file
+  on another server), as a refused link already did
+  ([#2614](https://github.com/anefzaoui/misterdownloadmanager/issues/2614), part of
+  [#668](https://github.com/anefzaoui/misterdownloadmanager/issues/668))
 - ✅ A file a server sends compressed (`Content-Encoding: gzip`, deflate, br or zstd, as an S3 or
   CloudFront object stored compressed) is saved as the file itself, uncompressed once it has
   arrived, with its own size; a `.tar.gz` sent so stays a `.tar.gz`, and data that doesn't
@@ -611,6 +629,12 @@ Everything below ships together, in version 0.6.0, the next release.
 - ✅ Windows 7: crash reports work there, the crash monitor and MDM meeting on 127.0.0.1 where
   Windows has no Unix domain sockets (Windows 7, 8.x, and 10 before 1803)
   ([#2649](https://github.com/anefzaoui/misterdownloadmanager/issues/2649))
+- ✅ Windows 7's build: a weekly run tries Rust's newest nightly for it (both processors, the
+  import check and the tests) and proposes the new pin when all pass
+- ✅ Windows 7's build: windows-link's one Windows 7 change comes from a fork,
+  [anefzaoui/windows-link](https://github.com/anefzaoui/windows-link), pinned by commit, instead
+  of a copy in this repository; CI checks the pinned commit is the published crate with that one
+  change
 
 - ✅ Android: a torrent's files as folders when adding it and on its Torrent files page: a check
   box per folder that takes or leaves it whole, a search, filters by kind (audio, video, pictures,
@@ -657,6 +681,10 @@ Everything below ships together, in version 0.6.0, the next release.
 - ✅ Tests never open the browser or another program on the computer they run on: the expired-link
   tests had opened their test server's page in the browser of whoever was using it
 - ✅ README: a first look at the Android app, coming soon to Google Play
+- ✅ Android: a launch that says where it stopped, instead of a blue window: the start reports the
+  stage it reached (native library, engine, interface, first frame), the screen waits 20 seconds
+  at most, and a start that fails shows the stage, the last log lines and **Try again**, **Copy
+  details** and **Share log**
 - ✅ Settings: **Options → Export / Import...** saves them in a file or copies them as text to paste
   on another computer or phone, and reads either back, showing every change before it is made; no
   passwords, download list or window places in it
@@ -665,7 +693,6 @@ Everything below ships together, in version 0.6.0, the next release.
   that run a program unticked), on each group's heading and on each entry of a list (one site rule
   from a file, not the rest); **Apply** makes only those ticked and says how many; on the phone too
   ([#2600](https://github.com/anefzaoui/misterdownloadmanager/issues/2600))
-
 - ✅ Tests: the browser popup's icon test waits for the system's answer instead of a 5-second clock
 
 - ✅ Android browser: a site's own "open in the app" page that can't open the app by itself takes

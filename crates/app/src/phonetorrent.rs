@@ -110,7 +110,9 @@ impl App {
                 .auto_shrink([false, false]),
             |ui| {
                 ui.spacing_mut().item_spacing.y = 0.0;
-                let row = |ui: &mut Ui, k: &str, title: &str, summary: &str, value: &str| {
+                // Named field, not row: tools/i18n/extract.py reads any row(…)'s second argument
+                // as a label (SINKS), and this one's is the row's id, not a text to translate.
+                let field = |ui: &mut Ui, k: &str, title: &str, summary: &str, value: &str| {
                     let r = Row::new(title)
                         .summary(summary)
                         .trailing(if value.is_empty() {
@@ -172,16 +174,16 @@ impl App {
                                 ("size", &crate::i18n::ltr(&model::size(total))),
                             ],
                         );
-                        row(ui, "done", crate::i18n::t("Downloaded"), "", &of);
+                        field(ui, "done", crate::i18n::t("Downloaded"), "", &of);
                         if let Some(s) = st {
-                            row(
+                            field(
                                 ui,
                                 "down",
                                 crate::i18n::t("Transfer rate"),
                                 "",
                                 &crate::i18n::ltr(&crate::app::phone::phone_rate(s.down_speed)),
                             );
-                            row(
+                            field(
                                 ui,
                                 "up",
                                 crate::i18n::t("Upload speed"),
@@ -195,8 +197,8 @@ impl App {
                                     ("known", &crate::i18n::integer(s.peers_seen as u64)),
                                 ],
                             );
-                            row(ui, "peers", crate::i18n::t("Peers"), &peers, "");
-                            row(
+                            field(ui, "peers", crate::i18n::t("Peers"), &peers, "");
+                            field(
                                 ui,
                                 "sent",
                                 crate::i18n::t("Uploaded"),
@@ -216,7 +218,7 @@ impl App {
                         if st.is_none()
                             && let Some(spec) = spec
                         {
-                            row(
+                            field(
                                 ui,
                                 "sent",
                                 crate::i18n::t("Uploaded"),
@@ -225,7 +227,7 @@ impl App {
                             );
                         }
                         let sent = spec.map_or(0, |t| t.uploaded);
-                        row(
+                        field(
                             ui,
                             "ratio",
                             crate::i18n::t("Share ratio"),
@@ -233,7 +235,7 @@ impl App {
                             &crate::i18n::ltr(&crate::torrents::share_ratio_text(sent, done)),
                         );
                         if finished {
-                            row(
+                            field(
                                 ui,
                                 "shared",
                                 crate::i18n::t("Shared for"),
@@ -254,19 +256,19 @@ impl App {
                                 // i18n: the phone's torrent page: a finished torrent isn't shared with other people now
                                 crate::i18n::t("Not sharing").to_owned()
                             };
-                            row(ui, "sharing", crate::i18n::t("Sharing"), &state, "");
+                            field(ui, "sharing", crate::i18n::t("Sharing"), &state, "");
                         }
                         if let Some(spec) = spec {
                             let folder =
                                 crate::phonekit::shown_folder(&spec.folder.display().to_string());
-                            row(ui, "folder", crate::i18n::t("Saved in"), &folder, "");
+                            field(ui, "folder", crate::i18n::t("Saved in"), &folder, "");
                         }
                         let hash = item
                             .torrent
                             .as_ref()
                             .map(|t| t.hash.clone())
                             .unwrap_or_default();
-                        row(
+                        field(
                             ui,
                             "hash",
                             crate::i18n::t("Info hash"),
@@ -388,7 +390,7 @@ impl App {
                     }
                     _ => {
                         if d.trackers.is_empty() {
-                            row(
+                            field(
                                 ui,
                                 "no-trackers",
                                 crate::i18n::t("None: peers come from the DHT and other peers"),

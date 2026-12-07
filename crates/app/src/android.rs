@@ -517,6 +517,47 @@ fn bars(dark: bool) {
     }
 }
 
+/// The start-up, reported to the activity (android/…/Startup.kt, through crates/android's JNI
+/// calls): the launch screen waits for [`StartupReport::FirstFrame`], and a failure shows
+/// [`StartupReport::Failed`] in its place rather than a window in the page's colour that never
+/// changes.
+///
+/// Set once at the start of `android_main`, before anything can fail: the Host is given later
+/// (MainActivity.onCreate), so this cannot go through it.
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+pub enum StartupReport<'a> {
+    /// A stage was reached (the names `StartupMachine` uses).
+    Stage(&'a str),
+    /// The first frames are drawn: the launch screen may go.
+    FirstFrame,
+    /// The engine stopped before its first frame: the stage it stopped at, and why.
+    Failed { stage: &'a str, why: &'a str },
+}
+
+/// Where the reports go (crates/android's JNI calls into the activity). One per process.
+#[cfg(target_os = "android")]
+static STARTUP_REPORTER: OnceLock<Box<dyn for<'a> Fn(StartupReport<'a>) + Send + Sync>> =
+    OnceLock::new();
+
+/// Gives the start-up reports a way to the activity. Once per process: later calls are ignored
+/// (one activity starts the app in a process).
+#[cfg(target_os = "android")]
+pub fn set_startup_reporter(reporter: Box<dyn for<'a> Fn(StartupReport<'a>) + Send + Sync>) {
+    let _ = STARTUP_REPORTER.set(reporter);
+}
+
+/// Reports a stage, the first frame, or a failure; nothing where no activity asked (tests, a
+/// platform without one).
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+pub fn startup_report(report: StartupReport<'_>) {
+    #[cfg(target_os = "android")]
+    if let Some(reporter) = STARTUP_REPORTER.get() {
+        reporter(report);
+    }
+    #[cfg(not(target_os = "android"))]
+    let _ = report;
+}
+
 /// The first frames are drawn: the launch screen can go (once), and the time since the process
 /// started is logged (the cold start's measure).
 #[cfg_attr(not(target_os = "android"), allow(dead_code))]
@@ -529,6 +570,11 @@ fn first_frame() {
         Some(ms) => tracing::info!("first frame drawn {ms} ms after the process started"),
         None => tracing::info!("first frame drawn"),
     }
+    // Through the activity itself, not only the Host: MainActivity gives the Host after
+    // GameActivity has started this thread, and a fast start draws its first frames before
+    // that. Asking the Host then found none, and the signal was lost for good — the launch
+    // screen stayed (the blue window). The report is idempotent on the activity's side.
+    startup_report(StartupReport::FirstFrame);
     if let Some(h) = host() {
         h.ui("ready", None);
     }
@@ -641,6 +687,30 @@ fn host() -> Option<&'static Arc<dyn Host>> {
     HOST.get()
 }
 
+/// The one run per process: waits for a previous run to have ended, at most 15 s. None when it
+/// hasn't: the caller reports a start-up failure instead of waiting for ever behind a screen that
+/// never ended (the launch screen would stay).
+#[cfg(target_os = "android")]
+fn wait_for_previous_run(
+    lock: &'static std::sync::Mutex<()>,
+) -> Option<std::sync::MutexGuard<'static, ()>> {
+    const PREVIOUS_RUN_WAIT: Duration = Duration::from_secs(15);
+    let deadline = std::time::Instant::now() + PREVIOUS_RUN_WAIT;
+    loop {
+        match lock.try_lock() {
+            Ok(guard) => return Some(guard),
+            Err(std::sync::TryLockError::Poisoned(e)) => return Some(e.into_inner()),
+            Err(std::sync::TryLockError::WouldBlock) => {
+                if std::time::Instant::now() >= deadline {
+                    tracing::warn!("the previous screen hasn't ended: not starting a second run");
+                    return None;
+                }
+                std::thread::sleep(Duration::from_millis(50));
+            }
+        }
+    }
+}
+
 /// The app on Android, until its activity ends: `crates/android`'s `android_main` calls it once
 /// the data folder is set (`mdm_ipc::set_data_dir`) and the [`Host`] given. As the desktop's
 /// start-up (lib.rs `app`), without the crash monitor's process (Android starts no second copy of
@@ -664,11 +734,12 @@ pub fn run(
     }));
     // Android may start the activity again in the same process (opened again after Back, or
     // after the system destroyed it): this run waits for the last one to have ended (its
-    // activity's destruction ends it, [`activity_ending`]) and saved the list.
+    // activity's destruction ends it, [`activity_ending`]) and saved the list. Bounded: a run
+    // that never ended would otherwise wait here for ever, with the launch screen up.
     static ONE_RUN: std::sync::Mutex<()> = std::sync::Mutex::new(());
-    let _one = ONE_RUN
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let Some(_one) = wait_for_previous_run(&ONE_RUN) else {
+        return Err(no_start("the previous screen hasn't ended"));
+    };
     ENDING.store(false, std::sync::atomic::Ordering::SeqCst);
     let Some(_instance) = mdm_ipc::instance_lock() else {
         return Err(no_start("the data folder is in use"));
@@ -1203,6 +1274,13 @@ pub fn back_pressed() {
 /// The activity is being destroyed ([`activity_ending`]): the app closes as Exit closes it.
 #[cfg(target_os = "android")]
 static ENDING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Whether the activity is ending: a [`run`] that returns after this is the app closing, not the
+/// engine stopping before its window (which [`StartupReport::Failed`] reports).
+#[cfg(target_os = "android")]
+pub fn ending() -> bool {
+    ENDING.load(std::sync::atomic::Ordering::SeqCst)
+}
 
 /// The app while it runs, for the activity's end ([`activity_ending`]), which can't wait for a
 /// frame.
