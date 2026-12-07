@@ -589,6 +589,7 @@ Everything below ships together, in version 0.6.0, the next release.
   without Alarms & reminders a notice starts it with a tap
   ([#2515](https://github.com/anefzaoui/misterdownloadmanager/issues/2515))
 - ✅ Torrents: Add torrent checks that its **Save to** folder can be written, and says why not, before the torrent is added ([#2738](https://github.com/anefzaoui/misterdownloadmanager/issues/2738))
+- ✅ Torrents: share limits for each torrent (share ratio, time shared, time without sending anything) and what happens when one is reached: stop sharing, remove from the list, or remove with its files, asked once ([#2738](https://github.com/anefzaoui/misterdownloadmanager/issues/2738))
 - ✅ Freeze reports: a window waiting while the computer reads MDM's memory back from its disk isn't reported as a freeze ([#2196](https://github.com/anefzaoui/misterdownloadmanager/issues/2196))
 - ✅ No freeze report for a window that stalls as the PC goes to sleep: the time Windows says it sleeps and wakes isn't counted ([#2537](https://github.com/anefzaoui/misterdownloadmanager/issues/2537))
 - ✅ A file the browser hands over under a hash name is named by the server's own name, else by

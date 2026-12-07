@@ -1108,7 +1108,7 @@ pub struct Seeding {
 
 /// A typed share ratio ("2", "1.5", "0,75") in hundredths, at least 0.01; None when it isn't a
 /// number.
-fn ratio_hundredths(s: &str) -> Option<u32> {
+pub(crate) fn ratio_hundredths(s: &str) -> Option<u32> {
     let v: f64 = s.trim().replace(',', ".").parse().ok()?;
     (v.is_finite() && v > 0.0).then(|| ((v * 100.0).round() as u32).clamp(1, 1_000_000))
 }
