@@ -2,8 +2,9 @@ name: Compiled-code cache
 description: >-
   sccache 0.20.1 (mozilla/sccache, Apache-2.0), checked against its pinned SHA256, as the Rust
   compiler's wrapper for the rest of the job, its cache in a Cloudflare R2 bucket (S3's protocol).
-  Pull requests only read it (SCCACHE_S3_RW_MODE=READ_ONLY); main's pushes, the nightly and manual
-  runs write it too. Without the four inputs (a fork's pull request, Dependabot's, or before the
+  Only main's own runs (its pushes, the nightly, manual runs on main) write it, with the write key;
+  every other run (pull requests, other branches) gets a read-only key and reads it
+  (SCCACHE_S3_RW_MODE=READ_ONLY), so build-time code outside main can't change what is cached. Without the four inputs (a fork's pull request, Dependabot's, or before the
   maintainer has set the repository's secrets) it does nothing and the job builds as before; a
   failed download or server start is a warning and the same. Never used by a job whose output is
   shipped: release.yml and android-release.yml build without it. The credentials stay in this
@@ -15,7 +16,7 @@ inputs:
     required: false
     default: ""
   access-key-id:
-    description: "the R2 API token's access key id (secrets.SCCACHE_R2_ACCESS_KEY_ID)"
+    description: "the R2 API token's access key id: main's write token (secrets.SCCACHE_R2_ACCESS_KEY_ID), else the read-only one (secrets.SCCACHE_R2_RO_ACCESS_KEY_ID)"
     required: false
     default: ""
   secret-access-key:
@@ -45,6 +46,7 @@ runs:
         R2_BUCKET: ${{ inputs.bucket }}
         PREFIX: ${{ inputs.prefix }}
         EVENT: ${{ github.event_name }}
+        REF: ${{ github.ref }}
       run: |
         set -euo pipefail
         echo "enabled=false" >> "$GITHUB_OUTPUT"
@@ -113,7 +115,10 @@ runs:
         # The server keeps the bucket's settings and credentials; the compiles cargo starts only
         # talk to it. Pull requests read, never write.
         mode=READ_ONLY
-        case "$EVENT" in push|schedule|workflow_dispatch) mode=READ_WRITE ;; esac
+        # Main's own runs only: any other branch or a pull request reads (and holds a read-only key).
+        if [ "$REF" = refs/heads/main ]; then
+          case "$EVENT" in push|schedule|workflow_dispatch) mode=READ_WRITE ;; esac
+        fi
         if ! env SCCACHE_BUCKET="$R2_BUCKET" SCCACHE_REGION=auto \
             SCCACHE_ENDPOINT="https://$R2_ACCOUNT.r2.cloudflarestorage.com" \
             SCCACHE_S3_KEY_PREFIX="$PREFIX" SCCACHE_S3_RW_MODE="$mode" \

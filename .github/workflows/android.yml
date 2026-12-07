@@ -200,8 +200,8 @@ jobs:
         uses: ./.github/actions/sccache
         with:
           account-id: ${{ secrets.SCCACHE_R2_ACCOUNT_ID }}
-          access-key-id: ${{ secrets.SCCACHE_R2_ACCESS_KEY_ID }}
-          secret-access-key: ${{ secrets.SCCACHE_R2_SECRET_ACCESS_KEY }}
+          access-key-id: ${{ github.ref == 'refs/heads/main' && secrets.SCCACHE_R2_ACCESS_KEY_ID || secrets.SCCACHE_R2_RO_ACCESS_KEY_ID }}
+          secret-access-key: ${{ github.ref == 'refs/heads/main' && secrets.SCCACHE_R2_SECRET_ACCESS_KEY || secrets.SCCACHE_R2_RO_SECRET_ACCESS_KEY }}
           bucket: ${{ secrets.SCCACHE_R2_BUCKET }}
           prefix: android-host/
 
@@ -299,8 +299,8 @@ jobs:
         uses: ./.github/actions/sccache
         with:
           account-id: ${{ secrets.SCCACHE_R2_ACCOUNT_ID }}
-          access-key-id: ${{ secrets.SCCACHE_R2_ACCESS_KEY_ID }}
-          secret-access-key: ${{ secrets.SCCACHE_R2_SECRET_ACCESS_KEY }}
+          access-key-id: ${{ github.ref == 'refs/heads/main' && secrets.SCCACHE_R2_ACCESS_KEY_ID || secrets.SCCACHE_R2_RO_ACCESS_KEY_ID }}
+          secret-access-key: ${{ github.ref == 'refs/heads/main' && secrets.SCCACHE_R2_SECRET_ACCESS_KEY || secrets.SCCACHE_R2_RO_SECRET_ACCESS_KEY }}
           bucket: ${{ secrets.SCCACHE_R2_BUCKET }}
           prefix: android-apk/
 
