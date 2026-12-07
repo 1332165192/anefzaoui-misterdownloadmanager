@@ -583,6 +583,12 @@ Bug fixes from the first days of 0.5.0, a Safari extension, and more file types.
 
 Everything below ships together, in version 0.6.0, the next release.
 
+- ✅ Translations: the texts of the app's sub-folders (Android's notifications) are collected and translated ([#2516](https://github.com/anefzaoui/misterdownloadmanager/issues/2516))
+- ✅ No freeze report for a window that stalls as the PC goes to sleep: the time Windows says it sleeps and wakes isn't counted ([#2537](https://github.com/anefzaoui/misterdownloadmanager/issues/2537))
+- ✅ Use system settings on Windows reads Windows' own proxy settings only, not `HTTP_PROXY` and the like, so a leftover variable no longer turns every download away ([#2228](https://github.com/anefzaoui/misterdownloadmanager/issues/2228))
+- ✅ A download address that answers 401 without any login asked for (an iCloud Drive share's) is asked once over the other IP family, as a signed link's 403 is ([#2591](https://github.com/anefzaoui/misterdownloadmanager/issues/2591))
+- ✅ macOS: switching the system to Dark Mode or back (Appearance: Auto included) changes MDM's open window, with no restart ([#2529](https://github.com/anefzaoui/misterdownloadmanager/issues/2529))
+- ✅ Android browser: a link shared to MDM or opened from another app while the browser shows a page loads in its new tab instead of a blank one ([#2613](https://github.com/anefzaoui/misterdownloadmanager/issues/2613))
 - ✅ The daily User-Agent test also looks each video up from a home connection's address, and a
   site's "too many requests" on GitHub's shared addresses no longer drops a User-Agent that
   passed elsewhere ([#2656](https://github.com/anefzaoui/misterdownloadmanager/issues/2656))
@@ -635,6 +641,16 @@ Everything below ships together, in version 0.6.0, the next release.
   [anefzaoui/windows-link](https://github.com/anefzaoui/windows-link), pinned by commit, instead
   of a copy in this repository; CI checks the pinned commit is the published crate with that one
   change
+- ✅ A video from an HLS stream of MP4 pieces is saved as a regular MP4 with its index, so
+  players seek in it cleanly ([#2775](https://github.com/anefzaoui/misterdownloadmanager/issues/2775))
+- ✅ Drawn without a graphics card (WARP, llvmpipe), the list redraws once a second while
+  downloads run: a third of the processor a download took
+  ([#2637](https://github.com/anefzaoui/misterdownloadmanager/issues/2637))
+- ✅ Windows 7: the first start no longer offers the browser extension, which Windows 7's
+  last browsers (Chrome 109, Firefox ESR 115) can't add yet
+  ([#2733](https://github.com/anefzaoui/misterdownloadmanager/issues/2733))
+- ✅ Alt+Tab to another program no longer opens MDM's Tasks menu and leaves it on screen
+  ([#2658](https://github.com/anefzaoui/misterdownloadmanager/issues/2658))
 
 - ✅ Android: a torrent's files as folders when adding it and on its Torrent files page: a check
   box per folder that takes or leaves it whole, a search, filters by kind (audio, video, pictures,
@@ -647,6 +663,9 @@ Everything below ships together, in version 0.6.0, the next release.
 - ✅ Windows 7 without a graphics driver: Mesa's software renderer (llvmpipe) offered, installed
   and drawn with, as on Windows 10 and 11, on 64-bit and 32-bit Windows 7
   ([#2651](https://github.com/anefzaoui/misterdownloadmanager/issues/2651))
+- ✅ Options → General: the menu items' Edit... button as wide as its label, its caption ending before it;
+  a scroll bar too short for a thumb shows its arrows only, a list row that fits counts as shown
+  ([#2729](https://github.com/anefzaoui/misterdownloadmanager/issues/2729))
 - ✅ **Turn off computer when done** (and Exit, Hang up), a download's or a queue's, waits until no
   download is running or finishing any more, saying how many it waits for, before its 30-second
   countdown: other downloads are no longer cut off halfway

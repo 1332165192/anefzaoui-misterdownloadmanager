@@ -4446,6 +4446,56 @@ async fn a_link_refused_over_ipv4_downloads_over_ipv6() {
     assert!(events.contains(&said), "{events:?}");
 }
 
+/// #2591: an iCloud share's download address answers 401 to an address it wasn't made for (its
+/// token bound to the address that asked for it), no login involved. Sent without a login, the
+/// 401 is asked once over the other family, as a signed link's 403 is (#1660), and downloads.
+#[tokio::test]
+async fn a_401_without_a_login_is_asked_over_the_other_family() {
+    let s = on_both_families("rate=20M&refuse_family=6&refuse_family_status=401").await;
+    let host = "bound-to-v4.mdm.test";
+    let (out, events, log) = get_at_host(&s, host, &["::1", "127.0.0.1"]).await;
+    assert_eq!(out.expect("downloads over IPv4").size, 2 << 20, "{log:?}");
+    assert!(log[0].peer.is_ipv6() && log[0].status == 401, "{log:?}");
+    assert!(log[1..].iter().all(|e| e.peer.is_ipv4()), "{log:?}");
+    assert_eq!(log.iter().filter(|e| e.status == 401).count(), 1, "{log:?}");
+    let said = format!("{host} refused over IPv6, downloading over IPv4");
+    assert!(events.contains(&said), "{events:?}");
+}
+
+/// #2591: a 401 to a request that sent a login is the login's answer (wrong, or wanted
+/// elsewhere): it is never asked over the other family, and the download ends with it, so the
+/// login prompt comes as before.
+#[tokio::test]
+async fn a_401_to_a_login_is_never_asked_over_the_other_family() {
+    use reqwest::header::{AUTHORIZATION, HeaderValue};
+    let s = on_both_families("rate=20M&refuse_family=6&refuse_family_status=401").await;
+    let host = "wants-a-login.mdm.test";
+    let dir = tempfile::tempdir().unwrap();
+    let (url, opts) = at_host(&s, host, &["::1", "127.0.0.1"], "/gen/2M/a.bin?seed=2591");
+    let mut headers = reqwest::header::HeaderMap::new();
+    headers.insert(
+        AUTHORIZATION,
+        HeaderValue::from_static("Basic dXNlcjpwYXNz"),
+    );
+    let req = Request {
+        url,
+        headers,
+        dest: Destination::Dir(dir.path().to_owned()),
+    };
+    s.clear_log();
+    let (out, events, log) = ended(Download::start(req, opts), &s).await;
+    assert!(
+        matches!(out, Err(mdm_engine::Error::Status(s)) if s.as_u16() == 401),
+        "{out:?}"
+    );
+    assert_eq!(log.len(), 1, "{log:?}");
+    assert!(log[0].peer.is_ipv6(), "{log:?}");
+    assert!(
+        !events.iter().any(|e| e.contains("refused over")),
+        "{events:?}"
+    );
+}
+
 /// #1660: a 403 that both families get is the link's own (expired, forbidden). Each family is
 /// asked once, the 403 is the download's error, and the host is kept to neither: its next
 /// download starts over the family it started with.

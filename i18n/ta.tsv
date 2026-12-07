@@ -2150,6 +2150,10 @@
 #. window title: an archive (zip, 7z, rar) that was downloaded is damaged
 #, machine
 	Damaged archive	சேதமடைந்த காப்பகம்
+#. text in android/notices.rs
+#. a notification's title: a finished archive whose test found damaged files
+#, machine
+	Damaged download	சிதைந்த பதிவிறக்கம்
 #. text in the download list (sizes, speeds, status)
 #. a download's status, whole (the Status cell's tip): its archive's test found it damaged; "Redownload" is the right-click command
 #, machine
@@ -7791,6 +7795,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Tanzania	தான்சானியா
+#. text in android/notices.rs
+#. a failed download's notification: a tap opens the app, where Retry is
+#, machine
+	Tap to open it and try again	திறந்து மீண்டும் முயற்சிக்க தட்டவும்
 #. text in phoneoptions.rs
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #, machine

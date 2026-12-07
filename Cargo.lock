@@ -5184,6 +5184,7 @@ dependencies = [
  "url",
  "webpki-root-certs",
  "webpki-roots",
+ "windows-registry",
  "windows-sys 0.61.2",
  "wreq",
  "wreq-util",
