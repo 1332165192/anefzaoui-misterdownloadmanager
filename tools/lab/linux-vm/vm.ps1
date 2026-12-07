@@ -47,6 +47,9 @@ Snapshots for clones are taken powered off (`clone` shuts the VM down first when
 doesn't exist yet): a live snapshot saves the whole memory, and under Hyper-V (VirtualBox's NEM
 mode, "VT-x is not available") it stalled with an empty .sav file and had to be killed.
 
+Other distributions: setup.sh also prepares Fedora (dnf) and Arch (pacman) machines, detected from
+/etc/os-release; point MDM_VM at them (e.g. mdm-fedora, mdm-arch). Ubuntu stays the reference.
+
 The VM's name, user and password come from MDM_VM, MDM_VM_USER and MDM_VM_PASSWORD (defaults:
 mdm-ubuntu and mdm; the password has no default). Commands run with the desktop session's
 DISPLAY and D-Bus, so GUI programs open on the VM's screen.
@@ -72,7 +75,7 @@ $auth = $account.Auth
 function Invoke-Guest([string] $Command, [string] $On = $vm) {
     # The desktop session's display and bus, so GUI programs and gsettings reach it.
     $session = 'export DISPLAY=:0 XDG_RUNTIME_DIR=/run/user/$(id -u) DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus; ' +
-        'export XAUTHORITY=$(ls /run/user/$(id -u)/gdm/Xauthority 2>/dev/null || echo $HOME/.Xauthority); ' +
+        'export XAUTHORITY=$(ls /run/user/$(id -u)/gdm/Xauthority $HOME/.Xauthority /run/user/$(id -u)/xauth_* 2>/dev/null | head -1); ' +
         $VmSudoEnv + '[ -f ~/.cargo/env ] && . ~/.cargo/env; '
     Install-VmSudo $account $On $vbox
     & $vbox guestcontrol $On run --exe /bin/bash @auth --wait-stdout --wait-stderr -- -c ($session + $Command)

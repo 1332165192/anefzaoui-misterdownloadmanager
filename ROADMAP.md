@@ -198,6 +198,8 @@ Everything below ships together, in version 0.5.0.
 - ✅ The Linux test machine also has KDE Plasma, Cinnamon and XFCE copies, which test a build
   without making it; store packages and theme windows are checked there too (part of
   [#164](https://github.com/anefzaoui/misterdownloadmanager/issues/164))
+- ✅ The Linux test machine's setup script also prepares Fedora (dnf) and Arch (pacman), detected
+  from `/etc/os-release`, and was run on both (a Fedora KDE and an Arch Xfce machine)
 - ✅ Firefox: reading the browser's proxy (#42) is an opt-in, a switch in the extension's popup, so
   the extension's update asks for no new permission; a VPN add-on's proxy goes with the downloads
   taken before Firefox's file dialog too, and addresses on this computer skip the proxy, as in
