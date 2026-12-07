@@ -86,6 +86,28 @@ class GoldenCases(unittest.TestCase):
                          ("true", "true", "true", "true"))
         self.assertEqual(d.codeql_languages(), affected.CODEQL_LANGUAGES)
 
+    def test_codeql_rust_only_for_rust_sources(self):
+        # Rust's sources, manifests and toolchain, CodeQL's configuration and workflow: Rust.
+        for f in ("crates/engine/src/lib.rs", "crates/app/build.rs", "crates/mcp/Cargo.toml",
+                  "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", ".cargo/config.toml",
+                  ".github/codeql/codeql-config.yml", ".github/workflows/codeql.yml"):
+            self.assertIn("rust", run(f).codeql_languages(), f)
+        # A crate reached only through a file it reads, a crate's asset, another workflow or root
+        # file (everything else runs): no Rust; JavaScript and the workflows as before.
+        for f in ("i18n/de.tsv", "docs/index.md", "crates/app/assets/icons/app/mdm-256.png",
+                  "android/app/build.gradle.kts", "tools/ci/affected.py"):
+            self.assertNotIn("rust", run(f).codeql_languages(), f)
+        self.assertEqual(run(".github/workflows/android.yml").codeql_languages(),
+                         ["javascript-typescript", "actions"])
+        self.assertEqual(run("crates/engine/src/lib.rs", "extension/popup.js").codeql_languages(),
+                         ["rust", "javascript-typescript"])
+        # Main, the weekly run and manual runs: every language; nothing judged: every language.
+        for event in ("push", "schedule", "workflow_dispatch"):
+            self.assertEqual(run(event=event).codeql_languages(), affected.CODEQL_LANGUAGES, event)
+        d = affected.Decision()
+        d.full("analyzer error: boom")
+        self.assertEqual(d.codeql_languages(), affected.CODEQL_LANGUAGES)
+
     def test_a_catalog_runs_the_app(self):
         d = run("i18n/de.tsv")
         self.assertIn("mdm-app", d.changed_crates)

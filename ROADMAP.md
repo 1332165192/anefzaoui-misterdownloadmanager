@@ -1249,6 +1249,8 @@ Everything below ships together, in version 0.6.0, the next release.
   fetched from Maven Central again, which refused it at times (429)
 - ✅ CI: the Android store compliance check (advisory) runs on main and by hand, and on a pull
   request only when it changes the app's manifest, its Gradle files or what they pull in
+- ✅ CI: CodeQL analyses the Rust code of a pull request only when it changes Rust files, the
+  Cargo files or CodeQL's setup; main and its weekly run analyse everything
 - ✅ Torrents: trackers are checked more carefully.
 - ✅ Download video: **Split into chapters** saves a video with chapters as one file per chapter
   too (numbered, titled, without encoding again), the whole video kept; `--split-chapters` on the

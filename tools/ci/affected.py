@@ -161,6 +161,21 @@ STORE = [
     ".github/workflows/android.yml",
 ]
 
+# What CodeQL's Rust analysis reads (build-mode none: the sources and the manifests, no build),
+# and its own configuration and workflow. A pull request analyses Rust (~14 min) only when one
+# of these changed, even when everything else runs (a workflow, a root file); a crate affected
+# only through a file it reads (the docs, the catalogs) has no new Rust to analyse. Main, its
+# weekly run and manual runs analyse every language.
+CODEQL_RUST = [
+    "**/*.rs",
+    "**/Cargo.toml",
+    "Cargo.lock",
+    "rust-toolchain.toml",
+    ".cargo/**",
+    ".github/codeql/**",
+    ".github/workflows/codeql.yml",
+]
+
 # Read by nothing the pull request CI builds or tests (the website and its workflows, the docs
 # already matched above, notes, the lab and screenshot scripts run by hand, the release-only
 # scripts, the supply-chain scan with its own workflow on every pull request).
@@ -464,12 +479,17 @@ class Decision:
 
     def codeql_languages(self) -> list[str]:
         if self.mode == "full" or "codeql" in self.flags:
-            return list(CODEQL_LANGUAGES)
-        out = []
-        if "codeql-rust" in self.flags:
-            out.append("rust")
-        if "codeql-js" in self.flags:
-            out.append("javascript-typescript")
+            out = list(CODEQL_LANGUAGES)
+        else:
+            out = []
+            if "codeql-rust" in self.flags:
+                out.append("rust")
+            if "codeql-js" in self.flags:
+                out.append("javascript-typescript")
+        # Rust on a pull request only for its own sources (CODEQL_RUST); when nothing was judged
+        # (no base, an error), every language.
+        if self.event in SCOPED_EVENTS and self.files and "codeql-rust-src" not in self.flags:
+            out = [lang for lang in out if lang != "rust"]
         return out
 
     def outputs(self) -> dict[str, str]:
@@ -566,6 +586,8 @@ def analyze(files: list[str], graph: Graph, event: str = "pull_request",
     for f in files:
         if any(matches(f, p) for p in STORE):
             d.flag("store", f)
+        if any(matches(f, p) for p in CODEQL_RUST):
+            d.flag("codeql-rust-src", f)
         owner, rules, full, inert = classify(f, graph)
         if full:
             d.full(f"root file {f}")
