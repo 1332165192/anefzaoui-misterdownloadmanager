@@ -1,0 +1,23 @@
+# Windows 7: the icon and the title, the buttons one strip 20 points high hung from the bar's top,
+# Close wider. Their colours and the bar's glass are still painted by code until this look's faces
+# move here.
+
+[caption]
+align = "start"
+icon = true
+bold = false
+
+[buttons]
+place = "hung"
+shape = "strip"
+width = 27
+close-width = 46
+end = 6
+face-width = 0
+face-height = 20
+glyph-width = 2
+
+[frame]
+# Outlined, hung buttons: under Windows 11's border their top edge showed as a second line, so
+# they keep the bar's top edge.
+clear-system-border = false

@@ -633,9 +633,12 @@ Everything below ships together, in version 0.6.0, the next release.
 - ✅ Windows 7 with its Basic or Classic theme (no desktop composition): the windows whose title bar MDM draws
   have a one-pixel border, as on Windows 10 and 11, instead of a light 7-pixel band down three sides, and
   resize from every edge ([#2733](https://github.com/anefzaoui/misterdownloadmanager/issues/2733))
-- ✅ Drawn title bars: caption buttons on whole pixels at every scale, Metro's and Aero's inside the
+- ✅ Drawn title bars: caption buttons on whole pixels at every scale, Metro's inside the
   window's border (Metro's Close no longer a pixel higher and farther out)
   ([#2729](https://github.com/anefzaoui/misterdownloadmanager/issues/2729))
+- ✅ Themes: the title bar in the theme file (`[chrome]`): buttons' sizes, places and colours per
+  state, from a preset; the Windows 11 and Metro buttons' colours first, the other looks next
+  (part of [#2729](https://github.com/anefzaoui/misterdownloadmanager/issues/2729))
 - ✅ **Turn off computer when done** (and Exit, Hang up), a download's or a queue's, waits until no
   download is running or finishing any more, saying how many it waits for, before its 30-second
   countdown: other downloads are no longer cut off halfway
