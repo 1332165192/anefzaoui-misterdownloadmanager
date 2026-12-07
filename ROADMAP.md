@@ -1242,6 +1242,8 @@ Everything below ships together, in version 0.6.0, the next release.
 - ✅ CI: the Android app's debug APKs are built once, then its smoke tests (Android 14 and 16) and
   the phone's screenshots run side by side, each in its own emulator; a pull request takes the
   screenshots only when what they show can change
+- ✅ CI: a pull request compiles the Android app's Rust once: its unsigned release build packs the
+  library the debug APKs were built with; main still builds the release for every processor
 - ✅ Torrents: trackers are checked more carefully.
 - ✅ Download video: **Split into chapters** saves a video with chapters as one file per chapter
   too (numbered, titled, without encoding again), the whole video kept; `--split-chapters` on the

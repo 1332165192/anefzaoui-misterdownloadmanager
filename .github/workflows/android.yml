@@ -305,6 +305,17 @@ jobs:
           path: android/app/build/outputs/apk/*/debug/*.apk
           if-no-files-found: error
 
+      # Each edition's libmdm.so (and libc++_shared.so) as cargo-ndk left them for Gradle
+      # (build/generated/rust/<edition>/x86_64): a pull request's release job packs these instead
+      # of compiling the same again.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'pull_request'
+        with:
+          name: android-native-x86_64
+          path: android/app/build/generated/rust/*/x86_64/*.so
+          if-no-files-found: error
+          retention-days: 1
+
   # The smoke test (tools/android/smoke.sh) on Android 14 (API 34) and on Android 16 (API 36, what
   # Google Play's new apps target: its MediaProvider and its relaunches differ from Android 14's,
   # and a phone's first start of the app is often there), side by side, each in its own emulator
@@ -460,17 +471,25 @@ jobs:
   # (tools/android/build-android.mjs release --unsigned), then checked as the stores read them
   # (tools/android/verify-release.mjs: bundletool validate, API 36, no REQUEST_INSTALL_PACKAGES,
   # no locked orientation, no updater in the Play edition). The signing key never comes here: no
-  # secret holds it. A pull request builds the emulator's ABI; main and a manual run all three.
-  # Both with the android-ci profile (no whole-program optimisation): the release's own is the
-  # maintainer's signed build.
+  # secret holds it. Both with the android-ci profile (no whole-program optimisation): the
+  # release's own is the maintainer's signed build.
+  #
+  # Main and a manual run build all three ABIs here, libmdm.so included. A pull request builds the
+  # emulator's ABI only, and its libmdm.so is the `apk` job's (`--native`): the same cargo-ndk
+  # build (crates/android, each edition's features, the android-ci profile, x86_64, API 26) that
+  # job's Gradle run made for the debug APKs, so it is compiled once. Everything after it (the
+  # Gradle release runs, the AAB, the APKs, their checks) is as before.
   release:
     name: Release build (unsigned)
-    needs: plan
-    if: needs.plan.outputs.android == 'true'
+    needs: [plan, apk]
+    # Main waits for the APKs too, but builds its own libraries even when they failed.
+    if: ${{ !cancelled() && needs.plan.outputs.android == 'true' && (github.event_name != 'pull_request' || needs.apk.result == 'success') }}
     runs-on: ubuntu-latest
     timeout-minutes: 180
     env:
       ABIS: ${{ github.event_name == 'pull_request' && 'x86_64' || 'arm64-v8a,armeabi-v7a,x86_64' }}
+      # The apk job's libmdm.so (pull requests), else built here.
+      NATIVE: ${{ github.event_name == 'pull_request' && 'prebuilt' || '' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -486,6 +505,7 @@ jobs:
           gradle-version: ${{ env.GRADLE_VERSION }}
 
       - name: Rust for Android
+        if: env.NATIVE == ''
         run: |
           rustup show active-toolchain || rustup toolchain install
           rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
@@ -498,6 +518,7 @@ jobs:
 
       # CMake and libclang for BoringSSL, built from source for Android.
       - name: Linux packages
+        if: env.NATIVE == ''
         timeout-minutes: 20
         run: |
           echo 'Acquire::Retries "3"; Acquire::http::Timeout "30"; Acquire::https::Timeout "30";' | sudo tee /etc/apt/apt.conf.d/80-mdm-ci >/dev/null
@@ -510,6 +531,7 @@ jobs:
           abis: ${{ env.ABIS }}
 
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: env.NATIVE == ''
         with:
           path: |
             ~/.cargo/registry
@@ -517,11 +539,23 @@ jobs:
           key: android-cargo-${{ hashFiles('Cargo.lock') }}
           restore-keys: android-cargo-
 
+      # <edition>/x86_64/{libmdm.so,libc++_shared.so}, as build-android.mjs --native takes them.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: env.NATIVE != ''
+        with:
+          name: android-native-x86_64
+          path: ${{ runner.temp }}/native
+
       - name: Preflight
+        if: env.NATIVE == ''
         run: node tools/android/preflight.mjs --abis="$ABIS"
 
+      # (build-android.mjs runs the preflight itself too; with --native, without Rust's checks.)
       - name: Release build (unsigned)
-        run: node tools/android/build-android.mjs release --unsigned --abis "$ABIS" --cargo-profile android-ci --out "$RUNNER_TEMP/release"
+        run: |
+          find "$RUNNER_TEMP/native" -type f -exec ls -l {} + 2>/dev/null || true
+          node tools/android/build-android.mjs release --unsigned --abis "$ABIS" --cargo-profile android-ci \
+            ${NATIVE:+--native "$RUNNER_TEMP/native"} --out "$RUNNER_TEMP/release"
 
       - name: Release checks
         run: node tools/android/verify-release.mjs "$RUNNER_TEMP/release" --unsigned --abis "$ABIS"
