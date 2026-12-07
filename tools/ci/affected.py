@@ -146,6 +146,21 @@ RULES = [
     Rule(".github/codeql/**", flags=("codeql",), why="CodeQL's configuration"),
 ]
 
+# What Android's store compliance job (android.yml's `compliance`, advisory) reads: the release
+# manifests as AGP merges them (the app's manifest, the Gradle files, the dependencies' manifests
+# through the verified dependency list), the store policies' XML (network security, shared file
+# paths), and the job itself. A pull request runs it only for these, even when everything else
+# runs (a Cargo.lock bump); main and manual runs always do. Kotlin sources are left to main.
+STORE = [
+    "android/app/src/main/AndroidManifest.xml",
+    "android/*.gradle.kts",
+    "android/app/*.gradle.kts",
+    "android/gradle.properties",
+    "android/gradle/**",
+    "android/app/src/main/res/xml/**",
+    ".github/workflows/android.yml",
+]
+
 # Read by nothing the pull request CI builds or tests (the website and its workflows, the docs
 # already matched above, notes, the lab and screenshot scripts run by hand, the release-only
 # scripts, the supply-chain scan with its own workflow on every pull request).
@@ -439,6 +454,14 @@ class Decision:
             return flag != "translations" or self.event in SCOPED_EVENTS
         return flag in self.flags
 
+    def store(self) -> bool:
+        """Android's store compliance: on a pull request, only for what it reads (STORE)."""
+        if self.event not in SCOPED_EVENTS:
+            return True
+        if self.mode == "full" and not self.files:
+            return True  # nothing was judged (no base, an error): everything
+        return "store" in self.flags
+
     def codeql_languages(self) -> list[str]:
         if self.mode == "full" or "codeql" in self.flags:
             return list(CODEQL_LANGUAGES)
@@ -460,6 +483,7 @@ class Decision:
             "matrix": json.dumps(self.legs(), separators=(",", ":")),
             "android": b(self.on("android")),
             "phone_shots": b(self.on("android") and self.on("phone-shots")),
+            "store": b(self.store()),
             "fuzz": b(self.on("fuzz")),
             "extension": b(self.on("extension")),
             "translations": b(self.on("translations")),
@@ -540,6 +564,8 @@ def analyze(files: list[str], graph: Graph, event: str = "pull_request",
         d.reason = "no changed files"
 
     for f in files:
+        if any(matches(f, p) for p in STORE):
+            d.flag("store", f)
         owner, rules, full, inert = classify(f, graph)
         if full:
             d.full(f"root file {f}")
@@ -657,7 +683,7 @@ def summary(d: Decision) -> str:
                      + ", ".join(leg.get("name", leg["os"]) for leg in d.legs()))
     else:
         lines.append("- Rust: nothing to build")
-    for flag in ("android", "phone_shots", "fuzz", "extension", "translations"):
+    for flag in ("android", "phone_shots", "store", "fuzz", "extension", "translations"):
         lines.append(f"- {flag}: {'yes' if o[flag] == 'true' else 'no'}")
     langs = d.codeql_languages()
     lines.append(f"- CodeQL: {', '.join(langs) if langs else 'no'}")

@@ -60,6 +60,7 @@ jobs:
     outputs:
       android: ${{ steps.affected.outputs.android }}
       phone_shots: ${{ steps.affected.outputs.phone_shots }}
+      store: ${{ steps.affected.outputs.store }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -75,11 +76,14 @@ jobs:
   # those manifests. That tool is under its own licence, not GPL-compatible: it is fetched at a
   # pinned commit into the runner's temporary folder, outside this tree, and only its audit
   # script runs (never its installer or hooks); nothing of it is kept here. Advisory for now:
-  # its report is an artifact, its verdict doesn't fail the run.
+  # its report is an artifact, its verdict doesn't fail the run. Main and manual runs always run
+  # it; a pull request only when it changes what the merged manifests are made of or this job
+  # (the plan's `store`: the app's manifest, the Gradle files, the dependency list, res/xml).
   compliance:
     name: Store compliance (advisory)
     needs: plan
-    if: needs.plan.outputs.android == 'true'
+    # `!= 'false'`: a base branch whose analyzer has no `store` yet runs it.
+    if: needs.plan.outputs.android == 'true' && needs.plan.outputs.store != 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:

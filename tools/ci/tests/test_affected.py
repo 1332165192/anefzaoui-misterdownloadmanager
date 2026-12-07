@@ -208,6 +208,27 @@ class OtherJobs(unittest.TestCase):
         self.assertEqual(run("crates/nmhost/src/main.rs").outputs()["phone_shots"], "false")
         self.assertEqual(run("README.md", event="push").outputs()["phone_shots"], "true")
 
+    def test_store_compliance(self):
+        # What the merged release manifests are made of, and the job itself.
+        for f in ("android/app/src/main/AndroidManifest.xml", "android/app/build.gradle.kts",
+                  "android/build.gradle.kts", "android/gradle/verification-metadata.xml",
+                  "android/app/src/main/res/xml/network_security_config.xml",
+                  ".github/workflows/android.yml"):
+            self.assertEqual(run(f).outputs()["store"], "true", f)
+        # Android runs, the audit doesn't: Kotlin, the app's Rust, the build tools; nor a full run
+        # for something else (a Cargo.lock bump, another workflow).
+        for f in ("android/app/src/main/java/com/misterdownloadmanager/android/MainActivity.kt",
+                  "android/app/src/main/res/values/colors.xml", "crates/app/src/phonekit.rs",
+                  "tools/android/build-android.mjs", "Cargo.lock", ".github/workflows/ci.yml"):
+            o = run(f).outputs()
+            self.assertEqual((o["android"], o["store"]), ("true", "false"), f)
+        self.assertEqual(run("README.md").outputs()["store"], "false")
+        # Main and manual runs always; nothing judged (no base, an error) runs it.
+        self.assertEqual(run("README.md", event="push").outputs()["store"], "true")
+        d = affected.Decision()
+        d.full("no base commit to compare with")
+        self.assertEqual(d.outputs()["store"], "true")
+
 
 class Content(unittest.TestCase):
     def test_a_help_link_anywhere_is_the_apps(self):

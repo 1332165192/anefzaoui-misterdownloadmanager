@@ -1247,6 +1247,8 @@ Everything below ships together, in version 0.6.0, the next release.
 - ✅ CI: the Android jobs' cache of Rust's downloads is saved from main only: each pull request's
   own copy (about 470 MB) had filled GitHub's 10 GB and pushed out the Gradle caches, so Gradle
   fetched from Maven Central again, which refused it at times (429)
+- ✅ CI: the Android store compliance check (advisory) runs on main and by hand, and on a pull
+  request only when it changes the app's manifest, its Gradle files or what they pull in
 - ✅ Torrents: trackers are checked more carefully.
 - ✅ Download video: **Split into chapters** saves a video with chapters as one file per chapter
   too (numbered, titled, without encoding again), the whole video kept; `--split-chapters` on the
