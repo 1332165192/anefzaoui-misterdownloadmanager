@@ -3050,6 +3050,10 @@ Everything below ships together, in version 0.6.0, the next release.
   left-overs in the program's code, no local paths in public files or pull requests, a reminder
   to word security fixes in the changelog vaguely, and the docs and the website checked for
   spelling and for links that lead nowhere (links to other sites weekly, as a report)
+- ✅ macOS: when macOS asks whether MDM may use the local network (the first torrent asks, as it
+  looks for peers nearby), the question says why MDM wants it and that downloads from the
+  internet work without it, instead of macOS's generic text
+  ([#2735](https://github.com/anefzaoui/misterdownloadmanager/issues/2735))
 
 ## Being worked on
 
