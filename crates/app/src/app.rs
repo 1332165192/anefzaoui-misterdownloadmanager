@@ -634,7 +634,13 @@ enum Cmd {
     /// when one is reached.
     TorrentShareLimits,
     TorrentFiles,
+    /// Right-click → Torrent → Details... (#2800): the torrent's window (its progress window), finished
+    /// or not; on a phone its page.
+    TorrentWindow,
     TorrentCopyMagnet,
+    /// Right-click → Torrent → Save .torrent file as...: a copy of the .torrent MDM keeps for it
+    /// (a magnet's once its file list is known).
+    TorrentSaveFile,
     /// Right-click → Send to → a paired MDM (#2141), by its id (8 hex digits, as a number):
     /// the list may change between the menu and the click.
     SendTo(u32),
@@ -1611,6 +1617,9 @@ pub struct App {
     list_view: View,
     /// The download Move/Rename's dialog is for (winui::start_pick answers later).
     move_rename_for: Option<u64>,
+    /// The torrent (its info hash) whose .torrent Save .torrent file as... saves (winui::start_pick
+    /// answers later).
+    save_torrent_for: Option<String>,
     /// A phone's Move/Rename sheet while it is open (phoneforms.rs).
     phone_move: Option<phoneforms::MoveSheet>,
     /// The downloads Move/Rename's folder dialog is for, several selected (#333).
@@ -1863,6 +1872,9 @@ pub struct App {
     /// What each torrent sent, run after run (`torrent_accounts`), when last counted (whole
     /// seconds), and when its totals last made the list be saved.
     accountant: crate::torrents::Accountant,
+    /// Each downloading torrent's bytes as last seen, when they last grew, and whether its event
+    /// log said it stalled (#2738, `queue::Member::Stalled`).
+    torrent_stall: std::collections::HashMap<String, (u64, Instant, bool)>,
     account_at: Instant,
     account_saved: Instant,
     /// What all torrents sent, in all, this run (`torrent_accounts`): the automatic upload
@@ -2754,6 +2766,7 @@ impl App {
             menubar_at: 0,
             toolbar_at: 0,
             move_rename_for: None,
+            save_torrent_for: None,
             phone_move: None,
             move_many_for: Vec::new(),
             list_view: view,
@@ -2872,6 +2885,7 @@ impl App {
             torrent_resync: HashMap::new(),
             torrent_idle_since: None,
             accountant: Default::default(),
+            torrent_stall: Default::default(),
             account_at: Instant::now(),
             account_saved: Instant::now(),
             upload_sent: 0,
@@ -4071,15 +4085,26 @@ impl App {
         let mut share_removals: Vec<(u64, bool, crate::torrents::Reached)> = Vec::new();
         let mut changed = false;
         let mut hashes = std::collections::HashSet::new();
+        // Torrents that just went without data long enough: noted after the loop (#2738).
+        let mut stalled = Vec::new();
         for i in self.items.iter_mut() {
             let Some(spec) = i.torrent.as_mut() else {
                 continue;
             };
             hashes.insert(spec.hash.clone());
+            // Only a downloading torrent can stall; started again, it counts from then.
+            if i.status != Status::Downloading {
+                self.torrent_stall.remove(&spec.hash);
+            }
             // As last read: the window's thread never waits on librqbit (#693).
             let Some(st) = t.seen(&spec.hash) else {
-                // Out of the session (released when it finished): no check is running.
+                // Out of the session (released when it finished): no check is running, and
+                // nothing to follow after a change of files that let it go (a finished one
+                // given more files, #2800): the session isn't kept up for it.
                 i.torrent_check = None;
+                if !self.torrent_host.busy(&spec.hash) {
+                    self.torrent_resync.remove(&spec.hash);
+                }
                 i.sharing = crate::torrents::ShareNow::Off;
                 spec.peers = 0;
                 spec.up_speed = 0.0;
@@ -4101,6 +4126,21 @@ impl App {
             // it changes as peers come and go, and the next tick brings the list up to date.
             spec.peers = st.peers_live;
             spec.up_speed = st.up_speed;
+            // No data for a while (#2738): its queue starts the next download (`member_of`),
+            // said once in its event log; data again and it holds its place again.
+            if i.status == Status::Downloading && st.phase != mdm_torrent::Phase::Checking {
+                let e = self
+                    .torrent_stall
+                    .entry(spec.hash.clone())
+                    .or_insert((st.done, now, false));
+                if e.0 != st.done {
+                    *e = (st.done, now, false);
+                } else if !e.2 && now.duration_since(e.1) >= queue::stall_after() {
+                    e.2 = true;
+                    stalled.push(i.id);
+                    changed = true;
+                }
+            }
             if st.phase == mdm_torrent::Phase::Finished && dt > 0 {
                 spec.seeded_secs += dt;
                 if sent == 0 {
@@ -4205,6 +4245,16 @@ impl App {
             }
         }
         self.accountant.keep(&hashes);
+        self.torrent_stall.retain(|h, _| hashes.contains(h));
+        let mins = queue::stall_after().as_secs().div_ceil(60);
+        for i in self.items.iter_mut().filter(|i| stalled.contains(&i.id)) {
+            i.note(crate::i18n::tn(
+                mins,
+                // i18n: event log entry: a torrent got no data for {n} minutes (no peers, or none sending); it keeps looking, and its queue may start the next download meanwhile
+                "No data for {n} minute: it keeps looking for peers, and its queue may start the next download meanwhile",
+                "No data for {n} minutes: it keeps looking for peers, and its queue may start the next download meanwhile",
+            ));
+        }
         for (id, files, why) in share_removals {
             // Busy with an action, it stays until the next pass.
             let hash = self
@@ -4881,6 +4931,8 @@ impl App {
             "share-limits" if first.is_some() => self.run(Cmd::TorrentShareLimits, first, ctx),
             // The first download's Torrent → Files... (a torrent).
             "torrent-files" if first.is_some() => self.run(Cmd::TorrentFiles, first, ctx),
+            // The first download's Torrent → Save .torrent file as... (MDM_TEST_SAVE_AS answers).
+            "save-torrent" if first.is_some() => self.run(Cmd::TorrentSaveFile, first, ctx),
             // rss:rules opens it on its Download rules tab.
             "rss" => self.run(Cmd::RssFeeds(tab == "rules"), None, ctx),
             // menu:torrent opens it with its Torrent submenu open (menu:sendto, Send to). A
@@ -10343,6 +10395,8 @@ impl App {
     fn choose_files(&mut self, id: u64, files: Vec<usize>, all: bool, size: u64) {
         let Some(item) = self.item(id) else { return };
         let live = item.live.is_some();
+        let complete = item.status == Status::Complete;
+        let shared = matches!(item.sharing, crate::torrents::ShareNow::On { .. });
         let Some(spec) = item.torrent.as_mut() else {
             return;
         };
@@ -10364,12 +10418,26 @@ impl App {
             "{n} files chosen to download",
         );
         item.note(note);
+        let change = files_change(live, complete, shared, gains);
+        if change.reopens {
+            // A finished torrent given more files (#2800) isn't finished any more: paused, as a
+            // paused one given files is, the files it has kept; Resume downloads the new ones.
+            item.status = Status::Stopped;
+            item.note(crate::i18n::t(
+                // i18n: event log entry: a finished torrent's Files tab got more files ticked; it waits, paused, and Resume downloads them
+                "No longer complete: Resume downloads the files ticked now",
+            ));
+            self.stopped_by_hand.insert(id);
+        } else if complete && !live {
+            // Files unticked on a finished one: what it keeps is all there (nothing is deleted).
+            item.downloaded = size;
+        }
         self.dirty = true;
         self.torrent_act(
             id,
             crate::torrents::Act::Choose {
                 files,
-                pause: !live && gains,
+                pause: change.pause,
             },
         );
     }
@@ -11683,6 +11751,8 @@ impl App {
             // was): stopped by the user, not failed; a retry would record over it.
             Status::Error if self.saved_by_hand.contains(&id) => Member::Held,
             Status::Queued | Status::Stopped => Member::Waiting,
+            // A torrent that gets no data doesn't hold its queue's place (#2738).
+            Status::Downloading if self.torrent_stalled(i, now) => Member::Stalled,
             Status::Downloading => Member::Running,
             // Its archive is tested before it counts as done (#1661).
             Status::Complete if i.testing => Member::Running,
@@ -11693,6 +11763,17 @@ impl App {
                 Member::Failed { at, tries }
             }
         }
+    }
+
+    /// A downloading torrent that got no data for `queue::stall_after()` (#2738).
+    fn torrent_stalled(&self, i: &Item, now: Instant) -> bool {
+        i.torrent
+            .as_ref()
+            .and_then(|t| self.torrent_stall.get(&t.hash))
+            .is_some_and(|(_, since, _)| {
+                now.checked_duration_since(*since)
+                    .is_some_and(|d| d >= queue::stall_after())
+            })
     }
 
     /// Scheduler times, then start what running queues allow (notes/ENGINE.md §5).
@@ -11974,7 +12055,16 @@ impl App {
         };
         if i.status == Status::Complete {
             crate::dialogs::open_download(&i.dest, i.moved_away);
-        } else if !self.progress.iter().any(|p| p.id == id) {
+        } else {
+            self.open_window(id);
+        }
+    }
+
+    /// A download's progress window: opened, back from the notification area, or brought to
+    /// the front. A torrent's is its window, finished or not (#2800: its files, peers and
+    /// sharing): double click and right-click → Torrent → Details... open it once finished too.
+    fn open_window(&mut self, id: u64) {
+        if !self.progress.iter().any(|p| p.id == id) {
             self.progress
                 .push(Progress::new(id, self.settings.show_complete));
         } else if let Some(p) = self.progress.iter_mut().find(|p| p.id == id && p.hidden) {
@@ -12490,6 +12580,18 @@ impl App {
                     );
                 }
             }
+            Cmd::TorrentWindow => {
+                if let Some(id) = target.filter(|id| self.item(*id).is_some()) {
+                    if phone::active(ctx) {
+                        // A phone: the torrent's page, as a tap on its row opens it.
+                        self.phone_pages.push(phone::PhonePage::Torrent(
+                            phonetorrent::TorrentPage::new(id),
+                        ));
+                    } else {
+                        self.open_window(id);
+                    }
+                }
+            }
             Cmd::SendTo(id) => {
                 let ids: Vec<u64> = self.chosen(target).iter().map(|i| i.id).collect();
                 let peer = self.remote.as_ref().and_then(|r| {
@@ -12516,6 +12618,12 @@ impl App {
                     let link =
                         crate::torrents::magnet_of(&spec.hash).unwrap_or_else(|| url.to_string());
                     crate::copy_text(ctx, link);
+                }
+            }
+            Cmd::TorrentSaveFile => {
+                let found = target.and_then(|id| self.items.iter().find(|i| i.id == id));
+                if let Some((item, spec)) = found.and_then(|i| Some(i).zip(i.torrent.as_ref())) {
+                    self.save_torrent_file(item.file_name.clone(), spec.hash.clone());
                 }
             }
             Cmd::OpenTorrentFile => {
@@ -12922,12 +13030,18 @@ impl App {
             ctx.request_repaint_after(progress::SHOWN_WHOLE.saturating_sub(now.duration_since(at)));
         }
         if any_live {
-            // The list redraws as its progress clock ticks (every 250 ms), not a fixed
-            // 250 ms after this frame: a figure read on one tick is never left waiting
-            // for the next tick after the one it missed (#1441).
-            ctx.request_repaint_after(model::until_progress_tick(now));
-            // The speeds shown change on their own clock (#1176): a frame as it ticks.
-            ctx.request_repaint_after(model::until_shown(now));
+            if crate::renderer::on_processor() {
+                // Drawn on the processor (WARP, llvmpipe): once a second, on a tick of both
+                // clocks below (#2637).
+                ctx.request_repaint_after(model::until_on_processor_tick(now));
+            } else {
+                // The list redraws as its progress clock ticks (every 250 ms), not a fixed
+                // 250 ms after this frame: a figure read on one tick is never left waiting
+                // for the next tick after the one it missed (#1441).
+                ctx.request_repaint_after(model::until_progress_tick(now));
+                // The speeds shown change on their own clock (#1176): a frame as it ticks.
+                ctx.request_repaint_after(model::until_shown(now));
+            }
             // The list's progress figures, every 30 s while something runs: after a crash the
             // rows show about where each download was (torrents keep their own resume data,
             // files their state file; this is only what the list shows).
@@ -14042,6 +14156,10 @@ impl App {
                         Why::NoAdapter => off("No graphics card here has a driver for it"),
                         // i18n: View → Draw with: a greyed note under "… didn't start here"; why: the window stayed empty, so MDM started again with OpenGL
                         Why::NoFirstFrame => off("Its first frame didn't show within 10 seconds"),
+                        // i18n: View → Draw with: a greyed note under "… didn't start here"; why: MDM's window froze inside the graphics card's driver while it drew with that graphics system ("it": Direct3D), so MDM draws with OpenGL now
+                        Why::FrozeInDriver => {
+                            off("The window froze inside the graphics driver with it")
+                        }
                         // i18n: View → Draw with: a greyed note under "… didn't start here"; why: MDM crashed or was closed while starting with it
                         Why::EndedEarly => off("Its last start ended before its first frame"),
                         // i18n: View → Draw with: a greyed note under "… didn't start here"; why: the graphics card stopped working twice (a driver update or reset)
@@ -14538,6 +14656,8 @@ impl App {
                         mdm_torrent::Phase::Downloading | mdm_torrent::Phase::Finished
                     )
                 });
+            // A magnet's .torrent is kept once its file list is known: greyed before.
+            let kept = crate::torrents::torrent_file(&spec.hash).is_some_and(|f| f.is_file());
             let at = entries
                 .iter()
                 .position(|e| matches!(e, I(_, Cmd::VerifyChecksum, _, _)))
@@ -14551,6 +14671,8 @@ impl App {
                     vec![
                         // i18n: right-click → Torrent submenu: open the selected torrent's file list
                         I("Files...", Cmd::TorrentFiles, true, false),
+                        // i18n: right-click → Torrent submenu: open the selected torrent's own window (its files, peers, trackers, pieces and sharing), also once it has finished
+                        I("Details...", Cmd::TorrentWindow, true, false),
                         Sep,
                         // i18n: right-click → Torrent: read every piece of the torrent's files again and check it
                         I(
@@ -14581,6 +14703,13 @@ impl App {
                         ),
                         Sep,
                         I("Copy magnet link", Cmd::TorrentCopyMagnet, true, false),
+                        // i18n: right-click → Torrent: save a copy of the torrent's .torrent file (its list of files and pieces) where the user chooses
+                        I(
+                            "Save .torrent file as...",
+                            Cmd::TorrentSaveFile,
+                            kept,
+                            false,
+                        ),
                     ],
                 ),
             );
@@ -15449,14 +15578,18 @@ impl App {
         if let Some(i) = r.properties {
             self.properties(ids[i]);
         }
-        // A finished download: Open or Properties (IDM's default), as the context menu sets.
+        // A finished download: Open or Properties (IDM's default), as the context menu sets; a
+        // finished torrent's Properties is its torrent window (#2800), as a running one's is.
         if let Some(i) = r.double_clicked {
             let id = ids[i];
             let complete = self
                 .items
                 .iter()
-                .any(|it| it.id == id && it.status == Status::Complete);
-            if complete && !self.settings.double_click_open {
+                .find(|it| it.id == id)
+                .and_then(|it| (it.status == Status::Complete).then_some(it.torrent.is_some()));
+            if complete == Some(true) && !self.settings.double_click_open {
+                self.open_window(id);
+            } else if complete.is_some() && !self.settings.double_click_open {
                 self.properties(id);
             } else {
                 self.open_item(id);
@@ -16351,6 +16484,39 @@ impl App {
             let ids = std::mem::take(&mut self.move_many_for);
             self.move_many_to(ids, dir);
         }
+        if let Some(to) = winui::picked(ctx, "app-save-torrent")
+            && let Some(hash) = self.save_torrent_for.take()
+            && let Err(e) = crate::torrents::export_torrent(&hash, &to)
+        {
+            tracing::warn!("save the .torrent of {hash} to {}: {e}", to.display());
+            self.notice = Some((
+                // i18n: a message's window title: saving a torrent's .torrent file failed
+                crate::i18n::mark("Save .torrent file"),
+                crate::i18n::fmt(
+                    // i18n: a message: the torrent's .torrent file could not be written where the user chose; {error} is the system's reason
+                    crate::i18n::t("The .torrent file could not be saved: {error}"),
+                    &[("error", &e.to_string())],
+                ),
+            ));
+        }
+    }
+
+    /// Right-click → Torrent → Save .torrent file as... (#2738): the system's Save dialog, named
+    /// after the torrent, in the Downloads folder; the copy is written when it is answered
+    /// (`poll_picks`).
+    fn save_torrent_file(&mut self, name: String, hash: String) {
+        let title = crate::i18n::t("Save .torrent file").to_owned();
+        let dir = self.downloads.clone();
+        self.save_torrent_for = Some(hash);
+        winui::start_pick(&self.ui_ctx, "app-save-torrent", move || {
+            // Off-screen test runs have no Save dialog to answer: that file.
+            if let Some(file) = std::env::var_os("MDM_TEST_SAVE_AS") {
+                return Some(PathBuf::from(file));
+            }
+            let file = crate::torrents::torrent_file_name(&name);
+            let picked = crate::winui::save_dialog(&title, &dir, &file).save_file()?;
+            Some(crate::winui::saved_name(&file, &picked))
+        });
     }
 
     /// View → Theme → Add a theme file, answered: the file copied into the themes folder and
@@ -18590,6 +18756,28 @@ impl App {
     }
 }
 
+/// What a change of a torrent's files does to it (`App::choose_files`, #39, #2800).
+#[derive(Debug, PartialEq, Eq)]
+struct FilesChange {
+    /// The session holds it paused: nothing downloads out of sight.
+    pause: bool,
+    /// A finished one given more files: not finished any more, paused (Resume downloads them).
+    reopens: bool,
+}
+
+/// One rule for every torrent not running in the list (`live`: it has a run): given files
+/// (`gains`), it is held paused, a finished one too (it leaves Complete), and Resume fetches them;
+/// only files taken away, it stays as it was: a finished one shared now (`shared`) goes on
+/// sharing, any other stays out of the transfers (before #2800 one the session didn't hold was
+/// added to it unpaused, which shared a finished torrent whose sharing had stopped). A running
+/// one takes the change in its run.
+fn files_change(live: bool, complete: bool, shared: bool, gains: bool) -> FilesChange {
+    FilesChange {
+        pause: !live && (gains || !shared),
+        reopens: !live && complete && gains,
+    }
+}
+
 /// The wall clock, in unix seconds (a snooze's end, #741).
 fn unix_now() -> i64 {
     chrono::Utc::now().timestamp()
@@ -18658,8 +18846,15 @@ fn alt_alone_released(events: &[egui::Event], down: &mut bool, alone: &mut bool)
                 *alone = false;
             }
             egui::Event::WindowFocused(false) => {
+                // Alt+Tab away: Windows lets go of Alt for the window as it loses the focus
+                // (winit's ModifiersChanged comes just before Focused(false)), with no other key
+                // seen (the system keeps the Tab). When the press, that release and the focus
+                // loss come in one pass (a slow frame: llvmpipe, Windows 7), the release isn't
+                // Alt alone: it opened the first menu in a window without the focus, and the menu
+                // stayed over the other program (#2658).
                 *down = false;
                 *alone = false;
+                released = false;
             }
             _ => {}
         }
@@ -22077,6 +22272,22 @@ mod alt_key_tests {
             &mut alone
         ));
         assert!(!alt_alone_released(&[alt(false)], &mut down, &mut alone));
+        // Alt+Tab away in one pass, as Windows and winit give it: Alt down, its release as the
+        // window loses the focus, then the focus loss; the Tab never reaches the window (#2658).
+        let tab_away = [
+            alt(true),
+            key(Key::AltLeft, true),
+            alt(false),
+            Event::WindowFocused(false),
+        ];
+        assert!(!alt_alone_released(&tab_away, &mut down, &mut alone));
+        // In two passes the focus count makes the release stale ([`App::frame`]'s epoch).
+        assert!(!alt_alone_released(&[alt(true)], &mut down, &mut alone));
+        assert!(!alt_alone_released(
+            &[alt(false), Event::WindowFocused(false)],
+            &mut down,
+            &mut alone
+        ));
     }
 }
 
@@ -22229,6 +22440,57 @@ mod live_save_tests {
             queue::to_start(&q, |id| member_in(&members, id), after),
             [1, 2, 3, 4]
         );
+    }
+
+    /// #2738: a downloading torrent that got no data for `queue::STALL_AFTER` doesn't hold its
+    /// queue's place, so the next download starts; one that got data lately still does.
+    #[test]
+    fn a_torrent_without_data_lets_its_queue_start_the_next_download() {
+        let address = |n: &str| url::Url::parse(&format!("http://127.0.0.1:9/{n}")).unwrap();
+        let torrent = |id: u64, hash: &str| {
+            let mut i = Item::new(
+                id,
+                address("set.torrent"),
+                PathBuf::from("set"),
+                Category::Torrents,
+            );
+            i.status = Status::Downloading;
+            i.torrent = Some(crate::torrents::TorrentSpec {
+                hash: hash.to_owned(),
+                ..serde_json::from_str(r#"{"hash":"","files":null,"folder":"set"}"#).unwrap()
+            });
+            i
+        };
+        let mut next = Item::new(
+            3,
+            address("next.bin"),
+            PathBuf::from("next.bin"),
+            Category::General,
+        );
+        next.status = Status::Queued;
+        let (stalled, busy) = ("a".repeat(40), "b".repeat(40));
+        let mut app =
+            super::start_disk_tests::app_with(vec![torrent(1, &stalled), torrent(2, &busy), next]);
+        let now = Instant::now();
+        let long_ago = now - queue::STALL_AFTER - Duration::from_secs(1);
+        app.torrent_stall.insert(stalled, (0, long_ago, true));
+        app.torrent_stall.insert(busy, (10, now, false));
+        assert_eq!(app.member_of(&app.items[0], now), Member::Stalled);
+        assert_eq!(app.member_of(&app.items[1], now), Member::Running);
+        let members = app.members(now);
+        let q = |ids: Vec<u64>| Queue {
+            items: ids,
+            running: true,
+            files_at_once: 1,
+            ..Queue::new("Main download queue", false)
+        };
+        // One at a time: the stalled torrent's place goes to the next download...
+        assert_eq!(
+            queue::to_start(&q(vec![1, 3]), |id| member_in(&members, id), now),
+            [3]
+        );
+        // ...but a torrent that gets data holds its own.
+        assert!(queue::to_start(&q(vec![2, 3]), |id| member_in(&members, id), now).is_empty());
     }
 
     /// A live stream a stop began to save, whose saving failed (its recording left as it was), is
@@ -26498,5 +26760,113 @@ mod when_done_wait_tests {
     #[test]
     fn a_test_never_turns_the_computer_off() {
         assert!(crate::dialogs::power_held_for_test("turn off: a test"));
+    }
+}
+
+/// #2800: a finished torrent keeps its own window, and its files can still change there: more
+/// ticked take it out of Complete (paused until Resume), fewer keep it finished and its files.
+#[cfg(test)]
+mod finished_torrent_files_tests {
+    use super::start_disk_tests::app_with;
+    use super::*;
+
+    fn finished(dir: &std::path::Path) -> Item {
+        let hash = "ab".repeat(20);
+        let mut item = Item::new(
+            1,
+            format!("magnet:?xt=urn:btih:{hash}&dn=set")
+                .parse()
+                .unwrap(),
+            dir.join("set"),
+            Category::Torrents,
+        );
+        (item.status, item.size, item.downloaded) = (Status::Complete, Some(100), 100);
+        item.torrent = Some(crate::torrents::TorrentSpec {
+            hash,
+            files: Some(vec![0]),
+            folder: dir.join("set"),
+            create_subfolder: true,
+            ownership: None,
+            uploaded: 0,
+            seeded_secs: 0,
+            peers: 0,
+            up_speed: 0.0,
+            upload_limit: None,
+            in_order: false,
+            ends_first: true,
+            public_list: 0,
+            share: None,
+            idle_secs: 0,
+        });
+        item
+    }
+
+    fn one(app: &App) -> &Item {
+        app.items.iter().find(|i| i.id == 1).unwrap()
+    }
+
+    #[test]
+    fn more_files_on_a_finished_torrent_wait_paused_for_resume() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut app = app_with(vec![finished(dir.path())]);
+        app.choose_files(1, vec![0, 2], false, 300);
+        let i = one(&app);
+        assert_eq!(i.status, Status::Stopped);
+        assert_eq!((i.size, i.downloaded), (Some(300), 100));
+        assert_eq!(i.torrent.as_ref().unwrap().files, Some(vec![0, 2]));
+        // The list's numbers: unfinished now, a third of it there, and Resume can start it.
+        assert!(i.can_start());
+        assert_eq!(i.fraction().map(|f| (f * 3.0).round()), Some(1.0));
+        let log: Vec<&str> = i.log.iter().map(|(_, t)| t.as_str()).collect();
+        assert!(log.contains(&"2 files chosen to download"), "{log:?}");
+        assert!(
+            log.contains(&"No longer complete: Resume downloads the files ticked now"),
+            "{log:?}"
+        );
+        // Nothing downloads out of sight: held paused, and a running queue doesn't start it.
+        assert!(app.stopped_by_hand.contains(&1));
+    }
+
+    #[test]
+    fn fewer_files_on_a_finished_torrent_keep_it_finished_and_its_files() {
+        let dir = tempfile::tempdir().unwrap();
+        let folder = dir.path().join("set");
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(folder.join("a.bin"), [1u8; 100]).unwrap();
+        std::fs::write(folder.join("b.bin"), [2u8; 200]).unwrap();
+        let mut item = finished(dir.path());
+        (item.size, item.downloaded) = (Some(300), 300);
+        item.torrent.as_mut().unwrap().files = None;
+        let mut app = app_with(vec![item]);
+        app.choose_files(1, vec![0], false, 100);
+        let i = one(&app);
+        assert_eq!(i.status, Status::Complete);
+        assert_eq!((i.size, i.downloaded), (Some(100), 100));
+        // Unticking deletes nothing.
+        assert_eq!(std::fs::read(folder.join("b.bin")).unwrap(), [2u8; 200]);
+        assert!(!app.stopped_by_hand.contains(&1));
+    }
+
+    /// One rule for a torrent not running in the list: files given, held paused (a finished one
+    /// leaves Complete); only taken away, a shared one goes on sharing and any other stays out of
+    /// the transfers. A running one takes any change in its run.
+    #[test]
+    fn a_change_of_files_follows_one_rule() {
+        let rule = |live, complete, shared, gains| {
+            let c = files_change(live, complete, shared, gains);
+            (c.pause, c.reopens)
+        };
+        // Finished, given files: paused, out of Complete (shared or not).
+        assert_eq!(rule(false, true, true, true), (true, true));
+        assert_eq!(rule(false, true, false, true), (true, true));
+        // Finished, files taken away: sharing goes on; not shared, it isn't started.
+        assert_eq!(rule(false, true, true, false), (false, false));
+        assert_eq!(rule(false, true, false, false), (true, false));
+        // Paused, either way: stays paused.
+        assert_eq!(rule(false, false, false, true), (true, false));
+        assert_eq!(rule(false, false, false, false), (true, false));
+        // Running (a run of its own, a finished one being seeded too): the run takes it.
+        assert_eq!(rule(true, false, false, true), (false, false));
+        assert_eq!(rule(true, true, true, true), (false, false));
     }
 }

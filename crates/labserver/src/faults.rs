@@ -30,6 +30,16 @@ pub struct Faults {
     pub drop_after: Option<u64>,
     /// Apply `drop_after` only to every Nth request (default: every request).
     pub drop_every: Option<u64>,
+    /// A whole file's answer (200) without its length (#2222): `chunked` (HTTP/1.1 chunks, the
+    /// last one says the end) or `close` (an HTTP/1.0 answer: no length, no chunks, its end is
+    /// the connection's close). Range answers (206) keep theirs.
+    pub no_length: Option<String>,
+    /// A whole file's answer (200) ends after this many body bytes as if the file ended there,
+    /// without an error (#2222): a server whose generator stopped, a proxy that ended it. Chunked,
+    /// its last chunk is sent; close-delimited, the connection closes cleanly; with a length, the
+    /// connection closes short of it.
+    #[serde(deserialize_with = "size_opt")]
+    pub end_after: Option<u64>,
     /// Every Nth request fails with 503.
     pub fail_every: Option<u64>,
     /// The first N requests fail with 503 (a server busy when the download starts).
@@ -110,6 +120,9 @@ pub struct Faults {
     /// that loaded its page, asked from the computer's address of the other family (#1660).
     /// `Config::both_families` makes the server listen on both.
     pub refuse_family: Option<u8>,
+    /// The status `refuse_family` answers with: 403 when not given; 401 for a share link whose
+    /// token is bound to the address that asked for it (an iCloud share's, #2591).
+    pub refuse_family_status: Option<u16>,
     /// Every file request answered with this status (4xx or 5xx) before any byte: a site that
     /// turns away whatever isn't a browser (FileHippo's 412, #630), or a link the browser
     /// already spent.
@@ -181,6 +194,8 @@ impl Faults {
             max_conns: over.max_conns.or(self.max_conns),
             drop_after: over.drop_after.or(self.drop_after),
             drop_every: over.drop_every.or(self.drop_every),
+            no_length: over.no_length.clone().or(self.no_length.clone()),
+            end_after: over.end_after.or(self.end_after),
             fail_every: over.fail_every.or(self.fail_every),
             fail_first: over.fail_first.or(self.fail_first),
             no_range: over.no_range.or(self.no_range),
@@ -204,6 +219,7 @@ impl Faults {
             require_cookie: over.require_cookie.clone().or(self.require_cookie.clone()),
             refuse_agent: over.refuse_agent.clone().or(self.refuse_agent.clone()),
             refuse_family: over.refuse_family.or(self.refuse_family),
+            refuse_family_status: over.refuse_family_status.or(self.refuse_family_status),
             refuse: over.refuse.or(self.refuse),
             browser_only: over.browser_only.or(self.browser_only),
             refuse_browsers: over.refuse_browsers.or(self.refuse_browsers),
@@ -341,6 +357,10 @@ mod tests {
             given.content_md5.as_deref(),
             Some("nhB9nTcrtoJr2B01QqQZ1g==")
         );
+        // #2222: an answer without its length, and one that ends early without an error.
+        let short = Faults::parse("no_length=close&end_after=1M").unwrap();
+        assert_eq!(short.no_length.as_deref(), Some("close"));
+        assert_eq!(short.end_after, Some(1 << 20));
         let js = Faults::parse("js_challenge=2500").unwrap();
         assert_eq!(js.js_challenge, Some(2500));
         assert!(challenge_page(2500).contains("2500"));

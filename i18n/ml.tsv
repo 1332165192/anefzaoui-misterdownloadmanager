@@ -1380,6 +1380,10 @@
 #, machine
 	Bosnia and Herzegovina	ബോസ്നിയയും ഹെർസഗോവിനയും
 #. text in helpers.rs
+#. the first start's helpers window in MDM's Windows 7 version: yt-dlp's own builds no longer run on Windows 7, so MDM gets a yt-dlp built for Windows 7 (with QuickJS, the JavaScript runtime YouTube needs) and ffmpeg, and checks each file against the list of checked builds MDM publishes and signs (yt-dlp, ffmpeg and QuickJS are program names)
+#, machine
+	Both are open source. MDM gets ffmpeg and a yt-dlp built for Windows 7 (with QuickJS for YouTube) with its own downloader and checks each file against MDM's signed list before it runs. About 30 MB, once.	രണ്ടും ഓപ്പൺ സോഴ്സ് ആണ്. MDM ffmpeg-ഉം Windows 7-നായി നിർമ്മിച്ച ഒരു yt-dlp-യും (YouTube-നായി QuickJS സഹിതം) സ്വന്തം ഡൗൺലോഡർ വഴി നേടുകയും അത് പ്രവർത്തിക്കുന്നതിന് മുമ്പ് MDM-ന്റെ ഒപ്പിട്ട ലിസ്റ്റുമായി ഒത്തുനോക്കുകയും ചെയ്യുന്നു. ഏകദേശം 30 MB, ഒരു തവണ മാത്രം.
+#. text in helpers.rs
 #, machine
 	Both are open source. MDM gets them from their official releases with its own downloader and checks each file's signature before it runs. About 100 MB, once.	രണ്ടും ഓപ്പൺ സോഴ്‌സാണ്. MDM അവയെ അതിന്റെ സ്വന്തം ഡൗൺലോഡർ ഉപയോഗിച്ച് ഔദ്യോഗിക റിലീസുകളിൽ നിന്ന് നേടുകയും പ്രവർത്തിപ്പിക്കുന്നതിന് മുമ്പ് ഓരോ ഫയലിന്റെയും ഒപ്പ് പരിശോധിക്കുകയും ചെയ്യുന്നു. ഏകദേശം 100 MB, ഒരു തവണ.
 #. text in countries.rs
@@ -2145,6 +2149,10 @@
 #. window title: an archive (zip, 7z, rar) that was downloaded is damaged
 #, machine
 	Damaged archive	കേടായ ആർക്കൈവ്
+#. text in android/notices.rs
+#. a notification's title: a finished archive whose test found damaged files
+#, machine
+	Damaged download	കേടായ ഡൗൺലോഡ്
 #. text in the download list (sizes, speeds, status)
 #. a download's status, whole (the Status cell's tip): its archive's test found it damaged; "Redownload" is the right-click command
 #, machine
@@ -2608,6 +2616,15 @@
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
 	Downloading Mesa's software renderer: {done} of {size}	മേസയുടെ സോഫ്റ്റ്‌വെയർ റെൻഡറർ ഡൗൺലോഡ് ചെയ്യുന്നു: {size} -ൽ {done}
+#. text in winupdate.rs
+#. Windows 7: MDM is starting to download Microsoft's update; {kb} = its number
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Downloading Microsoft's {kb}...	Microsoft-ന്റെ {kb} ഡൗൺലോഡ് ചെയ്യുന്നു...
+#. text in winupdate.rs
+#. Windows 7: MDM is downloading Microsoft's update; {kb} = its number, {percent} = how far, a number
+#, machine
+	Downloading Microsoft's {kb}... {percent}%	Microsoft-ന്റെ {kb} ഡൗൺലോഡ് ചെയ്യുന്നു... {percent}%
 #. text in archtest.rs
 #. in a download's log: after its archive test found damaged files, only their bytes are downloaded again from the same server; {size} like "1.20 MB"
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
@@ -3014,10 +3031,6 @@
 #, machine
 	Fetched once a day. Never added to private torrents.	ദിവസത്തിൽ ഒരിക്കൽ ലഭ്യമാക്കുന്നു. സ്വകാര്യ ടോറന്റുകളിലേക്ക് ഒരിക്കലും ചേർക്കില്ല.
 #. text in helpers.rs
-#. the first start's helpers window, where MDM downloads only ffmpeg (Windows 7)
-#, machine
-	ffmpeg is open source. MDM gets its own build with its own downloader and checks it against MDM's signed list before it runs. About 7 MB, once.	ffmpeg എന്നത് ഒരു ഓപ്പൺ സോഴ്‌സ് സോഫ്റ്റ്‌വെയറാണ്. MDM സ്വന്തം ഡൗൺലോഡർ ഉപയോഗിച്ച് സ്വന്തം പതിപ്പ് ഡൗൺലോഡ് ചെയ്യുകയും പ്രവർത്തിക്കുന്നതിന് മുമ്പ് MDM-ന്റെ ഒപ്പിട്ട ലിസ്റ്റുമായി ഒത്തുനോക്കുകയും ചെയ്യുന്നു. ഏകദേശം 7 MB, ഒരു തവണ മാത്രം.
-#. text in helpers.rs
 #. helper name and what it does (ffmpeg is a program's name)
 #, machine
 	ffmpeg: joins picture and sound	ffmpeg: ചിത്രവും ശബ്ദവും ഒരുമിപ്പിക്കുന്നു
@@ -3271,6 +3284,10 @@
 #. a promise in the helpers window: the helpers are free, official and checked
 #, machine
 	Free, official and checked	സൗജന്യം, ഔദ്യോഗികം, പരിശോധിച്ചത്
+#. text in helpers.rs
+#. a promise in the helpers window of MDM's Windows 7 version: the helpers are free, open source and checked
+#, machine
+	Free, open source and checked	സൗജന്യവും ഓപ്പൺ സോഴ്സും പരിശോധിച്ചതുമാണ്
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -3783,6 +3800,10 @@
 #. in the "7-Zip needed" window, under why
 #, machine
 	Install 7-Zip (free), then right-click the download and choose Extract.	7-Zip (സൗജന്യം) ഇൻസ്റ്റാൾ ചെയ്യുക, തുടർന്ന് ഡൗൺലോഡിൽ റൈറ്റ്-ക്ലിക്ക് ചെയ്ത് എക്‌സ്‌ട്രാക്‌റ്റ് തിരഞ്ഞെടുക്കുക.
+#. text in winupdate.rs
+#. the title of the confirmation before MDM installs Microsoft's update on Windows 7
+#, machine
+	Install a Windows update	ഒരു Windows അപ്‌ഡേറ്റ് ഇൻസ്റ്റാൾ ചെയ്യുക
 #. text in helpers.rs; text in the Download video window
 #. button: download and install the ffmpeg program
 #, machine
@@ -3799,6 +3820,10 @@
 #. button in Download video: download and install Node.js, the JavaScript runtime YouTube needs (Node.js is a program's name)
 #, machine
 	Install Node.js	Node.js ഇൻസ്റ്റാൾ ചെയ്യുക
+#. text in winupdate.rs
+#. button where MDM's Windows 7 version offers yt-dlp and Windows lacks the update it needs: download Microsoft's update and install it (asks first)
+#, machine
+	Install the Windows update	Windows അപ്‌ഡേറ്റ് ഇൻസ്റ്റാൾ ചെയ്യുക
 #. text in unix.rs
 #. Linux, after a missing library's name, on a distribution MDM doesn't know
 #, machine
@@ -4649,6 +4674,27 @@
 #. error installing Mesa's software renderer: the list of builds MDM accepts doesn't carry MDM's own signature
 #, machine
 	MDM's list of checked software renderers isn't signed by MDM's key, so nothing was installed	MDM-ന്റെ അംഗീകരിച്ച സോഫ്റ്റ്‌വെയർ റെൻഡററുകളുടെ ലിസ്റ്റിൽ MDM-ന്റെ കീ ഉപയോഗിച്ചുള്ള ഒപ്പില്ല, അതിനാൽ ഒന്നും ഇൻസ്റ്റാൾ ചെയ്തില്ല
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts couldn't be read; {detail} = the technical detail, in English
+#, machine
+	MDM's list of checked yt-dlp builds can't be read ({detail})	പരിശോധിച്ച yt-dlp ബിൽഡുകളുടെ MDM ലിസ്റ്റ് വായിക്കാനായില്ല ({detail})
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: MDM installs only the Windows 7 builds named in a list it publishes, signed with its key, and that list couldn't be downloaded; {error} = why
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	MDM's list of checked yt-dlp builds could not be downloaded: {error}	പരിശോധിച്ച yt-dlp ബിൽഡുകളുടെ MDM ലിസ്റ്റ് ഡൗൺലോഡ് ചെയ്യാനായില്ല: {error}
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts has none for this computer's processor
+#, machine
+	MDM's list of checked yt-dlp builds has none for this computer	പരിശോധിച്ച yt-dlp ബിൽഡുകളുടെ MDM ലിസ്റ്റിൽ ഈ കമ്പ്യൂട്ടറിന് അനുയോജ്യമായവ ഒന്നുമില്ല
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts is older than one this copy of MDM already used (it never goes back to an older list)
+#, machine
+	MDM's list of checked yt-dlp builds is older than one already used, so yt-dlp wasn't installed	പരിശോധിച്ച yt-dlp ബിൽഡുകളുടെ MDM ലിസ്റ്റ് ഇതിനകം ഉപയോഗിച്ചതിനേക്കാൾ പഴയതാണ്, അതിനാൽ yt-dlp ഇൻസ്റ്റാൾ ചെയ്തില്ല
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts doesn't carry MDM's own signature
+#, machine
+	MDM's list of checked yt-dlp builds isn't signed by MDM's key, so yt-dlp wasn't installed	പരിശോധിച്ച yt-dlp ബിൽഡുകളുടെ MDM-ന്റെ ലിസ്റ്റിൽ MDM-ന്റെ കീ ഉപയോഗിച്ച് ഒപ്പിട്ടിട്ടില്ല, അതിനാൽ yt-dlp ഇൻസ്റ്റാൾ ചെയ്തില്ല
 #. text in phoneoptions.rs
 #. the phone's Settings → Connection: no User-Agent of the user's own is set (MDM's own is sent)
 #, machine
@@ -5000,6 +5046,10 @@
 #. Link grabber, a link's status: a Google Drive folder that isn't shared with everyone needs the browser's Google sign-in. The sentence is the cell's hover tip
 #, machine
 	Needs a sign-in	സൈൻ ഇൻ ആവശ്യമാണ്
+#. text in winupdate.rs
+#. Helpers, yt-dlp's row on Windows 7 (one line): yt-dlp can't start without a Windows update this computer lacks; {kb} = its number (KB3063858)
+#, machine
+	Needs Microsoft's update {kb} first	ആദ്യം Microsoft-ന്റെ {kb} അപ്‌ഡേറ്റ് ആവശ്യമാണ്
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -6315,6 +6365,10 @@
 #. choice in Download video's Part: cut where the video has a keyframe, the streams copied as they are (fast; it may start a little before From)
 #, machine
 	Quick cut, at keyframes	കീഫ്രെയിമുകളിൽ വേഗത്തിലുള്ള കട്ട്
+#. text in helpers.rs
+#. Helpers, Windows 7: no JavaScript runtime yet; MDM's yt-dlp for Windows 7 brings QuickJS (a program's name) with it
+#, machine
+	QuickJS comes with MDM's yt-dlp for Windows 7	Windows 7-നായുള്ള MDM-ന്റെ yt-dlp-യ്‌ക്കൊപ്പം QuickJS ലഭ്യമാണ്
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites: a note under the choices
 #, machine
@@ -6349,10 +6403,6 @@
 #. text in helpers.rs
 #, machine
 	Reads a page and lists every quality the site offers, up to 4K, from YouTube, Vimeo and over a thousand other sites.	ഒരു പേജ് വായിക്കുകയും YouTube, Vimeo, ആയിരത്തിലധികം മറ്റ് സൈറ്റുകൾ എന്നിവയിൽ നിന്ന് 4K വരെ സൈറ്റ് വാഗ്ദാനം ചെയ്യുന്ന എല്ലാ ഗുണനിലവാരവും ലിസ്റ്റ് ചെയ്യുകയും ചെയ്യുന്നു.
-#. text in helpers.rs
-#. the first start's helpers window: yt-dlp's row where MDM has no copy of yt-dlp for this system (Windows 7, whose yt-dlp builds no longer start); the person can choose one that runs there
-#, machine
-	Reads a page and lists every quality the site offers. MDM has no copy of it for this system yet: choose one that runs here.	ഒരു പേജ് പരിശോധിച്ച് സൈറ്റ് നൽകുന്ന എല്ലാ ഗുണനിലവാരങ്ങളും ലിസ്റ്റ് ചെയ്യുന്നു. ഈ സിസ്റ്റത്തിനായുള്ള പതിപ്പ് MDM-ൽ ഇതുവരെ ലഭ്യമല്ല: ഇവിടെ പ്രവർത്തിക്കുന്ന ഒന്ന് തിരഞ്ഞെടുക്കുക.
 #. message or event log entry in the main window
 #. event log entry: Reannounce failed, with the reason
 #. {error} = an error message (keep the braces as they are)
@@ -7790,6 +7840,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Tanzania	ടാൻസാനിയ
+#. text in android/notices.rs
+#. a failed download's notification: a tap opens the app, where Retry is
+#, machine
+	Tap to open it and try again	തുറന്ന് വീണ്ടും ശ്രമിക്കാൻ ടാപ്പ് ചെയ്യുക
 #. text in phoneoptions.rs
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #, machine
@@ -8070,6 +8124,10 @@
 #. error installing Mesa's software renderer: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
 #, machine
 	the downloaded software renderer isn't the build MDM's list of checked builds names, so it wasn't installed	ഡൗൺലോഡ് ചെയ്ത സോഫ്റ്റ്‌വെയർ റെൻഡറർ MDM-ന്റെ അംഗീകരിച്ച ബിൽഡുകളുടെ ലിസ്റ്റിൽ പേരുള്ള ബിൽഡല്ല, അതിനാൽ അത് ഇൻസ്റ്റാൾ ചെയ്തില്ല
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
+#, machine
+	the downloaded yt-dlp isn't the build MDM's list of checked builds names, so it wasn't installed	ഡൗൺലോഡ് ചെയ്ത yt-dlp, MDM പരിശോധിച്ച പതിപ്പുകളുടെ ലിസ്റ്റിലുള്ളതല്ല, അതിനാൽ ഇൻസ്റ്റാൾ ചെയ്തില്ല
 #. message or event log entry in the main window
 #. in the empty download list, under its title
 #, machine
@@ -8858,10 +8916,6 @@
 #. why Download Now is greyed in Download video: Part's To time isn't after its From time
 #, machine
 	To must come after From	‘വരെ’ എന്ന സമയം ‘മുതൽ’ എന്ന സമയത്തിന് ശേഷമായിരിക്കണം
-#. text in helpers.rs
-#. the first start's helpers window, where MDM has no yt-dlp for the system (Windows 7): how to choose one; {path} = the menu, the window's button and the Helpers button that choose it, as the app names them (Tasks → Download video from a page... → Helpers... → Use another program...)
-#, machine
-	To save videos, choose a yt-dlp that runs here: {path}	വീഡിയോകൾ സംരക്ഷിക്കാൻ, ഇവിടെ പ്രവർത്തിക്കുന്ന ഒരു yt-dlp തിരഞ്ഞെടുക്കുക: {path}
 #. text in the Batch download window; text in batchphone.rs
 #, machine
 	To:	ലേക്ക്:
@@ -9060,10 +9114,6 @@
 #. text in helpers.rs
 #, machine
 	Two free helpers make it work. Get them now, and saving a video is one click away when you find one.	രണ്ട് സൗജന്യ സഹായ പ്രോഗ്രാമുകൾ ഇത് പ്രവർത്തിപ്പിക്കുന്നു. അവ ഇപ്പോൾ നേടൂ; ഒരു വീഡിയോ കണ്ടെത്തുമ്പോൾ അത് സംരക്ഷിക്കാൻ ഒറ്റ ക്ലിക്ക് മതി.
-#. text in helpers.rs
-#. the first start's helpers window, where MDM has no yt-dlp of its own for the system (Windows 7): it downloads only ffmpeg, and the person chooses a yt-dlp that runs there
-#, machine
-	Two free helpers make it work. MDM gets ffmpeg for you; yt-dlp is one you choose yourself on this system.	ഇത് പ്രവർത്തിക്കാൻ രണ്ട് സൗജന്യ സഹായ പ്രോഗ്രാമുകൾ ആവശ്യമാണ്. MDM നിങ്ങൾക്കായി ffmpeg ഡൗൺലോഡ് ചെയ്യും; ഈ സിസ്റ്റത്തിൽ പ്രവർത്തിക്കുന്ന yt-dlp നിങ്ങൾ സ്വയം തിരഞ്ഞെടുക്കണം.
 #. label in the Options window; text in the Options window; text in phoneoptions.rs
 #. Options → Proxy / Socks → Manual: label before the kind of proxy (HTTP, HTTPS, SOCKS5, SOCKS4)
 #, machine
@@ -9732,10 +9782,18 @@
 #. Options → Accounts: Windows Credential Manager didn't answer, so the sign-ins stay in MDM's settings, encrypted so that only this Windows account can read them
 #, machine
 	Windows Credential Manager didn't answer, so sign-ins and passwords are kept in MDM's settings, encrypted for your Windows account.	Windows ക്രെഡൻഷ്യൽ മാനേജർ പ്രതികരിച്ചില്ല, അതിനാൽ സൈൻ-ഇന്നുകളും പാസ്‌വേഡുകളും നിങ്ങളുടെ Windows അക്കൗണ്ടിന് മാത്രം വായിക്കാനാകുന്ന വിധത്തിൽ എൻക്രിപ്റ്റ് ചെയ്ത് MDM-ന്റെ ക്രമീകരണങ്ങളിൽ സൂക്ഷിച്ചിരിക്കുന്നു.
+#. text in winupdate.rs
+#. Windows 7: Windows' own installer is installing the update (its window and the administrator prompt are Windows'); {kb} = its number
+#, machine
+	Windows is installing {kb}: follow its window.	Windows {kb} ഇൻസ്റ്റാൾ ചെയ്യുന്നു: അതിന്റെ വിൻഡോയിലെ നിർദ്ദേശങ്ങൾ പാലിക്കുക.
 #. text in a dialog box
 #. why the computer could not be put to sleep (fills {error})
 #, machine
 	Windows refused	Windows നിരസിച്ചു
+#. text in winupdate.rs
+#. Windows 7: Windows' installer says the update doesn't apply to this computer
+#, machine
+	Windows says {kb} isn't for this computer, so it wasn't installed.	{kb} ഈ കമ്പ്യൂട്ടറിനുള്ളതല്ല എന്ന് Windows അറിയിക്കുന്നു, അതിനാൽ ഇത് ഇൻസ്റ്റാൾ ചെയ്തില്ല.
 #. message or event log entry in the main window
 #. after ticking "Open magnet links and .torrent files with Mister Download Manager", when Windows' Default apps keeps another app; {apps}: their names. "MAGNET" as Windows' Default apps lists it
 #, machine
@@ -9937,6 +9995,15 @@
 #. message or event log entry in the main window
 #, machine
 	yt-dlp is not installed (Tasks → Download video from a page installs it)	yt-dlp ഇൻസ്റ്റാൾ ചെയ്തിട്ടില്ല (ടാസ്‌ക്കുകൾ → ഒരു പേജിൽ നിന്ന് വീഡിയോ ഡൗൺലോഡ് ചെയ്യുക എന്നത് ഇൻസ്റ്റാൾ ചെയ്യുന്നു)
+#. text in winupdate.rs
+#. Windows 7: yt-dlp can't start without a Windows update this computer lacks; {kb} = its number (KB3063858)
+#, machine
+	yt-dlp needs a Windows update first: Microsoft's {kb}, which this Windows 7 doesn't have yet.	yt-dlp പ്രവർത്തിക്കാൻ ആദ്യം ഒരു Windows അപ്‌ഡേറ്റ് ആവശ്യമാണ്: ഈ Windows 7-ൽ ഇതുവരെ ലഭ്യമല്ലാത്ത Microsoft-ന്റെ {kb}.
+#. text in winupdate.rs
+#. the confirmation before MDM installs Microsoft's update on Windows 7; {kb} = its number (KB3063858)
+#. \\n starts a new line: break lines where they fit the translation
+#, machine
+	yt-dlp needs Microsoft's update {kb} for Windows 7. MDM downloads it from Microsoft, checks it, and opens Windows' own installer for it. Windows asks for administrator rights, and may need to restart the computer afterwards.\n\nInstall it?	Windows 7-ൽ yt-dlp പ്രവർത്തിക്കാൻ Microsoft-ന്റെ {kb} അപ്‌ഡേറ്റ് ആവശ്യമാണ്. MDM ഇത് Microsoft-ൽ നിന്ന് ഡൗൺലോഡ് ചെയ്ത്, പരിശോധിച്ച്, Windows-ന്റെ സ്വന്തം ഇൻസ്റ്റാളർ തുറക്കും. Windows അഡ്മിനിസ്ട്രേറ്റർ അനുമതി ചോദിക്കുകയും, അതിനുശേഷം കമ്പ്യൂട്ടർ പുനരാരംഭിക്കേണ്ടി വരികയും ചെയ്തേക്കാം.\n\nഇത് ഇൻസ്റ്റാൾ ചെയ്യണോ?
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites: the tooltip of its choices
 #, machine
@@ -10153,6 +10220,23 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	{i} of {n}	{n}-ൽ {i}
+#. text in winupdate.rs
+#. Windows 7: the update is installed, and Windows must restart before yt-dlp can start
+#, machine
+	{kb} is installed: restart the computer, then yt-dlp works.	{kb} ഇൻസ്റ്റാൾ ചെയ്തു: കമ്പ്യൂട്ടർ പുനരാരംഭിക്കുക, തുടർന്ന് yt-dlp പ്രവർത്തിക്കും.
+#. text in winupdate.rs
+#. Windows 7: the update is installed and yt-dlp can start
+#, machine
+	{kb} is installed: yt-dlp works now.	{kb} ഇൻസ്റ്റാൾ ചെയ്തു: yt-dlp ഇപ്പോൾ പ്രവർത്തിക്കുന്നു.
+#. text in winupdate.rs
+#. Windows 7: the person said No to Windows' administrator prompt or to the installer; nothing was installed
+#, machine
+	{kb} wasn't installed: Windows' prompt was answered No.	{kb} ഇൻസ്റ്റാൾ ചെയ്തില്ല: Windows-ന്റെ പ്രോംപ്റ്റിന് 'ഇല്ല' എന്ന് നൽകി.
+#. text in winupdate.rs
+#. Windows 7: the update couldn't be downloaded or installed; {error} = why
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	{kb} wasn't installed: {error}	{kb} ഇൻസ്റ്റാൾ ചെയ്തില്ല: {error}
 #. text in the Download video window
 #. in Download video's Sound list: a language's sound track that describes the picture for people who can't see it; {language} is the language's name
 #, machine

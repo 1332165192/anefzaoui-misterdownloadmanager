@@ -139,6 +139,7 @@ mod whereis;
 #[cfg(windows)]
 mod win32;
 mod winui;
+mod winupdate;
 #[cfg(any(target_os = "linux", test))]
 mod xdgicons;
 mod zippreview;
