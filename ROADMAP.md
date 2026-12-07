@@ -1316,6 +1316,22 @@ Everything below ships together, in version 0.6.0, the next release.
   longer fetch everything from Maven Central, which refused them at times (429)
 - ✅ CI cancels a pull request's runs when it is merged or closed: runs of pull requests already
   merged no longer hold the runners main and the open pull requests wait for
+- ✅ CI: the Android app's debug APKs are built once, then its smoke tests (Android 14 and 16) and
+  the phone's screenshots run side by side, each in its own emulator; a pull request takes the
+  screenshots only when what they show can change
+- ✅ CI: a pull request compiles the Android app's Rust once: its unsigned release build packs the
+  library the debug APKs were built with; main still builds the release for every processor
+- ✅ CI: the Android jobs' cache of Rust's downloads is saved from main only: each pull request's
+  own copy (about 470 MB) had filled GitHub's 10 GB and pushed out the Gradle caches, so Gradle
+  fetched from Maven Central again, which refused it at times (429)
+- ✅ CI: the Android store compliance check (advisory) runs on main and by hand, and on a pull
+  request only when it changes the app's manifest, its Gradle files or what they pull in
+- ✅ CI: CodeQL analyses the Rust code of a pull request only when it changes Rust files, the
+  Cargo files or CodeQL's setup; main and its weekly run analyse everything
+- ✅ CI: a shared cache of compiled code for every Rust build CI makes (Windows, Linux, macOS,
+  Windows 7, Android), written by main and read by pull requests, so a pull request doesn't
+  compile again what main already compiled where GitHub's own cache doesn't keep it (Windows 7,
+  the Android jobs). Release builds never use it
 - ✅ Torrents: trackers are checked more carefully.
 - ✅ Download video: **Split into chapters** saves a video with chapters as one file per chapter
   too (numbered, titled, without encoding again), the whole video kept; `--split-chapters` on the

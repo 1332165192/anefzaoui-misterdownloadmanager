@@ -142,6 +142,20 @@ jobs:
           key: ${{ runner.os }}-${{ runner.arch }}${{ matrix.target }}-cargo-${{ hashFiles('Cargo.lock') }}
           restore-keys: ${{ runner.os }}-${{ runner.arch }}${{ matrix.target }}-cargo-
 
+      # The compiled-code cache (.github/actions/sccache): read by pull requests, written by main,
+      # the nightly and manual runs; without its secrets, nothing. Every leg, each with its own
+      # folder in the bucket. It serves what GitHub's `target` cache above misses (a changed
+      # Cargo.lock, a stale copy) and doesn't replace it: on x64 Windows without `target`, a warm
+      # run with 99.8 % hits still took 32 minutes, against 28 with it (#2821).
+      - id: sccache
+        uses: ./.github/actions/sccache
+        with:
+          account-id: ${{ secrets.SCCACHE_R2_ACCOUNT_ID }}
+          access-key-id: ${{ github.ref == 'refs/heads/main' && secrets.SCCACHE_R2_ACCESS_KEY_ID || secrets.SCCACHE_R2_RO_ACCESS_KEY_ID }}
+          secret-access-key: ${{ github.ref == 'refs/heads/main' && secrets.SCCACHE_R2_SECRET_ACCESS_KEY || secrets.SCCACHE_R2_RO_SECRET_ACCESS_KEY }}
+          bucket: ${{ secrets.SCCACHE_R2_BUCKET }}
+          prefix: ci-${{ runner.os }}-${{ runner.arch }}${{ matrix.target }}/
+
       # BoringSSL, under the browser-like connection (#668, crates/engine/src/browserlike.rs),
       # and AWS-LC are built with NASM on x64 and 32-bit Windows; the runner has CMake and LLVM's
       # libclang already. Windows on ARM needs no NASM: its assembly is built by clang.
@@ -178,8 +192,21 @@ jobs:
       - name: Clippy
         run: cargo clippy ${{ needs.plan.outputs.cargo_args }} --all-targets ${{ env.TARGET_ARGS }} -- -D warnings
 
+      # What clippy took from the compiled-code cache (counted apart from the tests').
+      - name: The compiled-code cache's hits in clippy
+        if: always() && steps.sccache.outputs.enabled == 'true'
+        shell: pwsh
+        run: |
+          & $env:RUSTC_WRAPPER --show-stats
+          & $env:RUSTC_WRAPPER --zero-stats
+
       - name: Tests
         run: cargo test ${{ needs.plan.outputs.cargo_args }} ${{ env.TARGET_ARGS }}
+
+      - name: The compiled-code cache's hits in the tests
+        if: always() && steps.sccache.outputs.enabled == 'true'
+        shell: pwsh
+        run: '& $env:RUSTC_WRAPPER --show-stats'
 
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: github.event_name != 'pull_request' && steps.cargo-cache.outputs.cache-hit != 'true'
@@ -244,6 +271,18 @@ jobs:
         # nasm.us at a pinned SHA256, Chocolatey's feed only if that download fails.
         uses: ./.github/actions/nasm
 
+      # No compiled `target` cache here (GitHub's 10 GB): the compiled-code cache in R2 instead
+      # (.github/actions/sccache), read by pull requests, written by main, the nightly and manual
+      # runs; without its secrets, nothing. release.yml's Windows 7 builds never use it.
+      - id: sccache
+        uses: ./.github/actions/sccache
+        with:
+          account-id: ${{ secrets.SCCACHE_R2_ACCOUNT_ID }}
+          access-key-id: ${{ github.ref == 'refs/heads/main' && secrets.SCCACHE_R2_ACCESS_KEY_ID || secrets.SCCACHE_R2_RO_ACCESS_KEY_ID }}
+          secret-access-key: ${{ github.ref == 'refs/heads/main' && secrets.SCCACHE_R2_SECRET_ACCESS_KEY || secrets.SCCACHE_R2_RO_SECRET_ACCESS_KEY }}
+          bucket: ${{ secrets.SCCACHE_R2_BUCKET }}
+          prefix: win7-${{ matrix.arch }}/
+
       - name: Build
         shell: pwsh
         run: ./tools/win7/cargo.ps1 -Arch ${{ matrix.arch }} build --release --no-default-features -p mdm-app -p mdm-nmhost -p mdm-cli -p mdm-mcp
@@ -264,6 +303,11 @@ jobs:
         if: github.event_name != 'pull_request'
         shell: pwsh
         run: ./tools/win7/cargo.ps1 -Arch ${{ matrix.arch }} test --workspace --no-default-features --features mdm-crash/native-symbols
+
+      - name: The compiled-code cache's hits
+        if: always() && steps.sccache.outputs.enabled == 'true'
+        shell: pwsh
+        run: '& $env:RUSTC_WRAPPER --show-stats'
 
       # One copy for both processors (x86's run saves it if x64's hasn't).
       - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
