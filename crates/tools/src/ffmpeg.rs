@@ -1,8 +1,8 @@
 //! ffmpeg for merging video and audio (D-011, user 2026-10-30), on Windows: MDM's own build
-//! (#2316), ffmpeg made from its source with only what MDM uses (tools/ffmpeg/build.sh, about a
-//! tenth of a general-purpose build) for x64, ARM64 and 32-bit Windows
-//! (`mdm-ffmpeg-<ffmpeg version>-<MDM build>-<win64|winarm64|win32>.zip`, published with each
-//! release of MDM); where the list names none, BtbN's LGPL "shared" build of a stable line
+//! (#2316), ffmpeg made from its source with only what MDM uses (about a tenth of a
+//! general-purpose build) for x64, ARM64 and 32-bit Windows
+//! (`mdm-ffmpeg-<ffmpeg version>-<build date>-<win64|winarm64|win32>.zip`, built and published
+//! by github.com/anefzaoui/mdm-ffmpeg, #2733); where the list names none, BtbN's LGPL "shared" build of a stable line
 //! (`…-win64-lgpl-shared-X.Y.zip`, `…-winarm64-…`; none for 32-bit Windows), which MDMs from before
 //! #2316 keep taking. Downloaded on first need, its `bin/` unpacked into `tools/ffmpeg/<version>/`,
 //! switched to atomically, the previous version kept.
@@ -68,8 +68,8 @@ pub fn available() -> bool {
 }
 
 /// [`build`] for a system and a processor, as Rust names them (`std::env::consts`). Windows 7's
-/// build of MDM (docs/windows-7.md) takes the same builds: llvm-mingw's, which start on Windows 7
-/// with its Universal C Runtime (KB2999226, part of Windows 7's updates).
+/// build of MDM (docs/windows-7.md) takes the same builds: mdm-ffmpeg's, whose x64 and x86 builds
+/// use Windows' own msvcrt.dll and start on a bare Windows 7 SP1 (no KB2999226).
 fn build_for(os: &str, arch: &str) -> Option<&'static str> {
     match (os, arch) {
         ("windows", "x86_64") => Some("win64"),
@@ -81,7 +81,7 @@ fn build_for(os: &str, arch: &str) -> Option<&'static str> {
 
 /// The version MDM gives its own build named `name` for `build` (`win64`):
 /// `mdm-ffmpeg-9.1-20261203-win64.zip` → `9.1.20261203`, ffmpeg's stable line then the build's
-/// date (tools/ffmpeg/build.sh's `MDM_BUILD`), as BtbN's are numbered. None for another name or
+/// date (mdm-ffmpeg's release tag), as BtbN's are numbered. None for another name or
 /// another processor's.
 fn own_version(name: &str, build: &str) -> Option<String> {
     let rest = name
@@ -765,21 +765,43 @@ mod tests {
         text
     }
 
-    /// The list release.yml signs and publishes with each release reads, and names an LGPL
-    /// shared build for each processor MDM installs ffmpeg on, from a dated release of BtbN's
-    /// (whose files stay; its `latest` release's change each day), at an address of GitHub's.
+    /// The list release.yml signs and publishes with each release reads; names MDM's own build
+    /// for each processor MDM installs ffmpeg on, from a release of anefzaoui/mdm-ffmpeg (#2733);
+    /// and keeps, for MDMs from before their own, an LGPL shared build from a dated release of
+    /// BtbN's (whose files stay; its `latest` release's change each day), at an address of GitHub's.
     #[test]
     fn the_list_a_release_publishes_reads() {
         let list = parse(include_str!("../../../tools/release/ffmpeg-builds.txt")).unwrap();
         assert!(list.sequence > 0);
-        for arch in ["x86_64", "aarch64"] {
-            let build = list.build_for("windows", arch).unwrap();
+        let release = |build: &Build| {
             let (repo, tag) = build
                 .url
                 .strip_prefix("https://github.com/")
                 .and_then(|rest| rest.strip_suffix(&format!("/{}", build.name)))
                 .and_then(|rest| rest.split_once("/releases/download/"))
                 .unwrap();
+            (repo.to_owned(), tag.to_owned())
+        };
+        for arch in ["x86_64", "aarch64", "x86"] {
+            let build = list.build_for("windows", arch).unwrap();
+            assert!(list.own.contains(build), "{arch}: not MDM's own");
+            let (repo, tag) = release(build);
+            assert_eq!(repo, "anefzaoui/mdm-ffmpeg");
+            assert_eq!(
+                build.name,
+                format!(
+                    "mdm-ffmpeg-{tag}-{}.zip",
+                    build_for("windows", arch).unwrap()
+                )
+            );
+        }
+        for arch in ["x86_64", "aarch64"] {
+            let build = list
+                .builds
+                .iter()
+                .find(|b| b.os == "windows" && b.arch == arch)
+                .unwrap();
+            let (repo, tag) = release(build);
             assert!(repo.ends_with("/FFmpeg-Builds"), "{repo}");
             assert!(tag.starts_with("autobuild-"), "{tag}");
         }

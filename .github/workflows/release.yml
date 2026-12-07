@@ -6,8 +6,8 @@
 # macOS (build-macos.sh: a .dmg for Apple Silicon, one for Intel; named "-experimental"). Each
 # build's programs are tried on the machine that built them first (tools/installer/smoke.py): the
 # processor they are for, and a download.
-# MDM's own ffmpeg for Windows (ffmpeg.yml: built from source with only what MDM uses, tested on
-# each processor's Windows) is published with them and named in the signed ffmpeg-builds.txt.
+# MDM's own ffmpeg for Windows is published by github.com/anefzaoui/mdm-ffmpeg and named in the
+# committed ffmpeg-builds.txt (`own` lines), which is signed and published here.
 # - A pushed tag vX.Y.Z (matching Cargo.toml's version) publishes a GitHub release with them and
 #   SHA256SUMS.txt, its notes from CHANGELOG.md (Help -> Check for updates sees it at once). The
 #   release waits for x64 Windows and the extensions: a failed build of another processor or
@@ -499,12 +499,6 @@ jobs:
           name: macos
           path: target/dist/*
 
-  ffmpeg:
-    # MDM's own ffmpeg (#2316): x64, ARM64 and 32-bit Windows' zips, each tested on its own
-    # Windows. A failed build or test leaves them out, and the list names BtbN's builds only.
-    needs: version
-    uses: ./.github/workflows/ffmpeg.yml
-
   publish:
     permissions:
       contents: write # the release
@@ -521,7 +515,7 @@ jobs:
     # Windows 7's build (windows7) as another processor's: publish waits for it to finish (or time
     # out, 90 minutes), and its failure doesn't stop the release (always() above): its files are in
     # the release when it built.
-    needs: [windows, windows7, extension, linux, macos, ffmpeg]
+    needs: [windows, windows7, extension, linux, macos]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -549,20 +543,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           MDM_RELEASE_KEY: ${{ secrets.MDM_RELEASE_KEY }}
-          FFMPEG_RESULT: ${{ needs.ffmpeg.result }}
         shell: pwsh
         run: |
           # The release waits for x64 Windows (the names every copy before had): its files or none.
           $v = "${{ github.ref_name }}".TrimStart("v")
           foreach ($f in "setup.exe", "portable.zip", "x64.zip") {
             if (-not (Test-Path "dist/MisterDownloadManager-$v-$f")) { throw "x64 Windows' $f isn't there: no release" }
-          }
-          # MDM's own ffmpeg (ffmpeg.yml): its test media is no release file, and its zips are only
-          # when every one of them was built and passed its tests.
-          Remove-Item dist/ffmpeg-test-media.tar -ErrorAction SilentlyContinue
-          if ($env:FFMPEG_RESULT -ne "success") {
-            Write-Warning "MDM's own ffmpeg wasn't built or tested ($env:FFMPEG_RESULT): the list names BtbN's builds only."
-            Remove-Item dist/mdm-ffmpeg-*.zip -ErrorAction SilentlyContinue
           }
           # One SHA256SUMS.txt for every file (each build wrote its own).
           Remove-Item dist/SHA256SUMS*.txt -ErrorAction SilentlyContinue
@@ -586,14 +572,10 @@ jobs:
             # tools/release/ffmpeg_list.py), signed with the same key: MDM fetches this list from
             # its latest release and installs only a build it names (crates/tools/src/ffmpeg.rs).
             # Beside SHA256SUMS.txt, not in it: a newer list signed between releases replaces it.
+            # MDM's own ffmpeg is in it already (`own` lines, from github.com/anefzaoui/mdm-ffmpeg:
+            # ffmpeg_list.py own), named first; an MDM from before them keeps taking BtbN's `build`
+            # lines.
             Copy-Item tools/release/ffmpeg-builds.txt dist/ffmpeg-builds.txt
-            # MDM's own builds, published with this release, named first (`own` lines; an MDM from
-            # before them keeps taking BtbN's `build` lines).
-            if (Test-Path dist/mdm-ffmpeg-*.zip) {
-              python3 tools/release/ffmpeg_list.py own --dist dist --tag "${{ github.ref_name }}" `
-                --repo "${{ github.repository }}" --list dist/ffmpeg-builds.txt
-              if ($LASTEXITCODE) { throw "naming MDM's own ffmpeg in ffmpeg-builds.txt failed" }
-            }
             gpg --batch --yes --detach-sign --local-user 5826D399249DE856EA087D802E293C28E8A69D74 `
               --output dist/ffmpeg-builds.txt.sig dist/ffmpeg-builds.txt
             if ($LASTEXITCODE) { throw "signing ffmpeg-builds.txt failed" }
