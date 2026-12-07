@@ -1900,13 +1900,9 @@
 #. button: close the window (the device is paired)
 #. the phone's queue page: a download of the queue that is done
 	Done	Done
-#. item in the Categories tree in phonetorrent.rs
-	done	done
 #. button in the Options window; text in phoneoptions.rs
 #. button (short): move the account down the list
 	Down	Down
-#. item in the Categories tree in phonetorrent.rs
-	down	down
 #. button in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonebrowser.rs; text in phonesystem.rs; button in softgl.rs; text in the Download video window
 #. the phone's browser: the download sheet: a button, download with MDM
 #. the phone's Updates page: open the new version's page to download it
@@ -2502,8 +2498,6 @@
 #. text in batchphone.rs; text in galleryphone.rs; text in phoneforms.rs; text in settingsnames.rs; text in torrentphone.rs; text in videophone.rs
 #. Move/Rename on a phone: the row of the folder the file goes to (a tap picks another)
 	Folder	Folder
-#. item in the Categories tree in phonetorrent.rs
-	folder	folder
 #. text in phoneoptions.rs
 #. the phone's Settings → Link grabber: how many levels of subfolders are read from an FTP folder or a web server's folder listing given to Link grabber (0: the folder's own files only)
 	Folder levels read	Folder levels read
@@ -2768,8 +2762,6 @@
 	Haiti	Haiti
 #. checkbox in a download's progress window; checkbox in the Scheduler window
 	Hang up modem when done	Hang up modem when done
-#. item in the Categories tree in phonetorrent.rs
-	hash	hash
 #. text in extracting archives (a download's log, the Archive password window)
 #. in a download's log: HatchZip (a program's name) extracted the archive in place, removing it as it went
 	HatchZip extracted it in place: the archive was removed as its files came out	HatchZip extracted it in place: the archive was removed as its files came out
@@ -4195,8 +4187,6 @@
 #. message or event log entry in the main window
 #. "Keep sharing?" window: the button that stops sharing finished torrents
 	No, don't share	No, don't share
-#. item in the Categories tree in phonetorrent.rs
-	no-trackers	no-trackers
 #. text in helpers.rs
 #. helper name and what it does (Node.js and YouTube are names)
 	Node.js: unlocks YouTube's qualities	Node.js: unlocks YouTube's qualities
@@ -4773,8 +4763,6 @@
 #. text in phonetorrent.rs; text in a download's progress window
 #. tab title: the other computers sharing the torrent
 	Peers	Peers
-#. item in the Categories tree in phonetorrent.rs
-	peers	peers
 #. text in the Add torrent window
 #. a magnet link's lookup, after 30 seconds: peers are known but none answered
 	Peers were found, but none answered yet. A firewall or a VPN may be blocking the connections.	Peers were found, but none answered yet. A firewall or a VPN may be blocking the connections.
@@ -4984,8 +4972,6 @@
 #. text in the Download video window; text in videophone.rs
 #. choice in Download video's Part: cut where the video has a keyframe, the streams copied as they are (fast; it may start a little before From)
 	Quick cut, at keyframes	Quick cut, at keyframes
-#. item in the Categories tree in phonetorrent.rs
-	ratio	ratio
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites: a note under the choices
 	Read on this computer only, and sent only to the video's site.	Read on this computer only, and sent only to the video's site.
@@ -5443,8 +5429,6 @@
 #. column title: how much went to the peer
 #. how much was sent to other peers
 	Sent	Sent
-#. item in the Categories tree in phonetorrent.rs
-	sent	sent
 #. text in crashui.rs
 	Sent: the developers have it. Thank you.	Sent: the developers have it. Thank you.
 #. text in the Scheduler window
@@ -5529,8 +5513,6 @@
 #. text in phonesystem.rs
 #. the phone's Help page: the answer to "How do I download from another app?"
 	Share the link (or the page) and choose Mister Download Manager. Or copy it, open the app and tap Add link.	Share the link (or the page) and choose Mister Download Manager. Or copy it, open the app and tap Add link.
-#. item in the Categories tree in phonetorrent.rs
-	shared	shared
 #. text in phonetorrent.rs; text in a download's progress window
 #. a torrent's General tab: how long it has been shared once finished, in all
 	Shared for	Shared for
@@ -5538,8 +5520,6 @@
 #. noun: sharing the torrent with others after it is downloaded
 #. a finished torrent's status in the list: it is being shared (uploaded) to other people now
 	Sharing	Sharing
-#. item in the Categories tree in phonetorrent.rs
-	sharing	sharing
 #. text in phonetorrent.rs
 #. the phone's torrent page: a finished torrent is being shared with other people now
 	Sharing now	Sharing now
@@ -7320,8 +7300,6 @@
 #. button in the Options window; text in phoneoptions.rs
 #. button (short): move the account up the list (accounts are asked in the list's order)
 	Up	Up
-#. item in the Categories tree in phonetorrent.rs
-	up	up
 #. text in helpers.rs
 #. Helpers: MDM's own copy of a helper is the newest version
 	Up to date	Up to date
