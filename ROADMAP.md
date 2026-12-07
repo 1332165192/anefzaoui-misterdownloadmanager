@@ -1289,6 +1289,10 @@ Everything below ships together, in version 0.6.0, the next release.
   request only when it changes the app's manifest, its Gradle files or what they pull in
 - ✅ CI: CodeQL analyses the Rust code of a pull request only when it changes Rust files, the
   Cargo files or CodeQL's setup; main and its weekly run analyse everything
+- ✅ CI: a shared cache of compiled code for every Rust build CI makes (Windows, Linux, macOS,
+  Windows 7, Android), written by main and read by pull requests, so a pull request doesn't
+  compile again what main already compiled where GitHub's own cache doesn't keep it (Windows 7,
+  the Android jobs). Release builds never use it
 - ✅ Torrents: trackers are checked more carefully.
 - ✅ Download video: **Split into chapters** saves a video with chapters as one file per chapter
   too (numbered, titled, without encoding again), the whole video kept; `--split-chapters` on the
@@ -3013,9 +3017,6 @@ These ship in a later version, when they're ready.
 
 ### Being built
 
-- 🔄 CI: a shared cache of compiled code for every Rust build CI makes (Windows, Linux, macOS,
-  Windows 7, Android), so a pull request doesn't compile from scratch what main already compiled;
-  its storage is set up, being measured. Release builds never use it
 - 🔄 Automatic crash, freeze and error reports, for those who agree: a relay files each problem
   as one GitHub issue, kept up to date, with nothing personal in it; the relay and the report MDM
   would send, with its checks, are done; the crash report window's **Send automatically** and

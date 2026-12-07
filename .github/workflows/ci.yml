@@ -102,9 +102,6 @@ jobs:
     env:
       # 32-bit Windows: built for its target on the x64 runner (empty: the runner's own).
       TARGET_ARGS: ${{ matrix.target && format('--target {0}', matrix.target) || '' }}
-      # Whether `target` is in GitHub's cache: not for x64 Windows, whose 4.4 GB copy the
-      # compiled-code cache (R2) replaces; the others keep theirs.
-      TARGET_CACHED: ${{ (matrix.os == 'windows-latest' && !matrix.target) && 'no' || 'yes' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -137,7 +134,6 @@ jobs:
       # own copy (up to 6 GB on Windows) counted against the repository's 10 GB as well.
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: cargo-cache
-        if: env.TARGET_CACHED == 'yes'
         with:
           path: |
             ~/.cargo/registry
@@ -146,21 +142,11 @@ jobs:
           key: ${{ runner.os }}-${{ runner.arch }}${{ matrix.target }}-cargo-${{ hashFiles('Cargo.lock') }}
           restore-keys: ${{ runner.os }}-${{ runner.arch }}${{ matrix.target }}-cargo-
 
-      # x64 Windows: cargo's downloads only.
-      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        id: cargo-dl-cache
-        if: env.TARGET_CACHED == 'no'
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-          key: ${{ runner.os }}-${{ runner.arch }}-cargo-dl-${{ hashFiles('Cargo.lock') }}
-          restore-keys: ${{ runner.os }}-${{ runner.arch }}-cargo-dl-
-
       # The compiled-code cache (.github/actions/sccache): read by pull requests, written by main,
       # the nightly and manual runs; without its secrets, nothing. Every leg, each with its own
-      # folder in the bucket. It caches what `cargo test` compiles; clippy's check
-      # builds (`--emit=metadata`, no `link`) are not cacheable by sccache.
+      # folder in the bucket. It serves what GitHub's `target` cache above misses (a changed
+      # Cargo.lock, a stale copy) and doesn't replace it: on x64 Windows without `target`, a warm
+      # run with 99.8 % hits still took 32 minutes, against 28 with it (#2821).
       - id: sccache
         uses: ./.github/actions/sccache
         with:
@@ -223,21 +209,13 @@ jobs:
         run: '& $env:RUSTC_WRAPPER --show-stats'
 
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: github.event_name != 'pull_request' && env.TARGET_CACHED == 'yes' && steps.cargo-cache.outputs.cache-hit != 'true'
+        if: github.event_name != 'pull_request' && steps.cargo-cache.outputs.cache-hit != 'true'
         with:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
             target
           key: ${{ runner.os }}-${{ runner.arch }}${{ matrix.target }}-cargo-${{ hashFiles('Cargo.lock') }}
-
-      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: github.event_name != 'pull_request' && env.TARGET_CACHED == 'no' && steps.cargo-dl-cache.outputs.cache-hit != 'true'
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-          key: ${{ runner.os }}-${{ runner.arch }}-cargo-dl-${{ hashFiles('Cargo.lock') }}
 
       # Safari's extension (macOS): its native half relays to the helper from inside the
       # sandbox Safari makes it run in. Safari itself isn't needed.
