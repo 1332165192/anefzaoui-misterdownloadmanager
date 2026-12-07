@@ -27,7 +27,13 @@ ranges; `GET /` lists them), so downloads can be tested without the internet.
 
 ## Before you open a pull request
 
-These are the checks CI runs; each works on a clean clone:
+Run `tools/dev/verify.ps1` first (`tools/dev/verify.sh` on Linux and macOS). It runs the checks below
+for what your change touches, makes a real download through the lab server and the real program,
+and prints a `Verified:` / `Not verified:` block for your pull request's description. It does not
+cover windows and screenshots, other operating systems or real browsers: say so under
+`Not verified:` or check them yourself.
+
+These are the checks CI runs, one by one; each works on a clean clone:
 
 ```
 cargo fmt --all --check

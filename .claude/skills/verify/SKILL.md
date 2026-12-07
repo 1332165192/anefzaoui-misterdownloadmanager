@@ -29,6 +29,18 @@ the PR. Check what the diff touches against [REVIEW.md](../../../REVIEW.md) as w
 
 ## 1. Cheap checks (before any push)
 
+Run `tools/dev/verify.ps1` first (`tools/dev/verify.sh` on Linux and macOS): one command that does
+the steps below for the crates the diff touches, takes a build slot, runs the add-on and website checks
+when their files changed, makes a real download through the lab server and the real program, and
+prints a `Verified:` / `Not verified:` block to paste into the PR. `-Base <ref>` (default
+`origin/main`), `-Fast` (no tests, no smoke test), `-Only <step>` (changes, fmt, clippy, test, rules,
+catalog, addon, website, smoke). It stops at the first failure and never leaves a server or MDM
+running. What it cannot do stays manual, in section 2 and after: a window or dialog in the app,
+screenshots, the Linux test machine and the macOS runner, real browsers (`tools/extension/e2e.mjs`),
+installers, Android. Its summary names those under `Not verified:`; add what you ran by hand.
+
+The steps one by one, when you need to run one yourself:
+
 ```
 cargo fmt --all
 cargo clippy --all-targets -- -D warnings
