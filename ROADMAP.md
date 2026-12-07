@@ -583,6 +583,13 @@ Bug fixes from the first days of 0.5.0, a Safari extension, and more file types.
 
 Everything below ships together, in version 0.6.0, the next release.
 
+- ✅ Torrents: share limits for each torrent (share ratio, time shared, time without sending anything) and what happens when one is reached: stop sharing, remove from the list, or remove with its files, asked once ([#2738](https://github.com/anefzaoui/misterdownloadmanager/issues/2738))
+- ✅ Torrents: Add torrent checks that its **Save to** folder can be written, and says why not, before the torrent is added ([#2738](https://github.com/anefzaoui/misterdownloadmanager/issues/2738))
+- ✅ Connections per server: a server that let two connections receive at once is never learned as allowing one (found by [@Hitsuji-mememe](https://github.com/Hitsuji-mememe) in [#2590](https://github.com/anefzaoui/misterdownloadmanager/pull/2590))
+- ✅ Android: a scheduled queue starts at its start time with MDM closed, the screen off and the
+  phone dozing, stops at its stop time, never twice, and its alarm is set again after a restart;
+  without Alarms & reminders a notice starts it with a tap
+  ([#2515](https://github.com/anefzaoui/misterdownloadmanager/issues/2515))
 - ✅ Freeze reports: a window waiting while the computer reads MDM's memory back from its disk isn't reported as a freeze ([#2196](https://github.com/anefzaoui/misterdownloadmanager/issues/2196))
 - ✅ No freeze report for a window that stalls as the PC goes to sleep: the time Windows says it sleeps and wakes isn't counted ([#2537](https://github.com/anefzaoui/misterdownloadmanager/issues/2537))
 - ✅ A file the browser hands over under a hash name is named by the server's own name, else by
@@ -692,6 +699,9 @@ Everything below ships together, in version 0.6.0, the next release.
 - ✅ Windows 7 without a graphics driver: Mesa's software renderer (llvmpipe) offered, installed
   and drawn with, as on Windows 10 and 11, on 64-bit and 32-bit Windows 7
   ([#2651](https://github.com/anefzaoui/misterdownloadmanager/issues/2651))
+- ✅ Every theme's title bar and frame reviewed at once: one command takes every theme light and
+  dark at each scale, and shows what a change did to each window's corners and caption buttons
+  against the build before it (part of [#2729](https://github.com/anefzaoui/misterdownloadmanager/issues/2729))
 - ✅ Options → General: the menu items' Edit... button as wide as its label, its caption ending before it;
   a scroll bar too short for a thumb shows its arrows only, a list row that fits counts as shown
   ([#2729](https://github.com/anefzaoui/misterdownloadmanager/issues/2729))
@@ -800,8 +810,8 @@ Everything below ships together, in version 0.6.0, the next release.
 - ✅ Android browser: Video found offers the stream an HLS or DASH page plays ([#2479](https://github.com/anefzaoui/misterdownloadmanager/issues/2479))
 - ✅ Android: a finished torrent's page shows its size, files, folder, ratio and sharing, with Stop
   sharing / Start sharing ([#2477](https://github.com/anefzaoui/misterdownloadmanager/issues/2477))
-- ✅ Android: a queue's start time asks for Alarms & reminders, and opens MDM shortly before the
-  start without it ([#2476](https://github.com/anefzaoui/misterdownloadmanager/issues/2476))
+- ✅ Android: a queue's start time asks for Alarms & reminders, and says what happens without it
+  ([#2476](https://github.com/anefzaoui/misterdownloadmanager/issues/2476))
 - ✅ Android: Delete with files removes a finished torrent's files (Android 11 and later)
   ([#2475](https://github.com/anefzaoui/misterdownloadmanager/issues/2475))
 - ✅ Android: Add a link's Rename asks for the file's name, in its folder, and leaves the category's
@@ -3151,6 +3161,13 @@ These ship in a later version, when they're ready.
 - ✅ Windows 7: the first secure connection no longer waits 20 seconds to over a minute (Check for
   updates failed): servers are checked with Mozilla's roots first, Windows' only for what those
   can't vouch for ([#2659](https://github.com/anefzaoui/misterdownloadmanager/issues/2659))
+- 🔄 **MDM's ffmpeg from its own repository,
+  [mdm-ffmpeg](https://github.com/anefzaoui/mdm-ffmpeg)**: built in GitHub Actions from FFmpeg's
+  release source (its signature checked), LGPL, for Windows (64-bit and 32-bit for Windows 7 SP1
+  and later with no update, ARM64), Linux and macOS, each build tested on its own system, with
+  checksums, its sources and a build attestation; a weekly check opens a pull request for each new
+  FFmpeg release. On Windows 7, ffmpeg's HTTPS asks for TLS 1.2
+  ([#2733](https://github.com/anefzaoui/misterdownloadmanager/issues/2733))
 - ✅ Windows 7: MDM installs the Windows update its yt-dlp needs (KB3063858, Microsoft's own
   package, checked against a pinned SHA-256, with Windows' installer and administrator prompt)
   where it's missing, from the first start, Helpers and Download video ([#2657](https://github.com/anefzaoui/misterdownloadmanager/issues/2657))

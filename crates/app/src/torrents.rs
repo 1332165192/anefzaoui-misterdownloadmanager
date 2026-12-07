@@ -66,6 +66,60 @@ pub struct TorrentSpec {
     /// list never twice. A private torrent records it too: it was looked at, and gets nothing.
     #[serde(default)]
     pub public_list: u64,
+    /// Its own share limits and what happens when one is reached (#2738); None: Torrent
+    /// settings' limits for all torrents, and sharing stops.
+    #[serde(default)]
+    pub share: Option<OwnShare>,
+    /// Seconds it has been shared, once finished, without sending anything since it last did
+    /// (in all its runs): for [`OwnShare::idle_minutes`].
+    #[serde(default)]
+    pub idle_secs: u64,
+}
+
+/// A torrent's own share limits (#2738), in place of Torrent settings' for all torrents: each
+/// one that is set stops it, the first reached.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct OwnShare {
+    /// Stop at this share ratio, in hundredths (150: 1.50).
+    #[serde(default)]
+    pub ratio: Option<u32>,
+    /// Stop after sharing this many minutes once finished.
+    #[serde(default)]
+    pub minutes: Option<u32>,
+    /// Stop after this many minutes of sharing without sending anything.
+    #[serde(default)]
+    pub idle_minutes: Option<u32>,
+    /// What happens then.
+    #[serde(default)]
+    pub then: ShareEnd,
+}
+
+impl OwnShare {
+    /// As [`SharingLimits`]: the ones set, each at least its smallest value.
+    pub fn limits(&self) -> SharingLimits {
+        SharingLimits {
+            ratio: self.ratio.map(|r| f64::from(r.max(1)) / 100.0),
+            secs: self.minutes.map(|m| u64::from(m.max(1)) * 60),
+            idle_secs: self.idle_minutes.map(|m| u64::from(m.max(1)) * 60),
+        }
+    }
+}
+
+/// What happens to a finished torrent when it reaches a share limit (#2738).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum ShareEnd {
+    /// It stops being shared and stays in the list (as Torrent settings' limits do).
+    #[default]
+    Stop,
+    /// It goes from the list; its files stay.
+    Remove,
+    /// It goes from the list with the files MDM made for it (asked once, when chosen).
+    RemoveWithFiles,
+}
+
+/// What happens to `spec` when it reaches a share limit: its own choice, else it stops sharing.
+pub fn share_end(spec: &TorrentSpec) -> ShareEnd {
+    spec.share.map_or(ShareEnd::Stop, |s| s.then)
 }
 
 fn subfolder_by_default() -> bool {
@@ -190,6 +244,9 @@ pub struct SharingLimits {
     pub ratio: Option<f64>,
     /// Stop after this many seconds of sharing once finished.
     pub secs: Option<u64>,
+    /// Stop after this many seconds of sharing without sending anything (a torrent's own
+    /// limits only, #2738).
+    pub idle_secs: Option<u64>,
 }
 
 /// Which seeding limit a finished torrent reached.
@@ -199,14 +256,18 @@ pub enum Reached {
     Ratio(f64),
     /// The seconds it shared.
     Time(u64),
+    /// The seconds it was shared without sending anything (#2738).
+    Idle(u64),
 }
 
-/// Whether `spec`, with `done` bytes there, has reached a seeding limit (the ratio first).
+/// Whether `spec`, with `done` bytes there, has reached a seeding limit (the ratio first): its
+/// own limits when it has them (#2738), else `limits`, Torrent settings' for all torrents.
 pub fn sharing_limit_reached(
     spec: &TorrentSpec,
     done: u64,
     limits: SharingLimits,
 ) -> Option<Reached> {
+    let limits = spec.share.map_or(limits, |s| s.limits());
     let ratio = share_ratio(spec.uploaded, done);
     if let Some(r) = limits.ratio
         && done > 0
@@ -218,6 +279,11 @@ pub fn sharing_limit_reached(
         && spec.seeded_secs >= s
     {
         return Some(Reached::Time(spec.seeded_secs));
+    }
+    if let Some(s) = limits.idle_secs
+        && spec.idle_secs >= s
+    {
+        return Some(Reached::Idle(spec.idle_secs));
     }
     None
 }
@@ -1453,7 +1519,6 @@ impl Host {
         protected: Vec<PathBuf>,
         name: String,
     ) {
-        crate::torrent_rename::ensure_loaded();
         self.start_delete(
             rt,
             DeleteRequest {
@@ -1490,6 +1555,9 @@ impl Host {
         let rename_dir = data.as_ref().map(|p| p.join("session"));
         rt.spawn(async move {
             let result = async {
+                // The saved renames, read once, beside the window (a removal by a share limit
+                // runs in its tick, #2738): its thread never reads a file.
+                let _ = tokio::task::spawn_blocking(crate::torrent_rename::ensure_loaded).await;
                 if let Some(owner) = &spec.ownership {
                     host.ownership_ready(owner).await?;
                 }
@@ -2680,6 +2748,8 @@ mod tests {
             in_order: false,
             ends_first: true,
             public_list: 0,
+            share: None,
+            idle_secs: 0,
         }
     }
 
@@ -3209,6 +3279,47 @@ mod tests {
         assert_eq!(back, spec);
     }
 
+    /// #2738: a torrent's own limits replace Torrent settings' (theirs don't apply to it then),
+    /// time without uploading among them; its choice of what happens is kept with it.
+    #[test]
+    fn a_torrents_own_share_limits_come_first() {
+        let mut spec: TorrentSpec =
+            serde_json::from_str(r#"{"hash":"h","files":null,"folder":"set"}"#).unwrap();
+        assert_eq!(spec.share, None, "older lists: Torrent settings' limits");
+        assert_eq!(share_end(&spec), ShareEnd::Stop);
+        let global = SharingLimits {
+            ratio: Some(1.0),
+            ..Default::default()
+        };
+        spec.uploaded = 150;
+        assert_eq!(
+            sharing_limit_reached(&spec, 100, global),
+            Some(Reached::Ratio(1.5))
+        );
+        spec.share = Some(OwnShare {
+            ratio: Some(200),
+            idle_minutes: Some(30),
+            then: ShareEnd::RemoveWithFiles,
+            ..Default::default()
+        });
+        assert_eq!(sharing_limit_reached(&spec, 100, global), None);
+        spec.idle_secs = 30 * 60;
+        assert_eq!(
+            sharing_limit_reached(&spec, 100, global),
+            Some(Reached::Idle(1800))
+        );
+        spec.uploaded = 200;
+        assert_eq!(
+            sharing_limit_reached(&spec, 100, global),
+            Some(Reached::Ratio(2.0)),
+            "the ratio first"
+        );
+        assert_eq!(share_end(&spec), ShareEnd::RemoveWithFiles);
+        let saved: TorrentSpec =
+            serde_json::from_str(&serde_json::to_string(&spec).unwrap()).unwrap();
+        assert_eq!((saved.share, saved.idle_secs), (spec.share, 1800));
+    }
+
     /// #39: a finished torrent stops being shared at the share ratio or after the time set,
     /// whichever comes first; with both off, never.
     #[test]
@@ -3227,19 +3338,22 @@ mod tests {
             in_order: false,
             ends_first: true,
             public_list: 0,
+            share: None,
+            idle_secs: 0,
         };
         let off = SharingLimits::default();
         let ratio2 = SharingLimits {
             ratio: Some(2.0),
-            secs: None,
+            ..Default::default()
         };
         let hour = SharingLimits {
-            ratio: None,
             secs: Some(3600),
+            ..Default::default()
         };
         let both = SharingLimits {
             ratio: Some(2.0),
             secs: Some(3600),
+            ..Default::default()
         };
         assert_eq!(sharing_limit_reached(&spec(10_000, 99_999), 100, off), None);
         assert_eq!(sharing_limit_reached(&spec(199, 0), 100, ratio2), None);

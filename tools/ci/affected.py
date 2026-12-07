@@ -128,7 +128,8 @@ RULES = [
     Rule("tools/android/**", flags=("android",), why="the Android build tools"),
     Rule("tools/shots/android.sh", flags=("android",), why="the phone's screenshots"),
     # MDM's own ffmpeg: its recipe builds the APK's (android/app/build.gradle.kts, slimFfmpeg);
-    # Windows' is built and tested by its own workflow (ffmpeg.yml).
+    # its Windows targets are checked by their own workflow (ffmpeg.yml); the ffmpeg MDM installs
+    # on Windows comes from github.com/anefzaoui/mdm-ffmpeg.
     Rule("tools/ffmpeg/**", flags=("android",), why="the APK's ffmpeg is built from it"),
     # The browser extension and its tools.
     Rule("extension/**", flags=("extension",), why="the browser extension"),
