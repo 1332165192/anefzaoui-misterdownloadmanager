@@ -57,9 +57,17 @@ jobs:
 
       # CI skips a pull request of docs alone (ci.yml's paths-ignore), so the rules that matter
       # there run here as well: no conflict marker, no secret-shaped string, no local private
-      # path. Only those the base's copy has (a rule arrives with the pull request adding it).
+      # path. Only those the base's copy has (a rule arrives with the pull request adding it), and
+      # so the allowlist's lines for rules the base's copy doesn't have yet are left out of this
+      # run's copy of the list (they can't excuse anything here; CI's full run reads them all).
       - name: Conflict markers, secrets and private paths, in every file
         run: |
-          rules=$(python3 -I "$RUNNER_TEMP/lint_rules.py" --list | sed 's/[ :].*//' \
-            | grep -xE 'conflict-marker|secret|private-path' | paste -sd, -)
+          known=$(python3 -I "$RUNNER_TEMP/lint_rules.py" --list | sed 's/[ :].*//')
+          rules=$(printf '%s\n' "$known" | grep -xE 'conflict-marker|secret|private-path' | paste -sd, -)
+          list=tools/ci/lint_allowlist.txt
+          if [ -f "$list" ]; then
+            keep="^[[:space:]]*($(printf '%s\n' "$known" english-row | paste -sd'|' -))[[:space:]]*[|]"
+            grep -E "^[[:space:]]*(#|$)|$keep" "$list" > "$RUNNER_TEMP/allowlist.txt" || true
+            cp "$RUNNER_TEMP/allowlist.txt" "$list"
+          fi
           python3 -I "$RUNNER_TEMP/lint_rules.py" --root "$GITHUB_WORKSPACE" --only "$rules"
