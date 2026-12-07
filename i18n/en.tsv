@@ -1194,7 +1194,7 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Canada	Canada
-#. button in the Batch download window; text in batchphone.rs; button in categories.rs; text in the Checksum window; button in a dialog box; text in a dialog box; button in extracting archives (a download's log, the Archive password window); text in extracting archives (a download's log, the Archive password window); button in the Find window; button in gallerydlg.rs; text in the Link grabber window; text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; button in the Options window; text in phonebrowser.rs; text in phonedl.rs; text in phonekit.rs; text in phonesettings.rs; button in a download's progress window; text in a download's progress window; button in the Refresh download address window; text in remote.rs; button in the Scheduler window; button in softgl.rs; button in the Add torrent window; button in traypanel.rs; text in the Download video window; text in zipphone.rs; text in zippreview.rs
+#. button in the Batch download window; text in batchphone.rs; button in categories.rs; text in the Checksum window; button in a dialog box; text in a dialog box; button in extracting archives (a download's log, the Archive password window); text in extracting archives (a download's log, the Archive password window); button in the Find window; button in gallerydlg.rs; text in the Link grabber window; text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; button in the Options window; text in phonebrowser.rs; text in phonedl.rs; text in phonekit.rs; text in phonesettings.rs; button in a download's progress window; text in a download's progress window; button in the Refresh download address window; text in remote.rs; button in the Scheduler window; button in sharelimits.rs; button in softgl.rs; button in the Add torrent window; button in traypanel.rs; text in the Download video window; text in zipphone.rs; text in zippreview.rs
 #. button: stop downloading the update
 #. the phone's browser: a button, cancel
 	Cancel	Cancel
@@ -2204,6 +2204,12 @@
 	Enter a magnet link or choose a .torrent file	Enter a magnet link or choose a .torrent file
 #. text in the Scheduler window
 	Enter a name for the new queue that will be	Enter a name for the new queue that will be
+#. text in sharelimits.rs
+#. Share limits: a minutes box holds no whole number above 0
+	Enter a number of minutes above 0	Enter a number of minutes above 0
+#. text in sharelimits.rs
+#. Share limits: the share ratio box holds no number above 0
+	Enter a share ratio above 0, such as 1.50	Enter a share ratio above 0, such as 1.50
 #. text in the Add torrent window
 #. Add trackers: OK with an empty box
 	Enter a tracker's address, one a line	Enter a tracker's address, one a line
@@ -3150,6 +3156,9 @@
 #. text in relocate.rs
 #. why an unfinished download could not be moved (after "The file could not be moved: "): its folder isn't there now (a drive taken out); {folder} is that folder
 	its folder {folder} can't be reached	its folder {folder} can't be reached
+#. text in sharelimits.rs
+#. Share limits: a choice: this torrent's own limits, set below
+	Its own limits:	Its own limits:
 #. text in the download list (sizes, speeds, status)
 #. why a video download failed: ffmpeg couldn't join its picture and sound into one file; {error} = ffmpeg's reason, in English
 #. {error} = an error message (keep the braces as they are)
@@ -3699,7 +3708,7 @@
 	Minimize to the notification area	Minimize to the notification area
 #. text in the Options window
 	Minimized, the window waits on the taskbar and doesn't take the focus.	Minimized, the window waits on the taskbar and doesn't take the focus.
-#. text in phonesettings.rs; text in rssdlg.rs; text in the Add torrent window
+#. text in phonesettings.rs; text in rssdlg.rs; text in sharelimits.rs; text in the Add torrent window
 #. RSS feeds window: the unit after the minutes box
 #. Torrent settings: the unit after the minutes box
 	minutes	minutes
@@ -4390,7 +4399,7 @@
 #. text in the Link grabber window
 #. Link grabber, a link's status: the server hasn't the file; {status} is the HTTP code (404)
 	Offline ({status})	Offline ({status})
-#. button in the Batch download window; button in categories.rs; text in the Checksum window; button in a dialog box; text in a dialog box; text in extracting archives (a download's log, the Archive password window); text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; text in moved.rs; button in the Options window; text in phonebrowser.rs; text in phonekit.rs; button in a download's Properties window; button in the Scheduler window; button in softgl.rs; button in the Add torrent window; text in zipphone.rs; text in zippreview.rs
+#. button in the Batch download window; button in categories.rs; text in the Checksum window; button in a dialog box; text in a dialog box; text in extracting archives (a download's log, the Archive password window); text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; text in moved.rs; button in the Options window; text in phonebrowser.rs; text in phonekit.rs; button in a download's Properties window; button in the Scheduler window; button in sharelimits.rs; button in softgl.rs; button in the Add torrent window; text in zipphone.rs; text in zippreview.rs
 #. the phone's browser: OK
 	OK	OK
 #. text in countries.rs
@@ -5109,6 +5118,13 @@
 	Remove from the list only	Remove from the list only
 #. text in the Scheduler window
 	Remove from the queue	Remove from the queue
+#. text in sharelimits.rs
+#. Share limits, what happens once a limit is reached: the torrent goes from the list and the files MDM made for it are deleted
+#. the question's window title before a torrent is set to be deleted with its files once it reaches a share limit
+	Remove it and its files	Remove it and its files
+#. text in sharelimits.rs
+#. Share limits, what happens once a limit is reached: the torrent goes from the download list; its files stay
+	Remove it from the list	Remove it from the list
 #. text in a dialog box
 #. choice in Delete category: its downloads leave the list (not their files; running ones move to General)
 	Remove its downloads from the list (running ones move to General)	Remove its downloads from the list (running ones move to General)
@@ -5516,6 +5532,16 @@
 #. text in phone.rs
 #. the phone's empty list, under "No downloads yet"
 	Share a link to Mister Download Manager from any app, or copy it and tap Add link.	Share a link to Mister Download Manager from any app, or copy it and tap Add link.
+#. text in phonedl.rs; window title in sharelimits.rs
+#. the phone's selection menu: the torrent's own share limits
+#. Share limits window title (a torrent's own limits for sharing it once finished)
+	Share limits	Share limits
+#. message or event log entry in the main window
+#. event log entry: the torrent got share limits of its own (Share limits...)
+	Share limits: its own	Share limits: its own
+#. message or event log entry in the main window
+#. event log entry: the torrent's share limits are Torrent settings' for all torrents again
+	Share limits: those in Torrent settings	Share limits: those in Torrent settings
 #. text in phonebrowser.rs
 #. the phone's browser: a link's long-press sheet: share its address
 	Share link	Share link
@@ -5549,6 +5575,10 @@
 #. message or event log entry in the main window
 #. event log entry, past tense: the user stopped sharing a finished torrent
 	Sharing stopped	Sharing stopped
+#. message or event log entry in the main window
+#. event log entry, past tense: a finished torrent stopped being shared after sending nothing to anyone for the time set in its Share limits; {time} = e.g. 30 min
+#. {time} = a time of day (keep the braces as they are)
+	Sharing stopped after sending nothing for {time}	Sharing stopped after sending nothing for {time}
 #. message or event log entry in the main window
 #. event log entry, past tense: a finished torrent stopped being shared to others after the time set in Torrent settings; {time} = e.g. 1 hour(s) 15 min
 #. {time} = a time of day (keep the braces as they are)
@@ -6001,6 +6031,12 @@
 #. text in phonesettings.rs; text in settingsnames.rs
 #. the phone's Settings → Torrents: a switch; the sharing time is under it
 	Stop after a sharing time	Stop after a sharing time
+#. checkbox in sharelimits.rs
+#. Share limits: stop once nothing was sent to anyone for the number of minutes in the box after it
+	Stop after sending nothing for	Stop after sending nothing for
+#. checkbox in sharelimits.rs
+#. Share limits: stop after sharing it for the number of minutes in the box after it
+	Stop after sharing for	Stop after sharing for
 #. text in a download's progress window
 #. button in the progress window of a download that never ends by itself (an internet radio, a camera feed: no size, can't be resumed): stop it and keep what has arrived as the finished file
 	Stop and keep	Stop and keep
@@ -6013,6 +6049,9 @@
 #. text in phonesettings.rs; text in settingsnames.rs
 #. the phone's Settings → Torrents: a switch; the share ratio is under it
 	Stop at a share ratio	Stop at a share ratio
+#. checkbox in sharelimits.rs
+#. Share limits: stop once its share ratio (sent ÷ what it has) reaches the number in the box after it
+	Stop at a share ratio of	Stop at a share ratio of
 #. text in the Scheduler window; checkbox in the Scheduler window
 	Stop download at	Stop download at
 #. text in playlistdlg.rs; text in playlistphone.rs
@@ -6020,8 +6059,9 @@
 	Stop listing	Stop listing
 #. text in the tray icon's menu
 	Stop main download queue	Stop main download queue
-#. text in phonetorrent.rs
+#. text in phonetorrent.rs; text in sharelimits.rs
 #. the phone's torrent page: a button: stop sharing a finished torrent with other people
+#. Share limits, what happens once a limit is reached: the torrent stops being shared and stays in the list
 	Stop sharing	Stop sharing
 #. text in the Add torrent window
 #. Torrent settings, under "Keep sharing": or stop sharing a finished torrent after sharing it for the number of minutes in the box after it
@@ -7436,6 +7476,9 @@
 #. text in phoneoptions.rs
 #. the phone's Settings → Proxy / Socks: the in-app browser's own proxy for the downloads it hands to MDM, when they fail without it
 	Use the browser's proxy for the downloads it catches	Use the browser's proxy for the downloads it catches
+#. text in sharelimits.rs
+#. Share limits: a choice: the limits of Torrent settings, for all torrents
+	Use the limits in Torrent settings	Use the limits in Torrent settings
 #. text in a dialog box
 #. the phone's duplicate-link sheet: use the download already in the list
 	Use the one in the list	Use the one in the list
@@ -7699,6 +7742,9 @@
 #. text in phonesettings.rs
 #. the phone's Settings → General: why "Add new downloads without starting them" can't be changed now
 	When "Ask before each download" is off	When "Ask before each download" is off
+#. text in sharelimits.rs
+#. Share limits: before the list of what happens once a limit is reached
+	When a limit is reached:	When a limit is reached:
 #. text in phonesettings.rs
 #. the phone's Settings → General: a row; what happens when a link added is one already in the downloads list
 	When a link is already in the list	When a link is already in the list
@@ -7707,6 +7753,14 @@
 #. text in phonesystem.rs
 #. the phone's queue page: what happens when every download of the queue is done
 	When the queue is done	When the queue is done
+#. text in sharelimits.rs
+#. asked once, when "Remove it and its files" is chosen in Share limits; {name} is the torrent's name
+#. {name} = a file name (keep the braces as they are)
+	When {name} reaches a share limit, it will be taken off the list and the files MDM made for it deleted from the disk. Files that were already there stay. Do that?	When {name} reaches a share limit, it will be taken off the list and the files MDM made for it deleted from the disk. Files that were already there stay. Do that?
+#. text in sharelimits.rs
+#. Share limits: the first line; {name} is the torrent's name
+#. {name} = a file name (keep the braces as they are)
+	When {name} stops being shared once finished:	When {name} stops being shared once finished:
 #. text in settingsio.rs
 #. Import settings: what a changed setting does (the categories' folders)
 	Where downloads are saved	Where downloads are saved
@@ -9667,6 +9721,10 @@ menu	Select &all	Select &all
 #. menu command in the main window
 #. right-click menu: the submenu of the paired MDMs (a phone, another computer) a download can be sent to
 menu	Send to	Send to
+#. menu command in the main window
+#. right-click → Torrent: a window for the torrent's own share limits (share ratio, time shared) and what happens when one is reached
+#. the trailing ... means it opens a window: keep it
+menu	Share limits...	Share limits...
 #. menu command in the main window
 #. verb: sends the downloaded file to another app (Android's share sheet)
 #. the trailing ... means it opens a window: keep it
