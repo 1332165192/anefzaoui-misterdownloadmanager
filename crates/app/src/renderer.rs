@@ -2181,6 +2181,28 @@ pub fn software() -> bool {
     SOFTWARE.load(Ordering::Relaxed)
 }
 
+/// Whether the windows are drawn on the processor: Direct3D 12 on WARP or Vulkan on lavapipe
+/// ([`software`]), or a software OpenGL (Mesa's llvmpipe or softpipe, Windows' own "GDI
+/// Generic"), as its adapter's name says. A frame costs a good part of a core there (#476,
+/// #2637), so the list redraws less often while downloads run (app.rs).
+pub fn on_processor() -> bool {
+    #[cfg(gpu)]
+    if software() {
+        return true;
+    }
+    ADAPTER
+        .lock()
+        .ok()
+        .and_then(|a| a.as_ref().map(|(name, _)| software_gl(name)))
+        .unwrap_or(false)
+}
+
+/// A software OpenGL's renderer name ([`on_processor`]).
+fn software_gl(name: &str) -> bool {
+    let n = name.to_ascii_lowercase();
+    n.contains("llvmpipe") || n.contains("softpipe") || n.contains("gdi generic")
+}
+
 /// Whether a way of drawing has started in this process (the app was made): false after
 /// [`run`] means none could, every way of the plan failed to start.
 static DREW: AtomicBool = AtomicBool::new(false);
@@ -3291,6 +3313,25 @@ mod tests {
         assert_eq!(plan(Some(api), None, NONE).watch, [card]);
         assert!(!plan(Some(Api::OpenGl), None, NONE).watched());
         assert!(!plan(Some(api), None, k(true, false, false)).watched());
+    }
+
+    /// The software OpenGLs are told by their renderer's name; a card's isn't one (#2637).
+    #[test]
+    fn software_opengls_are_told_by_name() {
+        for n in [
+            "llvmpipe (LLVM 23.1.6, 256 bits)",
+            "softpipe",
+            "GDI Generic",
+        ] {
+            assert!(software_gl(n), "{n}");
+        }
+        for n in [
+            "NVIDIA GeForce RTX 4060/PCIe/SSE2",
+            "Intel(R) HD Graphics 4000",
+            "AMD Radeon RX 6500 XT",
+        ] {
+            assert!(!software_gl(n), "{n}");
+        }
     }
 
     /// A freeze's window thread inside OpenGL's driver, as #847's reports show it, and not

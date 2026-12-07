@@ -552,6 +552,11 @@ fn proxy_given(proxy: &mdm_engine::Proxy, url: Option<&url::Url>) -> ProxyGiven 
     match proxy {
         Proxy::None => ProxyGiven::Nothing,
         Proxy::Direct => ProxyGiven::Direct,
+        // On Windows, Windows' settings alone (#2228): with no proxy there, the helper goes
+        // straight to the site too, whatever HTTP_PROXY and the like say.
+        Proxy::System if cfg!(windows) => {
+            system(url).map_or(ProxyGiven::Direct, ProxyGiven::Argument)
+        }
         Proxy::System => plain(system(url)),
         Proxy::Pac { script } => {
             let first = url.and_then(|u| {

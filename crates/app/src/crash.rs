@@ -105,6 +105,10 @@ static LOOP_WAIT: AtomicU64 = AtomicU64::new(0);
 /// When the window thread was last seen in the system's event loop's own work ([`loop_seen`],
 /// macOS): ms since EPOCH, + 1; 0 before.
 static LOOP_SEEN: AtomicU64 = AtomicU64::new(0);
+/// When the computer last said it was going to sleep ([`power`]): ms since EPOCH, + 1; 0 before.
+static SUSPENDING: AtomicU64 = AtomicU64::new(0);
+/// When the computer last said it woke ([`power`]): ms since EPOCH, + 1; 0 before.
+static RESUMED: AtomicU64 = AtomicU64::new(0);
 /// Counts the changes to the two above, odd while one is made: the watchdog reads them as one.
 static LOOP_SEQ: AtomicU64 = AtomicU64::new(0);
 /// The run loop's observers are on (macOS, once: [`watch_loop`]).
@@ -163,7 +167,28 @@ pub fn start(data: &Path, session: Session, at_login: bool) {
     let _ = std::thread::Builder::new()
         .name("freeze watchdog".into())
         .spawn(move || watchdog(at_login));
+    // The computer's sleep, as it announces it (Windows): its clocks show it only after the wake.
+    #[cfg(windows)]
+    let told = crate::win32::watch_power(power);
+    #[cfg(unix)]
+    let told = crate::unix::watch_power(power);
+    if told {
+        tracing::info!("the system tells MDM when the computer sleeps and wakes");
+    }
     tracing::info!("crash reports on, connecting to the monitor");
+}
+
+/// The computer is about to sleep (`asleep`) or woke: from the system's own thread (win32.rs
+/// `watch_power`), as the window thread may be the one stuck as it goes (#2537).
+fn power(asleep: bool) {
+    let at = now_ms() + 1;
+    if asleep {
+        SUSPENDING.store(at, Ordering::Release);
+        tracing::info!("the computer is going to sleep");
+    } else {
+        RESUMED.store(at, Ordering::Release);
+        tracing::info!("the computer woke (the system says)");
+    }
 }
 
 /// What draws the windows, for the report (renderer.rs, once the window started).
@@ -684,6 +709,8 @@ enum After {
     Login = 2,
     /// Every window hidden, the window thread waiting ([`HIDDEN_GRACE`]).
     Hidden = 3,
+    /// The computer said it was going to sleep ([`WAKE_GRACE`]).
+    Sleep = 4,
 }
 
 impl After {
@@ -692,6 +719,7 @@ impl After {
             1 => Some(After::Wake),
             2 => Some(After::Login),
             3 => Some(After::Hidden),
+            4 => Some(After::Sleep),
             _ => None,
         }
     }
@@ -704,6 +732,7 @@ impl After {
             After::Hidden => {
                 "with every window of MDM's hidden or minimized and its thread waiting"
             }
+            After::Sleep => "as the computer goes to sleep",
         }
     }
 
@@ -713,6 +742,7 @@ impl After {
             After::Wake => "the wake",
             After::Login => "MDM's start",
             After::Hidden => "the stall's start",
+            After::Sleep => "the computer said it was going to sleep",
         }
     }
 
@@ -724,6 +754,7 @@ impl After {
             After::Hidden => {
                 "every window was hidden or minimized, and the computer kept its thread waiting"
             }
+            After::Sleep => "the computer was going to sleep",
         }
     }
 }
@@ -744,6 +775,17 @@ impl Computers {
             from: at,
             grace: WAKE_GRACE.as_millis() as u64,
             after: After::Wake,
+        }
+    }
+
+    /// The computer said at `at` (ms) that it was going to sleep: a stall from then, or one it
+    /// caught (the disk and MDM's memory going away under it, #2537), isn't counted for
+    /// [`WAKE_GRACE`]; the sleep that follows is the wake's ([`Computers::wake`]).
+    fn sleep(at: u64) -> Computers {
+        Computers {
+            from: at,
+            grace: WAKE_GRACE.as_millis() as u64,
+            after: After::Sleep,
         }
     }
 
@@ -793,6 +835,28 @@ fn counted(start: u64, now: u64, computers: Option<Computers>) -> u64 {
     now.saturating_sub(from)
 }
 
+/// The computer's time with `news` (what the computer said: a sleep coming, a wake), keeping
+/// whichever of the two ends later.
+fn with(computers: Option<Computers>, news: Computers) -> Computers {
+    match computers {
+        Some(c) if c.ends() > news.ends() => c,
+        _ => news,
+    }
+}
+
+/// The computer slept while a freeze was being reported: the report's own steps (its log lines,
+/// the wait for the log file) took more than 3 s by either clock from the reading (`decided`,
+/// monotonic and wall ms) to `now`, or the computer said it was going to sleep since that reading
+/// (`suspending`, ms; 0: never; one said before it was the reading's, [`Computers::sleep`]). #2537: the window thread stuck as the computer
+/// went to sleep, the watchdog's thread was stopped between two lines of its report and sent it
+/// 19 minutes later, at the wake.
+fn slept_while_reporting(decided: (u64, u64), now: (u64, u64), suspending: u64) -> bool {
+    slept(
+        now.0.saturating_sub(decided.0),
+        now.1.saturating_sub(decided.1),
+    ) || (suspending != 0 && suspending >= decided.0)
+}
+
 /// Whether the window thread barely ran in a stall: `cpu` ms of `wall` ms ([`IDLE_SHARE`]).
 fn idle(cpu: u64, wall: u64) -> bool {
     cpu.saturating_mul(IDLE_SHARE) < wall
@@ -828,6 +892,8 @@ fn watchdog(at_login: bool) {
     let tick = Duration::from_millis(500);
     let freeze_after = FREEZE_AFTER.as_millis() as u64;
     let (mut last, mut last_wall) = (now_ms(), wall_ms());
+    // What the computer said last (a sleep coming, a wake: [`power`]), as read.
+    let (mut said_sleep, mut said_wake) = (0u64, 0u64);
     // The computer's time: MDM's start with the session, then the last wake.
     let mut computers = at_login.then(Computers::login);
     let mut reported_frame = 0u64;
@@ -849,6 +915,19 @@ fn watchdog(at_login: bool) {
                 { wall.saturating_sub(last_wall).max(now.saturating_sub(last)) / 1000 }
             );
             computers = Some(Computers::wake(now));
+            seen = None;
+        }
+        // A sleep announced is the computer's time from then (the window thread may be the
+        // first to stop, #2537); a wake it announced is one, even one too short for the clocks.
+        let sleep = SUSPENDING.load(Ordering::Acquire);
+        if sleep != said_sleep {
+            said_sleep = sleep;
+            computers = Some(with(computers, Computers::sleep(sleep - 1)));
+        }
+        let woke = RESUMED.load(Ordering::Acquire);
+        if woke != said_wake {
+            said_wake = woke;
+            computers = Some(with(computers, Computers::wake(woke - 1)));
             seen = None;
         }
         (last, last_wall) = (now, wall);
@@ -957,7 +1036,6 @@ fn watchdog(at_login: bool) {
             continue;
         }
         reported_frame = start;
-        FROZEN.store(true, Ordering::Release);
         let step = Step::now().label();
         tracing::error!(
             "the window stopped responding ({} s into a frame, in its {part}, at {step})",
@@ -967,6 +1045,30 @@ fn watchdog(at_login: bool) {
             told(b);
         }
         mdm_crash::logs::flush(LOG_FOR_A_REPORT);
+        // The computer may have gone to sleep since the reading, stopping this thread too: then
+        // the stall was the computer's, and the wake's minute decides (#2537).
+        let (after, after_wall) = (now_ms(), wall_ms());
+        if slept_while_reporting(
+            (now, wall),
+            (after, after_wall),
+            SUSPENDING.load(Ordering::Acquire).saturating_sub(1),
+        ) {
+            tracing::warn!(
+                "not reported: the computer went to sleep meanwhile (the report waited {} s)",
+                after_wall
+                    .saturating_sub(wall)
+                    .max(after.saturating_sub(now))
+                    / 1000
+            );
+            computers = Some(with(computers, Computers::wake(after)));
+            (last, last_wall) = (after, after_wall);
+            reported_frame = 0;
+            noted_frame = start;
+            GRACED.store(After::Wake as u8, Ordering::Release);
+            seen = None;
+            continue;
+        }
+        FROZEN.store(true, Ordering::Release);
         if let Some(r) = REPORTER.get() {
             r.freeze(&Freeze {
                 ui_thread: ui,
@@ -1075,6 +1177,19 @@ pub fn test(what: &str) {
         }
         "freeze" => crash_test_freeze(),
         "spin" => crash_test_spin(12),
+        // #2537: the window thread waits 16 s, and 3 s in the computer says it's going to
+        // sleep, 10 s later that it woke ([`power`], as Windows' notifications would): no report.
+        "sleep" => {
+            let _ = std::thread::Builder::new()
+                .name("crash test: sleep".into())
+                .spawn(|| {
+                    std::thread::sleep(Duration::from_secs(3));
+                    power(true);
+                    std::thread::sleep(Duration::from_secs(10));
+                    power(false);
+                });
+            std::thread::sleep(Duration::from_secs(16));
+        }
         "abort" => std::process::abort(),
         "hidden-stall" | "hidden-spin" | "minimized-stall" | "minimized-spin" => {
             ARMED_SPIN.store(what.ends_with("-spin"), Ordering::Relaxed);
@@ -1172,6 +1287,67 @@ mod watchdog_tests {
         // A frame that begins after the grace counts from its own start.
         let late = woke + grace + 5_000;
         assert_eq!(counted(late, late + freeze, wake), freeze);
+    }
+
+    /// #2537: the window thread stuck as the computer went to sleep (8 s, 179 page faults: the
+    /// disk and MDM's memory going away under it), reported 19 minutes later at the wake. A
+    /// stall the computer said it was going to sleep in isn't counted for the wake's minute (the
+    /// sleep that follows has its own); still a freeze past it, when the computer never went.
+    #[test]
+    fn a_stall_as_the_computer_goes_to_sleep_is_the_computers() {
+        let (freeze, grace) = (
+            FREEZE_AFTER.as_millis() as u64,
+            WAKE_GRACE.as_millis() as u64,
+        );
+        let stall = 4_000_000;
+        // Said 6 s into the stall, decided 8 s in: not counted, logged as 2 s since then.
+        let said = Some(Computers::sleep(stall + 6_000));
+        assert_eq!(counted(stall, stall + freeze, said), 0);
+        assert_eq!(
+            counted(stall, stall + freeze, said.map(Computers::no_grace)),
+            2_000
+        );
+        // The computer never went to sleep and the window is still stuck: a freeze.
+        assert!(counted(stall, stall + 6_000 + grace + freeze, said) >= freeze);
+        // What the computer says keeps the computer's time that ends later.
+        let login = Some(Computers::login());
+        assert_eq!(with(login, Computers::sleep(10_000)), Computers::login());
+        assert_eq!(
+            with(login, Computers::sleep(200_000)),
+            Computers::sleep(200_000)
+        );
+        assert_eq!(with(None, Computers::wake(5)), Computers::wake(5));
+    }
+
+    /// #2537: the watchdog's thread was stopped by the sleep between two lines of its report
+    /// (18:08:56) and sent it at the wake (18:28:17). A report the computer slept in, by either
+    /// clock, or announced a sleep in, isn't sent; an ordinary one is.
+    #[test]
+    fn a_report_the_computer_slept_in_is_not_sent() {
+        let decided = (3_000_000, 1_764_871_736_524);
+        let later = |mono: u64, wall: u64| (decided.0 + mono, decided.1 + wall);
+        // Windows: both clocks counted the 19 minutes.
+        assert!(slept_while_reporting(
+            decided,
+            later(1_161_359, 1_161_359),
+            0
+        ));
+        // Linux, macOS: the monotonic clock stood still.
+        assert!(slept_while_reporting(decided, later(200, 1_161_359), 0));
+        // An ordinary report: its log lines and the wait for the log file (up to 1 s).
+        assert!(!slept_while_reporting(decided, later(1_100, 1_100), 0));
+        // The computer said it was going to sleep while the report was made: not sent…
+        assert!(slept_while_reporting(
+            decided,
+            later(900, 900),
+            decided.0 + 400
+        ));
+        // …but one said long before (its minute is over, the computer stayed up): sent.
+        assert!(!slept_while_reporting(
+            decided,
+            later(900, 900),
+            decided.0 - 70_000
+        ));
     }
 
     /// #1126: started with Windows, the window didn't answer for 8 s a minute after MDM's start,
