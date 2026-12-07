@@ -6,13 +6,41 @@ under review. A PR that changes this file, CI workflows, tests or the verify ski
 (`.claude/skills/verify`) is reviewed against `main`'s copy, and more strictly.
 
 An item is added when the same kind of miss has shown up in two pull requests and can be seen
-from a diff. Items that stop earning their place are removed.
+from a diff. Items that stop earning their place are removed. An item a script can decide
+becomes a CI rule instead (below), and leaves this list.
+
+## Checked by CI
+
+These no longer need a reviewer's eye; CI fails (or warns) with the place, the reason and the
+fix. Exceptions are a `<rule>-ok: <reason>` comment on the line or the line above, or a line in
+`tools/ci/lint_allowlist.txt`.
+
+- `tools/ci/pr_body.py` (the PR description workflow, run from the base branch's copy): the
+  description has `Verified:` and `Not verified:` lines; a change users see moves ROADMAP.md or
+  says `Roadmap: none (<why>)`; CHANGELOG.md likewise, as a warning. A fork's PR is warned only.
+- `tools/ci/lint_rules.py` (the `checks` job): a fixed sleep added to test code (`sleep`); a
+  Windows API call outside `win32.rs` or a libc call outside `unix.rs` in the app
+  (`platform-calls`); `allow(unsafe_code)` outside the files that own it (`unsafe-code`); a test
+  or tool server listening beyond 127.0.0.1 (`loopback`); a script or test starting MDM without
+  `MDM_DATA_DIR` (`data-dir`); a delete by a relative path or a wildcard (`delete-path`); a
+  PowerShell function named after a built-in alias (`ps-alias`); a secret-shaped string
+  (`secret`); an exported Android component not on the list (`android-exported`); a
+  merge-conflict marker (`conflict-marker`).
+- `tools/i18n/reviewed_guard.py` (the translations job): a new or rewritten row of a
+  non-English catalog that is the English text without `#, machine` (`english-row`).
+
+What is left to judge:
+
+- **Triggered by:** a new `<rule>-ok:` comment or a new line in `tools/ci/lint_allowlist.txt`
+  (CI prints the allowlist lines a PR adds).
+  - [ ] Its reason is true, and the exception is as narrow as it can be (a line, not a file).
 
 ## Every PR
 
-- [ ] It was run the way a user runs it, as the verify skill says, and the PR says how
-      (`Verified:`) and what wasn't (`Not verified:`).
-- [ ] ROADMAP.md moves its item; CHANGELOG.md says what changed for users, in public-safe words.
+- [ ] It was run the way a user runs it, as the verify skill says, and its `Verified:` and
+      `Not verified:` lines say truly what was and wasn't.
+- [ ] Its ROADMAP.md and CHANGELOG.md lines say what changed for users, in public-safe words,
+      and a `Roadmap: none` or `Changelog: none` reason holds.
 - [ ] Every visible change has screenshots (light, dark, de, ar).
 - [ ] The review and the merge are for the same commit (merge with that commit's SHA).
 - **Triggered by:** a new feature or a new thing users can do.
@@ -40,9 +68,9 @@ from a diff. Items that stop earning their place are removed.
         `python tools/extension/locales.py` leaves no diff.
 - **Triggered by:** a diff to any non-English `i18n/*.tsv`.
   - [ ] It only adds the PR's own new rows (marked `#, machine` when machine-made), or changes
-        rows the PR is about (a translation fix); it never removes or rewrites another row, and
-        a new row never carries the English text as its "translation". After a merge of `main`,
-        compare each catalog with `main`'s: rows `main` has must still be there.
+        rows the PR is about (a translation fix); it never removes or rewrites another row.
+        After a merge of `main`, compare each catalog with `main`'s: rows `main` has must still
+        be there.
 
 ## Windows and their sizes
 
@@ -60,8 +88,9 @@ from a diff. Items that stop earning their place are removed.
 ## Tests
 
 - **Triggered by:** a new or changed test that waits on time, a process or the network.
-  - [ ] It doesn't pass by luck: no fixed sleeps, a margin that holds on a slow CI runner, and it
-        was run several times. A flaky test is fixed or removed with the reason, never retried.
+  - [ ] It doesn't pass by luck: it waits for the thing itself (a `sleep-ok:` pause is a poll
+        interval or the point of the test), a margin that holds on a slow CI runner, and it was
+        run several times. A flaky test is fixed or removed with the reason, never retried.
 
 ## CI scope
 

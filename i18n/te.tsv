@@ -1380,6 +1380,10 @@
 #, machine
 	Bosnia and Herzegovina	బోస్నియా మరియు హెర్జెగోవినా
 #. text in helpers.rs
+#. the first start's helpers window in MDM's Windows 7 version: yt-dlp's own builds no longer run on Windows 7, so MDM gets a yt-dlp built for Windows 7 (with QuickJS, the JavaScript runtime YouTube needs) and ffmpeg, and checks each file against the list of checked builds MDM publishes and signs (yt-dlp, ffmpeg and QuickJS are program names)
+#, machine
+	Both are open source. MDM gets ffmpeg and a yt-dlp built for Windows 7 (with QuickJS for YouTube) with its own downloader and checks each file against MDM's signed list before it runs. About 30 MB, once.	రెండూ ఓపెన్ సోర్స్. MDM తన స్వంత డౌన్‌లోడర్‌తో ffmpeg మరియు Windows 7 కోసం రూపొందించబడిన yt-dlp (YouTube కోసం QuickJSతో) పొందుతుంది మరియు ప్రతి ఫైల్ అమలు కావడానికి ముందు MDM సంతకం చేసిన జాబితాతో తనిఖీ చేస్తుంది. సుమారు 30 MB, ఒకసారి.
+#. text in helpers.rs
 #, machine
 	Both are open source. MDM gets them from their official releases with its own downloader and checks each file's signature before it runs. About 100 MB, once.	రెండూ ఓపెన్ సోర్స్. MDM వాటిని దాని స్వంత డౌన్‌లోడర్‌తో వాటి అధికారిక విడుదలల నుండి పొందుతుంది మరియు అది రన్ చేయడానికి ముందు ప్రతి ఫైల్ యొక్క సంతకాన్ని తనిఖీ చేస్తుంది. సుమారు 100 MB, ఒకసారి.
 #. text in countries.rs
@@ -2150,6 +2154,10 @@
 #. window title: an archive (zip, 7z, rar) that was downloaded is damaged
 #, machine
 	Damaged archive	దెబ్బతిన్న ఆర్కైవ్
+#. text in android/notices.rs
+#. a notification's title: a finished archive whose test found damaged files
+#, machine
+	Damaged download	పాడైన డౌన్‌లోడ్
 #. text in the download list (sizes, speeds, status)
 #. a download's status, whole (the Status cell's tip): its archive's test found it damaged; "Redownload" is the right-click command
 #, machine
@@ -2613,6 +2621,15 @@
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
 	Downloading Mesa's software renderer: {done} of {size}	మేసా సాఫ్ట్‌వేర్ రెండరర్‌ను డౌన్‌లోడ్ చేస్తోంది: {size}లో {done}
+#. text in winupdate.rs
+#. Windows 7: MDM is starting to download Microsoft's update; {kb} = its number
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Downloading Microsoft's {kb}...	Microsoft {kb} డౌన్‌లోడ్ అవుతోంది...
+#. text in winupdate.rs
+#. Windows 7: MDM is downloading Microsoft's update; {kb} = its number, {percent} = how far, a number
+#, machine
+	Downloading Microsoft's {kb}... {percent}%	Microsoft {kb} డౌన్‌లోడ్ అవుతోంది... {percent}%
 #. text in archtest.rs
 #. in a download's log: after its archive test found damaged files, only their bytes are downloaded again from the same server; {size} like "1.20 MB"
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
@@ -3019,10 +3036,6 @@
 #, machine
 	Fetched once a day. Never added to private torrents.	రోజుకు ఒకసారి పొందుపరచబడుతుంది. ప్రైవేట్ టొరెంట్‌లకు ఎప్పుడూ జోడించబడదు.
 #. text in helpers.rs
-#. the first start's helpers window, where MDM downloads only ffmpeg (Windows 7)
-#, machine
-	ffmpeg is open source. MDM gets its own build with its own downloader and checks it against MDM's signed list before it runs. About 7 MB, once.	ffmpeg ఓపెన్ సోర్స్. MDM దాని స్వంత డౌన్‌లోడర్‌తో దాని బిల్డ్‌ను పొందుతుంది మరియు అది అమలు కావడానికి ముందు MDM సంతకం చేసిన జాబితాతో తనిఖీ చేస్తుంది. సుమారు 7 MB, ఒకసారి.
-#. text in helpers.rs
 #. helper name and what it does (ffmpeg is a program's name)
 #, machine
 	ffmpeg: joins picture and sound	ffmpeg: చిత్రం మరియు ధ్వనిని కలుపుతుంది
@@ -3276,6 +3289,10 @@
 #. a promise in the helpers window: the helpers are free, official and checked
 #, machine
 	Free, official and checked	ఉచిత, అధికారిక మరియు తనిఖీ చేయబడినవి
+#. text in helpers.rs
+#. a promise in the helpers window of MDM's Windows 7 version: the helpers are free, open source and checked
+#, machine
+	Free, open source and checked	ఉచితం, ఓపెన్ సోర్స్, తనిఖీ చేయబడినవి
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -3788,6 +3805,10 @@
 #. in the "7-Zip needed" window, under why
 #, machine
 	Install 7-Zip (free), then right-click the download and choose Extract.	7-జిప్‌ను (ఉచితం) ఇన్‌స్టాల్ చేయండి, ఆపై డౌన్‌లోడ్‌పై కుడి-క్లిక్ చేసి, సంగ్రహించు ఎంచుకోండి.
+#. text in winupdate.rs
+#. the title of the confirmation before MDM installs Microsoft's update on Windows 7
+#, machine
+	Install a Windows update	Windows నవీకరణను ఇన్‌స్టాల్ చేయండి
 #. text in helpers.rs; text in the Download video window
 #. button: download and install the ffmpeg program
 #, machine
@@ -3804,6 +3825,10 @@
 #. button in Download video: download and install Node.js, the JavaScript runtime YouTube needs (Node.js is a program's name)
 #, machine
 	Install Node.js	Node.js ఇన్‌స్టాల్ చేయండి
+#. text in winupdate.rs
+#. button where MDM's Windows 7 version offers yt-dlp and Windows lacks the update it needs: download Microsoft's update and install it (asks first)
+#, machine
+	Install the Windows update	Windows నవీకరణను ఇన్‌స్టాల్ చేయండి
 #. text in unix.rs
 #. Linux, after a missing library's name, on a distribution MDM doesn't know
 #, machine
@@ -4654,6 +4679,27 @@
 #. error installing Mesa's software renderer: the list of builds MDM accepts doesn't carry MDM's own signature
 #, machine
 	MDM's list of checked software renderers isn't signed by MDM's key, so nothing was installed	MDM తనిఖీ చేసిన సాఫ్ట్‌వేర్ రెండరర్‌ల జాబితాపై MDM కీతో సంతకం చేయలేదు, కాబట్టి ఏదీ ఇన్‌స్టాల్ చేయబడలేదు
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts couldn't be read; {detail} = the technical detail, in English
+#, machine
+	MDM's list of checked yt-dlp builds can't be read ({detail})	MDM తనిఖీ చేసిన yt-dlp బిల్డ్‌ల జాబితాను చదవలేకపోయింది ({detail})
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: MDM installs only the Windows 7 builds named in a list it publishes, signed with its key, and that list couldn't be downloaded; {error} = why
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	MDM's list of checked yt-dlp builds could not be downloaded: {error}	MDM తనిఖీ చేసిన yt-dlp బిల్డ్‌ల జాబితాను డౌన్‌లోడ్ చేయడం సాధ్యపడలేదు: {error}
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts has none for this computer's processor
+#, machine
+	MDM's list of checked yt-dlp builds has none for this computer	MDM తనిఖీ చేసిన yt-dlp బిల్డ్‌ల జాబితాలో ఈ కంప్యూటర్ ప్రాసెసర్ కోసం బిల్డ్‌లు ఏవీ లేవు
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts is older than one this copy of MDM already used (it never goes back to an older list)
+#, machine
+	MDM's list of checked yt-dlp builds is older than one already used, so yt-dlp wasn't installed	MDM తనిఖీ చేసిన yt-dlp బిల్డ్‌ల జాబితా ఇప్పటికే ఉపయోగించిన దానికంటే పాతది, కనుక yt-dlp ఇన్‌స్టాల్ చేయబడలేదు
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts doesn't carry MDM's own signature
+#, machine
+	MDM's list of checked yt-dlp builds isn't signed by MDM's key, so yt-dlp wasn't installed	MDM తనిఖీ చేసిన yt-dlp బిల్డ్‌ల జాబితా MDM కీ ద్వారా సంతకం చేయబడలేదు, కనుక yt-dlp ఇన్‌స్టాల్ చేయబడలేదు
 #. text in phoneoptions.rs
 #. the phone's Settings → Connection: no User-Agent of the user's own is set (MDM's own is sent)
 #, machine
@@ -5005,6 +5051,10 @@
 #. Link grabber, a link's status: a Google Drive folder that isn't shared with everyone needs the browser's Google sign-in. The sentence is the cell's hover tip
 #, machine
 	Needs a sign-in	సైన్-ఇన్ అవసరం
+#. text in winupdate.rs
+#. Helpers, yt-dlp's row on Windows 7 (one line): yt-dlp can't start without a Windows update this computer lacks; {kb} = its number (KB3063858)
+#, machine
+	Needs Microsoft's update {kb} first	ముందుగా Microsoft నవీకరణ {kb} అవసరం
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -6320,6 +6370,10 @@
 #. choice in Download video's Part: cut where the video has a keyframe, the streams copied as they are (fast; it may start a little before From)
 #, machine
 	Quick cut, at keyframes	కీఫ్రేమ్‌ల వద్ద త్వరిత కట్
+#. text in helpers.rs
+#. Helpers, Windows 7: no JavaScript runtime yet; MDM's yt-dlp for Windows 7 brings QuickJS (a program's name) with it
+#, machine
+	QuickJS comes with MDM's yt-dlp for Windows 7	QuickJS అనేది Windows 7 కొరకు MDM యొక్క yt-dlp తో పాటు వస్తుంది
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites: a note under the choices
 #, machine
@@ -6354,10 +6408,6 @@
 #. text in helpers.rs
 #, machine
 	Reads a page and lists every quality the site offers, up to 4K, from YouTube, Vimeo and over a thousand other sites.	ఒక పేజీని చదివి, YouTube, Vimeo మరియు వెయ్యికి పైగా ఇతర సైట్‌ల నుండి 4K వరకు సైట్ అందించే ప్రతి నాణ్యతను జాబితా చేస్తుంది.
-#. text in helpers.rs
-#. the first start's helpers window: yt-dlp's row where MDM has no copy of yt-dlp for this system (Windows 7, whose yt-dlp builds no longer start); the person can choose one that runs there
-#, machine
-	Reads a page and lists every quality the site offers. MDM has no copy of it for this system yet: choose one that runs here.	పేజీని చదివి, సైట్ అందించే ప్రతి నాణ్యతను జాబితా చేస్తుంది. ఈ సిస్టమ్ కోసం MDM వద్ద ఇంకా దీని కాపీ లేదు: ఇక్కడ నడిచేదాన్ని ఎంచుకోండి.
 #. message or event log entry in the main window
 #. event log entry: Reannounce failed, with the reason
 #. {error} = an error message (keep the braces as they are)
@@ -7795,6 +7845,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Tanzania	టాంజానియా
+#. text in android/notices.rs
+#. a failed download's notification: a tap opens the app, where Retry is
+#, machine
+	Tap to open it and try again	దాన్ని తెరిచి మళ్లీ ప్రయత్నించడానికి నొక్కండి
 #. text in phoneoptions.rs
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #, machine
@@ -8075,6 +8129,10 @@
 #. error installing Mesa's software renderer: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
 #, machine
 	the downloaded software renderer isn't the build MDM's list of checked builds names, so it wasn't installed	డౌన్‌లోడ్ చేసిన సాఫ్ట్‌వేర్ రెండరర్ MDM తనిఖీ చేసిన బిల్డ్‌ల జాబితాలో పేర్కొన్న బిల్డ్ కాదు, కాబట్టి అది ఇన్‌స్టాల్ చేయబడలేదు
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
+#, machine
+	the downloaded yt-dlp isn't the build MDM's list of checked builds names, so it wasn't installed	డౌన్‌లోడ్ చేయబడిన yt-dlp అనేది MDM తనిఖీ చేసిన బిల్డ్‌ల జాబితాలోనిది కాదు, కాబట్టి ఇది ఇన్‌స్టాల్ చేయబడలేదు
 #. message or event log entry in the main window
 #. in the empty download list, under its title
 #, machine
@@ -8863,10 +8921,6 @@
 #. why Download Now is greyed in Download video: Part's To time isn't after its From time
 #, machine
 	To must come after From	'వరకు' 'నుండి' తర్వాత రావాలి
-#. text in helpers.rs
-#. the first start's helpers window, where MDM has no yt-dlp for the system (Windows 7): how to choose one; {path} = the menu, the window's button and the Helpers button that choose it, as the app names them (Tasks → Download video from a page... → Helpers... → Use another program...)
-#, machine
-	To save videos, choose a yt-dlp that runs here: {path}	వీడియోలను సేవ్ చేయడానికి, ఇక్కడ రన్ అయ్యే yt-dlpని ఎంచుకోండి: {path}
 #. text in the Batch download window; text in batchphone.rs
 #, machine
 	To:	దీనికి:
@@ -9065,10 +9119,6 @@
 #. text in helpers.rs
 #, machine
 	Two free helpers make it work. Get them now, and saving a video is one click away when you find one.	రెండు ఉచిత సహాయకులు దీన్ని పని చేస్తాయి. వాటిని ఇప్పుడే పొందండి, మరియు మీరు ఒక వీడియోను కనుగొన్నప్పుడు దాన్ని సేవ్ చేయడం ఒక క్లిక్ దూరంలో ఉంటుంది.
-#. text in helpers.rs
-#. the first start's helpers window, where MDM has no yt-dlp of its own for the system (Windows 7): it downloads only ffmpeg, and the person chooses a yt-dlp that runs there
-#, machine
-	Two free helpers make it work. MDM gets ffmpeg for you; yt-dlp is one you choose yourself on this system.	ఇది పనిచేయడానికి రెండు ఉచిత సహాయకాలు అవసరం. MDM మీ కోసం ffmpegని పొందుతుంది; ఈ సిస్టమ్‌లో yt-dlpని మీరే స్వయంగా ఎంచుకోవాలి.
 #. label in the Options window; text in the Options window; text in phoneoptions.rs
 #. Options → Proxy / Socks → Manual: label before the kind of proxy (HTTP, HTTPS, SOCKS5, SOCKS4)
 #, machine
@@ -9741,10 +9791,18 @@
 #. Options → Accounts: Windows Credential Manager didn't answer, so the sign-ins stay in MDM's settings, encrypted so that only this Windows account can read them
 #, machine
 	Windows Credential Manager didn't answer, so sign-ins and passwords are kept in MDM's settings, encrypted for your Windows account.	Windows క్రెడెన్షియల్ మేనేజర్ స్పందించలేదు, కాబట్టి సైన్-ఇన్‌లు మరియు పాస్‌వర్డ్‌లు MDM సెట్టింగ్‌లలో ఉంచబడతాయి, మీ Windows ఖాతా కోసం ఎన్‌క్రిప్ట్ చేయబడ్డాయి.
+#. text in winupdate.rs
+#. Windows 7: Windows' own installer is installing the update (its window and the administrator prompt are Windows'); {kb} = its number
+#, machine
+	Windows is installing {kb}: follow its window.	Windows {kb}ని ఇన్‌స్టాల్ చేస్తోంది: దాని విండోలోని సూచనలను అనుసరించండి.
 #. text in a dialog box
 #. why the computer could not be put to sleep (fills {error})
 #, machine
 	Windows refused	Windows తిరస్కరించింది
+#. text in winupdate.rs
+#. Windows 7: Windows' installer says the update doesn't apply to this computer
+#, machine
+	Windows says {kb} isn't for this computer, so it wasn't installed.	{kb} ఈ కంప్యూటర్‌కు వర్తించదని Windows చెబుతోంది, కాబట్టి ఇది ఇన్‌స్టాల్ చేయబడలేదు.
 #. message or event log entry in the main window
 #. after ticking "Open magnet links and .torrent files with Mister Download Manager", when Windows' Default apps keeps another app; {apps}: their names. "MAGNET" as Windows' Default apps lists it
 #, machine
@@ -9946,6 +10004,15 @@
 #. message or event log entry in the main window
 #, machine
 	yt-dlp is not installed (Tasks → Download video from a page installs it)	yt-dlp ఇన్‌స్టాల్ చేయబడలేదు (పనులు → పేజీ నుండి వీడియోను డౌన్‌లోడ్ చేయి ఇన్‌స్టాల్ చేస్తుంది)
+#. text in winupdate.rs
+#. Windows 7: yt-dlp can't start without a Windows update this computer lacks; {kb} = its number (KB3063858)
+#, machine
+	yt-dlp needs a Windows update first: Microsoft's {kb}, which this Windows 7 doesn't have yet.	yt-dlpకి ముందుగా Windows నవీకరణ అవసరం: Microsoft యొక్క {kb}, ఇది ఇంకా ఈ Windows 7లో లేదు.
+#. text in winupdate.rs
+#. the confirmation before MDM installs Microsoft's update on Windows 7; {kb} = its number (KB3063858)
+#. \\n starts a new line: break lines where they fit the translation
+#, machine
+	yt-dlp needs Microsoft's update {kb} for Windows 7. MDM downloads it from Microsoft, checks it, and opens Windows' own installer for it. Windows asks for administrator rights, and may need to restart the computer afterwards.\n\nInstall it?	Windows 7 కోసం yt-dlpకి Microsoft నవీకరణ {kb} అవసరం. MDM దీనిని Microsoft నుండి డౌన్‌లోడ్ చేసి, ధృవీకరించి, ఆపై Windows స్వంత ఇన్‌స్టాలర్‌ను తెరుస్తుంది. Windows నిర్వాహక హక్కులను అడుగుతుంది, మరియు ఆ తర్వాత కంప్యూటర్‌ను పునఃప్రారంభించాల్సి రావచ్చు.\n\nదీన్ని ఇన్‌స్టాల్ చేయాలా?
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites: the tooltip of its choices
 #, machine
@@ -10162,6 +10229,23 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	{i} of {n}	{n}లో {i}
+#. text in winupdate.rs
+#. Windows 7: the update is installed, and Windows must restart before yt-dlp can start
+#, machine
+	{kb} is installed: restart the computer, then yt-dlp works.	{kb} ఇన్‌స్టాల్ చేయబడింది: కంప్యూటర్‌ను పునఃప్రారంభించండి, ఆపై yt-dlp పనిచేస్తుంది.
+#. text in winupdate.rs
+#. Windows 7: the update is installed and yt-dlp can start
+#, machine
+	{kb} is installed: yt-dlp works now.	{kb} ఇన్‌స్టాల్ చేయబడింది: yt-dlp ఇప్పుడు పనిచేస్తుంది.
+#. text in winupdate.rs
+#. Windows 7: the person said No to Windows' administrator prompt or to the installer; nothing was installed
+#, machine
+	{kb} wasn't installed: Windows' prompt was answered No.	{kb} ఇన్‌స్టాల్ చేయబడలేదు: Windows ప్రాంప్ట్‌కు 'కాదు' అని సమాధానం ఇవ్వబడింది.
+#. text in winupdate.rs
+#. Windows 7: the update couldn't be downloaded or installed; {error} = why
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	{kb} wasn't installed: {error}	{kb} ఇన్‌స్టాల్ చేయబడలేదు: {error}
 #. text in the Download video window
 #. in Download video's Sound list: a language's sound track that describes the picture for people who can't see it; {language} is the language's name
 #, machine

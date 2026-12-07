@@ -219,6 +219,12 @@ jobs:
       - name: Android core tests
         run: "cargo test -p mdm-app --features android-core --lib -- android:: edition::"
 
+      # The launch state machine (StartupMachine) and the activity's other JVM tests: no phone,
+      # no native library; the start-up fix's unit gate. skipCargo: this job's libraries are
+      # built for the emulator below, and the tests need none of them.
+      - name: Kotlin unit tests
+        run: gradle -p android testFullDebugUnitTest -Pmdm.abis=x86_64 -Pmdm.cargoProfile=android-ci -Pmdm.skipCargo=true --no-daemon
+
       # Both editions, for the emulator (x86_64), optimised without the release build's
       # whole-program optimisation (the android-ci profile, Cargo.toml).
       - name: Debug APKs (full and play)

@@ -33,6 +33,7 @@ the PR. Check what the diff touches against [REVIEW.md](../../../REVIEW.md) as w
 cargo fmt --all
 cargo clippy --all-targets -- -D warnings
 cargo test -p <every crate the diff touches>
+python tools/ci/lint_rules.py --base origin/main   # review catches as rules (CI runs it too)
 python tools/i18n/extract.py            # after any new user-visible text; then translate
 python tools/extension/locales.py       # after any add-on text; git diff --exit-code -- extension/_locales
 node tools/extension/test.mjs           # any change under extension/
