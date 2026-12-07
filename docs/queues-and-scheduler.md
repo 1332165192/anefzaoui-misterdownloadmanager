@@ -94,6 +94,14 @@ sudo pmset repeat wakeorpoweron MTWRFSU 22:59:00
 
 `sudo pmset repeat cancel` removes it.
 
+### On Android
+
+On a phone, a queue with a start time starts at that time whether MDM is open, in the background or closed (swiped away from the recent apps), with the screen off too. A minute before the start, an alarm starts MDM without its screen, with its downloads' notification ("Starting the queue … at its start time"); at the start time the queue starts, its downloads go on with their notifications, the stop time stops them if one is set, and MDM ends once nothing runs. Open MDM meanwhile and it shows the queue running. A queue never starts twice, however MDM is open. After the phone restarts, MDM sets the alarm again; a start that came while the phone was off waits for the queue's next start.
+
+Android lets MDM do this only when it may set exact alarms: **Settings → Apps → Mister Download Manager → Alarms & reminders**. Android 14 and later don't allow it by themselves, so setting a start time asks, and opens that setting. Without it, the queue starts by itself only while MDM is open; otherwise a notice says "The queue … is due to start", at the start time or up to ten minutes after it (Android's own leeway for apps without exact alarms; longer when the phone is in its deepest sleep): tap it, and MDM opens and starts the queue. The queue's page says so, with a row that opens the setting.
+
+If the phone stopped MDM's notifications, the downloads still run, without them. A phone maker's own battery saver that stops apps it closes may keep MDM from starting at all: allow MDM there (often **Battery → Unrestricted**). From Android 15, Android gives a download service like MDM's 6 hours a day in the background; a queue still running after that waits until MDM is opened.
+
 ## Schedule: when the queue is done
 
 - **Open the following file when done** — for example a sound, a script or a program. **...** picks the file.

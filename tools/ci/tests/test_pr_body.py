@@ -72,6 +72,24 @@ class Roadmap(unittest.TestCase):
             ["crates/app/src/a.rs", "extension/popup/popup.js", "android/app/src/main/x.kt"])
 
 
+class PrivatePath(unittest.TestCase):
+    def test_a_private_path_fails_and_says_where_not_what(self):
+        body = GOOD + "Built in C:\\" + "mdm-wt\\task\\target.\n"
+        got = pr_body.check(event(body), [])
+        self.assertEqual(rules(got), {"pr-private-path": "error"})
+        self.assertIn("line 5", got[0].message)
+        self.assertNotIn("task", got[0].message)
+
+    def test_fork_is_warned(self):
+        body = GOOD + "Log: C:\\Users\\" + "Kimberly\\AppData\\Local\\x.log\n"
+        self.assertEqual(rules(pr_body.check(event(body, fork=True), [])),
+                         {"pr-private-path": "warning", "pr-body": "notice"})
+
+    def test_examples_pass(self):
+        body = GOOD + "Data in %APPDATA%\\misterdownloadmanager, e.g. C:\\Users\\you\\AppData.\n"
+        self.assertEqual(pr_body.check(event(body), []), [])
+
+
 class Who(unittest.TestCase):
     def test_fork_is_warned_with_a_note(self):
         got = rules(pr_body.check(event("", fork=True), APP))

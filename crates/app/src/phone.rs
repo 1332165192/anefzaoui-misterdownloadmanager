@@ -4044,6 +4044,41 @@ impl App {
         self.items.iter().any(|i| i.live.is_some()) || self.queues.iter().any(|q| q.running)
     }
 
+    /// The Scheduler's clock as of `since` (local time), when it hasn't ticked yet: an app
+    /// started for a queue's alarm (android.rs `run_headless`, #2515) sees the start come even
+    /// when it came while the app was starting. An app that has ticked keeps its own clock.
+    #[cfg_attr(not(target_os = "android"), allow(dead_code))]
+    pub(crate) fn scheduler_since(&mut self, since: chrono::NaiveDateTime) {
+        use chrono::Timelike;
+        if self.clock.is_none() {
+            self.clock = Some(since.time().num_seconds_from_midnight());
+            self.clock_day = Some(since.date());
+        }
+    }
+
+    /// The queue named `name` started by the user (the alarm's notice tapped, #2515), as its
+    /// Start does; false when there is no such queue.
+    #[cfg_attr(not(target_os = "android"), allow(dead_code))]
+    pub(crate) fn start_queue_named(&mut self, name: &str) -> bool {
+        match self.queues.iter().position(|q| q.name == name) {
+            Some(q) => {
+                self.start_queue(q);
+                true
+            }
+            None => false,
+        }
+    }
+
+    /// Queues that ran when Android last ended the app run on (`interrupted::take_queues`):
+    /// those still in the list.
+    #[cfg_attr(not(target_os = "android"), allow(dead_code))]
+    pub(crate) fn resume_queues(&mut self, names: &[String]) {
+        for q in self.queues.iter_mut().filter(|q| names.contains(&q.name)) {
+            tracing::info!("a queue that ran when the app last ended runs on");
+            q.running = true;
+        }
+    }
+
     /// The tick the background runner gives the app with no window (android.rs): the
     /// downloads, the queues and the Scheduler, as [`App::tick`]; the commands (a shared link,
     /// a window to open) wait for the window.
