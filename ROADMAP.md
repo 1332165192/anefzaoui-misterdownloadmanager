@@ -631,6 +631,9 @@ Everything below ships together, in version 0.6.0, the next release.
 - ✅ Windows 7 without a graphics driver: Mesa's software renderer (llvmpipe) offered, installed
   and drawn with, as on Windows 10 and 11, on 64-bit and 32-bit Windows 7
   ([#2651](https://github.com/anefzaoui/misterdownloadmanager/issues/2651))
+- ✅ Every theme's title bar and frame reviewed at once: one command takes every theme light and
+  dark at each scale, and shows what a change did to each window's corners and caption buttons
+  against the build before it (part of [#2729](https://github.com/anefzaoui/misterdownloadmanager/issues/2729))
 - ✅ **Turn off computer when done** (and Exit, Hang up), a download's or a queue's, waits until no
   download is running or finishing any more, saying how many it waits for, before its 30-second
   countdown: other downloads are no longer cut off halfway
