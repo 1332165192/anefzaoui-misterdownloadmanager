@@ -3935,6 +3935,83 @@ async fn a_spent_one_time_redirect_goes_on_where_the_browser_download_ended() {
     );
 }
 
+/// #2614 (Moddb): the link the browser handed over is a mirror address behind a bot check that
+/// no connection of MDM's passes (the lab's `js_challenge`, which wants its script run), while
+/// the browser's own download of it ended on the file's server (a CDN without the check). The
+/// download goes on there, and so does the look (Download File Info) — as it does for a link
+/// refused with a status (#630). Without the browser's address, the bot check is the end of it
+/// (what 0.5.2 did).
+#[tokio::test]
+async fn a_link_behind_a_bot_check_goes_on_where_the_browser_download_ended() {
+    let s = server("rate=20M").await;
+    let port = s.addr().port();
+    let link = s.url("/gen/2M/mod.zip?seed=2614&js_challenge=600000");
+    let cdn = format!("http://localhost:{port}/gen/2M/mod.zip?seed=2614");
+    let dir = tempfile::tempdir().unwrap();
+    let refused = handed_over(link.clone(), None, dir.path()).await;
+    assert!(
+        matches!(refused, Err(mdm_engine::Error::BotCheck)),
+        "{refused:?}"
+    );
+    let out = handed_over(link.clone(), Some(&cdn), dir.path())
+        .await
+        .expect("the download goes on where the browser's ended");
+    let mut want = vec![0; 2 << 20];
+    content::fill(2614, 0, &mut want);
+    assert!(
+        std::fs::read(&out.path).unwrap() == want,
+        "content mismatch"
+    );
+    assert_eq!(out.path.file_name().unwrap(), "mod.zip");
+    // The look, as Link grabber's and the information window's.
+    let at: url::Url = link.parse().unwrap();
+    let alone = mdm_engine::probe_kept(at.clone(), Default::default(), &fast_opts()).await;
+    assert!(
+        matches!(alone, Err(mdm_engine::Error::BotCheck)),
+        "{alone:?}"
+    );
+    let opts = Options {
+        browser_final: Some(cdn.parse().unwrap()),
+        ..fast_opts()
+    };
+    let (info, _) = mdm_engine::probe_kept(at, Default::default(), &opts)
+        .await
+        .expect("looked at where the browser's download ended");
+    assert_eq!(
+        (info.file_name.as_str(), info.size),
+        ("mod.zip", Some(2 << 20))
+    );
+    tokio::time::timeout(SETTLE, s.settled())
+        .await
+        .expect("every request ends");
+    let log = s.log();
+    // The mirror address never gave a byte; every byte came from the CDN's host, without the
+    // link's cookie (another host) and with the page as Referer.
+    assert!(
+        log.iter()
+            .filter(|e| e
+                .host
+                .as_deref()
+                .is_some_and(|h| h.starts_with("127.0.0.1")))
+            .all(|e| e.outcome == "fault:js_challenge"),
+        "{log:?}"
+    );
+    let served: Vec<_> = log
+        .iter()
+        .filter(|e| e.status == 200 || e.status == 206)
+        .collect();
+    assert!(!served.is_empty());
+    for e in served {
+        assert!(
+            e.host
+                .as_deref()
+                .is_some_and(|h| h.starts_with("localhost")),
+            "{e:?}"
+        );
+        assert_eq!(e.cookie, None, "the link's cookie reached another host");
+    }
+}
+
 /// The span a ranged request asked for (`bytes=a-b`), in bytes.
 fn asked_len(range: &str) -> Option<u64> {
     let (a, b) = range.strip_prefix("bytes=")?.split_once('-')?;
