@@ -10323,8 +10323,7 @@ source = "git+https://github.com/anefzaoui/windows-link.git?rev=e2d5bea2b4d391d0
 [[package]]
 name = "windows-link"
 version = "0.101.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f4e57b2aae53a240c62b65069a63eaf8d5fa747f5d0d8e670c5210a98847bce4"
+source = "git+https://github.com/anefzaoui/windows-link.git?rev=0897c4e949e92f18c1419238f69b33a4b3250190#0897c4e949e92f18c1419238f69b33a4b3250190"
 
 [[package]]
 name = "windows-numerics"
