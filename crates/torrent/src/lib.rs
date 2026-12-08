@@ -5690,8 +5690,9 @@ mod tests {
 
     /// #2738: on a swarm on this computer (one seeder sending 256 KiB/s), three files of the
     /// same size arrive in their priorities' order, Maximum, then High, then Normal, whatever
-    /// their names say; given before the add (as the app does at Start, in order), or set
-    /// while it is paused (rarest first).
+    /// their names say; given before the add (as the app does at Start, in order), set while
+    /// it is paused (rarest first), or changed while its pieces arrive (the next piece asked
+    /// for follows the new ones).
     #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
     async fn higher_priority_files_arrive_first() {
         let tmp = tempfile::tempdir().unwrap();
@@ -5805,6 +5806,55 @@ mod tests {
             leecher.remove(&h, false).await.unwrap();
             leecher.stop().await;
         }
+        // Changed while its pieces arrive: started Maximum a, High b, Normal c, then once a's
+        // first pieces are there, Maximum c and Normal a. The leecher takes 64 KiB/s: it asks
+        // for each piece as its limit lets it (else it asks for every piece at once, the peer's
+        // window being larger than this torrent), and a takes four seconds, so the change is
+        // made well before a is whole.
+        let leecher = Torrents::start(offline(&tmp.path().join("l2")))
+            .await
+            .unwrap();
+        leecher.set_download_limit(Some(64 * 1024));
+        leecher.set_priorities(
+            &meta.info_hash,
+            levels([
+                (a, FilePriority::Maximum),
+                (b, FilePriority::High),
+                (c, FilePriority::Normal),
+            ]),
+        );
+        let h = leecher
+            .add(&torrent, &tmp.path().join("got2"), None, vec![addr], false)
+            .await
+            .unwrap();
+        let total = 256 * 1024;
+        let first = wait_for(&leecher, &h, "a's first piece", 30, |s| {
+            s.file_done.get(a).is_some_and(|d| *d > 0)
+        })
+        .await;
+        assert_eq!(
+            (first.file_done[b], first.file_done[c]),
+            (0, 0),
+            "a first, as set at the add"
+        );
+        let want = [
+            (c, FilePriority::Maximum),
+            (b, FilePriority::High),
+            (a, FilePriority::Normal),
+        ];
+        leecher.set_priorities(&h, levels(want));
+        let changed = leecher.stats(&h).unwrap();
+        assert!(
+            changed.file_done[a] <= total / 2,
+            "the change came while a's pieces arrived: {changed:?}"
+        );
+        assert_eq!(
+            finish_order(&leecher, &h, total).await,
+            want.map(|(i, _)| i),
+            "changed while downloading: the new priorities' order"
+        );
+        leecher.remove(&h, false).await.unwrap();
+        leecher.stop().await;
         seeder.stop().await;
     }
 
