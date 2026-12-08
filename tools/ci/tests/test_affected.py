@@ -86,6 +86,28 @@ class GoldenCases(unittest.TestCase):
                          ("true", "true", "true", "true"))
         self.assertEqual(d.codeql_languages(), affected.CODEQL_LANGUAGES)
 
+    def test_codeql_rust_only_for_rust_sources(self):
+        # Rust's sources, manifests and toolchain, CodeQL's configuration and workflow: Rust.
+        for f in ("crates/engine/src/lib.rs", "crates/app/build.rs", "crates/mcp/Cargo.toml",
+                  "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", ".cargo/config.toml",
+                  ".github/codeql/codeql-config.yml", ".github/workflows/codeql.yml"):
+            self.assertIn("rust", run(f).codeql_languages(), f)
+        # A crate reached only through a file it reads, a crate's asset, another workflow or root
+        # file (everything else runs): no Rust; JavaScript and the workflows as before.
+        for f in ("i18n/de.tsv", "docs/index.md", "crates/app/assets/icons/app/mdm-256.png",
+                  "android/app/build.gradle.kts", "tools/ci/affected.py"):
+            self.assertNotIn("rust", run(f).codeql_languages(), f)
+        self.assertEqual(run(".github/workflows/android.yml").codeql_languages(),
+                         ["javascript-typescript", "actions"])
+        self.assertEqual(run("crates/engine/src/lib.rs", "extension/popup.js").codeql_languages(),
+                         ["rust", "javascript-typescript"])
+        # Main, the weekly run and manual runs: every language; nothing judged: every language.
+        for event in ("push", "schedule", "workflow_dispatch"):
+            self.assertEqual(run(event=event).codeql_languages(), affected.CODEQL_LANGUAGES, event)
+        d = affected.Decision()
+        d.full("analyzer error: boom")
+        self.assertEqual(d.codeql_languages(), affected.CODEQL_LANGUAGES)
+
     def test_a_catalog_runs_the_app(self):
         d = run("i18n/de.tsv")
         self.assertIn("mdm-app", d.changed_crates)
@@ -191,6 +213,43 @@ class OtherJobs(unittest.TestCase):
                   "tools/ffmpeg/build.sh", "tools/ffmpeg/components.txt"):
             self.assertEqual(run(f).outputs()["android"], "true", f)
         self.assertEqual(run("crates/nmhost/src/main.rs").outputs()["android"], "false")
+
+    def test_phone_shots(self):
+        # What the phone's screens show: the app, the Android project, the catalogs, the script.
+        for f in ("crates/app/src/phonekit.rs", "crates/app/src/theme.rs", "crates/android/src/lib.rs",
+                  "android/app/src/main/res/values/colors.xml", "i18n/de.tsv",
+                  "tools/shots/android.sh", "tools/android/device.sh", "Cargo.lock"):
+            o = run(f).outputs()
+            self.assertEqual((o["android"], o["phone_shots"]), ("true", "true"), f)
+        # Android runs, its screens don't: the engine, the build and smoke tools, Windows-only code.
+        for f in ("crates/engine/src/lib.rs", "tools/android/smoke.sh", "tools/android/build-android.mjs",
+                  "tools/ffmpeg/build.sh", "crates/app/src/win32.rs"):
+            o = run(f).outputs()
+            self.assertEqual((o["android"], o["phone_shots"]), ("true", "false"), f)
+        # No Android, no screens; main and manual runs take them.
+        self.assertEqual(run("crates/nmhost/src/main.rs").outputs()["phone_shots"], "false")
+        self.assertEqual(run("README.md", event="push").outputs()["phone_shots"], "true")
+
+    def test_store_compliance(self):
+        # What the merged release manifests are made of, and the job itself.
+        for f in ("android/app/src/main/AndroidManifest.xml", "android/app/build.gradle.kts",
+                  "android/build.gradle.kts", "android/gradle/verification-metadata.xml",
+                  "android/app/src/main/res/xml/network_security_config.xml",
+                  ".github/workflows/android.yml"):
+            self.assertEqual(run(f).outputs()["store"], "true", f)
+        # Android runs, the audit doesn't: Kotlin, the app's Rust, the build tools; nor a full run
+        # for something else (a Cargo.lock bump, another workflow).
+        for f in ("android/app/src/main/java/com/misterdownloadmanager/android/MainActivity.kt",
+                  "android/app/src/main/res/values/colors.xml", "crates/app/src/phonekit.rs",
+                  "tools/android/build-android.mjs", "Cargo.lock", ".github/workflows/ci.yml"):
+            o = run(f).outputs()
+            self.assertEqual((o["android"], o["store"]), ("true", "false"), f)
+        self.assertEqual(run("README.md").outputs()["store"], "false")
+        # Main and manual runs always; nothing judged (no base, an error) runs it.
+        self.assertEqual(run("README.md", event="push").outputs()["store"], "true")
+        d = affected.Decision()
+        d.full("no base commit to compare with")
+        self.assertEqual(d.outputs()["store"], "true")
 
 
 class Content(unittest.TestCase):
@@ -404,7 +463,9 @@ class Workflows(unittest.TestCase):
                 if job in ("plan", "ci-ok", "nightly-issue", "checks"):
                     continue
                 block = text.split(f"\n  {job}:\n", 1)[1].split("\n\n  ", 1)[0]
-                self.assertRegex(block, r"needs: plan\n\s+if: .*needs\.plan\.outputs\.", f"{wf}: {job}")
+                # `needs: plan`, or a list that starts with it.
+                self.assertRegex(block, r"needs: (?:plan|\[plan(?:, [\w-]+)*\])\n\s+(?:#.*\n\s+)*if: "
+                                 r".*needs\.plan\.outputs\.", f"{wf}: {job}")
 
     def test_no_other_pull_request_workflow_builds_the_code(self):
         for wf in sorted(self.WF.glob("*.yml")):

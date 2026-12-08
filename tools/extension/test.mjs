@@ -955,6 +955,52 @@ ok("a pre-release add-on nudges only an app older than the latest release");
   ok("#948 Chromium: a name only the address gave is sent as a guess; the rule keeps attachments");
 }
 
+// #2715: a browser's name that says nothing (a long hash) gives way to its page's title: the
+// hand-off marks it a guess and sends the title, so MDM names it from the server's answer, or the
+// title when that names nothing, instead of saving the hash.
+{
+  const tab = { id: 5, url: "https://watch.test/film", title: "The Real Film | Watch", incognito: false };
+  const { api, calls, listeners } = fakeApi({ firefox: false, types: "MKV", tabs: { 5: tab } });
+  load(api, false);
+  await settle();
+  const hash = "5664c3610ae92f1b9c0a3dc88d94ece2";
+  const other = "0123456789abcdef0123456789abcdef";
+  const urlOf = (h) => `https://cdn.test/v/${h}.mkv`;
+  const offered = async (item) => {
+    const before = natives(calls).length;
+    listeners.determining({ id: 500 + before, referrer: tab.url, totalBytes: 1 << 20, ...item }, () => {});
+    await settle();
+    const sent = natives(calls).slice(before);
+    assert.equal(sent.length, 1, `offered: ${JSON.stringify(item)}`);
+    return sent[0];
+  };
+  // No `startedFrom`: the tab it was started in names it.
+  const guessed = await offered({ url: urlOf(hash), finalUrl: urlOf(hash), filename: `${hash}.mkv`, mime: "video/x-matroska", tabId: 5 });
+  assert.equal(guessed.nameGuessed, true, "the hash is only the address's guess");
+  assert.equal(guessed.title, "The Real Film", "the page's title goes with it");
+  assert.equal(guessed.filename, `${hash}.mkv`, "still sent, for Options' file types");
+  assert.equal(guessed.pageUrl, "https://watch.test/film", "its page goes too");
+  // `startedFrom` has the page (a main-frame load): the tab's title still names it.
+  listeners.beforeRequest({ requestId: "d1", method: "GET", url: urlOf(other), tabId: 5, originUrl: tab.url, type: "main_frame" });
+  await settle();
+  const seen = await offered({ url: urlOf(other), finalUrl: urlOf(other), filename: `${other}.mkv`, mime: "video/x-matroska", tabId: 5 });
+  assert.equal(seen.nameGuessed, true, "the hash is only the address's guess");
+  assert.equal(seen.title, "The Real Film", "the title goes even when the load was seen");
+  assert.equal(seen.pageUrl, "https://watch.test/film", "its page goes too");
+  // Words run together are a name, not a hash: it stays, and no title goes with it.
+  const words = "TheLordOfTheRingsExtendedEdition";
+  // (The server's name for it, not the address's: an address's own name is always a guess, #948.)
+  const long = await offered({ url: "https://cdn.test/v/get/7.mkv", finalUrl: "https://cdn.test/v/get/7.mkv", filename: `${words}.mkv`, mime: "video/x-matroska", tabId: 5 });
+  assert.equal(long.nameGuessed, undefined, "a long name of words is the file's own");
+  assert.equal(long.title, undefined, "no title for a name that says something");
+  assert.equal(long.filename, `${words}.mkv`);
+  const own = await offered({ url: "https://cdn.test/v/real.mkv", finalUrl: "https://cdn.test/v/real.mkv", filename: "Real Film (2024).mkv", mime: "video/x-matroska", tabId: 5 });
+  assert.equal(own.nameGuessed, undefined, "a name of its own stays");
+  assert.equal(own.title, undefined, "no title needed");
+  assert.equal(own.filename, "Real Film (2024).mkv");
+  ok("#2715 a hash-named browser download is named by its page's title");
+}
+
 // Right-click → Download with Mister Download Manager: handed over as an explicit request, so
 // the host takes any link (an .html page here); a failure opens the help page's section.
 {
@@ -1411,6 +1457,20 @@ ok("a pre-release add-on nudges only an app older than the latest release");
     assert.deepEqual([p.videoLookup, p.private], [{ page: "https://player.test/embed/1", referrer: "https://blog.test/post" }, true]);
     assert.deepEqual(calls.filter((c) => c[0] === "cookies").at(-1)[1], { url: "https://player.test/embed/1", storeId: "1" }, "the page's cookies, from the private store");
     assert.ok(!natives(calls).some((x) => x.video), "never the window's message");
+    // #1965: a YouTube player embedded in a page under the page's own layer (a webinar room).
+    // The page's copy names the embedded video (`embed`): that goes, with the page as referrer,
+    // never a stream of the page's (the room's own is its presenter's camera). Without `embed`,
+    // or naming anything but a watch address, another site's address is the page's, as before.
+    const room = { id: "ours", url: "https://room.test/live/1", frameId: 0, tab: { id: 7, url: "https://room.test/live/1", incognito: false } };
+    const watch = "https://www.youtube.com/watch?v=SzIaCersLFQ";
+    const roomLookup = async (m) => {
+      await ask(listeners, { type: "video-lookup", src: "", title: "Day 5", at: { x: 1, y: 1 }, ...m }, room);
+      return natives(calls).filter((x) => x.videoLookup).at(-1).videoLookup;
+    };
+    assert.deepEqual(await roomLookup({ url: watch, embed: true }), { page: watch, title: "Day 5", referrer: "https://room.test/live/1" });
+    assert.equal((await roomLookup({ url: watch })).page, "https://room.test/live/1", "no `embed`: the page's own");
+    assert.equal((await roomLookup({ url: "https://other.test/watch?v=SzIaCersLFQ", embed: true })).page, "https://room.test/live/1", "not YouTube's");
+    assert.equal((await roomLookup({ url: `${watch}&list=PL1`, embed: true })).page, "https://room.test/live/1", "not one video's");
   }
   // An app whose rules say nothing of it (an older one): the click as it was, no lookup sent.
   {
@@ -2589,6 +2649,23 @@ const videoPageOn = (() => {
   assert.equal(at("https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?start=5"), "https://www.youtube.com/watch?v=dQw4w9WgXcQ");
   assert.equal(at("https://vimeo.com/123456789?list=abc"), "https://vimeo.com/123456789?list=abc");
   ok("#311: the button sends the video's own page, not the page playing it");
+}
+
+// #1965: a YouTube player embedded in another site's page, under a layer of the page's own (a
+// webinar room): the page's copy shows the button over the player's frame, and names the video
+// its frame plays (its watch address), as the frame's own copy would. An embed of a list names no
+// one video: the page's own, as for any player.
+{
+  const frame = (src) => ({ localName: "iframe", getAttribute: (n) => (n === "src" ? src : null), parentElement: null, parentNode: null, querySelectorAll: () => [] });
+  const room = (src) => videoPageOn({ href: "https://event.room.test/live/1" }, { querySelector: () => null, querySelectorAll: () => [] })(frame(src));
+  assert.equal(room("https://www.youtube.com/embed/SzIaCersLFQ?autoplay=1&controls=0&enablejsapi=1"), "https://www.youtube.com/watch?v=SzIaCersLFQ");
+  assert.equal(room("//www.youtube-nocookie.com/embed/SzIaCersLFQ"), "https://www.youtube.com/watch?v=SzIaCersLFQ", "a scheme-relative src");
+  assert.equal(room("https://youtube.com/embed/SzIaCersLFQ"), "https://www.youtube.com/watch?v=SzIaCersLFQ");
+  assert.equal(room("https://www.youtube.com/embed/videoseries?list=PL1234567890"), "https://event.room.test/live/1", "a list's embed");
+  assert.equal(room("https://www.youtube.com/embed/live_stream?channel=UC123"), "https://event.room.test/live/1", "a channel's live embed");
+  assert.equal(room("https://www.youtube.com.evil.test/embed/SzIaCersLFQ"), "https://event.room.test/live/1", "not YouTube's host");
+  assert.equal(room("https://player.test/embed/SzIaCersLFQ"), "https://event.room.test/live/1", "another site's player");
+  ok("#1965: a YouTube player embedded under a page's layer: the button names its video");
 }
 
 // A page that moves in place (history.pushState): the button sends the address it's at now, not

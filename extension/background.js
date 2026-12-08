@@ -983,10 +983,10 @@ async function tabPage(tabId) {
   const web = (u) => typeof u === "string" && /^https?:\/\//i.test(u);
   try {
     const tab = await ext.tabs.get(tabId);
-    if (web(tab.url)) return { url: tab.url, incognito: Boolean(tab.incognito) };
+    if (web(tab.url)) return { url: tab.url, title: tabTitle(tab), incognito: Boolean(tab.incognito) };
     if (tab.openerTabId >= 0) {
       const opener = await ext.tabs.get(tab.openerTabId);
-      if (web(opener.url)) return { url: opener.url, incognito: Boolean(opener.incognito) };
+      if (web(opener.url)) return { url: opener.url, title: tabTitle(opener), incognito: Boolean(opener.incognito) };
     }
   } catch {
     // Gone already: `pageOf` looks again.
@@ -2269,8 +2269,19 @@ function untyped(name) {
 // id, `videoplayback`), or a long hash (#345).
 function meansNothing(name) {
   const [stem, ext] = splitExtension(name);
-  const hash = stem.length >= 24 && /^[A-Za-z0-9=_-]+$/.test(stem) && (stem.match(/[-_]/g) || []).length <= 2;
-  return !ext || isScriptName(name) || hash;
+  return !ext || isScriptName(name) || looksHashed(stem);
+}
+// A hash or a random token, not words (#345, #2730): 24 characters or more of letters, digits and
+// `=`, at most two `-` or `_`; hex digits only, or letters of which fewer than one in four is a
+// vowel (base64). Words carry vowels, so a long name run together (`MicrosoftEdgeEnterpriseX64`)
+// stays a name. The engine's `naming::looks_hashed` is the same test.
+function looksHashed(stem) {
+  if (!(stem.length >= 24 && /^[A-Za-z0-9=_-]+$/.test(stem) && (stem.match(/[-_]/g) || []).length <= 2)) return false;
+  const core = stem.replace(/[^A-Za-z0-9]/g, "");
+  if (/^[0-9A-Fa-f]+$/.test(core)) return true;
+  const letters = (core.match(/[A-Za-z]/g) || []).length;
+  const vowels = (core.match(/[aeiou]/gi) || []).length;
+  return vowels * 4 < letters;
 }
 // The tab's title as a file's stem: what a file name can't hold becomes a space, at most 150 characters.
 function cleanTitle(title) {
@@ -2907,25 +2918,36 @@ async function browserProxy(url, incognito) {
 // from (`startedFrom`); else the tab it was started in, as its load started (`tabPage`: the tab
 // may be closed or elsewhere by now), or as it is now (for a link opened in a tab of its own,
 // the tab that opened it), else the active tab of the window last used, from the same kind of
-// window (private or not). "" when none is a web page other than the file itself.
+// window (private or not). `{page: "", title: ""}` when none is a web page other than the file
+// itself; `title` is that tab's title, for a file name that says nothing (#2715).
 async function pageOf(item, urls) {
   const web = (u) => typeof u === "string" && /^https?:\/\//i.test(u) && u.length <= URL_MAX && !urls.includes(u);
   forget(startedFrom, 120000);
   const seen = urls.map((u) => startedFrom.get(u)).find(Boolean);
-  if (seen && web(seen.page)) return seen.page;
   const same = (tab) => tab && Boolean(tab.incognito) === Boolean(item.incognito);
   // The page its tab showed as the load started (`tabPage`).
   const then = seen && seen.tab ? await seen.tab : null;
-  if (same(then) && web(then.url)) return then.url;
+  if (seen && web(seen.page)) {
+    // Its title, from the tab that showed that page: as the load started, else now, when it is
+    // still that page (not another the tab went to since).
+    let tab = same(then) && then.url === seen.page ? then : null;
+    const id = item.tabId >= 0 ? item.tabId : seen.tabId >= 0 ? seen.tabId : -1;
+    if (!tab && id >= 0) {
+      const now = await tabPage(id);
+      if (same(now) && now.url === seen.page) tab = now;
+    }
+    return { page: seen.page, title: tab ? tab.title || "" : "" };
+  }
+  if (same(then) && web(then.url)) return { page: then.url, title: then.title || "" };
   const tabId = item.tabId >= 0 ? item.tabId : seen && seen.tabId >= 0 ? seen.tabId : -1;
   try {
     let tab = tabId >= 0 ? await ext.tabs.get(tabId) : (await ext.tabs.query({ active: true, lastFocusedWindow: true }))[0];
     if (same(tab) && !web(tab.url) && tab.openerTabId >= 0) tab = await ext.tabs.get(tab.openerTabId);
-    if (same(tab) && web(tab.url)) return tab.url;
+    if (same(tab) && web(tab.url)) return { page: tab.url, title: tabTitle(tab) };
   } catch {
     // The tab is gone: no page.
   }
-  return "";
+  return { page: "", title: "" };
 }
 
 // `explicit`: the user asked for this one (the right-click item), so Options' automatic-capture
@@ -3050,23 +3072,28 @@ function leftAlone(c, item, url) {
 }
 
 // Offer the download to the app under `name`; true if it took it. `nameGuessed`: `name` is only
-// its address's (`addressNamed`).
+// its address's (`addressNamed`). A name that says nothing (a hash, a bare id) gives way to the
+// page's title (#2715), as the popup's media list names its files: the app names it from the
+// server's answer, or the title when that names nothing.
 async function offer(item, url, name, nameGuessed = false) {
   const first = firstUrl(item);
+  const found = item.page ? { page: item.page, title: "" } : await pageOf(item, [first, url, item.url].filter(Boolean));
+  const title = meansNothing(name) ? found.title : "";
   const reply = await handOff({
     url: first,
     finalUrl: url,
     // The addresses the browser's redirects went through to it (#1540: their cookies go too).
     hops: hopsTo(url),
     referrer: item.referrer,
-    page: item.page || (await pageOf(item, [first, url, item.url].filter(Boolean))),
+    page: found.page,
     filename: name,
-    nameGuessed,
+    nameGuessed: nameGuessed || Boolean(title),
     size: item.totalBytes > 0 ? item.totalBytes : item.fileSize,
     mime: item.mime,
     post: postOf(first),
     incognito: item.incognito,
     storeId: item.cookieStoreId,
+    ...(title ? { title } : {}),
   });
   if (reply.ok) {
     await ext.storage.local.remove("declined").catch(() => {});
@@ -4210,8 +4237,15 @@ async function videoAddress(m, page, sender) {
     return "";
   }
   if (m.url === null) return "";
+  // #1965: a YouTube player embedded in the page under a layer of the page's own (a webinar
+  // room): video.js names the embedded video, on another site than the page's.
+  if (embeddedVideo(m, named)) return named;
   return named && siteKey(named) === siteKey(page) ? named : page;
 }
+
+// The button's video is a YouTube player embedded in its page (#1965: video.js embeddedYouTube),
+// named by its watch address.
+const embeddedVideo = (m, named) => m.embed === true && /^https:\/\/www\.youtube\.com\/watch\?v=[\w-]+$/.test(named);
 
 // The title of the page the button's video is on, without its site's name (withoutSiteName): the
 // app names the video by it when yt-dlp knows it only by its address (a stream's `playlist`,
@@ -4237,7 +4271,10 @@ async function videoTarget(m, page, sender) {
   // null): the feed is never sent as its page, only the video's own plain file, if it has one.
   // Either way no stream the tab loaded goes with it (a feed's first stream may be another
   // video's), nor the page's title (the feed's).
-  const post = !youtube && Boolean(named) && named !== page;
+  // An embedded YouTube player (#1965) is no post, and no stream the page loaded is its video
+  // (a webinar room's own is its presenter's camera).
+  const embedded = !youtube && embeddedVideo(m, named);
+  const post = !youtube && !embedded && Boolean(named) && named !== page;
   const feed = !youtube && m.url === null;
   // The video's own file (video.js leaves it out beside a post a big site's reader knows), or a
   // stream it plays, still goes as `src`, with the page for its Referer.
@@ -4246,7 +4283,7 @@ async function videoTarget(m, page, sender) {
   // (`video-played`): goes as its `src`, a feed's or a post's too, with the page's title (the
   // only one there is for it).
   const played = playedItem(tab.id, m.played, sender.frameId || 0);
-  const src = file || (played ? played.url : "") || (post || feed ? "" : await streamFor(sender));
+  const src = file || (played ? played.url : "") || (post || feed || embedded ? "" : await streamFor(sender));
   if (!named && !src) return null;
   const own = named || page;
   return {

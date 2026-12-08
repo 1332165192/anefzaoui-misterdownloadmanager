@@ -122,7 +122,7 @@ one:
 | `...-x64.zip` | You want the plain programs without an installer. |
 | `...-setup-arm64.exe`, `...-portable-arm64.zip`, `...-arm64.zip` | The same three for **Windows on ARM** (Snapdragon and other ARM PCs). |
 | `...-setup-x86.exe`, `...-portable-x86.zip`, `...-x86.zip` | The same three for **32-bit Windows 10**, MDM's own ffmpeg included. |
-| `...-setup-win7-x64.exe`, `...-setup-win7-x86.exe` and their zips | From a later release (none in 0.5.2): **Windows 7 SP1** (experimental, not yet tried on a real Windows 7 PC): OpenGL only, no browser extension there, your own yt-dlp. See [Windows 7](docs/windows-7.md). |
+| `...-setup-win7-x64.exe`, `...-setup-win7-x86.exe` and their zips | From a later release (none in 0.5.2): **Windows 7 SP1** (experimental, not yet tried on a real Windows 7 PC): OpenGL only, no browser extension there, a yt-dlp built for Windows 7. See [Windows 7](docs/windows-7.md). |
 | `...-extension-chromium.zip` | You want to add the browser extension by hand (Chrome, Edge, Brave, Opera, Vivaldi). From the stores is easier: [Add to Chrome](https://chromewebstore.google.com/detail/mister-download-manager/ejoleppdfgjdndddcjoehopknmlglojp), [Add to Firefox](https://addons.mozilla.org/firefox/addon/mister-download-manager/). |
 
 The ARM64 and 32-bit files come with every release from 0.6.0; **Check for updates** keeps each
@@ -321,7 +321,7 @@ right-to-left window.
   </tr>
   <tr>
     <td><img src="docs/images/add-url.webp" alt="Add URL"><br><sub><b>Add a download</b>: paste a link, or let MDM catch it from your browser.</sub></td>
-    <td><img src="docs/images/add-torrent.webp" alt="Add torrent"><br><sub><b>Torrents and magnet links</b>: pick the files you want, skip the rest.</sub></td>
+    <td><img src="docs/images/add-torrent.webp" alt="Add torrent"><br><sub><b>Torrents and magnet links</b>: pick the files you want, skip the rest; find them by name, <code>*.srt</code> or a regular expression.</sub></td>
   </tr>
   <tr>
     <td><img src="docs/images/progress-torrent.webp" alt="A torrent's progress window"><br><sub><b>A torrent's progress</b>: its files, peers, trackers and pieces, in tabs.</sub></td>
@@ -361,7 +361,7 @@ right-to-left window.
   right-click menu's **Download all links** brings the page's pictures too, hidden until you ask.
 - **Downloads videos** from web pages (a button appears just above the video, never over the picture, on many pages before it plays, dark or light as the site is; playlists,
   subtitles, also those a page's own player shows, the sound alone), **image galleries** with gallery-dl, and **torrents and magnet links**
-  (sequential order, RSS feeds, your own trackers and an optional public tracker list for more peers; finished torrents share
+  (files picked by search, `*.srt` or a regular expression; sequential order, RSS feeds, your own trackers and an optional public tracker list for more peers; finished torrents share
   only once you say yes, stop at a share ratio of 1.00, use at most half your upload speed and pause on metered connections).
 - **Many links at once**: the Link grabber sorts them into packages and extracts the archives
   (zip, 7z, rar) when they're in. Give it an **FTP folder or a web server's "Index of" page** and it
@@ -553,9 +553,12 @@ pieces fit.
 MDM is young: the engine, the main window and the browser integration are solid on Windows and
 Linux, and some corners are still "good enough for now".
 
-- **Translations are machine-made.** Rows marked `#, machine` in [`i18n/`](i18n) wait for a
-  native speaker; fixing one is a one-line pull request ([how](docs/languages.md)). Malay's
-  menus, toolbar and download-list columns have been reviewed by a native speaker.
+- **Translations are machine-made, and you can fix them on
+  [Weblate](https://hosted.weblate.org/projects/mister-download-manager/).** Every language's texts
+  are there in your browser: approve a good one, rewrite a poor one, and Weblate sends the changes
+  here as a pull request. Rows marked `#, machine` in [`i18n/`](i18n) wait for a native speaker;
+  a pull request on the catalog works too ([how](docs/languages.md)). Malay's menus, toolbar and
+  download-list columns have been reviewed by a native speaker.
 - Not yet: code signing. The macOS builds are untested; on Linux, screen readers (Orca) and
   Flatpak browsers aren't supported yet.
 

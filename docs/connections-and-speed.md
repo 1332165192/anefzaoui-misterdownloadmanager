@@ -144,6 +144,29 @@ The same goes for any download whose server sends no size and takes no ranges, a
 makes as you ask for it among them: **Stop and keep** keeps what arrived so far as its file, not
 the whole file. To get such a file whole, let it finish.
 
+### When the server never says the size
+
+A server that sends no size ends its answer the same way when the file is done as when its
+connection is cut early (by the network, a proxy, or the server's own time limit). So when such
+an answer ends, MDM asks the server once more, for the last byte that arrived and what comes
+after it:
+
+- If the server sends that part and says the file is longer, the download was cut short: it
+  fails with **the connection closed before the part was complete**, and its log says how much
+  arrived of how much. It never shows as **Complete**. **Resume** starts it over (with no size,
+  the server can't continue it). The same goes when the server sends the whole file again,
+  longer, and both answers carry the same version mark (a strong ETag or the same Last-Modified
+  date).
+- If the server says the file ends there, it is finished, and its log says all of it arrived.
+- If the server says nothing more (no size, no parts, or no answer), or sends the whole file
+  again with nothing to show it's the same version (a file made as you ask for it, such as a zip
+  built on the fly or an export, can come out a different length each time), there is no way to
+  tell. The file is finished as it came, and its log says the size couldn't be checked. If such
+  a file turns out damaged, download it again, or check it against a checksum from its site.
+
+A cut that the server's answer itself shows (a chunked answer without its last chunk, an HTTPS
+connection closed without its own end, a size given and not reached) fails the download at once.
+
 ## Through your VPN only: the network adapter and its kill switch
 
 **Options → Proxy / Socks → Network adapter** holds every connection MDM opens to one network

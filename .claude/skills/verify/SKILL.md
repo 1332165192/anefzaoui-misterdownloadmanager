@@ -29,10 +29,24 @@ the PR. Check what the diff touches against [REVIEW.md](../../../REVIEW.md) as w
 
 ## 1. Cheap checks (before any push)
 
+Run `tools/dev/verify.ps1` first (`tools/dev/verify.sh` on Linux and macOS): one command that does
+the steps below for the crates the diff touches, takes a build slot, runs the add-on and website checks
+when their files changed, makes a real download through the lab server and the real program, and
+prints a `Verified:` / `Not verified:` block to paste into the PR. `-Base <ref>` (default
+`origin/main`), `-Fast` (no tests, no smoke test), `-Only <step>` (changes, fmt, clippy, test, rules,
+catalog, addon, website, smoke). It stops at the first failure and never leaves a server or MDM
+running. What it cannot do stays manual, in section 2 and after: a window or dialog in the app,
+screenshots, the Linux test machine and the macOS runner, real browsers (`tools/extension/e2e.mjs`),
+installers, Android. Its summary names those under `Not verified:`; add what you ran by hand.
+
+The steps one by one, when you need to run one yourself:
+
 ```
 cargo fmt --all
 cargo clippy --all-targets -- -D warnings
 cargo test -p <every crate the diff touches>
+python tools/ci/lint_rules.py --base origin/main   # review catches as rules (CI runs it too)
+typos website docs README.md CHANGELOG.md   # docs and website spelling (the Docs workflow; words in .typos.toml)
 python tools/i18n/extract.py            # after any new user-visible text; then translate
 python tools/extension/locales.py       # after any add-on text; git diff --exit-code -- extension/_locales
 node tools/extension/test.mjs           # any change under extension/
@@ -40,7 +54,9 @@ tools/dev/check-cross.ps1               # clippy for Linux and macOS from Window
 ```
 
 A test that fails now and then is a bug: never rerun it until it passes, never add a sleep or
-skip it. Find why, or delete it and say why in the PR.
+skip it. Find why, or delete it and say why in the PR. A new or changed test is run 10 times
+before the push, as CI's `flaky` job will (it runs on Linux):
+`python tools/ci/changed_tests.py --base origin/main --runs 10`.
 
 ## 2. Run it for real
 
@@ -174,6 +190,10 @@ The PR body ends its verification part with two lines:
 Verified: <how: real window / e2e in Chrome, Firefox / Linux test machine / labserver / tests only>
 Not verified: <what wasn't: an OS, a setup, a screen reader, a real site> (or "nothing left")
 ```
+
+An agent's PR names its issues with `Refs #N`, never `Fixes #N`, `Closes #N` or `Resolves #N`:
+those close the issue at the merge, before the fix is checked with its reporter. The maintainer
+closes it after merging, with a note. CI fails an agent's PR that uses them (`pr-refs`).
 
 ## 5. Three strikes
 

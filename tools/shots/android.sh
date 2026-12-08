@@ -115,6 +115,9 @@ start_in() {
 # Every screen in the mode the phone is in now, named `<lang>-<mode>-<screen>`.
 screens() {
   local tag=$1
+  # Home, the dashboard, with the downloads start_in added already counted.
+  show phone-tab:home 3
+  shot "$tag-home"
   show phone-tab:downloads 4
   shot "$tag-main"
   share "$LAB/gen/352M/blender-5.0-linux-x64-copy.tar.xz"
@@ -175,6 +178,8 @@ for lang in en de ar; do
     for mode in no yes; do
       night "$mode"
       [ "$mode" = yes ] && m=dark || m=light
+      show phone-tab:home 3
+      shot "tablet-$m-home"
       show phone-tab:downloads 3
       shot "tablet-$m-main"
       share "$LAB/gen/352M/blender-5.0-linux-x64-copy.tar.xz"
@@ -191,7 +196,7 @@ done
 # What TalkBack reads (#2492): the app fresh on its empty Downloads screen and on Settings, with
 # TalkBack on, their accessibility trees as uiautomator reads them (the tree TalkBack reads),
 # kept as `talkback-<screen>.xml`, Settings after a trip to the home screen and back. The
-# navigation bar's four tabs and the Add link button must be named there: the app's screen once
+# navigation bar's five tabs and the Add link button must be named there: the app's screen once
 # read as one unlabelled view. On an empty list nothing moves, so the tree settles for
 # uiautomator. Skipped (said so) where the image has no TalkBack.
 TALKBACK=com.google.android.marvin.talkback
@@ -226,7 +231,7 @@ talkback() {
     adb shell cat /sdcard/mdm-a11y.xml > "$OUT/talkback-$screen.xml"
     adb shell rm /sdcard/mdm-a11y.xml
     shot "talkback-$screen"
-    for name in Downloads Browser Queues Settings "Add link"; do
+    for name in Home Downloads Browser Queues Settings "Add link"; do
       [ "$screen" = settings ] && [ "$name" = "Add link" ] && continue
       grep -qE "(text|content-desc)=\"$name\"" "$OUT/talkback-$screen.xml" || missing="$missing $screen:'$name'"
     done

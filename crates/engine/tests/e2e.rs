@@ -2073,6 +2073,68 @@ async fn a_part_without_the_digest_is_refused_once_going_by_it() {
     }
 }
 
+/// #2730: a CDN whose origins each keep their own copy of a file, under their own dates and
+/// without an ETag (gedown.360safe.com's): a resumed download that meets the other copy compares
+/// its bytes with its own copy's, finds them the same and goes on with both, asking its ranges
+/// without `If-Range` from then on, and the file is whole. It stopped as a changed file before,
+/// on every resume.
+#[tokio::test]
+async fn resume_across_dated_copies_without_an_etag_goes_on_by_their_bytes() {
+    let s = server("rate=1M&etag=none").await;
+    let (_dir, state) = paused(&s, "/gen/8M/browser.rpm?seed=41").await;
+    let saved = mdm_engine::state::ResumeState::load(&state).unwrap();
+    assert!(saved.validators.etag.is_none() && saved.validators.last_modified.is_some());
+    s.set_faults(Faults::parse("rate=1M&etag=none&nodes=2").unwrap());
+    s.clear_log();
+    let out = Download::resume(state.clone(), Default::default(), fast_opts())
+        .unwrap()
+        .wait()
+        .await
+        .expect("the copies have the same bytes");
+    let mut want = vec![0; 8 << 20];
+    content::fill(41, 0, &mut want);
+    assert!(std::fs::read(&out.path).unwrap() == want);
+    tokio::time::timeout(SETTLE, s.settled()).await.unwrap();
+    let log = s.log();
+    // Compared: each copy asked for the same part by its own date.
+    let dates: std::collections::HashSet<_> =
+        log.iter().filter_map(|e| e.if_range.clone()).collect();
+    assert!(dates.len() >= 2, "{dates:?}");
+    // Then the ranges went on without If-Range.
+    assert!(log.iter().any(|e| e.status == 206 && e.if_range.is_none()));
+}
+
+/// ... and a copy whose bytes differ (another version at the same size) still stops it as a
+/// changed file, nothing of it written: never two versions in one file.
+#[tokio::test]
+async fn dated_copies_whose_bytes_differ_stop_the_download() {
+    let s = server("rate=1M&etag=none").await;
+    let (dir, state) = paused(&s, "/gen/8M/browser.rpm?seed=42").await;
+    let part = mdm_engine::naming::part_path(&dir.path().join("browser.rpm"));
+    let before = std::fs::read(&part).unwrap();
+    s.set_faults(Faults::parse("rate=1M&etag=none&nodes=2&node_bytes=1").unwrap());
+    let err = tokio::time::timeout(
+        std::time::Duration::from_secs(60),
+        Download::resume(state, Default::default(), fast_opts())
+            .unwrap()
+            .wait(),
+    )
+    .await
+    .expect("it ends")
+    .unwrap_err();
+    assert!(matches!(err, mdm_engine::Error::FileChanged), "{err}");
+    let after = std::fs::read(&part).unwrap();
+    // What the download's own copy sent may be written; nothing of the other copy is.
+    let mut own = vec![0; after.len()];
+    content::fill(42, 0, &mut own);
+    for (i, (a, b)) in after.iter().zip(&before).enumerate() {
+        assert!(
+            a == b || *a == own[i],
+            "byte {i} is neither the old one nor its copy's"
+        );
+    }
+}
+
 /// A different mirror's same-size answer under other validators must not replace the
 /// validators of the bytes already on disk when its Last-Modified differs.
 #[tokio::test]

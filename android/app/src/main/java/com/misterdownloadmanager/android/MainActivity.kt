@@ -37,12 +37,14 @@ import java.io.File
  */
 class MainActivity : GameActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
-        if (detached) {
-            // Opened again while the downloads went on without a screen (onDestroy): the app
-            // closes as Exit does (they stop and save where they are) and starts again in a new
-            // process, where they go on at once. Before GameActivity's onCreate, which would wait
-            // for the destroyed activity's native side to end, which it can't (no window to close).
-            Log.i("mdm", "opened again after its screen was closed: starting the app again")
+        if (detached || Headless.running) {
+            // Opened again while the downloads went on without a screen (onDestroy), or while
+            // the Scheduler's alarm runs the app without one (Headless, #2515): the app closes
+            // as Exit does (they stop and save where they are, the running queues noted) and
+            // starts again in a new process, where they go on at once. Before GameActivity's
+            // onCreate, which would wait for the native side to end, which it can't (no window
+            // to close), or would start a second one.
+            Log.i("mdm", "opened while the app ran without a screen: starting the app again")
             nativeEnding()
             Notices.clearRunning(applicationContext)
             Transfers.stop(applicationContext)
@@ -379,6 +381,20 @@ class MainActivity : GameActivity() {
      * torrent.
      */
     private fun links(intent: Intent?) {
+        // A queue's due notice tapped (Android didn't let MDM start it by itself, #2515): the
+        // queue starts, once, as its own Start starts it. Any app may send this intent, so it
+        // counts only for the queue whose notice MDM posted, at its time (Alarms.dueQueue).
+        if (intent?.action == Alarms.ACTION_START_QUEUE) {
+            val queue = intent.getStringExtra(Alarms.EXTRA_QUEUE)
+            intent.action = Intent.ACTION_MAIN
+            if (queue != null && Alarms.dueQueue(this, queue)) {
+                Alarms.clearNotice(this)
+                nativeStartQueue(queue)
+            } else {
+                Log.w("mdm", "a request to start a queue that isn't due: ignored")
+            }
+            return
+        }
         // The emulator's smoke test (android/README.md): a debug build downloads the address it
         // is given at once. Never in a release build.
         if (BuildConfig.DEBUG) {
@@ -551,12 +567,14 @@ class MainActivity : GameActivity() {
     override fun onStart() {
         super.onStart()
         Startup.onStart()
+        inFront = true
         nativeVisible(1)
     }
 
     /** In the background: the app's work (queues, a download's end) goes on without a window. */
     override fun onStop() {
         Startup.onStop()
+        inFront = false
         nativeVisible(0)
         super.onStop()
     }
@@ -634,6 +652,9 @@ class MainActivity : GameActivity() {
 
     private external fun nativeFile(path: String)
 
+    /** A queue's due notice tapped: the queue starts (#2515). */
+    private external fun nativeStartQueue(name: String)
+
     private external fun nativeTestDownload(url: String)
 
     private external fun nativeTestQueue(urls: String)
@@ -649,10 +670,19 @@ class MainActivity : GameActivity() {
     /** 1 in front, 0 not (an Int: libmdm.so reads it the same with any JNI binding). */
     private external fun nativeVisible(visible: Int)
 
-    private companion object {
+    companion object {
         /** An activity has started the native side in this process (once per process). */
         @Volatile
         private var started = false
+
+        /** Whether an activity started the native side in this process ([Headless]). */
+        val nativeStarted: Boolean
+            get() = started
+
+        /** The activity is in front (started): its window ticks the Scheduler ([Alarms]). */
+        @Volatile
+        var inFront = false
+            private set
 
         /**
          * The activity was destroyed while downloads ran and the app goes on without a screen

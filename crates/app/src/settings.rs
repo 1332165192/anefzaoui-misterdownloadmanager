@@ -692,6 +692,9 @@ pub struct Settings {
     /// The Scheduler's window as the user last sized it: its client, width and height in the
     /// layout's points. None: IDM's.
     pub scheduler_size: Option<[u32; 2]>,
+    /// Download File Info's width as the user last left it (#2488): its client's, in the layout's
+    /// points. None: its least (IDM's).
+    pub file_info_width: Option<u32>,
     /// Link grabber (#1774): how many levels of subfolders an FTP folder or a web server's
     /// listing ("Index of") given to it is read into, 0 for the folder's own files only (at most
     /// `mdm_engine::folder::MAX_DEPTH`). 3.
@@ -935,6 +938,7 @@ impl Default for Settings {
             grabber_hide_pages: true,
             grabber_size: None,
             scheduler_size: None,
+            file_info_width: None,
             grabber_depth: 3,
             grabber_types: String::new(),
             cnl_on: false,
@@ -1526,6 +1530,7 @@ impl Settings {
             secs: self
                 .torrent_stop_minutes_on
                 .then(|| u64::from(self.torrent_stop_minutes.max(1)) * 60),
+            idle_secs: None,
         }
     }
 
