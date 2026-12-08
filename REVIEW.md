@@ -18,7 +18,8 @@ fix. Exceptions are a `<rule>-ok: <reason>` comment on the line or the line abov
 - `tools/ci/pr_body.py` (the PR description workflow, run from the base branch's copy): the
   description has `Verified:` and `Not verified:` lines; a change users see moves ROADMAP.md or
   says `Roadmap: none (<why>)`; CHANGELOG.md likewise, as a warning; the description holds no
-  local private path (`pr-private-path`). A fork's PR is warned only.
+  local private path (`pr-private-path`); an agent's PR (Claude Code's footer) names issues with
+  `Refs #N`, never `Fixes/Closes/Resolves #N` (`pr-refs`). A fork's PR is warned only.
 - `tools/ci/lint_rules.py` (the `checks` job): a fixed sleep added to test code (`sleep`); a
   Windows API call outside `win32.rs` or a libc call outside `unix.rs` in the app
   (`platform-calls`); `allow(unsafe_code)` outside the files that own it (`unsafe-code`); a test
