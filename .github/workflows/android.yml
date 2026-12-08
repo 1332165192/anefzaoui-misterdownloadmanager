@@ -34,6 +34,14 @@ on:
   # Every pull request: the plan job decides (a workflow-level paths list can't follow the crate
   # graph).
   pull_request:
+    # A change to the website or the docs only (as ci.yml): nothing here to build or check.
+    paths-ignore:
+      - "website/**"
+      - "tools/website/**"
+      - "tools/contributors.py"
+      - "i18n/site/**"
+      - "docs/**"
+      - "**/*.md"
   workflow_dispatch:
 
 concurrency:
