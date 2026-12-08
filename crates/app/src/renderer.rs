@@ -2511,6 +2511,12 @@ fn load_llvmpipe() -> Result<(), String> {
 
 /// The window's options for one way of drawing.
 fn configure(opts: &mut eframe::NativeOptions, attempt: Attempt) {
+    // No dithering (eframe's default adds a fraction of a level of noise to every colour before
+    // rounding it to 8 bits): each renderer rounds that noise with its own precision, so a flat
+    // colour came out a level apart, pixel by pixel, from one renderer to the next (the title
+    // bar's #2672ec as 37/38 and 113/114). Without it a colour MDM composed whole
+    // (`crate::pixels`) is drawn as it is by every renderer.
+    opts.dithering = false;
     match attempt {
         // Mesa's OpenGL is loaded already (`run`); the test copies' OpenGL that fails is Windows'
         // own, not this one.
