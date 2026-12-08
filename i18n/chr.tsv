@@ -16,7 +16,7 @@
 #. Click'n'Load window: a page whose web site the browser doesn't name, so MDM can't tell which site it is
 #. {n} = a number (keep the braces as they are)
 #, machine
-@plural	An unknown site wants to send {n} link to Link grabber.|An unknown site wants to send {n} links to Link grabber.	ᏂᎦᏔᎲᎾ ས་ᏚᏓᏢᏒᎢ ᎤᏚᎵᎭ {n} ᎠᏕᎳᏗᏗᏍᏙᏗ ᎦᏟᏐᏗᏱ ᎦᏟᏐᏗᏍᎩ.|ᏂᎦᏔᎲᎾ ས་ᏚᏓᏢᏒᎢ ᎤᏚᎵᎭ {n} ᎠᏕᎳᏗᏗᏍᏙᏗ ᎦᏟᏐᏗᏱ ᎦᏟᏐᏗᏍᎩ.
+@plural	An unknown site wants to send {n} link to Link grabber.|An unknown site wants to send {n} links to Link grabber.	ᏂᎦᏔᎲᎾ ᏚᏓᏢᏒᎢ ᎤᏚᎵᎭ {n} ᎠᏕᎳᏗᏗᏍᏙᏗ ᎦᏟᏐᏗᏱ ᎦᏟᏐᏗᏍᎩ.|ᏂᎦᏔᎲᎾ ᏚᏓᏢᏒᎢ ᎤᏚᎵᎭ {n} ᎠᏕᎳᏗᏗᏍᏙᏗ ᎦᏟᏐᏗᏱ ᎦᏟᏐᏗᏍᎩ.
 #. count in traypanel.rs
 #. the notification-area icon's panel (#1365), under the downloads it lists: how many others are running; {n} a number
 #. {n} = a number (keep the braces as they are)
@@ -1910,7 +1910,7 @@
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for LuLu (macOS); Rules, Show..., Edit Rule, Allow are LuLu's own names
 #, machine
-	Click LuLu's icon in the menu bar → Rules → Show..., find Mister Download Manager, and edit its rule (Edit Rule) to Allow.	LuLu ᎤᏤᎵ ᏗᏓᎧᏃᏗ ᎤᏜᏅᏛ ᎬᏔᏂད་ → Rules → Show..., ᎭᏩᏛ Mister Download Manager, ᎠᎴ ᎰᏪᎸᎦ ᎤᏂᎧᎲᏍᏗ (Edit Rule) ᎾᎿ Allow.
+	Click LuLu's icon in the menu bar → Rules → Show..., find Mister Download Manager, and edit its rule (Edit Rule) to Allow.	LuLu ᎤᏤᎵ ᏗᏓᎧᏃᏗ ᎤᏜᏅᏛ ᎬᏔᏂ → Rules → Show..., ᎭᏩᏛ Mister Download Manager, ᎠᎴ ᎰᏪᎸᎦ ᎤᏂᎧᎲᏍᏗ (Edit Rule) ᎾᎿ Allow.
 #. message or event log entry in the main window; window title in cnl.rs
 #. title of the notice when Click'n'Load couldn't start
 #. window title: a web page used Click'n'Load (a link site's button that sends its links to this program)

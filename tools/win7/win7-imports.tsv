@@ -48,6 +48,7 @@ dbghelp.dll	MiniDumpWriteDump	5.1	docs: learn.microsoft.com/windows/win32/api/mi
 dwmapi.dll	*	6.0	exports DwmEnableBlurBehindWindow since Windows 6.0 (docs)
 dwmapi.dll	DwmEnableBlurBehindWindow	6.0	docs: sdk-api-src/content/dwmapi/nf-dwmapi-dwmenableblurbehindwindow.md (Windows Vista [desktop apps only])
 dwmapi.dll	DwmGetWindowAttribute	6.0	docs: sdk-api-src/content/dwmapi/nf-dwmapi-dwmgetwindowattribute.md (Windows Vista [desktop apps only])
+dwmapi.dll	DwmIsCompositionEnabled	6.0	docs: sdk-api-src/content/dwmapi/nf-dwmapi-dwmiscompositionenabled.md (Windows Vista [desktop apps only])
 dwmapi.dll	DwmSetWindowAttribute	6.0	docs: sdk-api-src/content/dwmapi/nf-dwmapi-dwmsetwindowattribute.md (Windows Vista [desktop apps only])
 dwrite.dll	*	6.1	DirectWrite, new in Windows 7 (and Vista SP2 with its Platform Update)
 dwrite.dll	DWriteCreateFactory	6.0	docs: sdk-api-src/content/dwrite/nf-dwrite-dwritecreatefactory.md (Windows 7, Windows Vista with SP2 and Platform Update for Windows Vista [desktop apps | UWP apps])

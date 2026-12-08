@@ -43,8 +43,8 @@ msgstr[1] "ᎠᏍᏉᏯ {n} ᏗᏟᎶᏍᏔᏅᎯ ᎦᎸᎠᏗ ᎦᎶᏁᏛ Ꮧ�
 msgctxt "@plural"
 msgid "An unknown site wants to send {n} link to Link grabber."
 msgid_plural "An unknown site wants to send {n} links to Link grabber."
-msgstr[0] "ᏂᎦᏔᎲᎾ ས་ᏚᏓᏢᏒᎢ ᎤᏚᎵᎭ {n} ᎠᏕᎳᏗᏗᏍᏙᏗ ᎦᏟᏐᏗᏱ ᎦᏟᏐᏗᏍᎩ."
-msgstr[1] "ᏂᎦᏔᎲᎾ ས་ᏚᏓᏢᏒᎢ ᎤᏚᎵᎭ {n} ᎠᏕᎳᏗᏗᏍᏙᏗ ᎦᏟᏐᏗᏱ ᎦᏟᏐᏗᏍᎩ."
+msgstr[0] "ᏂᎦᏔᎲᎾ ᏚᏓᏢᏒᎢ ᎤᏚᎵᎭ {n} ᎠᏕᎳᏗᏗᏍᏙᏗ ᎦᏟᏐᏗᏱ ᎦᏟᏐᏗᏍᎩ."
+msgstr[1] "ᏂᎦᏔᎲᎾ ᏚᏓᏢᏒᎢ ᎤᏚᎵᎭ {n} ᎠᏕᎳᏗᏗᏍᏙᏗ ᎦᏟᏐᏗᏱ ᎦᏟᏐᏗᏍᎩ."
 
 #. count in traypanel.rs
 #. the notification-area icon's panel (#1365), under the downloads it lists: how many others are running; {n} a number
@@ -3046,7 +3046,7 @@ msgstr "ᎤᏅᏒ"
 #. the network notice's steps (#2545) for LuLu (macOS); Rules, Show..., Edit Rule, Allow are LuLu's own names
 #, fuzzy
 msgid "Click LuLu's icon in the menu bar → Rules → Show..., find Mister Download Manager, and edit its rule (Edit Rule) to Allow."
-msgstr "LuLu ᎤᏤᎵ ᏗᏓᎧᏃᏗ ᎤᏜᏅᏛ ᎬᏔᏂད་ → Rules → Show..., ᎭᏩᏛ Mister Download Manager, ᎠᎴ ᎰᏪᎸᎦ ᎤᏂᎧᎲᏍᏗ (Edit Rule) ᎾᎿ Allow."
+msgstr "LuLu ᎤᏤᎵ ᏗᏓᎧᏃᏗ ᎤᏜᏅᏛ ᎬᏔᏂ → Rules → Show..., ᎭᏩᏛ Mister Download Manager, ᎠᎴ ᎰᏪᎸᎦ ᎤᏂᎧᎲᏍᏗ (Edit Rule) ᎾᎿ Allow."
 
 #. message or event log entry in the main window; window title in cnl.rs
 #. title of the notice when Click'n'Load couldn't start
