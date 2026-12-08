@@ -514,6 +514,34 @@ pub(crate) fn sizable_window<T>(
     )
 }
 
+/// [`sizable_window`] that isn't the first of its kind (#1741): Download File Info (#2488).
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn sizable_window_nth<T>(
+    ctx: &egui::Context,
+    id: &str,
+    title: &str,
+    least: [f32; 2],
+    start: [f32; 2],
+    minimize: bool,
+    bg: egui::Color32,
+    nth: Nth,
+    body: impl FnMut(&mut Ui, Pos2, [f32; 2]) -> Outcome<T>,
+) -> Outcome<T> {
+    let start = [start[0].max(least[0]), start[1].max(least[1])];
+    dialog_window(
+        ctx,
+        id,
+        title,
+        start,
+        Some(least),
+        minimize,
+        bg,
+        Kind::Plain,
+        nth,
+        body,
+    )
+}
+
 /// A [`window`] that belongs to the main window, as a dialog to its program (the first start's
 /// setup, #1839): on Linux under X11 (XWayland too) it is the main window's transient
 /// (WM_TRANSIENT_FOR, a dialog's type), so the window manager keeps it over the main window,
@@ -2085,6 +2113,8 @@ pub struct FileInfo {
     /// The "not enough free space" notice's text while it is up (Start Download pressed for a
     /// download that won't fit where it goes).
     space_ask: Option<String>,
+    /// Its client's width as the user left it (#2488), for the next one; None: its least.
+    pub width: Option<f32>,
 }
 
 /// How `FileInfo`'s background probe failed (#1964).
@@ -2211,6 +2241,7 @@ impl FileInfo {
             replace: None,
             picked_replaces: Default::default(),
             nth: Nth::FIRST,
+            width: None,
             zip_look: None,
             zip_preview: None,
             zip_pick: None,
@@ -2822,19 +2853,29 @@ impl FileInfo {
         // open at once (#1741), each with its own.
         let nth = self.nth;
         let own = |base: &str| nth.id(base);
-        let lay = FileInfoLayout::desktop(wide, cx, dy);
+        let lay = FileInfoLayout::desktop(wide, cx, dy, 0.0);
+        // As wide as the user last left it (#2488), never under its least.
+        let start = [self.width.unwrap_or(0.0).max(lay.client[0]), lay.client[1]];
         let out = if crate::app::phone::active(ctx) {
             self.phone_window(ctx, nth, &mut open_zip)
         } else {
-            window_nth(
+            sizable_window_nth(
                 ctx,
                 FILE_INFO,
                 "Download File Info",
                 lay.client,
+                start,
                 true,
                 winui::BG(),
                 nth,
-                |ui, o| {
+                |ui, o, size| {
+                    // Widened by the user (#2488): the boxes widen by what it gained, and the
+                    // right column (icon, size, Preview) moves with the edge, as wide as before.
+                    let g = (size[0] - lay.client[0]).max(0.0);
+                    self.width = Some(size[0]);
+                    let col_w = 92.0 + wide;
+                    let (wide, cx) = (wide + g, cx + g);
+                    let lay = FileInfoLayout::desktop(wide, cx, dy, g);
                     let p = ui.painter().clone();
                     let v = o.to_vec2();
                     lay.url_label.draw(&p, o, crate::i18n::t("URL"));
@@ -2872,6 +2913,8 @@ impl FileInfo {
                     lay.save_label.draw(&p, o, crate::i18n::t("Save As"));
                     let save_rc = lay.save.translate(v);
                     let save = winui::combo_edit(ui, save_rc, &mut self.save_as);
+                    // The whole path, the folder and the name, on hover (#2488).
+                    let save = save.on_hover_text(self.dest().display().to_string());
                     // Opened, the keys are in Save As (its name is what one changes here). Not on a
                     // phone, where its keyboard would cover the page and Start Download (a tap on the
                     // box brings it).
@@ -3135,7 +3178,7 @@ impl FileInfo {
                         } else {
                             winui::TEXT()
                         };
-                        let w = winui::text_width(&p, &line).min(92.0 + wide);
+                        let w = winui::text_width(&p, &line).min(col_w);
                         winui::select_fit(
                             ui,
                             o.x + lay.size.x - w / 2.0,
@@ -3156,7 +3199,7 @@ impl FileInfo {
                                 "Preview",
                                 480.0 + cx,
                                 73.0,
-                                470.0,
+                                470.0 + g,
                                 562.0 + wide,
                             );
                             r(o, px, 128.0, pw, 21.0)
@@ -3197,13 +3240,8 @@ impl FileInfo {
                         let label = crate::i18n::mark("Send to");
                         // As wide as its label in this language, around the column's centre,
                         // as Preview is.
-                        let w = winui::menu_button_width(
-                            &p,
-                            label,
-                            preview_rc.width(),
-                            562.0 + wide - 470.0,
-                        );
-                        let x = (515.0 + cx - w / 2.0).clamp(470.0, 562.0 + wide - w);
+                        let w = winui::menu_button_width(&p, label, preview_rc.width(), col_w);
+                        let x = (515.0 + cx - w / 2.0).clamp(470.0 + g, 562.0 + wide - w);
                         send_pick = winui::menu_button(
                             ui,
                             r(o, x, 178.0, w, 21.0),
@@ -3216,7 +3254,7 @@ impl FileInfo {
                     // hover.
                     if let Some(c) = &self.zip_pick {
                         let n = crate::i18n::tn(c.files.len() as u64, "{n} file", "{n} files");
-                        let w = winui::text_width(&p, &n).min(92.0 + wide);
+                        let w = winui::text_width(&p, &n).min(col_w);
                         let (at, _) = winui::text_fit(
                             &p,
                             o.x + 515.0 + cx - w / 2.0,
@@ -3807,7 +3845,9 @@ struct FileInfoLayout {
 }
 
 impl FileInfoLayout {
-    fn desktop(wide: f32, cx: f32, dy: f32) -> Self {
+    /// `g`: what the user widened the window by (#2488): the boxes widen by it (`cx` and `wide`
+    /// already move the right column with the edge).
+    fn desktop(wide: f32, cx: f32, dy: f32, g: f32) -> Self {
         let o = Pos2::ZERO;
         // A label beside its box shares the box's text baseline (winui::label_beside).
         let label = |x, beside: egui::Rect| LabelAt {
@@ -3815,10 +3855,10 @@ impl FileInfoLayout {
             y: winui::label_beside(beside),
             right: true,
         };
-        let url = r(o, 96.0, 5.0, 366.0, 23.0);
+        let url = r(o, 96.0, 5.0, 366.0 + g, 23.0);
         let category = r(o, 96.0, 36.0, 174.0, 21.0);
-        let save = r(o, 96.0, 63.0, 335.0, 21.0);
-        let description = r(o, 96.0, 148.0, 366.0, 23.0);
+        let save = r(o, 96.0, 63.0, 335.0 + g, 21.0);
+        let description = r(o, 96.0, 148.0, 366.0 + g, 23.0);
         FileInfoLayout {
             client: [570.0 + wide, 234.0 + dy],
             url_label: label(88.0, url),
@@ -3828,10 +3868,10 @@ impl FileInfoLayout {
             new_category: r(o, 276.0, 35.0, 22.0, 21.0),
             save_label: label(88.0, save),
             save,
-            browse: r(o, 439.0, 64.0, 22.0, 21.0),
-            group: Some(r(o, 96.0, 97.0, 366.0, 45.0)),
+            browse: r(o, 439.0 + g, 64.0, 22.0, 21.0),
+            group: Some(r(o, 96.0, 97.0, 366.0 + g, 45.0)),
             remember: vec2(104.0, 90.0),
-            folder: r(o, 104.0, 112.0, 348.0, 23.0),
+            folder: r(o, 104.0, 112.0, 348.0 + g, 23.0),
             description_label: label(88.0, description),
             description,
             through: vec2(96.0, 186.0),
@@ -3842,7 +3882,7 @@ impl FileInfoLayout {
                 right: true,
             },
             server: egui::pos2(96.0, 193.0 + dy),
-            right: 462.0,
+            right: 462.0 + g,
             buttons: None,
             icon: vec2(500.0 + cx, 45.0),
             size: egui::pos2(515.0 + cx, 103.0),
@@ -8756,12 +8796,33 @@ impl GroupDone {
 mod tests {
     use super::*;
 
+    /// #2488: widened by the user, Download File Info's boxes widen by as much and what sits on
+    /// their right moves with them; Category keeps its width.
+    #[test]
+    fn file_info_boxes_widen_with_its_window() {
+        let at = FileInfoLayout::desktop(0.0, 0.0, 0.0, 0.0);
+        let wider = FileInfoLayout::desktop(0.0, 0.0, 0.0, 120.0);
+        for (a, b) in [
+            (at.url, wider.url),
+            (at.save, wider.save),
+            (at.description, wider.description),
+            (at.folder, wider.folder),
+        ] {
+            assert_eq!(b.width(), a.width() + 120.0);
+            assert_eq!(b.left(), a.left());
+        }
+        assert_eq!(wider.browse.left(), at.browse.left() + 120.0);
+        assert_eq!(wider.right, at.right + 120.0);
+        assert_eq!(wider.category, at.category);
+        assert_eq!(wider.client, at.client, "its least size stays IDM's");
+    }
+
     /// Download File Info's labels sit on their boxes' text baselines (the owner saw Category
     /// 3 px above its drop-down's text), and end at one x, a gap before their boxes.
     #[test]
     fn file_info_labels_line_up_with_their_boxes() {
         for (wide, cx, dy) in [(0.0, 0.0, 0.0), (120.0, 60.0, 24.0)] {
-            let lay = FileInfoLayout::desktop(wide, cx, dy);
+            let lay = FileInfoLayout::desktop(wide, cx, dy, 0.0);
             for (label, rc) in [
                 (lay.url_label, lay.url),
                 (lay.category_label, lay.category),
