@@ -179,6 +179,10 @@ Verified: <how: real window / e2e in Chrome, Firefox / Linux test machine / labs
 Not verified: <what wasn't: an OS, a setup, a screen reader, a real site> (or "nothing left")
 ```
 
+An agent's PR names its issues with `Refs #N`, never `Fixes #N`, `Closes #N` or `Resolves #N`:
+those close the issue at the merge, before the fix is checked with its reporter. The maintainer
+closes it after merging, with a note. CI fails an agent's PR that uses them (`pr-refs`).
+
 ## 5. Three strikes
 
 If the same check fails three rounds in a row, stop: report what you tried, what you saw and

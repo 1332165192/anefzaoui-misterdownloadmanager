@@ -1295,76 +1295,101 @@ mod tests {
             Found::Failed(e) => format!("failed: {e}"),
             _ => "other".into(),
         };
-        let reading = |title: &'static str, ms: u64| {
-            let v = (!title.is_empty()).then(|| video(title));
-            async move {
-                tokio::time::sleep(Duration::from_millis(ms)).await;
-                v
+        // Every order below is made by the test, never by a sleep: a busy computer can keep
+        // either thread waiting longer than any sleep (seen beside 512 busy threads). `STUCK`
+        // only turns a hang into a failure; it is never the time a check is about.
+        const STUCK: Duration = Duration::from_secs(60);
+        let until = |what: &str, done: &dyn Fn() -> bool| {
+            let since = Instant::now();
+            while !done() {
+                assert!(since.elapsed() < STUCK, "still waiting for {what}");
+                std::thread::yield_now();
             }
+        };
+        // MDM's reading, its answer at once (none for "").
+        let reading = |title: &'static str| {
+            let v = (!title.is_empty()).then(|| video(title));
+            async move { v }
+        };
+        // MDM's reading held until the test lets it go (`go`), its end told (`ended`).
+        let held = |title: &'static str| {
+            let v = (!title.is_empty()).then(|| video(title));
+            let (go, gate) = tokio::sync::oneshot::channel::<()>();
+            let ended = Arc::new(std::sync::atomic::AtomicBool::new(false));
+            let told = ended.clone();
+            let fast = async move {
+                let _ = tokio::time::timeout(STUCK, gate).await;
+                told.store(true, Ordering::SeqCst);
+                v
+            };
+            (go, ended, fast)
         };
         let fresh = || (Shared::default(), InfoSlot::new(Instant::now()));
 
         // MDM's reading first: the menu's; yt-dlp's kept for the download.
         let (found, info) = fresh();
-        settle(
-            &found,
-            &info,
-            false,
-            rt.handle(),
-            reading("mine", 0),
-            || {
-                std::thread::sleep(Duration::from_millis(200));
-                ytdlp("yt-dlp's")
-            },
-        );
+        settle(&found, &info, false, rt.handle(), reading("mine"), || {
+            // yt-dlp answers once MDM's reading has written its answer.
+            until("MDM's reading", &|| {
+                !matches!(*lock(&found), Found::Looking)
+            });
+            ytdlp("yt-dlp's")
+        });
         assert_eq!(title(&found), "mine");
         assert!(!info.pending());
 
         // yt-dlp first: its answer, which MDM's later reading doesn't replace.
         let (found, info) = fresh();
-        settle(
-            &found,
-            &info,
-            false,
-            rt.handle(),
-            reading("mine", 300),
-            || ytdlp("yt-dlp's"),
-        );
+        let (go, ended, mine) = held("mine");
+        settle(&found, &info, false, rt.handle(), mine, || {
+            ytdlp("yt-dlp's")
+        });
         assert_eq!(title(&found), "yt-dlp's");
-        std::thread::sleep(Duration::from_millis(500));
+        go.send(()).unwrap();
+        until("MDM's reading to end", &|| {
+            ended.load(Ordering::SeqCst) && rt.metrics().num_alive_tasks() == 0
+        });
         assert_eq!(title(&found), "yt-dlp's", "stays");
         drop(info);
 
         // yt-dlp failed first: MDM's reading still brings the video.
         let (found, info) = fresh();
-        settle(
-            &found,
-            &info,
-            false,
-            rt.handle(),
-            reading("mine", 200),
-            failed,
-        );
+        let (go, _, mine) = held("mine");
+        settle(&found, &info, false, rt.handle(), mine, || {
+            let answer = failed();
+            go.send(()).unwrap();
+            answer
+        });
         assert_eq!(title(&found), "mine");
         assert!(!info.pending(), "nothing kept: the download looks it up");
 
         // Both fail: yt-dlp's error.
         let (found, info) = fresh();
-        settle(&found, &info, false, rt.handle(), reading("", 100), failed);
+        let (go, _, none) = held("");
+        settle(&found, &info, false, rt.handle(), none, || {
+            let answer = failed();
+            go.send(()).unwrap();
+            answer
+        });
         assert_eq!(title(&found), "failed: yt-dlp failed: no");
         drop(info);
 
-        // A slow playlist server never holds yt-dlp up.
+        // A slow playlist server never holds yt-dlp up: yt-dlp runs and its answer is written
+        // while MDM's reading is still waiting on the server.
         let (found, info) = fresh();
-        let begun = Instant::now();
-        let mut started = None;
-        settle(&found, &info, false, rt.handle(), reading("", 3000), || {
-            started = Some(begun.elapsed());
+        let (go, ended, slow_server) = held("");
+        let mut waited = None;
+        settle(&found, &info, false, rt.handle(), slow_server, || {
+            waited = Some(ended.load(Ordering::SeqCst));
             ytdlp("yt-dlp's")
         });
-        assert!(started.unwrap() < Duration::from_millis(100), "{started:?}");
-        assert!(begun.elapsed() < Duration::from_secs(1));
+        assert_eq!(waited, Some(false), "yt-dlp waited for MDM's reading");
+        assert!(
+            !ended.load(Ordering::SeqCst),
+            "settled only once MDM's reading ended"
+        );
         assert_eq!(title(&found), "yt-dlp's");
+        drop(go);
         drop(info);
     }
 

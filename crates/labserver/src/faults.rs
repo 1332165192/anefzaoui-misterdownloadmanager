@@ -84,6 +84,10 @@ pub struct Faults {
     /// (as `node`: its own ETag and Last-Modified, the same bytes), whichever node a connection
     /// lands on.
     pub nodes: Option<u64>,
+    /// With `node` or `nodes`: each copy other than the first has bytes of its own (another
+    /// version of the file at the same size, #2730), not the same bytes.
+    #[serde(deserialize_with = "flag_opt")]
+    pub node_bytes: Option<bool>,
     /// Every answer carries the whole file's digest, `x-oss-hash-crc64ecma` (a stand-in value:
     /// the same on every copy, another once `etag_change_every` changes the file), as object
     /// stores and their CDNs send it with any range (#1577).
@@ -210,6 +214,7 @@ impl Faults {
             etag: over.etag.clone().or(self.etag.clone()),
             node: over.node.or(self.node),
             nodes: over.nodes.or(self.nodes),
+            node_bytes: over.node_bytes.or(self.node_bytes),
             digest: over.digest.or(self.digest),
             content_md5: over.content_md5.clone().or(self.content_md5.clone()),
             oss_encode: over.oss_encode.or(self.oss_encode),
