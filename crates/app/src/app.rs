@@ -11741,11 +11741,20 @@ impl App {
         }
     }
 
-    /// Nothing left to download (#2487): no queue running (it would start more), no download
-    /// downloading (a torrent only sharing is Complete, and doesn't count), and nothing MDM still
-    /// does with a finished one (extracting or testing an archive, moving or renaming a file).
+    /// Nothing left to download (#2487): no queue running (it would start more) or waiting for
+    /// its start time with something to download, no download downloading (a torrent only
+    /// sharing is Complete, and doesn't count), and nothing MDM still does with a finished one
+    /// (extracting or testing an archive, moving or renaming a file).
     fn all_done(&self) -> bool {
-        nothing_left(&self.items, &self.queues)
+        use chrono::{Datelike, Timelike};
+        let now = crate::clock::now_known().map(|t| {
+            let d = t.date_naive();
+            (
+                (d.year(), d.month(), d.day()),
+                t.num_seconds_from_midnight(),
+            )
+        });
+        nothing_left(&self.items, &self.queues, now)
             && !self
                 .items
                 .iter()
@@ -19626,9 +19635,30 @@ mod move_many_tests {
     }
 }
 
-/// [`App::all_done`]'s part from the list and the queues alone (#2487).
-fn nothing_left(items: &[Item], queues: &[crate::queue::Queue]) -> bool {
-    !queues.iter().any(|q| q.running) && !items.iter().any(|i| i.status == Status::Downloading)
+/// [`App::all_done`]'s part from the list and the queues alone (#2487), `now` the date and the
+/// seconds past midnight (`None`: the clock isn't known, so a scheduled start may still come).
+/// A queue whose start time is still to come keeps MDM open while it has something to download:
+/// exiting would skip the start the user scheduled.
+fn nothing_left(
+    items: &[Item],
+    queues: &[crate::queue::Queue],
+    now: Option<((i32, u32, u32), u32)>,
+) -> bool {
+    let has_work = |q: &crate::queue::Queue| {
+        (q.sync && !q.items.is_empty())
+            || q.items.iter().any(|id| {
+                items
+                    .iter()
+                    .any(|i| i.id == *id && i.status != Status::Complete)
+            })
+    };
+    let scheduled = |q: &crate::queue::Queue| {
+        q.schedule.start_at.is_some()
+            && has_work(q)
+            && now.is_none_or(|(date, s)| q.schedule.start_to_come(date, s))
+    };
+    !queues.iter().any(|q| q.running || scheduled(q))
+        && !items.iter().any(|i| i.status == Status::Downloading)
 }
 
 #[cfg(test)]
@@ -19658,12 +19688,47 @@ mod exit_when_all_done_tests {
             item(3, Status::Error),
             item(4, Status::Queued),
         ];
-        assert!(nothing_left(&done, &[]));
+        let now = Some(((2026, 12, 8), 12 * 3600));
+        assert!(nothing_left(&done, &[], now));
         let busy = [item(1, Status::Complete), item(5, Status::Downloading)];
-        assert!(!nothing_left(&busy, &[]));
+        assert!(!nothing_left(&busy, &[], now));
         let mut queue = crate::queue::Queue::new("Main download queue", false);
         queue.running = true;
-        assert!(!nothing_left(&done, &[queue]));
+        assert!(!nothing_left(&done, &[queue], now));
+    }
+
+    /// #2487: a queue waiting for its start time keeps MDM open while it has something to
+    /// download; a start already past, or a queue with nothing left, doesn't.
+    #[test]
+    fn a_scheduled_start_still_to_come_keeps_mdm_open() {
+        let items = [item(1, Status::Complete), item(2, Status::Queued)];
+        let noon = ((2026, 12, 8), 12 * 3600);
+        let mut q = crate::queue::Queue::new("Tonight", false);
+        q.items = vec![2];
+        q.schedule.start_at = Some((23, 0, 0));
+        // Daily, any day ticked: a start always comes again.
+        assert!(!nothing_left(&items, &[q.clone()], Some(noon)));
+        // Once at today 23:00: still to come at noon, past at 23:30.
+        q.schedule.once = Some((2026, 12, 8));
+        assert!(!nothing_left(&items, &[q.clone()], Some(noon)));
+        assert!(nothing_left(
+            &items,
+            &[q.clone()],
+            Some(((2026, 12, 8), 23 * 3600 + 1800))
+        ));
+        // Once at yesterday: past.
+        q.schedule.once = Some((2026, 12, 7));
+        assert!(nothing_left(&items, &[q.clone()], Some(noon)));
+        // The clock unknown: the start may still come.
+        assert!(!nothing_left(&items, &[q.clone()], None));
+        // Nothing of its own left to download: no reason to stay.
+        q.schedule.once = None;
+        q.items = vec![1];
+        assert!(nothing_left(&items, &[q.clone()], Some(noon)));
+        // No start time at all: as before.
+        q.items = vec![2];
+        q.schedule.start_at = None;
+        assert!(nothing_left(&items, &[q], Some(noon)));
     }
 }
 

@@ -7682,7 +7682,7 @@
 	When "Ask before each download" is off	When "Ask before each download" is off
 #. text in the Options window
 #. tooltip of "Exit MDM when all downloads finish"
-	When a download finishes and nothing else is downloading or waiting in a running queue, MDM exits. Torrents that are only sharing don't keep it open, and exiting stops their sharing	When a download finishes and nothing else is downloading or waiting in a running queue, MDM exits. Torrents that are only sharing don't keep it open, and exiting stops their sharing
+	When a download finishes and nothing else is downloading, waiting in a running queue or waiting for a queue's start time, MDM exits. Torrents that are only sharing don't keep it open, and exiting stops their sharing	When a download finishes and nothing else is downloading, waiting in a running queue or waiting for a queue's start time, MDM exits. Torrents that are only sharing don't keep it open, and exiting stops their sharing
 #. text in phonesettings.rs
 #. the phone's Settings → General: a row; what happens when a link added is one already in the downloads list
 	When a link is already in the list	When a link is already in the list

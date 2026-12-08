@@ -2483,7 +2483,7 @@ impl OptionsDialog {
         if exit.hovered() {
             // i18n: tooltip of "Exit MDM when all downloads finish"
             exit.on_hover_text(crate::i18n::t(
-                "When a download finishes and nothing else is downloading or waiting in a running queue, MDM exits. Torrents that are only sharing don't keep it open, and exiting stops their sharing",
+                "When a download finishes and nothing else is downloading, waiting in a running queue or waiting for a queue's start time, MDM exits. Torrents that are only sharing don't keep it open, and exiting stops their sharing",
             ));
         }
         winui::etched_h(&p, o.x + 21.0, o.y + 314.0, 381.0);
