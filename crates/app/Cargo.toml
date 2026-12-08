@@ -190,9 +190,8 @@ libc = "0.2.191"
 brotli = "9.1.1"
 
 [target.'cfg(windows)'.build-dependencies]
-# Embeds the exe icon and version info (build.rs): Windows' four numbers from mdm-version.
-winresource = "0.1"
-mdm-version.workspace = true
+# Embeds the exe icon and version info (build.rs, mdm-version's winres).
+mdm-version = { workspace = true, features = ["winres"] }
 
 [dev-dependencies]
 rcgen.workspace = true

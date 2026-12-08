@@ -849,6 +849,12 @@ GET|HEAD /gen/{size}[/{name}]?seed=N&<file params>&<faults>   size: 12345, 64K, 
   faults (also server-wide with --faults; per-URL values override):
     rate=SIZE slow_every=N slow_rate=SIZE max_conns=N drop_after=SIZE drop_every=N
     fail_every=N fail_first=N no_range=1 no_range_every=N html=1 etag_change_every=N
+    no_length=chunked|close  a whole file's answer (200) without its length (#2222): chunked, or
+                   an HTTP/1.0 answer whose end is the connection's close (no length, no chunks);
+                   range answers (206) keep theirs. With drop_after: a body cut short
+    end_after=SIZE a whole file's answer (200) ends after SIZE body bytes as if the file ended
+                   there, without an error: chunked, its last chunk is sent; with no_length=close,
+                   a clean close; with a length, the connection closes short of it (#2222)
     html=1         a small web page (a sign-in wall, a file host's waiting page) instead of the
                    file, text/html; with html_type=TYPE|none the page comes as TYPE (none: no
                    Content-Type), with html_cd=1 under the file's name (Content-Disposition)
@@ -861,6 +867,8 @@ GET|HEAD /gen/{size}[/{name}]?seed=N&<file params>&<faults>   size: 12345, 64K, 
     html_chunked=1 with html=1 or html_after=N: the page chunked, without a Content-Length
     node=N        another server's copy of the same file: its own ETag and date
     nodes=N        a CDN in front of N copies (as node=): request n gets copy (n-1) mod N
+    node_bytes=1   with node= or nodes=: each copy but the first has bytes of its own (another
+                   version at the same size), not the same bytes
     digest=1       x-oss-hash-crc64ecma on every answer: the file's version, the same on every
                    copy (a stand-in value, not the bytes' CRC; etag_change_every changes it)
     content_md5=wrong|BASE64  a whole file's answer (200) carries that Content-MD5: wrong is the
@@ -1987,6 +1995,18 @@ pub(crate) async fn serve(
         return StatusCode::FORBIDDEN.into_response();
     }
     let f = shared.faults().overridden_by(&q.faults);
+    if let Some(v) = f
+        .no_length
+        .as_deref()
+        .filter(|v| !matches!(*v, "chunked" | "close"))
+    {
+        shared.record(entry, 400, "error");
+        return (
+            StatusCode::BAD_REQUEST,
+            format!("invalid no_length `{v}` (chunked or close)\n"),
+        )
+            .into_response();
+    }
 
     // The bot check stands in front of the site, as Cloudflare's does: before its own checks.
     let a_program = entry.sec_fetch_mode.is_none() || entry.browser_tls == Some(false);
@@ -2220,10 +2240,20 @@ pub(crate) async fn serve(
     // An endless stream (#1780) says no length, takes no ranges and has no version: chunked, as
     // an internet radio's server sends it.
     let mut builder = builder;
+    // #2222: a whole file's answer without its length, chunked or ended by the connection's
+    // close (an HTTP/1.0 answer: hyper then sends neither a length nor chunks).
+    let no_length = f
+        .no_length
+        .as_deref()
+        .filter(|_| status == StatusCode::OK && !q.endless);
+    if no_length == Some("close") {
+        builder = builder.version(axum::http::Version::HTTP_10);
+    }
     if !q.endless {
-        builder = builder
-            .header(header::CONTENT_LENGTH, end - start)
-            .header(header::LAST_MODIFIED, &last_modified);
+        if no_length.is_none() {
+            builder = builder.header(header::CONTENT_LENGTH, end - start);
+        }
+        builder = builder.header(header::LAST_MODIFIED, &last_modified);
     }
     if f.no_range != Some(true) && !q.endless {
         builder = builder.header(header::ACCEPT_RANGES, "bytes");
@@ -2293,7 +2323,12 @@ pub(crate) async fn serve(
     let transfer = Transfer {
         shared: shared.clone(),
         entry: Some(entry),
-        seed,
+        // `node_bytes` (#2730): another copy's own version of the file, at the same size.
+        seed: match node {
+            0 => seed,
+            n if f.node_bytes == Some(true) => seed.wrapping_add(n.wrapping_mul(1_000_003)),
+            _ => seed,
+        },
         magic: q
             .movie
             .map(|(ms, video, audio, height)| {
@@ -2302,7 +2337,11 @@ pub(crate) async fn serve(
             .or(q.magic),
         body: coded.map(|(_, body)| body),
         pos: start,
-        end,
+        // `end_after` (#2222): a whole file's answer ends there, as if the file did.
+        end: match f.end_after.filter(|_| status == StatusCode::OK) {
+            Some(after) => end.min(start.saturating_add(after)),
+            None => end,
+        },
         rate,
         burst: f.burst,
         link_rate: f.link_rate.filter(|l| *l > 0),

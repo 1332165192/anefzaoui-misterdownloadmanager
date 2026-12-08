@@ -1728,6 +1728,9 @@ pub struct Outcome {
     /// The file doesn't match the checksum its server announced, and is kept all the same
     /// (#2064, [`Snapshot::checksum_warning`]).
     pub checksum_warning: Option<crate::verify::Algo>,
+    /// The server never said the file's size, not even asked again: whether all of it arrived
+    /// couldn't be checked (#2222; its log says so).
+    pub size_unchecked: bool,
 }
 
 /// A running download.
@@ -2034,6 +2037,22 @@ pub async fn fetch(
     opts: Options,
     progress: impl Fn(u64, Option<u64>),
 ) -> Result<Outcome, Error> {
+    fetch_while(url, path, opts, |done, total| {
+        progress(done, total);
+        true
+    })
+    .await
+}
+
+/// [`fetch`], told how far it is (`go_on(done, total)`, as `progress`) and stopped
+/// ([`Error::Cancelled`]) as soon as `go_on` answers false: a file of a known size refused once
+/// the server announces another size, or once more than that arrived (checked every 150 ms).
+pub async fn fetch_while(
+    url: Url,
+    path: &Path,
+    opts: Options,
+    go_on: impl Fn(u64, Option<u64>) -> bool,
+) -> Result<Outcome, Error> {
     let state = crate::state::state_path(path);
     let fresh = || {
         Download::start(
@@ -2054,7 +2073,11 @@ pub async fn fetch(
     };
     loop {
         let s = dl.snapshot();
-        progress(s.downloaded, s.size);
+        if !go_on(s.downloaded, s.size) {
+            dl.cancel();
+            let _ = dl.wait().await;
+            return Err(Error::Cancelled);
+        }
         if matches!(s.state, State::Done | State::Failed | State::Cancelled) {
             break;
         }
@@ -2285,6 +2308,9 @@ struct Ctx {
     /// Signalled when a download without a digest learns its version's from a validated part
     /// (`digest_agrees`): an answer from another copy waits for it (`await_digest`, #1577).
     digest_learned: tokio::sync::Notify,
+    /// One comparison of another dated copy with the download's at a time (`vet_dated_copy`,
+    /// #2730): the connections that meet it meanwhile wait for its outcome.
+    vetting: tokio::sync::Mutex<()>,
     /// Where a POST download's redirects turned into GETs (refreshing the target).
     as_get: AsGet,
     /// The file itself is a web page; otherwise an HTML answer is a sign-in wall or an error.
@@ -3281,6 +3307,13 @@ async fn run_fresh(
     // #2643: an answer compressed for the way is uncompressed once every byte is in.
     take_coding(shared, &head.headers, &dest);
     let file = Arc::new(file);
+    // A part (206) whose range says where it ends, its file's size unsaid (`bytes 0-N/*`): its
+    // body must reach that end (#2222).
+    let range_len = (head.status == StatusCode::PARTIAL_CONTENT)
+        .then(|| parse_content_range(&head.headers).ok())
+        .flatten()
+        .map(|(start, end, _)| end.saturating_sub(start) + 1);
+    let mut size_unchecked = false;
 
     let size = if let Some(size) = size {
         let mut planner = Planner::new(size, opts.min_split);
@@ -3334,6 +3367,7 @@ async fn run_fresh(
             wait_for_ranges,
             range_answered: Default::default(),
             digest_learned: Default::default(),
+            vetting: Default::default(),
             as_get,
             web_page_ok: expects_web_page(&dest, content_type.as_deref()),
             never_page,
@@ -3381,12 +3415,45 @@ async fn run_fresh(
             Err(e) => return Err(e),
         }
     } else {
-        single_stream(body, &file, shared, opts.global.as_deref(), cancel).await?
+        let got = single_stream(body, &file, shared, opts.global.as_deref(), cancel).await?;
+        // #2222: an answer without a length ends the same way whether the file ended there or
+        // its connection was cut (a clean close, a last chunk): it is never taken as whole
+        // where something says it isn't. What arrived when the user stopped an endless stream
+        // and kept it (#1780) is the file as they chose it.
+        let kept = shared.kept.load(Ordering::Relaxed);
+        if let Some(want) = range_len.filter(|n| *n != got && !kept) {
+            shared.event(format!(
+                "The server's answer ended at {} of the {} its range said: it was cut short",
+                disk::human(got),
+                disk::human(want)
+            ));
+            return Err(Error::ShortBody);
+        }
+        if !kept {
+            size_unchecked = !check_end(
+                got,
+                &head.headers,
+                &final_url,
+                &headers,
+                post.as_ref(),
+                &client0,
+                browser.as_deref(),
+                &opts,
+                shared,
+                cancel,
+            )
+            .await?;
+        }
+        got
     };
     verify_part(shared, &dest, checksum.as_ref()).await?;
     let (file, size) = decode_part(shared, file, &dest, size, checksum.as_ref()).await?;
     let replace = replaces(&req.dest, &opts);
-    finish(shared, file, &dest, size, stamp, replace, opts.keep_state)
+    let out = finish(shared, file, &dest, size, stamp, replace, opts.keep_state)?;
+    Ok(Outcome {
+        size_unchecked,
+        ..out
+    })
 }
 
 /// Prepare the destination of a new download of `size` bytes (if known), named `name()` in a
@@ -3580,6 +3647,7 @@ async fn run_fresh_ftp(
             wait_for_ranges: false,
             range_answered: Default::default(),
             digest_learned: Default::default(),
+            vetting: Default::default(),
             as_get: AsGet::default(),
             web_page_ok: true,
             never_page: false,
@@ -3666,6 +3734,7 @@ async fn run_resume(
             path: saved.dest.clone(),
             size: saved.size,
             checksum_warning: None,
+            size_unchecked: false,
         });
     }
     // Signed links from a redirect expire: ask the original address again for today's target
@@ -3827,6 +3896,7 @@ async fn run_resume(
         advertised: true,
         range_answered: Default::default(),
         digest_learned: Default::default(),
+        vetting: Default::default(),
         as_get,
         web_page_ok,
         never_page,
@@ -4236,6 +4306,7 @@ fn finish(
         path: dest,
         size,
         checksum_warning,
+        size_unchecked: false,
     })
 }
 
@@ -5877,6 +5948,177 @@ async fn not_short(
     Ok(body)
 }
 
+/// What asking again says about an answer that ended without saying its length (#2222).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum EndSays {
+    /// The file is as long as what arrived: it came whole.
+    Whole,
+    /// The file goes on past what arrived: cut short. Its size when the server said it.
+    Short(Option<u64>),
+    /// Nothing to go by: no size or range this time either, another version, no answer.
+    Unknown,
+}
+
+/// How long the second look at a file whose end said nothing (#2222) may take: a server that
+/// doesn't answer by then leaves it unchecked.
+const END_CHECK_WAIT: Duration = Duration::from_secs(30);
+
+/// The range a second look asks for after `got` bytes arrived without a length (#2222): from
+/// the last byte that arrived, so that a whole file answers with that byte and its size, and a
+/// longer one with the rest.
+fn end_check_from(got: u64) -> u64 {
+    got.saturating_sub(1)
+}
+
+/// The answer (`status`, `headers`) to a request for the bytes from [`end_check_from`] on, after
+/// an answer whose headers were `first` ended at `got` bytes without saying its length (#2222):
+/// its size (a 206's Content-Range, a 200's Content-Length) against what arrived. An answer for
+/// another version (another ETag, Last-Modified or content coding) says nothing about this one.
+/// A 200 is the whole file sent again, the range ignored: a file made as it is asked for (a zip
+/// built on the fly, an export, a page) may come longer the second time, so a longer one counts
+/// as this file only when both answers carry the same strong ETag or the same Last-Modified.
+fn end_says(got: u64, first: &HeaderMap, status: StatusCode, headers: &HeaderMap) -> EndSays {
+    let differs = |name: header::HeaderName| match (
+        header_str(first, name.clone()),
+        header_str(headers, name),
+    ) {
+        (Some(a), Some(b)) => a.trim() != b.trim(),
+        _ => false,
+    };
+    if differs(header::ETAG)
+        || differs(header::LAST_MODIFIED)
+        || content_encoding(first) != content_encoding(headers)
+    {
+        return EndSays::Unknown;
+    }
+    let size = |total: u64| match total.cmp(&got) {
+        std::cmp::Ordering::Equal => EndSays::Whole,
+        std::cmp::Ordering::Greater => EndSays::Short(Some(total)),
+        // Shorter than what arrived: not the file that came.
+        std::cmp::Ordering::Less => EndSays::Unknown,
+    };
+    match status {
+        StatusCode::PARTIAL_CONTENT => match parse_content_range(headers) {
+            Ok((.., Some(total))) => size(total),
+            // Its size unsaid, but bytes past the last one that arrived.
+            Ok((start, end, None)) if start <= got && end >= got => EndSays::Short(None),
+            _ => EndSays::Unknown,
+        },
+        StatusCode::OK => {
+            let same_version = || {
+                let strong = |h: &HeaderMap| {
+                    header_str(h, header::ETAG)
+                        .map(str::trim)
+                        .filter(|e| !e.starts_with("W/"))
+                        .map(str::to_owned)
+                };
+                let date = |h: &HeaderMap| {
+                    header_str(h, header::LAST_MODIFIED).map(|d| d.trim().to_owned())
+                };
+                matches!((strong(first), strong(headers)), (Some(a), Some(b)) if a == b)
+                    || matches!((date(first), date(headers)), (Some(a), Some(b)) if a == b)
+            };
+            match header_str(headers, header::CONTENT_LENGTH).and_then(|n| n.trim().parse().ok()) {
+                Some(len) if len == got => EndSays::Whole,
+                Some(len) if len > got && same_version() => EndSays::Short(Some(len)),
+                _ => EndSays::Unknown,
+            }
+        }
+        // Nothing from the last byte on: an empty file is whole; a longer one isn't this file.
+        StatusCode::RANGE_NOT_SATISFIABLE if got == 0 => EndSays::Whole,
+        _ => EndSays::Unknown,
+    }
+}
+
+/// The server's answer to `asked`, `got` bytes in, ended without saying its length (#2222): with
+/// a clean close (no length, no chunks) or its last chunk, which a cut connection, a proxy or the
+/// server's own time limit sends as well as the file's real end. Asked once more for the bytes
+/// from the last one that arrived (as connection 1 asked, through the browser-like connection
+/// when it is the one that got through), its size says: Ok(true) when the file is whole,
+/// `Error::ShortBody` when it goes on past what arrived, Ok(false) when nothing tells (said in
+/// the download's log). A form's answer isn't asked again: a POST may do something each time.
+#[allow(clippy::too_many_arguments)]
+async fn check_end(
+    got: u64,
+    first: &HeaderMap,
+    url: &Url,
+    headers: &HeaderMap,
+    post: Option<&Bytes>,
+    client: &Client,
+    browser: Option<&crate::browserlike::Browser>,
+    opts: &Options,
+    shared: &Shared,
+    cancel: &CancellationToken,
+) -> Result<bool, Error> {
+    let says = if post.is_some() {
+        EndSays::Unknown
+    } else {
+        let mut asked = headers.clone();
+        asked.insert(header::RANGE, range_value_open(end_check_from(got)));
+        let look = async {
+            match browser {
+                Some(b) => {
+                    let (head, body, _) = b.get(url.clone(), asked, true, cancel).await?;
+                    drop(body);
+                    Ok((head.status, head.headers))
+                }
+                None => {
+                    let req = build(
+                        client,
+                        url.clone(),
+                        None,
+                        &asked,
+                        opts.site_agent(),
+                        opts.cookie_jar.as_deref(),
+                    );
+                    // Its body isn't read: dropped, its connection closes.
+                    let resp = req.send().await?;
+                    Ok((resp.status(), resp.headers().clone()))
+                }
+            }
+        };
+        match cancellable(cancel, async {
+            Ok(tokio::time::timeout(END_CHECK_WAIT, look).await)
+        })
+        .await?
+        {
+            Ok(Ok((status, h))) => end_says(got, first, status, &h),
+            Ok(Err(Error::Cancelled)) => return Err(Error::Cancelled),
+            Ok(Err(_)) | Err(_) => EndSays::Unknown,
+        }
+    };
+    match says {
+        EndSays::Whole => {
+            shared.event(format!(
+                "The server didn't say the file's size until asked again: {}, all of it arrived",
+                disk::human(got)
+            ));
+            Ok(true)
+        }
+        EndSays::Short(total) => {
+            shared.event(match total {
+                Some(total) => format!(
+                    "The server's answer ended at {} without saying its size, but the file is {}: it was cut short",
+                    disk::human(got),
+                    disk::human(total)
+                ),
+                None => format!(
+                    "The server's answer ended at {} without saying its size, but the file goes on: it was cut short",
+                    disk::human(got)
+                ),
+            });
+            Err(Error::ShortBody)
+        }
+        EndSays::Unknown => {
+            shared.event(format!(
+                "The server never said the file's size, and asking again didn't tell: whether all of it arrived ({}) can't be checked",
+                disk::human(got)
+            ));
+            Ok(false)
+        }
+    }
+}
+
 /// `attempt` retried as `first_get` does; with its result, how long the try that got it took.
 async fn first_try<T, F, Fut>(
     opts: &Options,
@@ -6282,6 +6524,11 @@ fn range_value(from: u64, len: u64) -> HeaderValue {
     HeaderValue::from_str(&format!("bytes={from}-{}", from + len - 1)).expect("ascii")
 }
 
+/// `Range: bytes=FROM-`: from `from` to the file's end, however long it is.
+fn range_value_open(from: u64) -> HeaderValue {
+    HeaderValue::from_str(&format!("bytes={from}-")).expect("ascii")
+}
+
 /// Where connection `id`'s next request starting at `from` ends: its segment's end, or sooner
 /// under `request_cap` (HTTP). None: the segment is no longer its own.
 fn request_end(ctx: &Ctx, id: WorkerId, from: u64) -> Option<u64> {
@@ -6431,6 +6678,16 @@ async fn request(ctx: &Ctx, target: &Target, from: u64, to: u64) -> Result<Body,
     }
     if head.status.is_success() && !ctx.web_page_ok && is_web_page(&head.headers) {
         return Err(Error::GotWebPage);
+    }
+    // #2730: another copy of the file under a date of its own (a CDN's origins, no ETag): its
+    // bytes are compared with the download's copy's before any of it is taken. The same, the
+    // ranges go on with both; else it is another version, as before.
+    if let Some(theirs) = other_dated_copy(ctx, target, &head) {
+        drop(body);
+        return match vet_dated_copy(ctx, target, &theirs).await? {
+            true => Err(Error::RangesUnavailable),
+            false => Err(Error::FileChanged),
+        };
     }
     // Another copy's whole answer, with a digest, where the download has none yet to compare it
     // with: another connection's validated part may teach it in a moment (#1577).
@@ -6652,22 +6909,180 @@ async fn vet_mirrors(ctx: &Ctx) {
 async fn sample(ctx: &Ctx, target: &Target, ranges: &[(u64, u64)]) -> Result<Vec<u8>, Error> {
     let mut out = Vec::new();
     for &(from, to) in ranges {
-        let mut body = request(ctx, target, from, to).await?;
-        let want = (to - from) as usize;
-        let mut got = Vec::with_capacity(want);
-        while got.len() < want {
-            match cancellable(&ctx.cancel, body.chunk()).await? {
-                Some(chunk) => got.extend_from_slice(&chunk),
-                None => break,
-            }
-        }
-        if got.len() < want {
-            return Err(Error::ShortBody);
-        }
-        got.truncate(want);
-        out.extend_from_slice(&got);
+        let body = request(ctx, target, from, to).await?;
+        out.extend_from_slice(&take_bytes(ctx, body, (to - from) as usize).await?);
     }
     Ok(out)
+}
+
+/// The first `want` bytes of `body`; an answer that ends sooner is short.
+async fn take_bytes(ctx: &Ctx, mut body: Body, want: usize) -> Result<Vec<u8>, Error> {
+    let mut got = Vec::with_capacity(want);
+    while got.len() < want {
+        match cancellable(&ctx.cancel, body.chunk()).await? {
+            Some(chunk) => got.extend_from_slice(&chunk),
+            None => break,
+        }
+    }
+    if got.len() < want {
+        return Err(Error::ShortBody);
+    }
+    got.truncate(want);
+    Ok(got)
+}
+
+/// How many times [`fetch_dated`] asks for a part before it gives up landing on its copy: which
+/// copy answers is the CDN's choice, connection by connection.
+const DATED_TRIES: usize = 8;
+
+/// The date of the copy an answer comes from, when it is another copy than the download's under
+/// a date of its own (#2730): gedown.360safe.com's CDN keeps one copy of an upload on each of
+/// its origins, written a minute apart, sends no ETag, and answers an `If-Range` by one copy's
+/// date from the other with the whole file. Once ranges are known to work, the whole file (200)
+/// at its length under a date the download doesn't know (`Validators::knows_date`); once ranges
+/// go without `If-Range` (`Validators::same_dates`), a part (206) of the file under such a date
+/// too. None: not that, judged as before (a download with an ETag or
+/// a digest has its own rules, #1577; the browser-like connection and a form's POST are asked
+/// as they were).
+fn other_dated_copy(ctx: &Ctx, target: &Target, head: &Head) -> Option<String> {
+    if ctx.browser.is_some()
+        || target.post.is_some()
+        || target.mirror.is_some()
+        || header_str(&head.headers, header::ETAG).is_some()
+    {
+        return None;
+    }
+    let theirs = header_str(&head.headers, header::LAST_MODIFIED)?.trim();
+    httpdate::parse_http_date(theirs).ok()?;
+    let going_by_dates = {
+        let v = ctx.validators.lock().unwrap();
+        if v.etag.is_some()
+            || v.by_digest
+            || !v.digests.is_empty()
+            || v.last_modified.is_none()
+            || v.knows_date(theirs)
+        {
+            return None;
+        }
+        !v.same_dates.is_empty()
+    };
+    let the_file = match head.status {
+        // Asked with `If-Range`, a part is the server's to vouch for, as before; asked without
+        // one (copies found the same, `same_dates`), its date must be one of theirs.
+        StatusCode::PARTIAL_CONTENT => {
+            going_by_dates
+                && matches!(parse_content_range(&head.headers), Ok((.., Some(t))) if t == ctx.size)
+        }
+        StatusCode::OK => {
+            ctx.ranges.load(Ordering::SeqCst) == RANGES_YES && head.len == Some(ctx.size)
+        }
+        _ => false,
+    };
+    the_file.then(|| theirs.to_owned())
+}
+
+/// Whether the copy dated `theirs` is the download's file (#2730): the bytes at
+/// `mirrors::sample_ranges`' places, asked of each copy by `If-Range` with its own date
+/// (`fetch_dated`), are the same, as a mirror's are compared with the download's address
+/// (#1693). Then its date is kept (`Validators::same_dates`) and the ranges go on without
+/// `If-Range`, an answer under either date taken. False when they differ (another version of
+/// the file), or when a copy never answered for its part. One comparison at a time: the
+/// connections that meet the same copy meanwhile take its outcome.
+async fn vet_dated_copy(ctx: &Ctx, target: &Target, theirs: &str) -> Result<bool, Error> {
+    let _one = ctx.vetting.lock().await;
+    let ours = {
+        let v = ctx.validators.lock().unwrap();
+        if v.knows_date(theirs) {
+            return Ok(true);
+        }
+        match v.last_modified.clone() {
+            Some(d) => d,
+            None => return Ok(false),
+        }
+    };
+    let host = target.url.host_str().unwrap_or("?").to_owned();
+    let ranges = crate::mirrors::sample_ranges(ctx.size);
+    for &(from, to) in &ranges {
+        let (Some(a), Some(b)) = (
+            fetch_dated(ctx, target, from, to, &ours).await?,
+            fetch_dated(ctx, target, from, to, theirs).await?,
+        ) else {
+            ctx.shared.event(format!(
+                "{host} serves another copy of the file (dated {theirs}), which couldn't be compared with the download's"
+            ));
+            return Ok(false);
+        };
+        if a != b {
+            ctx.shared.event(format!(
+                "{host} serves another copy of the file (dated {theirs}) whose bytes differ"
+            ));
+            return Ok(false);
+        }
+    }
+    ctx.validators
+        .lock()
+        .unwrap()
+        .same_dates
+        .push(theirs.to_owned());
+    ctx.shared.event(format!(
+        "{host} serves another copy of the file (dated {theirs}): the same bytes at {} places; going on with both",
+        ranges.len()
+    ));
+    Ok(true)
+}
+
+/// The bytes `[from, to)` of the copy dated `date` (#2730): asked with `If-Range` and that date,
+/// each time on a connection of its own (`Connection: close`: the CDN may pick another copy for
+/// the next), up to [`DATED_TRIES`] times while another copy answers (in full, dropped unread).
+/// None: that copy never answered.
+async fn fetch_dated(
+    ctx: &Ctx,
+    target: &Target,
+    from: u64,
+    to: u64,
+    date: &str,
+) -> Result<Option<Vec<u8>>, Error> {
+    let Ok(if_range) = HeaderValue::from_str(date) else {
+        return Ok(None);
+    };
+    for _ in 0..DATED_TRIES {
+        let req = build(
+            &ctx.client,
+            target.url.clone(),
+            None,
+            &target.headers,
+            ctx.opts.site_agent(),
+            ctx.opts.cookie_jar.as_deref(),
+        )
+        .header(header::RANGE, format!("bytes={from}-{}", to - 1))
+        .header(header::IF_RANGE, if_range.clone())
+        .header(header::CONNECTION, "close");
+        let resp = cancellable(&ctx.cancel, async { Ok(req.send().await?) }).await?;
+        let head = Head::of(&resp);
+        match head.status {
+            StatusCode::PARTIAL_CONTENT => {}
+            s if s.is_success() => continue,
+            s if s == StatusCode::TOO_MANY_REQUESTS || s == StatusCode::SERVICE_UNAVAILABLE => {
+                return Err(Error::Throttled(s, retry_after(&head.headers)));
+            }
+            s => return Err(Error::Status(s)),
+        }
+        let from_there = parse_content_range(&head.headers)?.0 == from;
+        let dated = header_str(&head.headers, header::LAST_MODIFIED).is_some_and(|d| {
+            Validators {
+                last_modified: Some(date.to_owned()),
+                ..Validators::default()
+            }
+            .knows_date(d)
+        });
+        if !from_there || !dated {
+            continue;
+        }
+        return take_bytes(ctx, Body::Http(resp), (to - from) as usize)
+            .await
+            .map(Some);
+    }
+    Ok(None)
 }
 
 /// The site takes no ranges on the browser-like connection (#668, `request`): learned once, and
@@ -9240,5 +9655,157 @@ mod tests {
             ..Default::default()
         };
         assert!(validators_match(&with_digest, &right_digest, &at, true));
+    }
+}
+
+#[cfg(test)]
+mod end_check_tests {
+    use super::*;
+
+    fn h(pairs: &[(&'static str, &'static str)]) -> HeaderMap {
+        let mut m = HeaderMap::new();
+        for (k, v) in pairs {
+            m.insert(*k, HeaderValue::from_static(v));
+        }
+        m
+    }
+
+    /// #2222: the second look asks from the last byte that arrived; the size it gives says
+    /// whether the file came whole.
+    #[test]
+    fn the_second_look_asks_from_the_last_byte() {
+        assert_eq!(end_check_from(1000), 999);
+        assert_eq!(end_check_from(0), 0);
+    }
+
+    #[test]
+    fn a_206_says_whole_or_cut_short_by_its_total() {
+        let first = HeaderMap::new();
+        let part = StatusCode::PARTIAL_CONTENT;
+        let whole = h(&[("content-range", "bytes 999-999/1000")]);
+        assert_eq!(end_says(1000, &first, part, &whole), EndSays::Whole);
+        let longer = h(&[("content-range", "bytes 999-1999/2000")]);
+        assert_eq!(
+            end_says(1000, &first, part, &longer),
+            EndSays::Short(Some(2000))
+        );
+        // Its size unsaid, but bytes past the last one that arrived.
+        let more = h(&[("content-range", "bytes 999-1500/*")]);
+        assert_eq!(end_says(1000, &first, part, &more), EndSays::Short(None));
+        // Only the last byte, size unsaid: nothing tells.
+        let last = h(&[("content-range", "bytes 999-999/*")]);
+        assert_eq!(end_says(1000, &first, part, &last), EndSays::Unknown);
+        // Shorter than what arrived: not this file.
+        let shorter = h(&[("content-range", "bytes 0-499/500")]);
+        assert_eq!(end_says(1000, &first, part, &shorter), EndSays::Unknown);
+        assert_eq!(
+            end_says(1000, &first, part, &HeaderMap::new()),
+            EndSays::Unknown
+        );
+    }
+
+    #[test]
+    fn a_200_says_by_its_length_and_nothing_without_one() {
+        let first = HeaderMap::new();
+        let ok = StatusCode::OK;
+        assert_eq!(
+            end_says(1000, &first, ok, &h(&[("content-length", "1000")])),
+            EndSays::Whole
+        );
+        assert_eq!(
+            end_says(1000, &first, ok, &h(&[("content-length", "10")])),
+            EndSays::Unknown
+        );
+        assert_eq!(
+            end_says(1000, &first, ok, &HeaderMap::new()),
+            EndSays::Unknown
+        );
+    }
+
+    /// A 200 is the file sent again, the range ignored: a file made as it is asked for (a zip
+    /// built on the fly, an export) may come longer the second time. Longer counts as cut short
+    /// only when both answers carry the same strong ETag or the same Last-Modified.
+    #[test]
+    fn a_longer_200_is_cut_short_only_for_the_same_version() {
+        let ok = StatusCode::OK;
+        // No validators: maybe another copy of a file made on the fly.
+        let none = HeaderMap::new();
+        let longer = h(&[("content-length", "4000")]);
+        assert_eq!(end_says(1000, &none, ok, &longer), EndSays::Unknown);
+        // The same strong ETag on both: the same file, longer than what arrived.
+        let tagged = h(&[("etag", "\"v1\"")]);
+        let longer_tagged = h(&[("etag", "\"v1\""), ("content-length", "4000")]);
+        assert_eq!(
+            end_says(1000, &tagged, ok, &longer_tagged),
+            EndSays::Short(Some(4000))
+        );
+        // The same weak ETag: equivalent, not the same bytes.
+        let weak = h(&[("etag", "W/\"v1\"")]);
+        let longer_weak = h(&[("etag", "W/\"v1\""), ("content-length", "4000")]);
+        assert_eq!(end_says(1000, &weak, ok, &longer_weak), EndSays::Unknown);
+        // The same Last-Modified on both.
+        let dated = h(&[("last-modified", "Mon, 01 Jan 2024 00:00:00 GMT")]);
+        let longer_dated = h(&[
+            ("last-modified", "Mon, 01 Jan 2024 00:00:00 GMT"),
+            ("content-length", "4000"),
+        ]);
+        assert_eq!(
+            end_says(1000, &dated, ok, &longer_dated),
+            EndSays::Short(Some(4000))
+        );
+        // A validator only one answer carries proves nothing.
+        assert_eq!(end_says(1000, &none, ok, &longer_tagged), EndSays::Unknown);
+        assert_eq!(end_says(1000, &tagged, ok, &longer), EndSays::Unknown);
+        // Equal lengths stay whole, with or without validators.
+        let same = h(&[("content-length", "1000")]);
+        assert_eq!(end_says(1000, &none, ok, &same), EndSays::Whole);
+    }
+
+    #[test]
+    fn refusals_and_other_versions_say_nothing() {
+        let first = h(&[
+            ("etag", "\"a\""),
+            ("last-modified", "Mon, 01 Jan 2024 00:00:00 GMT"),
+        ]);
+        let part = StatusCode::PARTIAL_CONTENT;
+        let other_etag = h(&[("etag", "\"b\""), ("content-range", "bytes 999-1999/2000")]);
+        assert_eq!(end_says(1000, &first, part, &other_etag), EndSays::Unknown);
+        let other_date = h(&[
+            ("last-modified", "Tue, 02 Jan 2024 00:00:00 GMT"),
+            ("content-range", "bytes 999-1999/2000"),
+        ]);
+        assert_eq!(end_says(1000, &first, part, &other_date), EndSays::Unknown);
+        // The same version (or none said) counts.
+        let same = h(&[("etag", "\"a\""), ("content-range", "bytes 999-1999/2000")]);
+        assert_eq!(
+            end_says(1000, &first, part, &same),
+            EndSays::Short(Some(2000))
+        );
+        // Another content coding: other bytes.
+        let coded = h(&[("content-encoding", "gzip"), ("content-length", "4000")]);
+        assert_eq!(
+            end_says(1000, &first, StatusCode::OK, &coded),
+            EndSays::Unknown
+        );
+        // A 416 says the file is shorter than what arrived, unless nothing did.
+        let unsatisfiable = StatusCode::RANGE_NOT_SATISFIABLE;
+        assert_eq!(
+            end_says(1000, &first, unsatisfiable, &HeaderMap::new()),
+            EndSays::Unknown
+        );
+        assert_eq!(
+            end_says(0, &first, unsatisfiable, &HeaderMap::new()),
+            EndSays::Whole
+        );
+        for refused in [
+            StatusCode::FORBIDDEN,
+            StatusCode::GONE,
+            StatusCode::NOT_FOUND,
+        ] {
+            assert_eq!(
+                end_says(1000, &first, refused, &HeaderMap::new()),
+                EndSays::Unknown
+            );
+        }
     }
 }
