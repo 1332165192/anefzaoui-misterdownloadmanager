@@ -49,7 +49,11 @@ param(
   [switch]$Ui,
   # More settings for the run, as JSON members added to downloads.json's settings
   # ('"video_cookies":"firefox"': Options, Sites Logins, with a browser chosen).
-  [string]$Settings = ""
+  [string]$Settings = "",
+  # A folder with Mesa's opengl32.dll (and libgallium_wgl.dll): the run's new data folder takes
+  # it as its installed Mesa, so MDM_RENDERER=llvmpipe draws with it (the theme matrix,
+  # tools/shots/matrix.py), and the run stops if MDM doesn't load it.
+  [string]$Mesa = ""
 )
 $ErrorActionPreference = "Stop"
 # With -Show, its list instead of the built-in one (unless -Only names some of those too). From
@@ -156,6 +160,14 @@ $srv = $null; $app = $null
 try {
   if (Test-Path $work) { Remove-Item $work -Recurse -Force }
   New-Item -ItemType Directory -Force "$work\data", "$work\Downloads" | Out-Null
+  if ($Mesa) {
+    # As MDM's own install leaves it (mdm_tools::mesa): tools\mesa\current.json naming the DLL.
+    $gl = Join-Path (Resolve-Path $Mesa).Path "opengl32.dll"
+    if (-not (Test-Path $gl)) { throw "no opengl32.dll in $Mesa" }
+    New-Item -ItemType Directory -Force "$work\data\tools\mesa" | Out-Null
+    # Without a byte-order mark (PowerShell 5's utf8 writes one, which the JSON reader refuses).
+    [IO.File]::WriteAllText("$work\data\tools\mesa\current.json", (@{ version = "0.0.0"; exe = $gl } | ConvertTo-Json))
+  }
   # The language is chosen (no first-start picker); light mode unless asked, dark with View →
   # Always dark, whatever Windows' own mode. Every category's folder is under $work, so no shot
   # shows the user's own folders (or name). Nothing reaches out: no update check, and the torrent
@@ -188,6 +200,9 @@ try {
   $app = Start-Process -PassThru $Exe
   Start-Sleep 3
   $main = @(Titles $app.Id | Where-Object { $_ -like "Mister Download Manager*" })[0]
+  if ($Mesa -and -not ((Get-Process -Id $app.Id).Modules | Where-Object { $_.ModuleName -eq "libgallium_wgl.dll" })) {
+    throw "MDM isn't drawing with Mesa's llvmpipe (MDM_RENDERER=$env:MDM_RENDERER)"
+  }
 
   # A list that looks used: finished files, one still coming in (rate-limited: the rate is per
   # connection, so 256K over its 8 connections is about 2 MB/sec).

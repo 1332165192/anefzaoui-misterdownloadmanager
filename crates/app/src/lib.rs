@@ -62,6 +62,7 @@ mod palette;
 mod phonefiletree;
 mod phonekit;
 mod phonesel;
+mod pixels;
 mod playlistdlg;
 mod preview;
 mod progress;

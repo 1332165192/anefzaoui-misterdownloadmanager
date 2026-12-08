@@ -47,6 +47,7 @@ cargo clippy --all-targets -- -D warnings
 cargo test -p <every crate the diff touches>
 python tools/ci/lint_rules.py --base origin/main   # review catches as rules (CI runs it too)
 typos website docs README.md CHANGELOG.md   # docs and website spelling (the Docs workflow; words in .typos.toml)
+python tools/release/changelog.py check   # the changelog entry: a file in changes/, never CHANGELOG.md
 python tools/i18n/extract.py            # after any new user-visible text; then translate
 python tools/extension/locales.py       # after any add-on text; git diff --exit-code -- extension/_locales
 node tools/extension/test.mjs           # any change under extension/
@@ -78,6 +79,7 @@ Write down what you ran and what you saw: commands, numbers, log lines, before a
 
 | The change touches | Run |
 |---|---|
+| the changelog's tools (`tools/release/changelog.py`, `changes/`, their readers) | `python -I -m unittest discover -s tools/release/tests` and `node --test tools/android/release-meta.test.mjs` (both against `changelog-cases.json`); `changelog.py show` before and after compared; `changelog.py release <X.Y.Z> --root <a scratch copy>` on a copy of the repository's `CHANGELOG.md` and `changes/`, never the checkout; the website (`MDM_SITE_PREVIEW=1 python tools/website/build.py`), its news page |
 | the version, the installers, the packages (`tools/release/`, `tools/installer/`, `Cargo.toml`'s version) | the sections below: the installer, the Linux packages, the add-on, Android and the update check, each with the version it should say (`python tools/release/version.py json`) |
 | the update check, Update now | a fake release feed (below) |
 | the Android app | an emulator (below) |
