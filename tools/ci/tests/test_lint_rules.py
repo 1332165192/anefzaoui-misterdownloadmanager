@@ -366,6 +366,38 @@ class SecurityWording(unittest.TestCase):
             self.assertIn("(a warning only)", out.getvalue())
 
 
+class BidiJoin(unittest.TestCase):
+    def test_fires_on_a_value_joined_to_translated_text(self):
+        for line in ('let s = format!("{}: {}", crate::i18n::t("Error"), e);',
+                     'let s = format!("{label} ({})", tc("menu", "Open"), site);',
+                     'out.push(format!("{} {name}", t("Name")));'):
+            with self.subTest(line=line):
+                got = find("bidi-join", {"crates/app/src/x.rs": line + "\n"}, {"crates/app/src/x.rs": {1}})
+                self.assertEqual([f.line for f in got], [1])
+
+    def test_quiet_on_isolated_values_fmt_and_one_placeholder(self):
+        lines = [
+            'format!("{}: {}", crate::i18n::t("Error"), crate::i18n::isolate(e))',
+            'format!("{} {}", t("Size"), crate::i18n::ltr(&size))',
+            'crate::i18n::fmt(crate::i18n::t("Free: {size}"), &[("size", &s)])',
+            'format!("{} ...", crate::i18n::t("Open"))',
+            'format!("{a}{{b}}", a = name)',
+            'format!("{}: {}", self.t(x), y)',
+        ]
+        files = {"crates/app/src/x.rs": "\n".join(lines) + "\n"}
+        self.assertEqual(find("bidi-join", files, {"crates/app/src/x.rs": set(range(1, 7))}), [])
+
+    def test_marked_tests_and_other_crates(self):
+        line = 'format!("{} {}", crate::i18n::t("Done"), n)'
+        files = {
+            "crates/app/src/a.rs": f"// bidi-join-ok: a count, no letters\n{line}\n",
+            "crates/app/src/b.rs": f"fn f() {{}}\n#[cfg(test)]\nmod tests {{\n    {line}\n}}\n",
+            "crates/engine/src/c.rs": line + "\n",
+        }
+        added = {"crates/app/src/a.rs": {2}, "crates/app/src/b.rs": {4}, "crates/engine/src/c.rs": {1}}
+        self.assertEqual(find("bidi-join", files, added), [])
+
+
 class DocLinks(unittest.TestCase):
     DOCS = {"docs/a.md": "# Proxy / Socks\n## Proxy / Socks\n### `--cli` and [more](a.md)\n"
                          "## Own {#not-running}\n<a id=\"old\"></a>\n```\n# not a heading\n```\n",

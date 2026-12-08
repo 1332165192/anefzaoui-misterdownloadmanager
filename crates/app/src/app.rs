@@ -5124,6 +5124,15 @@ impl App {
                     }
                 }
             }
+            // `video-page:<address>`: opened for that page and looked up at once, as from the
+            // browser's button (a look-up's error in a test's language, #2731).
+            "video-page" if !tab.is_empty() => {
+                let cmd = mdm_ipc::Command {
+                    video_page: Some(tab.to_owned()),
+                    ..Default::default()
+                };
+                self.video_dlg = Some(self.video_dialog(Some((tab, cmd))));
+            }
             "video-page" => self.run(Cmd::VideoPage, None, ctx),
             // Download video from a page → Helpers... (#51).
             "video-helpers" => {

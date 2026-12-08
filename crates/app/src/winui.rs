@@ -89,8 +89,11 @@ pub fn install_fonts(defs: &mut egui::FontDefinitions, font_dir: Option<&std::pa
 // - Text helpers take an English pen x: the *start* of the text. In RTL the text box is placed
 //   with its start at the mirrored edge — right-aligned there; a right-aligned text
 //   (`text_right`) ends left-aligned; a centred one stays centred. Text itself is never
-//   mirrored, and is laid out in the interface's direction (`direction`), so a mixed line reads in
-//   order; data goes in as isolates (`i18n::ltr`, `i18n::isolate`).
+//   mirrored, and is laid out in the interface's direction (`direction_of`), so a mixed line reads
+//   in order; data goes in as isolates (`i18n::ltr`, `i18n::isolate`). Text with only
+//   left-to-right letters (a site's English error, an address shown alone) is laid out left to
+//   right, still placed at the start (#2731); a wrapped paragraph's lines keep its direction
+//   and its isolates (`i18n::lines_of_paragraph`).
 // - Points given to widgets (a check box's glyph) are English points.
 // - The pixel painters (`fill`, `px`, `solid`) paint where they are told; `fill_l` takes English
 //   pixels.
@@ -217,20 +220,20 @@ pub fn r(origin: Pos2, x: f32, y: f32, w: f32, h: f32) -> Rect {
     rect(Rect::from_min_size(origin + vec2(x, y), vec2(w, h)))
 }
 
-/// The paragraph direction of interface text: the interface's.
-pub fn direction() -> egui::epaint::text::TextDirection {
+/// The paragraph direction `s` is laid out in ([`crate::i18n::reads_rtl`]).
+pub fn direction_of(s: &str) -> egui::epaint::text::TextDirection {
     use egui::epaint::text::TextDirection;
-    if crate::i18n::rtl() {
+    if crate::i18n::reads_rtl(s) {
         TextDirection::RightToLeft
     } else {
         TextDirection::LeftToRight
     }
 }
 
-/// `s` laid out on one line in the interface's direction.
+/// `s` laid out on one line in its direction ([`direction_of`]).
 pub fn galley(p: &Painter, font: FontId, s: &str, color: Color32) -> std::sync::Arc<egui::Galley> {
     let mut job = egui::text::LayoutJob::simple(s.to_owned(), font, color, f32::INFINITY);
-    job.direction = direction();
+    job.direction = direction_of(s);
     p.layout_job(job)
 }
 
@@ -1216,10 +1219,13 @@ fn wrap_lines(p: &Painter, s: &str, room: f32) -> Vec<String> {
 /// [`wrap_lines`] in any font (a bold name on several lines: the preview pane's).
 pub fn wrap_lines_font(p: &Painter, font: FontId, s: &str, room: f32) -> Vec<String> {
     let text_width = |p: &Painter, t: &str| text_width_font(p, font.clone(), t);
-    let mut lines: Vec<String> = Vec::new();
+    let mut all: Vec<String> = Vec::new();
     for given in s.split('\n') {
         // A Windows line end (a report written there) breaks the line too.
         let given = given.strip_suffix('\r').unwrap_or(given);
+        // Each line drawn alone keeps its paragraph's direction and the values isolated in it
+        // (#2731).
+        let mut lines: Vec<String> = Vec::new();
         let mut line = String::new();
         for word in given.split_inclusive(' ') {
             let candidate = format!("{line}{word}");
@@ -1269,8 +1275,9 @@ pub fn wrap_lines_font(p: &Painter, font: FontId, s: &str, room: f32) -> Vec<Str
             }
         }
         lines.push(line.trim_end().to_owned());
+        all.extend(crate::i18n::lines_of_paragraph(lines));
     }
-    lines
+    all
 }
 
 /// A file's name on up to `max` lines of `room` px (`width` measures a text): broken at its own
@@ -3441,7 +3448,7 @@ fn select_line(ui: &mut Ui, line: &SelectLine<'_>) -> (Response, Rect, bool) {
     let dir = if line.ltr {
         TextDirection::LeftToRight
     } else {
-        direction()
+        direction_of(value)
     };
     let p = ui.painter().clone();
     // A line break shows as a space (as in [`text_fit`]); the value keeps it.
@@ -10019,6 +10026,42 @@ mod tests {
             }
         });
         out.textures_delta.clear();
+    }
+
+    /// #2731: a paragraph broken inside a value it holds (a path, an address in an error) keeps
+    /// the value apart on each line: every line closes what it opens, and the next one opens it
+    /// again, so the value's rest can't take the sentence's direction on its own line.
+    #[test]
+    fn a_value_broken_across_lines_stays_isolated_on_each() {
+        const LRI: char = '\u{2066}';
+        const PDI: char = '\u{2069}';
+        with_painter(|p| {
+            let path = r"C:\Users\someone\Downloads\Video\A long video name.mp4";
+            let s = format!("تعذر حفظ الملف في {LRI}{path}{PDI} لأن القرص ممتلئ.");
+            let room = text_width(p, "تعذر حفظ الملف في C:\\Users\\someone");
+            let lines = wrap_lines(p, &s, room);
+            assert!(lines.len() > 2, "{lines:?}");
+            for line in &lines {
+                let opened = line
+                    .chars()
+                    .filter(|c| ('\u{2066}'..='\u{2068}').contains(c))
+                    .count();
+                let closed = line.chars().filter(|c| *c == PDI).count();
+                assert_eq!(opened, closed, "{line:?} in {lines:?}");
+            }
+            // The path's continuation lines open it again, left to right.
+            let start = format!("{LRI}C:");
+            for line in lines.iter().filter(|l| l.contains('\\') && !l.contains(&start)) {
+                assert!(line.starts_with(LRI), "{line:?} in {lines:?}");
+            }
+            // Nothing is lost or added but the marks.
+            let plain: String = lines
+                .concat()
+                .chars()
+                .filter(|c| !('\u{2066}'..='\u{2069}').contains(c) && *c != ' ')
+                .collect();
+            assert_eq!(plain, s.chars().filter(|c| !('\u{2066}'..='\u{2069}').contains(c) && *c != ' ').collect::<String>());
+        });
     }
 
     #[test]

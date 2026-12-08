@@ -733,6 +733,32 @@ def check_security_wording(tree: Tree) -> Iterator[Finding]:
                               f"a changelog line says \"{m.group(0)}\"", lines[n - 1])
 
 
+# ---- #24 untranslated text joined to translated text keeps its direction (diff) -----------------
+
+APP_SRC = re.compile(r"^crates/app/src/.+\.rs$")
+FORMAT_LITERAL = re.compile(r"\bformat!\(\s*\"((?:[^\"\\]|\\.)*)\"")
+TRANSLATED = re.compile(r"(?:\bi18n::|(?<![\w:.]))t[cn]?\(")
+PLACEHOLDER = re.compile(r"(?<!\{)\{[^{}]*\}")
+ISOLATED = re.compile(r"\b(?:isolate|ltr)\(")
+
+
+def check_bidi_join(tree: Tree) -> Iterator[Finding]:
+    for path, added in sorted((tree.added or {}).items()):
+        if not APP_SRC.match(path):
+            continue
+        lines = tree.lines(path)
+        start = rust_test_start(lines)
+        for n in sorted(added):
+            if n > len(lines) or (start is not None and n >= start):
+                continue
+            code = code_part(lines[n - 1])
+            m = FORMAT_LITERAL.search(code)
+            if (m and len(PLACEHOLDER.findall(m.group(1))) >= 2 and TRANSLATED.search(code)
+                    and not ISOLATED.search(code)):
+                yield Finding("bidi-join", path, n,
+                              "translated text joined to another value with format!", lines[n - 1])
+
+
 # ---- #23 links inside the docs and the website lead somewhere ----------------------------------
 
 DOC_SCOPE = re.compile(r"^(?:docs/.+\.md|website/(?!vendor/).+\.(?:md|html)|README\.md|CHANGELOG\.md)$")
@@ -947,6 +973,16 @@ RULES = [
          "say what changed for users (\"links from pages are checked more strictly\"); a word "
          "used in another sense is fine, this is a reminder only.",
          diff=True, level="warning"),
+    Rule("bidi-join", check_bidi_join,
+         "in a right-to-left language, text MDM doesn't translate (a site's error, a name, an "
+         "address, a size) joined to a translated sentence takes the sentence's direction: an "
+         "English error's brackets move to its other end, a size's number to the wrong side of "
+         "its unit.",
+         "give the value a {placeholder} in the translated text and fill it with "
+         "crate::i18n::fmt, which isolates each value; or wrap it in crate::i18n::isolate (a "
+         "name, an error) or crate::i18n::ltr (a path, an address); a join of translated texts "
+         "only, or of a bare number, is marked.",
+         diff=True),
     Rule("doc-links", check_doc_links,
          "a link inside the docs or the website (another page, a heading, a picture) that leads "
          "nowhere is a dead end on GitHub and on the site.",
