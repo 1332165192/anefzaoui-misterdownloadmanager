@@ -4237,8 +4237,15 @@ async function videoAddress(m, page, sender) {
     return "";
   }
   if (m.url === null) return "";
+  // #1965: a YouTube player embedded in the page under a layer of the page's own (a webinar
+  // room): video.js names the embedded video, on another site than the page's.
+  if (embeddedVideo(m, named)) return named;
   return named && siteKey(named) === siteKey(page) ? named : page;
 }
+
+// The button's video is a YouTube player embedded in its page (#1965: video.js embeddedYouTube),
+// named by its watch address.
+const embeddedVideo = (m, named) => m.embed === true && /^https:\/\/www\.youtube\.com\/watch\?v=[\w-]+$/.test(named);
 
 // The title of the page the button's video is on, without its site's name (withoutSiteName): the
 // app names the video by it when yt-dlp knows it only by its address (a stream's `playlist`,
@@ -4264,7 +4271,10 @@ async function videoTarget(m, page, sender) {
   // null): the feed is never sent as its page, only the video's own plain file, if it has one.
   // Either way no stream the tab loaded goes with it (a feed's first stream may be another
   // video's), nor the page's title (the feed's).
-  const post = !youtube && Boolean(named) && named !== page;
+  // An embedded YouTube player (#1965) is no post, and no stream the page loaded is its video
+  // (a webinar room's own is its presenter's camera).
+  const embedded = !youtube && embeddedVideo(m, named);
+  const post = !youtube && !embedded && Boolean(named) && named !== page;
   const feed = !youtube && m.url === null;
   // The video's own file (video.js leaves it out beside a post a big site's reader knows), or a
   // stream it plays, still goes as `src`, with the page for its Referer.
@@ -4273,7 +4283,7 @@ async function videoTarget(m, page, sender) {
   // (`video-played`): goes as its `src`, a feed's or a post's too, with the page's title (the
   // only one there is for it).
   const played = playedItem(tab.id, m.played, sender.frameId || 0);
-  const src = file || (played ? played.url : "") || (post || feed ? "" : await streamFor(sender));
+  const src = file || (played ? played.url : "") || (post || feed || embedded ? "" : await streamFor(sender));
   if (!named && !src) return null;
   const own = named || page;
   return {

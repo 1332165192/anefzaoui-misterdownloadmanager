@@ -88,15 +88,27 @@ pull request that changes the crates they read through, and for longer every wee
 ## Translations
 
 The interface is in every language Windows 11 offers. The catalogs in [`i18n/`](i18n) were made
-by machine translation, and each row marked `#, machine` waits for a native speaker:
+by machine translation, and each machine row waits for a native speaker.
+
+**Translate in your browser on Weblate:**
+<https://hosted.weblate.org/projects/mister-download-manager/>. Sign in, pick your language, and
+work through the strings marked *Needs editing* (the machine's): fix the text if it needs it and
+save it as translated. Keep `{placeholders}` and the one `&` (the keyboard shortcut letter);
+Weblate's checks warn when one goes missing. Weblate sends your work here as a pull request, and
+a workflow puts it into the catalogs (`tools/i18n/po.py`), so nothing else is needed from you.
+
+**Or edit the catalogs in a pull request**, if you prefer:
 
 1. Open `i18n/<code>.tsv` (the codes are in [`i18n/languages.tsv`](i18n/languages.tsv)).
 2. Fix the translation in the row's third column and delete its `#, machine` line.
 3. Keep `{placeholders}` and the one `&` (the keyboard shortcut letter) as they are.
+4. Run `python tools/i18n/po.py export`: it writes Weblate's copy of the catalogs
+   (`i18n/po/<code>.po`), which CI checks against them.
 
 A row without its `#, machine` line is yours from then on: `tools/i18n/translate.py` never sends
 it to machine translation again, and CI (`tools/i18n/reviewed_guard.py`) fails any pull request
-that drops it or marks it `#, machine` again.
+that drops it or marks it `#, machine` again. A row you mark *Needs editing* on Weblate gets a
+`#, fuzzy` line instead: still yours, waiting for another look.
 
 `cargo test -p mdm-app every_catalog` checks every catalog. To see whether your texts fit, set
 `MDM_FIT_AUDIT` to a file and take the screenshots in your language

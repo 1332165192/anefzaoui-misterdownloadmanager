@@ -11,6 +11,11 @@ such row whose English is still in i18n/en.tsv:
 A row whose English left en.tsv may go: the text it translated is gone.
 CI runs this on pull requests. translate.py itself never resends a reviewed row.
 
+Weblate's edits arrive the same way (tools/i18n/po.py import): a person's fix of a reviewed row is
+allowed, and a row marked "Needs editing" there gets a `#, fuzzy` line, a person's row still,
+never `#, machine`. So that a reviewer sees them, every reviewed row whose text changed and every
+reviewed row newly marked `#, fuzzy` is listed (without failing).
+
 It also fails a row the change adds or rewrites (or a whole new catalog) whose "translation" is
 the English text itself without a `#, machine` line: an untranslated row that looks reviewed, so
 translate.py would never fill it in (English shipped as a translation in several pull requests).
@@ -83,6 +88,22 @@ def rows(text):
     return out
 
 
+def flagged(text):
+    """The rows of a catalog's text with a `#, fuzzy` line: a person's, to look at again."""
+    out, fuzzy = set(), False
+    for line in text.splitlines():
+        if line.startswith("#, fuzzy"):
+            fuzzy = True
+            continue
+        if line.startswith("#") or not line.strip():
+            continue
+        cols = line.split("\t")
+        if fuzzy and len(cols) >= 3:
+            out.add((cols[0], cols[1]))
+        fuzzy = False
+    return out
+
+
 def at_base(base, path):
     try:
         return subprocess.run(["git", "show", f"{base}:{path}"], cwd=ROOT, capture_output=True,
@@ -98,16 +119,18 @@ def main():
 
     english = set(rows((I18N / "en.tsv").read_text(encoding="utf-8")).keys())
     allowed = english_allowed(ALLOWLIST.read_text(encoding="utf-8")) if ALLOWLIST.exists() else []
-    problems = []
+    problems, changed = [], []
     for f in sorted(I18N.glob("*.tsv")):
         if f.name in NOT_CATALOGS:
             continue
         old_text = at_base(args.base, f"i18n/{f.name}")
-        new = rows(f.read_text(encoding="utf-8")) if f.exists() else {}
+        new_text = f.read_text(encoding="utf-8") if f.exists() else ""
+        new = rows(new_text)
         old = rows(old_text) if old_text is not None else {}
         problems += english_rows(f.name, old, new, allowed)
         if old_text is None:
             continue
+        was_flagged, now_flagged = flagged(old_text), flagged(new_text)
         for key, (text, machine) in old.items():
             if machine or key not in english:
                 continue
@@ -118,6 +141,15 @@ def main():
             elif got[1]:
                 what = "replaced by a machine one" if got[0] != text else "marked machine again"
                 problems.append(f"{f.name}: reviewed row {what}: {src!r}")
+            else:
+                if got[0] != text:
+                    changed.append(f"{f.name}: reviewed row rewritten: {src!r}")
+                if key in now_flagged and key not in was_flagged:
+                    changed.append(f"{f.name}: reviewed row marked Needs editing (#, fuzzy): {src!r}")
+    if changed:
+        print(f"{len(changed)} reviewed row(s) changed by a person (allowed; check them in the diff):")
+        for c in changed:
+            print(f"  {c}")
     for p in problems:
         print(p)
     if problems:
