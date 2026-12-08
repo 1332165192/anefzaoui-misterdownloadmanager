@@ -84,6 +84,8 @@ Everything below ships together, in version 0.5.0.
   again against them
 - ✅ The newest texts of the program and the website translated into every language (machine
   translations, marked for review; a person's rows untouched)
+- ✅ The texts added since then (the phone app, torrents, Windows 7, the video helpers) translated
+  into every language, about 190 per language (machine translations, marked for review)
 - ✅ The translation tool moved to a current model after its old one was retired, so new texts keep
   reaching every language
 - ✅ Linux: browser integration reaches Brave Origin (and the Beta, Dev and Nightly versions of
