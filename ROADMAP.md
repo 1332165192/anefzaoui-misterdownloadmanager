@@ -3104,6 +3104,10 @@ Everything below ships together, in version 0.6.0, the next release.
   their own files, test servers on 127.0.0.1 only, a test copy with its own data folder, deletes
   by full path, no secrets or conflict markers, no English copied in as a translation); a few
   scripts and a test fixed to match
+- ✅ One command runs the standard verification: `tools/dev/verify.ps1` (and `verify.sh` on Linux
+  and macOS) checks the format, lint, tests, review catches, translation catalog, add-on and
+  website for what a change touches, makes a real download through the lab server and the real
+  program, and prints the `Verified:` and `Not verified:` lines for the pull request
 - ✅ More checks in CI: every translation keeps its English text's placeholders, no debugging
   left-overs in the program's code, no local paths in public files or pull requests, a reminder
   to word security fixes in the changelog vaguely, and the docs and the website checked for
