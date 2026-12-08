@@ -309,11 +309,12 @@ msgstr[1] "{n} பதிவிறக்கங்கள்"
 #. count in android.rs
 #. a notification's title over several downloads that completed at once; {n} = how many
 #. {n} = a number (keep the braces as they are)
+#, fuzzy
 msgctxt "@plural"
 msgid "{n} download complete"
 msgid_plural "{n} downloads complete"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{n} பதிவிறக்கம் முடிந்தது"
+msgstr[1] "{n} பதிவிறக்கங்கள் முடிந்தன"
 
 #. count in a dialog box
 #. the summary of downloads added together (the Downloads complete window; the tip of the tray icon): {n} of them finished
@@ -622,11 +623,12 @@ msgstr[1] "{n} காத்திருக்கின்றன"
 #. count in phone.rs
 #. the phone's Home page: downloads that wait in a queue for their turn
 #. {n} = a number (keep the braces as they are)
+#, fuzzy
 msgctxt "@plural"
 msgid "{n} waiting in a queue"
 msgid_plural "{n} waiting in a queue"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{n} பதிவிறக்கம் வரிசையில் காத்திருக்கிறது"
+msgstr[1] "{n} பதிவிறக்கங்கள் வரிசையில் காத்திருக்கின்றன"
 
 #. count in the main window
 #. the tip of MDM's notification area (tray) icon: {n} windows of MDM (Download complete...) wait while a full-screen game, app or presentation is on, and show when the user is back
@@ -719,8 +721,9 @@ msgstr "&பயன்படுத்து"
 #. text in the Link grabber window
 #. Link grabber, right-click menu of the highlighted rows: tick them (their links will be downloaded)
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+#, fuzzy
 msgid "&Check"
-msgstr ""
+msgstr "&தேர்ந்தெடு"
 
 #. text in the Scheduler window; button in standard windows
 #. verb: close the window
@@ -770,8 +773,9 @@ msgstr "&பயிற்சிகள்"
 #. text in the Link grabber window
 #. Link grabber, right-click menu of the highlighted rows: untick them (their links will be left out)
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+#, fuzzy
 msgid "&Uncheck"
-msgstr ""
+msgstr "தேர்வை &நீக்கு"
 
 #. text in phonesystem.rs
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
@@ -936,8 +940,9 @@ msgstr "இந்த பெயரில் ஒரு கோப்பு ஏற�
 
 #. text in netcheck.rs
 #. added to a download's error (#2545): the system itself refused MDM's connection
+#, fuzzy
 msgid "a firewall or security program blocks MDM"
-msgstr ""
+msgstr "ஃபயர்வால் அல்லது பாதுகாப்பு நிரல் MDM-ஐத் தடுக்கிறது"
 
 #. message or event log entry in the main window
 #. Link grabber added a magnet link whose torrent could not be found; {error} says why
@@ -972,8 +977,9 @@ msgstr "பிளேலிஸ்ட்டின் வீடியோக்க�
 
 #. text in crashui.rs
 #. crash report window: this copy is a test build made between releases, whose symbols (names for the report's lines) are not published
+#, fuzzy
 msgid "A pre-release build: its symbols aren't published, so some lines of the report show addresses instead of names (the developers can still read them)."
-msgstr ""
+msgstr "வெளியீட்டுக்கு முந்தைய பதிப்பு: இதன் குறியீடுகள் வெளியிடப்படவில்லை, எனவே அறிக்கையின் சில வரிகள் பெயர்களுக்குப் பதிலாக முகவரிகளைக் காட்டுகின்றன (உருவாக்குநர்கள் இவற்றை இன்னும் படிக்க முடியும்)."
 
 #. message or event log entry in the main window
 #, fuzzy
@@ -999,8 +1005,9 @@ msgstr "இந்தப் பதிவிறக்கத்தை ப்ரா�
 
 #. text in netcheck.rs
 #. added to a download's error (#2545): a proxy that reads secure (HTTPS) connections
+#, fuzzy
 msgid "a proxy may be reading HTTPS"
-msgstr ""
+msgstr "ஒரு ப்ராக்ஸி HTTPS-ஐப் படித்துக்கொண்டிருக்கலாம்"
 
 #. text in phonesystem.rs
 #. the phone's Queues tab, under the queues: what a queue is and how a download gets into one
@@ -1036,7 +1043,7 @@ msgstr "ஒரு விதி, வரும் புதிய கட்டு�
 #. Site rules window: in the empty list of rules, under its title
 #, fuzzy
 msgid "A rule sets the connections, User-Agent, headers or proxy for one site."
-msgstr "ஒரு விதி ஒரு தளத்திற்கான இணைப்புகள், பயனர்-முகவர், தலைப்புகள் அல்லது ப்ராக்ஸியை அமைக்கிறது."
+msgstr "ஒரு விதி என்பது ஒரு தளத்திற்கான இணைப்புகள், User-Agent, தலைப்புகள் அல்லது proxy அமைப்புகளை அமைக்கும்."
 
 #. text in the Options window
 #. Options → Remote → aria2 RPC: the secret typed is too short or has spaces; {n} = the least number of characters
@@ -1119,13 +1126,15 @@ msgstr "ஒரு WebM கோப்பில் அட்டைப்படத�
 
 #. text in netcheck.rs
 #. added to a download's error (#2545): a Windows Firewall rule stops MDM's connections
+#, fuzzy
 msgid "a Windows Firewall rule blocks MDM"
-msgstr ""
+msgstr "Windows Firewall விதி ஒன்று MDM-ஐத் தடுக்கிறது"
 
 #. text in netcheck.rs
 #. the network notice's headline (#2545): Windows Firewall rules ({rules}: their names) block MDM's outgoing connections
+#, fuzzy
 msgid "A Windows Firewall rule blocks MDM's connections ({rules})."
-msgstr ""
+msgstr "Windows Firewall விதி ஒன்று MDM-இன் இணைப்புகளைத் தடுக்கிறது ({rules})."
 
 #. text in phonesettings.rs
 #. the phone's Settings: the page of the app's version, its policy and its links
@@ -1233,8 +1242,9 @@ msgstr "இணைப்பைச் சேர்க்கவும்"
 
 #. text in phone.rs
 #. the phone's Home page, under "Everything is downloaded"
+#, fuzzy
 msgid "Add a link to start another download."
-msgstr ""
+msgstr "மற்றொரு பதிவிறக்கத்தைத் தொடங்க இணைப்பைச் சேர்க்கவும்."
 
 #. text in phoneoptions.rs
 #, fuzzy
@@ -1448,8 +1458,9 @@ msgstr "டிராக்கர்களைச் சேர்"
 
 #. text in the Add torrent window
 #. Add torrent: under "Already in the download list"; "Add trackers" is the button: use its translation
+#, fuzzy
 msgid "Add trackers gives the torrent in the list the new trackers."
-msgstr ""
+msgstr "ட்ராக்கர்களைச் சேர் என்பதைத் தேர்ந்தெடுப்பது பட்டியலில் உள்ள டோரண்ட்டுக்குப் புதிய டிராக்கர்களை வழங்கும்."
 
 #. text in the Add torrent window
 #. the trailing ... means it is still going on: keep it
@@ -1705,18 +1716,21 @@ msgstr "அனுமதிக்கவும்"
 
 #. text in phonesystem.rs
 #. the phone's queue page: a row under the start time when Android's "Alarms & reminders" doesn't allow MDM's alarms; a tap opens that setting
+#, fuzzy
 msgid "Allow alarms to start while closed"
-msgstr ""
+msgstr "பயன்பாடு மூடப்பட்டிருக்கும்போது அலாரங்கள் தொடங்க அனுமதிக்கவும்"
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) when no security program is known: {windows} = the steps for Windows' own firewall; {program} = MDM's program file
+#, fuzzy
 msgid "Allow MDM ({program}) in your security program's firewall (its application rules or exceptions). {windows}"
-msgstr ""
+msgstr "உங்கள் பாதுகாப்பு நிரலின் ஃபயர்வாலில் (அதன் பயன்பாட்டு விதிகள் அல்லது விதிவிலக்குகளில்) MDM ({program})-ஐ அனுமதிக்கவும். {windows}"
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) on Linux and macOS when the firewall isn't known; {program} = MDM's program file
+#, fuzzy
 msgid "Allow MDM's outgoing connections ({program}) in this computer's firewall, or ask whoever set it up."
-msgstr ""
+msgstr "இந்தக் கணினியின் ஃபயர்வாலில் MDM-இன் வெளிச்செல்லும் இணைப்புகளை ({program}) அனுமதிக்கவும் அல்லது அதை அமைத்தவரைக் கேட்கவும்."
 
 #. text in settingsnames.rs
 #. Import settings: Options → Connection: the number of connections may go above 32
@@ -1756,8 +1770,9 @@ msgstr "ஏற்கனவே பதிவிறக்கப்பட்டு �
 
 #. text in the Add torrent window
 #. Add torrent: the title in the empty list of files when the torrent is already in the download list
+#, fuzzy
 msgid "Already in the download list"
-msgstr ""
+msgstr "ஏற்கனவே பதிவிறக்கப் பட்டியலில் உள்ளது"
 
 #. text in the Link grabber window
 #. Link grabber: the package of links the download list has already
@@ -1796,8 +1811,9 @@ msgstr "உள்ளூர் நெட்வொர்க்கிலிரு�
 
 #. checkbox in helpers.rs
 #. Helpers: checkbox under "Keep MDM's helpers up to date automatically": also check and update on a connection the system marks as metered (a phone's hotspot, a capped data plan)
+#, fuzzy
 msgid "Also on a metered connection"
-msgstr ""
+msgstr "அளவிடப்பட்ட இணைப்பிலும்"
 
 #. checkbox in the Options window; text in settingsnames.rs
 #, fuzzy
@@ -2049,8 +2065,9 @@ msgstr "அர்ஜென்டினா"
 
 #. window title in the Options window
 #. window title: Options → Remote → aria2 RPC... (aria2 is a program's name: keep it)
+#, fuzzy
 msgid "aria2 RPC"
-msgstr ""
+msgstr "aria2 RPC"
 
 #. text in settingsnames.rs
 #. Import settings: Options → Remote → aria2 RPC: its port
@@ -2067,8 +2084,9 @@ msgstr "aria2 RPC ரகசியம்"
 #. button in the Options window
 #. Options → Remote button: opens the settings of the aria2-compatible RPC server (AriaNg, browser add-ons made for aria2)
 #. the trailing ... means it opens a window: keep it
+#, fuzzy
 msgid "aria2 RPC..."
-msgstr ""
+msgstr "aria2 RPC..."
 
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -2101,8 +2119,9 @@ msgstr "கணினியின் பிராந்தியம் எழு�
 #. text in phonebrowser.rs
 #. the phone's browser, the certificate chain's page: its first line; {host} the site's name
 #. {host} = a server name such as "example.com" (keep the braces as they are)
+#, fuzzy
 msgid "As {host} sent it just now, the site's own certificate first."
-msgstr ""
+msgstr "இப்போது {host} அனுப்பியபடி, தளத்தின் சொந்தச் சான்றிதழ் முதலில் உள்ளது."
 
 #. text in phonesettings.rs
 #. the phone's Settings → General: a switch; on, each new download (shared, caught in the browser, from a link) opens a sheet with its name, size and folder before it starts
@@ -2652,8 +2671,9 @@ msgstr "மத்திய ஆப்பிரிக்கக் குடிய�
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: the heading over the site's certificate's details
+#, fuzzy
 msgid "Certificate"
-msgstr ""
+msgstr "சான்றிதழ்"
 
 #. text in the Options window
 #. column title: SHA-256 certificate fingerprint
@@ -2670,8 +2690,9 @@ msgstr "சான்றிதழ் (SHA-256): {fingerprint}"
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: a row (and the page it opens) with every certificate from the site's to its authority's
+#, fuzzy
 msgid "Certificate chain"
-msgstr ""
+msgstr "சான்றிதழ் சங்கிலி"
 
 #. text in the Options window
 #. Options → DNS over TLS: label before the name the server's certificate shows
@@ -2689,8 +2710,9 @@ msgstr "சான்றிதழ்கள்..."
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: how many certificates the chain has; {n} a number
 #. {n} = a number (keep the braces as they are)
+#, fuzzy
 msgid "Certificates: {n}"
-msgstr ""
+msgstr "சான்றிதழ்கள்: {n}"
 
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -2772,8 +2794,9 @@ msgstr "புதுப்பிப்புகளைச் சரிபார�
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) when no server's name is found
+#, fuzzy
 msgid "Check the internet connection. A VPN, a proxy or a security program's web filter can also stop names from being found: turn it off once and try again."
-msgstr ""
+msgstr "இணைய இணைப்பைச் சரிபார்க்கவும். VPN, ப்ராக்ஸி அல்லது பாதுகாப்பு நிரலின் வலை வடிகட்டியும் பெயர்கள் கண்டறியப்படுவதைத் தடுக்கலாம்: அதை ஒருமுறை முடக்கிவிட்டு மீண்டும் முயற்சிக்கவும்."
 
 #. text in errors.rs
 #. what to do when the proxy set in Options didn't let a helper's download connect; {proxy} = the Options tab Proxy / Socks; {name} = yt-dlp, ffmpeg or gallery-dl; {helpers} and {other} = the buttons Helpers and Use another program
@@ -2861,8 +2884,9 @@ msgstr "கோப்பைச் சரிபார்க்கிறது..."
 #. status in the Refresh download address window while checking a caught link; {host} = the server name
 #. {host} = a server name such as "example.com" (keep the braces as they are)
 #. the trailing ... means it is still going on: keep it
+#, fuzzy
 msgid "Checking the new address ({host})..."
-msgstr ""
+msgstr "புதிய முகவரியைச் சரிபார்க்கிறது ({host})..."
 
 #. text in helpers.rs
 #. Video helpers: a program just chosen is being checked
@@ -2887,8 +2911,9 @@ msgstr "சரிபார்க்கிறது..."
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: a value still being asked from the site
+#, fuzzy
 msgid "Checking…"
-msgstr ""
+msgstr "சரிபார்க்கிறது…"
 
 #. text in the download list (sizes, speeds, status)
 #. a download's status: it finished, but the checksum its server announced didn't match its file (the file is kept). Short: the list's Status column is narrow
@@ -2963,8 +2988,9 @@ msgstr "சுயவிவரத்தின் கோப்புறையை�
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for the DNS chosen in MDM's Options that doesn't answer; Connection and DNS are names in MDM's Options
+#, fuzzy
 msgid "Choose the system's DNS, or another one, in Options → Connection → DNS."
-msgstr ""
+msgstr "விருப்பங்கள் → இணைப்பு → DNS என்பதில் கணினியின் DNS-ஐ அல்லது வேறொன்றைத் தேர்ந்தெடுக்கவும்."
 
 #. text in helpers.rs; text in the Options window
 #. file picker title; {name} = yt-dlp or ffmpeg
@@ -3018,15 +3044,16 @@ msgstr "அழிக்கப்பட்டது"
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for LuLu (macOS); Rules, Show..., Edit Rule, Allow are LuLu's own names
+#, fuzzy
 msgid "Click LuLu's icon in the menu bar → Rules → Show..., find Mister Download Manager, and edit its rule (Edit Rule) to Allow."
-msgstr ""
+msgstr "மெனு பட்டியில் உள்ள LuLu ஐகானைக் கிளிக் செய்யவும் → Rules → Show..., Mister Download Manager-ஐக் கண்டறிந்து, அதன் விதியை (Edit Rule) Allow என மாற்றவும்."
 
 #. message or event log entry in the main window; window title in cnl.rs
 #. title of the notice when Click'n'Load couldn't start
 #. window title: a web page used Click'n'Load (a link site's button that sends its links to this program)
 #, fuzzy
 msgid "Click'n'Load"
-msgstr "கிளிக்'ன்'லோட்"
+msgstr "Click'n'Load"
 
 #. text in cnl.rs
 #. notice: Click'n'Load couldn't start; {port} is 9666; JDownloader is another download manager that uses the same port
@@ -3232,8 +3259,9 @@ msgstr "இணைக்கப்பட்டது: உங்கள் உலா
 #. a connection's state: connecting to one of the download's mirrors (another server with the same file); {host} is its name
 #. {host} = a server name such as "example.com" (keep the braces as they are)
 #. the trailing ... means it is still going on: keep it
+#, fuzzy
 msgid "Connecting to mirror {host}..."
-msgstr ""
+msgstr "மிரர் {host}-உடன் இணைக்கிறது..."
 
 #. text in phonekit.rs; text in a download's progress window
 #. the trailing ... means it is still going on: keep it
@@ -3443,8 +3471,9 @@ msgstr "படிக்க முடியவில்லை: {error}"
 #. text in the Refresh download address window
 #. error in the Refresh download address window when checking a candidate link failed; {error} = the reason
 #. {error} = an error message (keep the braces as they are)
+#, fuzzy
 msgid "Could not check that address: {error}"
-msgstr ""
+msgstr "அந்த முகவரியைச் சரிபார்க்க முடியவில்லை: {error}"
 
 #. text in errors.rs
 #. a helper (yt-dlp, ffmpeg) couldn't be downloaded: the proxy set in Options ({proxy}, its address) didn't let MDM connect
@@ -3817,8 +3846,9 @@ msgstr "DHT முடக்கப்பட்டுள்ளது"
 
 #. text in the Refresh download address window
 #. error in the Refresh download address window when the new link's file size differs; {got} = the new link's size, {expected} = this download's size
+#, fuzzy
 msgid "Different file: size is {got}, expected {expected}."
-msgstr ""
+msgstr "வேறுபட்ட கோப்பு: அளவு {got}, எதிர்பார்க்கப்பட்டது {expected}."
 
 #. text in batchphone.rs
 #. the phone's Batch download: how many digits each number has, zeros in front (001 has 3)
@@ -3828,8 +3858,9 @@ msgstr "இலக்கங்கள் (001-ல் 3)"
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) when a VPN may be in the way; split tunneling = a VPN's setting for which programs go through it
+#, fuzzy
 msgid "Disconnect the VPN once and try again. If MDM connects then, let MDM through in the VPN's settings (its split tunneling or allowed apps)."
-msgstr ""
+msgstr "VPN-ஐ ஒருமுறை துண்டித்துவிட்டு மீண்டும் முயற்சிக்கவும். பின்னர் MDM இணைந்தால், VPN அமைப்புகளில் (அதன் ஸ்பிளிட் டன்னலிங் அல்லது அனுமதிக்கப்பட்ட பயன்பாடுகளில்) MDM-ஐ அனுமதிக்கவும்."
 
 #. text in errors.rs
 #. {error} = an error message (keep the braces as they are)
@@ -4601,13 +4632,15 @@ msgstr "புதிய வரிசைக்கான பெயரை உள்
 
 #. text in sharelimits.rs
 #. Share limits: a minutes box holds no whole number above 0
+#, fuzzy
 msgid "Enter a number of minutes above 0"
-msgstr ""
+msgstr "0-க்கு மேற்பட்ட முழு நிமிடங்களின் எண்ணிக்கையை உள்ளிடவும்"
 
 #. text in sharelimits.rs
 #. Share limits: the share ratio box holds no number above 0
+#, fuzzy
 msgid "Enter a share ratio above 0, such as 1.50"
-msgstr ""
+msgstr "1.50 போன்ற 0-க்கு மேற்பட்ட பகிர்வு விகிதத்தை உள்ளிடவும்"
 
 #. text in the Add torrent window
 #. Add trackers: OK with an empty box
@@ -4718,8 +4751,9 @@ msgstr "அனைத்தும் அதன் இயல்பான அளவ
 
 #. text in phone.rs
 #. the phone's Home page, once nothing is left to download
+#, fuzzy
 msgid "Everything is downloaded"
-msgstr ""
+msgstr "அனைத்தும் பதிவிறக்கப்பட்டன"
 
 #. text in the Download video window; text in videophone.rs
 #. choice in Download video's Part: the part is encoded again so it starts and ends exactly at From and To (slower)
@@ -5190,8 +5224,9 @@ msgstr "பின்லாந்து"
 
 #. text in netcheck.rs
 #. the network notice's button (#2545): opens Windows' "Allow an app through Windows Firewall" page
+#, fuzzy
 msgid "Firewall settings"
-msgstr ""
+msgstr "ஃபயர்வால் அமைப்புகள்"
 
 #. text in the Options window; text in phoneoptions.rs; text in settingsnames.rs
 #, fuzzy
@@ -5346,8 +5381,9 @@ msgstr "இலவசக் கணக்கு: இணைப்புகளைத
 
 #. text in phone.rs
 #. the phone's Home page: the storage the downloads folder has left
+#, fuzzy
 msgid "Free space"
-msgstr ""
+msgstr "காலியிடம்"
 
 #. text in helpers.rs
 #. a promise in the helpers window: the helpers are free, official and checked
@@ -5364,8 +5400,9 @@ msgstr "இலவசம், திறந்த மூலமானவை மற�
 #. text in a dialog box
 #. Download File Info, under the file's size: the free space in the folder it is saved to; {size} a size ("12.3 GB")
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
+#, fuzzy
 msgid "Free: {size}"
-msgstr ""
+msgstr "காலியிடம்: {size}"
 
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -5848,8 +5885,9 @@ msgstr "தாவலை மறைக்கவும்"
 
 #. text in the Options window; text in settingsnames.rs
 #. General checkbox on macOS: closing the main window also hides its Dock icon; downloads continue in the menu bar
+#, fuzzy
 msgid "Hide the Dock icon when closing the main window"
-msgstr ""
+msgstr "முதன்மைச் சாளரத்தை மூடும்போது Dock ஐகானை மறைக்கவும்"
 
 #. text in a download's progress window; text in standard windows
 #. tooltip of a button in a download's progress window: hides the window to the notification area (system tray); the download goes on
@@ -6059,13 +6097,15 @@ msgstr "ஒவ்வொன்றிலும்"
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for Little Snitch (macOS); Network Monitor and Allow are its own names
+#, fuzzy
 msgid "In Little Snitch, allow Mister Download Manager: choose Allow for its connections in Network Monitor, or add a rule (+) for it with Allow."
-msgstr ""
+msgstr "Little Snitch-இல், Mister Download Manager-ஐ அனுமதிக்கவும்: Network Monitor-இல் அதன் இணைப்புகளுக்கு Allow என்பதைத் தேர்ந்தெடுக்கவும் அல்லது அதற்காக Allow-உடன் ஒரு விதியை (+) சேர்க்கவும்."
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for OpenSnitch (Linux); {program} = MDM's program file
+#, fuzzy
 msgid "In OpenSnitch, allow {program}: answer Allow when it asks, or change its rule for this program to allow."
-msgstr ""
+msgstr "OpenSnitch-இல், {program}-ஐ அனுமதிக்கவும்: அது கேட்கும்போது Allow என்று பதிலளிக்கவும் அல்லது இந்த நிரலுக்கான அதன் விதியை allow என மாற்றவும்."
 
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, fuzzy
@@ -6108,13 +6148,15 @@ msgstr "இந்த வரிசையில் ({n})"
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for Windows' own firewall; Windows Security, Firewall & network protection, Allow an app through firewall, Change settings, Allow another app, Browse, Add, Private, Public are Windows' own names (use Windows' own translations); {program} = MDM's program file
+#, fuzzy
 msgid "In Windows Security, open Firewall & network protection → Allow an app through firewall → Change settings → Allow another app... → Browse, choose {program}, then Add, tick Private and Public, and OK."
-msgstr ""
+msgstr "Windows Security இல், Firewall & network protection → Allow an app through firewall → Change settings → Allow another app... → Browse என்பதற்குச் சென்று, {program} ஐத் தேர்ந்தெடுத்து, Add என்பதைச் சொடுக்கி, Private மற்றும் Public என்பதைத் தேர்வுசெய்து, OK என்பதைச் சொடுக்கவும்."
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) when an antivirus's HTTPS scanning may break MDM's secure connections; {program} = the antivirus
+#, fuzzy
 msgid "In {program}, add MDM ({program_file}) to the exceptions of its web or HTTPS scanning."
-msgstr ""
+msgstr "{program} இல், அதன் இணைய அல்லது HTTPS ஸ்கேனிங் விதிவிலக்குகளில் MDM ({program_file}) ஐச் சேர்க்கவும்."
 
 #. text in settingsnames.rs
 #. Import settings: Torrent settings: accept connections from other peers
@@ -6305,13 +6347,15 @@ msgstr "இஸ்ரேல்"
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: who issued the certificate (its authority)
+#, fuzzy
 msgid "Issued by"
-msgstr ""
+msgstr "வழங்கிய நிறுவனம்"
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: who the certificate was issued to (the site)
+#, fuzzy
 msgid "Issued to"
-msgstr ""
+msgstr "வழங்கப்பட்டவர்"
 
 #. text in a dialog box
 #. Certificate warning: the certificate's issuer (CA or signer)
@@ -6531,8 +6575,9 @@ msgstr "அதன் கோப்புறை {folder} ஐ அணுக மு�
 
 #. text in sharelimits.rs
 #. Share limits: a choice: this torrent's own limits, set below
+#, fuzzy
 msgid "Its own limits:"
-msgstr ""
+msgstr "இதன் சொந்த வரம்புகள்:"
 
 #. text in the download list (sizes, speeds, status)
 #. why a video download failed: ffmpeg couldn't join its picture and sound into one file; {error} = ffmpeg's reason, in English
@@ -7027,8 +7072,9 @@ msgstr "{n} விதிகள் ஏற்றப்பட்டன"
 
 #. text in torrentfiles.rs
 #. the trailing ... means it is still going on: keep it
+#, fuzzy
 msgid "Loading torrent files..."
-msgstr ""
+msgstr "டோரண்ட் கோப்புகள் ஏற்றப்படுகின்றன..."
 
 #. text in the Add torrent window
 #. where a magnet's peers came from: computers on your own network; {peers} = "3 peers"
@@ -7326,8 +7372,9 @@ msgstr "MDM-ஐ இப்போது பிணையத்தில் அண�
 
 #. text in netcheck.rs
 #. the network notice's headline (#2545): servers' names (such as github.com) can't be turned into addresses
+#, fuzzy
 msgid "MDM can't find servers' addresses."
-msgstr ""
+msgstr "MDM ஆல் சேவையகங்களின் முகவரிகளைக் கண்டறிய முடியவில்லை."
 
 #. text in startcheck.rs
 #. the helpers' folder window, at a start where MDM can't make or write its helpers' folder; {folder} = the folder's path
@@ -7351,8 +7398,9 @@ msgstr "MDM ஆல் அதன் உதவிக் கோப்புறை�
 #. text in the Add torrent window
 #. Add torrent: the chosen folder can't be written (read-only, no permission); {error} is the system's reason
 #. {error} = an error message (keep the braces as they are)
+#, fuzzy
 msgid "MDM can't write to this folder ({error}). Choose another folder."
-msgstr ""
+msgstr "இந்தக் கோப்புறையில் MDM ஆல் எழுத முடியவில்லை ({error}). வேறு கோப்புறையைத் தேர்ந்தெடுக்கவும்."
 
 #. text in remote.rs
 #. remote control page (on a phone): the address typed isn't one MDM downloads (not http, https, ftp or magnet)
@@ -7411,13 +7459,15 @@ msgstr "MDM அதன் தரவிற்கான கோப்புறைய
 
 #. text in netcheck.rs
 #. the network notice's headline (#2545): {vpn} = a VPN's network adapter that is connected
+#, fuzzy
 msgid "MDM gets no answer from servers while the VPN {vpn} is connected."
-msgstr ""
+msgstr "VPN {vpn} இணைக்கப்பட்டிருக்கும் போது சேவையகங்களிலிருந்து MDM க்கு எந்தப் பதிலும் கிடைக்கவில்லை."
 
 #. text in netcheck.rs
 #. the network notice's headline (#2545): servers don't answer MDM, and {program} (a security program installed here) is the likely reason
+#, fuzzy
 msgid "MDM gets no answer from servers, and {program} may be blocking it."
-msgstr ""
+msgstr "சேவையகங்களிலிருந்து MDM க்கு எந்தப் பதிலும் கிடைக்கவில்லை, மேலும் {program} அதைத் தடுக்கக்கூடும்."
 
 #. text in helpers.rs
 #. Video helpers: MDM can't download this helper on this Windows (ffmpeg on 32-bit Windows); "Use another program" is the button below
@@ -7451,13 +7501,15 @@ msgstr "MDM இன் உலாவி இன்னும் {site} இல் உ
 
 #. text in netcheck.rs
 #. the network notice's headline (#2545): {proxy} = the proxy set in MDM's Options (host:port)
+#, fuzzy
 msgid "MDM's connections go through the proxy {proxy} set in Options, which doesn't answer."
-msgstr ""
+msgstr "விருப்பங்கள் இல் அமைக்கப்பட்ட ப்ராக்ஸி {proxy} வழியாக MDM இன் இணைப்புகள் செல்கின்றன, அது பதிலளிக்கவில்லை."
 
 #. text in netcheck.rs
 #. the network notice's headline (#2545): {proxy} = the system's proxy (host:port) that every connection goes through
+#, fuzzy
 msgid "MDM's connections go through the system's proxy {proxy}, which doesn't answer."
-msgstr ""
+msgstr "கணினியின் ப்ராக்ஸி {proxy} வழியாக MDM இன் இணைப்புகள் செல்கின்றன, அது பதிலளிக்கவில்லை."
 
 #. text in settingsnames.rs
 #. Import settings: the public trackers' list MDM uses when none is typed
@@ -7676,13 +7728,15 @@ msgstr "நிமிடங்கள்"
 
 #. text in a download's Properties window
 #. a download's Connection settings on a phone: the row of its mirrors, other addresses of the same file that parts of it come from
+#, fuzzy
 msgid "Mirrors"
-msgstr ""
+msgstr "மாற்று முகவரிகள்"
 
 #. text in requestedit.rs
 #. a download's Connection settings: label above the box of its mirrors, other addresses of the same file that parts of it may come from, one a line
+#, fuzzy
 msgid "Mirrors, other addresses of the same file, one a line:"
-msgstr ""
+msgstr "மாற்று முகவரிகள், ஒரே கோப்பின் பிற முகவரிகள், வரிக்கு ஒன்று:"
 
 #. text in a download's progress window
 #. legend: pieces not downloaded yet
@@ -7704,21 +7758,24 @@ msgstr "Mister Download Manager அதன் சாளரத்தைத் த�
 #. text in lib.rs
 #. Windows 10 and 11: a message box when Mister Download Manager can't draw its windows at all: none of the ways it draws them (Direct3D 12, Windows' software renderer for it, OpenGL) started on this computer; {details} = the system's error, in English
 #. \\n starts a new line: break lines where they fit the translation
+#, fuzzy
 msgid "Mister Download Manager can't open its windows: none of the ways it draws them worked on this computer. Install or update your graphics card's driver (from its maker or Windows Update), then start Mister Download Manager again.\n\n{details}"
-msgstr ""
+msgstr "Mister Download Manager ஆல் அதன் சாளரங்களைத் திறக்க முடியவில்லை: இந்தக் கணினியில் சாளரங்களை வரைவதற்கான எந்த வழியும் செயல்படவில்லை. உங்கள் கிராபிக்ஸ் கார்டின் இயக்கியை (அதன் தயாரிப்பாளரிடமிருந்து அல்லது Windows Update இலிருந்து) நிறுவவும் அல்லது புதுப்பிக்கவும்; பின்னர் Mister Download Manager ஐ மீண்டும் தொடங்கவும்.\n\n{details}"
 
 #. text in softgl.rs
 #. Windows 7: a system message box (Yes / No) when Mister Download Manager can't draw its windows because this computer's graphics driver has no OpenGL 2.1 (a PC without its graphics card's driver, a virtual machine, Remote Desktop); Mesa's software renderer (llvmpipe, keep the name) can draw them instead; {size} = its download's size (e.g. 66.3 MB); {details} = the system's error, in English
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #. \\n starts a new line: break lines where they fit the translation
+#, fuzzy
 msgid "Mister Download Manager can't open its windows: on Windows 7 it needs a graphics driver with OpenGL 2.1 or later, and this computer's has none.\n\nMesa's software renderer (llvmpipe) can draw them without one. Download it now ({size}, from Mesa's builds on GitHub)? Mister Download Manager then starts again and draws with it.\n\nOr choose No, install your graphics card's driver (from its maker or Windows Update), and start Mister Download Manager again.\n\n{details}"
-msgstr ""
+msgstr "Mister Download Manager ஆல் அதன் சாளரங்களைத் திறக்க முடியவில்லை: Windows 7 இல் இதற்கு OpenGL 2.1 அல்லது அதற்குப் பிந்தைய பதிப்பு கொண்ட கிராபிக்ஸ் இயக்கி தேவை, ஆனால் இந்தக் கணினியில் எதுவும் இல்லை.\n\nMesa இன் மென்பொருள் ரெண்டரரால் (llvmpipe) இயக்கி இல்லாமலேயே அவற்றை வரைய முடியும். அதை இப்போது பதிவிறக்கவா (GitHub இல் உள்ள Mesa இன் உருவாக்கங்களிலிருந்து, {size})? Mister Download Manager பின்னர் மீண்டும் தொடங்கி அதைக் கொண்டு வரையும்.\n\nஅல்லது இல்லை என்பதைத் தேர்ந்தெடுத்து, உங்கள் கிராபிக்ஸ் கார்டின் இயக்கியை (அதன் தயாரிப்பாளரிடமிருந்து அல்லது Windows Update இலிருந்து) நிறுவி, Mister Download Manager ஐ மீண்டும் தொடங்கவும்.\n\n{details}"
 
 #. text in lib.rs
 #. Windows 7: a message box when Mister Download Manager can't draw its windows at all: Windows 7 has only OpenGL for it, and this computer's graphics driver has no OpenGL 2.1 or later (a PC without its graphics card's driver, a virtual machine, Remote Desktop); {details} = the system's error, in English
 #. \\n starts a new line: break lines where they fit the translation
+#, fuzzy
 msgid "Mister Download Manager can't open its windows: on Windows 7 it needs a graphics driver with OpenGL 2.1 or later, and this computer's has none. Install your graphics card's driver (from its maker or Windows Update), then start Mister Download Manager again.\n\n{details}"
-msgstr ""
+msgstr "Mister Download Manager ஆல் அதன் சாளரங்களைத் திறக்க முடியவில்லை: Windows 7 இல் இதற்கு OpenGL 2.1 அல்லது அதற்குப் பிந்தைய பதிப்பு கொண்ட கிராபிக்ஸ் இயக்கி தேவை, ஆனால் இந்தக் கணினியில் எதுவும் இல்லை. உங்கள் கிராபிக்ஸ் கார்டின் இயக்கியை (அதன் தயாரிப்பாளரிடமிருந்து அல்லது Windows Update இலிருந்து) நிறுவி, பின்னர் Mister Download Manager ஐ மீண்டும் தொடங்கவும்.\n\n{details}"
 
 #. text in crashui.rs
 #. crash report window heading: MDM crashed and is gone
@@ -7812,8 +7869,9 @@ msgstr "தி"
 
 #. text in phone.rs
 #. the phone's Home page: the phone is on its carrier's data, counted by the plan
+#, fuzzy
 msgid "Mobile data"
-msgstr ""
+msgstr "மொபைல் தரவு"
 
 #. text in a download's progress window
 #. Zip preview's column: when the file was last changed, as the ZIP says
@@ -8079,8 +8137,9 @@ msgstr "பெயர் (Z முதல் A வரை)"
 
 #. text in filematch.rs
 #. the hint in the search box over a torrent's files: type part of a name, a pattern such as *.srt, or a regular expression between slashes; keep "*.srt" and "/regex/" as they are
+#, fuzzy
 msgid "Name, *.srt or /regex/"
-msgstr ""
+msgstr "பெயர், *.srt அல்லது /regex/"
 
 #. text in categories.rs; text in the Link grabber window; text in rssdlg.rs
 #. Link grabber: the package's name (a label before its box)
@@ -8211,8 +8270,9 @@ msgstr "உலாவியிலிருந்து புதிய முக�
 #. message or event log entry in the main window
 #. event log: a link copied to the clipboard gave a download that waited for a new address its address, and it goes on from there; {host} = the new address's server
 #. {host} = a server name such as "example.com" (keep the braces as they are)
+#, fuzzy
 msgid "New address from the clipboard ({host}): going on from it"
-msgstr ""
+msgstr "கிளிப்போர்டிலிருந்து புதிய முகவரி ({host}): அதிலிருந்து தொடர்கிறது"
 
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -8299,8 +8359,9 @@ msgstr "அடுத்து"
 
 #. text in phone.rs
 #. the phone's Home page: when the next scheduled queue starts
+#, fuzzy
 msgid "Next run"
-msgstr ""
+msgstr "அடுத்த இயக்கம்"
 
 #. text in settingsnames.rs
 #. Import settings: Options → Connection → DNS settings: the NextDNS configuration's ID
@@ -8398,8 +8459,9 @@ msgstr "டொரண்ட்களுக்கான தரவு கோப்�
 #. message or event log entry in the main window
 #. event log entry: a torrent got no data for {n} minutes (no peers, or none sending); it keeps looking, and its queue may start the next download meanwhile
 #. {n} = a number (keep the braces as they are)
+#, fuzzy
 msgid "No data for {n} minute: it keeps looking for peers, and its queue may start the next download meanwhile"
-msgstr ""
+msgstr "{n} நிமிடங்களாகத் தரவு எதுவும் பெறப்படவில்லை: பியர்களைத் தொடர்ந்து தேடுகிறது; இதற்கிடையில், வரிசையில் உள்ள அடுத்த பதிவிறக்கம் தொடங்கப்படலாம்"
 
 #. text in phonesystem.rs
 #. the phone's queue: no day is chosen, so the schedule never starts it
@@ -8550,8 +8612,9 @@ msgstr "இப்போது உள்ளூர் பிணையம் இல
 
 #. message or event log entry in the main window
 #. event log entry: a finished torrent's Files tab got more files ticked; it waits, paused, and Resume downloads them
+#, fuzzy
 msgid "No longer complete: Resume downloads the files ticked now"
-msgstr ""
+msgstr "இனி முழுமையடையவில்லை: இப்போது தேர்வுசெய்யப்பட்ட கோப்புகளை மீண்டும் தொடங்கு பதிவிறக்குகிறது"
 
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #. Tell a friend: Email found no mail program
@@ -8625,8 +8688,9 @@ msgstr "ப்ராக்ஸி/SOCKS இல்லை"
 
 #. text in netcheck.rs
 #. added to a download's error (#2545): no server name is found (no connection, or the DNS)
+#, fuzzy
 msgid "no server's name is found"
-msgstr ""
+msgstr "சேவையகப் பெயர் எதுவும் கிடைக்கவில்லை"
 
 #. text in phonesettings.rs
 #, fuzzy
@@ -8671,8 +8735,9 @@ msgstr "டிராக்கர்கள் இல்லை"
 
 #. text in the Download video window
 #. the phone's Download video page: yt-dlp found no video on the page; "Video found" is the name of the button MDM's browser shows over a page that plays a video
+#, fuzzy
 msgid "No video found on this page. Open it in MDM's browser, play the video, then tap Video found."
-msgstr ""
+msgstr "இந்தப் பக்கத்தில் வீடியோ எதுவும் கிடைக்கவில்லை. இதை MDM இன் உலாவியில் திறந்து, வீடியோவை இயக்கி, பின்னர் Video found என்பதைத் தட்டவும்."
 
 #. text in the Download video window
 #. the Download video window: yt-dlp found no video on the page
@@ -8778,13 +8843,15 @@ msgstr "டிராக்கர் முகவரி அல்ல: {line}"
 
 #. text in filematch.rs
 #. under the search box over a torrent's files: what was typed between slashes is not a valid regular expression, so the list shows every file
+#, fuzzy
 msgid "Not a valid regular expression: every file is shown"
-msgstr ""
+msgstr "செல்லுபடியாகும் வழக்கமான கோவை அல்ல: ஒவ்வொரு கோப்பும் காட்டப்படுகிறது"
 
 #. text in requestedit.rs
 #. a download's Connection settings: a line of the Mirrors box isn't a web address; {address} is what was typed; keep https:// as it is
+#, fuzzy
 msgid "Not a web address: {address} (type each mirror whole, from https://)"
-msgstr ""
+msgstr "இணைய முகவரி அல்ல: {address} (ஒவ்வொரு மாற்று முகவரியையும் https:// முதல் முழுமையாக உள்ளிடவும்)"
 
 #. text in android.rs
 #. why a web page couldn't be opened on the phone: the address isn't a web page
@@ -8893,8 +8960,9 @@ msgstr "திட்டமிடப்படவில்லை"
 #. text in phonetorrent.rs; text in torrent downloads
 #. the phone's torrent page: a finished torrent isn't shared with other people now
 #. a finished torrent's sharing in its progress window: it isn't shared now
+#, fuzzy
 msgid "Not sharing"
-msgstr ""
+msgstr "பகிரப்படவில்லை"
 
 #. text in debrid.rs
 #. Options → Accounts: the service doesn't take this file host (shouldn't happen when signing in)
@@ -9094,8 +9162,9 @@ msgstr "கிளிப்போர்டுக்கு நகலெடுக�
 
 #. text in phone.rs
 #. the phone's Home page: the phone has no network that reaches the internet
+#, fuzzy
 msgid "Offline"
-msgstr ""
+msgstr "இணைய இணைப்பு இல்லை"
 
 #. text in the Link grabber window
 #. Link grabber, a link's status: the server hasn't the file; {status} is the HTTP code (404)
@@ -9277,8 +9346,9 @@ msgstr "இணைக்கப்பட்ட சாதனங்கள் மட�
 
 #. text in the Add torrent window
 #. Torrent settings: the hover text of "Save .torrent links as a normal download"
+#, fuzzy
 msgid "Only the .torrent file is downloaded, like any file. Magnet links and .torrent files on this computer are not affected."
-msgstr ""
+msgstr "எந்தவொரு கோப்பையும் போலவே .torrent கோப்பு மட்டுமே பதிவிறக்கப்படும். இந்தக் கணினியில் உள்ள மேக்னட் இணைப்புகளும் .torrent கோப்புகளும் பாதிக்கப்படாது."
 
 #. text in playlistdlg.rs; text in playlistphone.rs
 #. in Download video, a list longer than MDM lists: only its first {n} videos are shown
@@ -9326,23 +9396,27 @@ msgstr "ஒரு டோரண்ட் கோப்பைத் திறக்
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for Avast; Protection, Firewall, Settings, View Firewall rules, Application rules, Apps, Blocked, Unblock are Avast's own names
+#, fuzzy
 msgid "Open Avast → Protection → Firewall → Settings → View Firewall rules → Application rules, and let Mister Download Manager connect. If it is listed under Firewall → Apps → Blocked, choose Unblock."
-msgstr ""
+msgstr "Avast → Protection → Firewall → Settings → View Firewall rules → Application rules என்பதைத் திறந்து, Mister Download Manager இணைக்க அனுமதிக்கவும். அது Firewall → Apps → Blocked என்பதன் கீழ் பட்டியலிடப்பட்டிருந்தால், Unblock என்பதைத் தேர்ந்தெடுக்கவும்."
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for AVG; Menu, Settings, Basic Protection, Enhanced Firewall, View Firewall Rules, Application Rules, More, Allow new app are AVG's own names; {program} = MDM's program file
+#, fuzzy
 msgid "Open AVG → Menu → Settings → Basic Protection → Enhanced Firewall → View Firewall Rules → Application Rules → More → Allow new app, and choose {program}."
-msgstr ""
+msgstr "AVG → Menu → Settings → Basic Protection → Enhanced Firewall → View Firewall Rules → Application Rules → More → Allow new app என்பதற்குச் சென்று, {program} ஐத் தேர்ந்தெடுக்கவும்."
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for Bitdefender; Protection, Firewall, Settings, Rules, Add rule, Browse, Allow, Outbound, Save are Bitdefender's own names; {program} = MDM's program file
+#, fuzzy
 msgid "Open Bitdefender → Protection → Firewall → Settings → Rules → Add rule: Browse to {program}, Permission Allow, direction Outbound, then Save."
-msgstr ""
+msgstr "Bitdefender → Protection → Firewall → Settings → Rules → Add rule என்பதைத் திறக்கவும்: {program} ஐ Browse செய்து, Permission ஐ Allow என்றும், direction ஐ Outbound என்றும் அமைத்து, பின்னர் Save செய்யவும்."
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for ESET; Advanced setup, Protections, Network access protection, Firewall, Rules, Edit, Add, Allow, Out, Application are ESET's own names; {program} = MDM's program file
+#, fuzzy
 msgid "Open ESET and press F5 (Advanced setup) → Protections → Network access protection → Firewall → Rules → Edit → Add: Action Allow, Direction Out, Application {program}, then OK."
-msgstr ""
+msgstr "ESET ஐத் திறந்து F5 (Advanced setup) ஐ அழுத்தவும் → Protections → Network access protection → Firewall → Rules → Edit → Add: Action ஐ Allow எனவும், Direction ஐ Out எனவும், Application ஐ {program} எனவும் அமைத்து, பின்னர் OK செய்யவும்."
 
 #. text in crashui.rs; button in a dialog box; text in a dialog box; text in moved.rs; text in phonedl.rs; text in a download's progress window; text in startcheck.rs; button in torrentfiles.rs; text in torrentfiles.rs
 #. crash report window button: show the report's file in its folder
@@ -9386,8 +9460,9 @@ msgstr "உலாவி தாவலில் அதன் பக்கத்த
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for Kaspersky; Settings, Security settings, Firewall, Application rules, Details and rules, Allow are Kaspersky's own names
+#, fuzzy
 msgid "Open Kaspersky → Settings → Security settings → Firewall → Application rules, find Mister Download Manager, open Details and rules, and set its network rules to Allow."
-msgstr ""
+msgstr "Kaspersky → Settings → Security settings → Firewall → Application rules என்பதைத் திறந்து, Mister Download Manager ஐக் கண்டறிந்து, Details and rules என்பதைத் திறந்து, அதன் பிணைய விதிகளை Allow என அமைக்கவும்."
 
 #. text in phonesystem.rs
 #. the phone's first start: a row that opens Android's "Open by default" settings of MDM
@@ -9402,8 +9477,9 @@ msgstr "Mister Download Manager உடன் மேக்னட் இணைப�
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for McAfee; Firewall, Settings, Internet Connections for Programs, Add are McAfee's own names; {program} = MDM's program file
+#, fuzzy
 msgid "Open McAfee → Firewall → Settings → Internet Connections for Programs, and give Mister Download Manager full access (or Add {program})."
-msgstr ""
+msgstr "McAfee → Firewall → Settings → Internet Connections for Programs என்பதைத் திறந்து, Mister Download Manager க்கு முழு அணுகலை வழங்கவும் (அல்லது {program} ஐ Add செய்யவும்)."
 
 #. text in the tray icon's menu; text in traypanel.rs
 #. the notification-area icon's panel (#1365): its button that opens the main window (also the tray menu's first item)
@@ -9413,13 +9489,15 @@ msgstr "Mister Download Manager ஐத் திற"
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for Norton; Security, Advanced Security, Network, Smart Firewall, Program Control, Allow are Norton's own names
+#, fuzzy
 msgid "Open Norton → Security → Advanced Security → Network → Smart Firewall → Program Control, choose Mister Download Manager and set its access to Allow."
-msgstr ""
+msgstr "Norton → Security → Advanced Security → Network → Smart Firewall → Program Control என்பதைத் திறந்து, Mister Download Manager ஐத் தேர்ந்தெடுத்து, அதன் அணுகலை Allow என அமைக்கவும்."
 
 #. button in the Refresh download address window
 #. verb: open the download's web page in the browser
+#, fuzzy
 msgid "Open page"
-msgstr ""
+msgstr "பக்கத்தைத் திறக்கவும்"
 
 #. text in extension.rs
 #. step 2 of turning on the Safari extension; Cmd is the Command key
@@ -9435,8 +9513,9 @@ msgstr "Safari-ஐத் திறக்கவும்."
 
 #. text in phonesystem.rs
 #. the phone's dialog's button: opens Android's "Alarms & reminders" setting for MDM
+#, fuzzy
 msgid "Open settings"
-msgstr ""
+msgstr "அமைப்புகளைத் திறக்கவும்"
 
 #. text in phone.rs
 #. the phone's empty list: a button that opens the app's browser
@@ -9475,8 +9554,9 @@ msgstr "பக்கத்தைத் திற"
 
 #. text in the Refresh download address window
 #. instruction in the Refresh download address window while waiting for a fresh link
+#, fuzzy
 msgid "Open the page you downloaded it from and click the download again, or copy the new link."
-msgstr ""
+msgstr "நீங்கள் பதிவிறக்கிய பக்கத்தைத் திறந்து மீண்டும் பதிவிறக்கத்தைக் கிளிக் செய்யவும் அல்லது புதிய இணைப்பை நகலெடுக்கவும்."
 
 #. text in crashui.rs
 #. crash report window button: open the GitHub issue already filed (and copy the report to add it there)
@@ -9520,8 +9600,9 @@ msgstr "இதனுடன் திறக்கவும்..."
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for a security program MDM has no steps for; {name} = its name; {program} = MDM's program file
 #. {name} = a file name (keep the braces as they are)
+#, fuzzy
 msgid "Open {name} and allow MDM ({program}) in its firewall's application rules (or exceptions)."
-msgstr ""
+msgstr "{name}-ஐத் திறந்து, அதன் ஃபயர்வால் பயன்பாட்டு விதிகளில் (அல்லது விதிவிலக்குகளில்) MDM ({program})-ஐ அனுமதிக்கவும்."
 
 #. text in a dialog box
 #. the phone's duplicate-link sheet: under "Use the one in the list"
@@ -9579,8 +9660,9 @@ msgstr "மற்றவை"
 
 #. text in a download's Properties window
 #. a download's Connection settings on a phone: the label of the box of its mirrors, other addresses of the same file
+#, fuzzy
 msgid "Other addresses of the same file, separated by spaces"
-msgstr ""
+msgstr "இடைவெளிகளால் பிரிக்கப்பட்ட, அதே கோப்பின் பிற முகவரிகள்"
 
 #. text in settingsio.rs
 #. Import settings: heading over the rest of the changes
@@ -9713,8 +9795,9 @@ msgstr "பகுதி"
 
 #. text in filematch.rs
 #. tooltip of the search box over a torrent's files; keep the examples (*.srt, *.mkv *.mp4, Season 1/*.srt, !*sample*, /e0[1-5]/) exactly as they are
+#, fuzzy
 msgid "Part of a name or folder; patterns: *.srt, *.mkv *.mp4 (any of them), Season 1/*.srt (in that folder); !*sample* leaves out; /e0[1-5]/ is a regular expression."
-msgstr ""
+msgstr "பெயர் அல்லது கோப்புறையின் பகுதி; வடிவங்கள்: *.srt, *.mkv *.mp4 (அவற்றில் ஏதேனும் ஒன்று), Season 1/*.srt (அந்தக் கோப்புறையில்); !*sample* தவிர்க்கும்; /e0[1-5]/ என்பது வழக்கமான வெளிப்பாடு."
 
 #. text in the Batch download window; text in batchphone.rs; text in a dialog box; label in the Options window; text in the Options window; text in phonedl.rs; text in phoneoptions.rs; text in a download's Properties window
 #, fuzzy
@@ -9743,8 +9826,9 @@ msgstr "ஒரு மேக்னட் இணைப்பை ஒட்டவு
 
 #. button in the Refresh download address window
 #. verb: check the download link currently on the clipboard
+#, fuzzy
 msgid "Paste link"
-msgstr ""
+msgstr "இணைப்பை ஒட்டவும்"
 
 #. text in grabberphone.rs
 #. the phone's Link grabber: takes the links copied to the clipboard
@@ -9848,8 +9932,9 @@ msgstr "இணைப்பு கட்டணத்துக்குரிய�
 
 #. message or event log entry in the main window
 #. the phone's empty Unfinished filter: under its title
+#, fuzzy
 msgid "Paused, waiting and failed downloads show here."
-msgstr ""
+msgstr "நிறுத்தப்பட்ட, காத்திருக்கும் மற்றும் தோல்வியடைந்த பதிவிறக்கங்கள் இங்கே தோன்றும்."
 
 #. text in phonetorrent.rs; text in a download's progress window
 #. tab title: the other computers sharing the torrent
@@ -10080,8 +10165,9 @@ msgstr "தேர்ந்தெடுத்த பதிவிறக்கத�
 #. button in the Refresh download address window
 #. verb: open the download's File Properties window to enter the address by hand
 #. the trailing ... means it opens a window: keep it
+#, fuzzy
 msgid "Properties..."
-msgstr ""
+msgstr "பண்புகளைத் திறக்கவும்..."
 
 #. text in a download's progress window
 #, fuzzy
@@ -10363,8 +10449,9 @@ msgstr "{device} இலிருந்து பெறப்பட்டது"
 #. a connection's state: receiving data from one of the download's mirrors (another server with the same file); {host} is its name
 #. {host} = a server name such as "example.com" (keep the braces as they are)
 #. the trailing ... means it is still going on: keep it
+#, fuzzy
 msgid "Receiving data from mirror {host}..."
-msgstr ""
+msgstr "மிரர் {host}-இலிருந்து தரவு பெறப்படுகிறது..."
 
 #. text in a download's progress window
 #. the trailing ... means it is still going on: keep it
@@ -10416,8 +10503,9 @@ msgid "Refresh"
 msgstr "புதுப்பி"
 
 #. window title in the Refresh download address window
+#, fuzzy
 msgid "Refresh download address"
-msgstr ""
+msgstr "பதிவிறக்க முகவரியைப் புதுப்பிக்கவும்"
 
 #. text in the Link grabber window; text in phonedl.rs
 #. Link grabber, a link's status: the remedy from the failure's sentence, for a download link that expired. The sentence is the cell's hover tip
@@ -10519,13 +10607,15 @@ msgstr "வரிசையில் இருந்து அகற்று"
 #. text in sharelimits.rs
 #. Share limits, what happens once a limit is reached: the torrent goes from the list and the files MDM made for it are deleted
 #. the question's window title before a torrent is set to be deleted with its files once it reaches a share limit
+#, fuzzy
 msgid "Remove it and its files"
-msgstr ""
+msgstr "இதையும் இதன் கோப்புகளையும் நீக்கவும்"
 
 #. text in sharelimits.rs
 #. Share limits, what happens once a limit is reached: the torrent goes from the download list; its files stay
+#, fuzzy
 msgid "Remove it from the list"
-msgstr ""
+msgstr "பட்டியலில் இருந்து இதை நீக்கு"
 
 #. text in a dialog box
 #. choice in Delete category: its downloads leave the list (not their files; running ones move to General)
@@ -10824,8 +10914,9 @@ msgstr "சான் மரினோ"
 
 #. text in a dialog box
 #. Certificate warning: Subject Alternative Names (SAN) on the certificate
+#, fuzzy
 msgid "SAN: {san}"
-msgstr ""
+msgstr "SAN: {san}"
 
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -10852,13 +10943,15 @@ msgstr "சேமி"
 
 #. message or event log entry in the main window
 #. a message's window title: saving a torrent's .torrent file failed
+#, fuzzy
 msgid "Save .torrent file"
-msgstr ""
+msgstr ".torrent கோப்பைச் சேமிக்கவும்"
 
 #. text in settingsnames.rs; checkbox in the Add torrent window
 #. Torrent settings: download http/https .torrent links as normal files instead of opening Add torrent (#1958)
+#, fuzzy
 msgid "Save .torrent links as a normal download"
-msgstr ""
+msgstr ".torrent இணைப்புகளைச் சாதாரணப் பதிவிறக்கமாகச் சேமி"
 
 #. text in a dialog box
 #, fuzzy
@@ -10880,8 +10973,9 @@ msgstr "ஒவ்வொரு பதிவிறக்கத்தையும�
 
 #. text in phonedl.rs
 #. the phone's selection menu: save a copy of the torrent's .torrent file in a folder
+#, fuzzy
 msgid "Save the .torrent file"
-msgstr ""
+msgstr ".torrent கோப்பைச் சேமிக்கவும்"
 
 #. text in batchphone.rs; text in a dialog box; text in gallerydlg.rs; text in galleryphone.rs; text in grabberphone.rs; text in the Options window; text in phonesettings.rs; text in a download's Properties window; text in the Add torrent window; text in torrentphone.rs; text in the Download video window; text in videophone.rs
 #. the phone's Add a link sheet: where the file is saved
@@ -11000,13 +11094,15 @@ msgstr "ரகசியம்:"
 
 #. text in netcheck.rs
 #. the network notice's headline (#2545): secure (HTTPS) connections fail through the proxy in use
+#, fuzzy
 msgid "Secure connections fail: the proxy in use may be reading them."
-msgstr ""
+msgstr "பாதுகாப்பான இணைப்புகள் தோல்வியடைகின்றன: பயன்பாட்டில் உள்ள ப்ராக்ஸி அவற்றைப் படிக்கக்கூடும்."
 
 #. text in netcheck.rs
 #. the network notice's headline (#2545): secure (HTTPS) connections fail; {program} = an antivirus installed here, whose web or HTTPS scanning may cause it
+#, fuzzy
 msgid "Secure connections fail: {program}'s HTTPS scanning may be reading them."
-msgstr ""
+msgstr "பாதுகாப்பான இணைப்புகள் தோல்வியடைகின்றன: {program}-இன் HTTPS ஸ்கேனிங் அவற்றைப் படிக்கக்கூடும்."
 
 #. text in a dialog box
 #. window title when a server's HTTPS certificate is refused
@@ -11124,8 +11220,9 @@ msgstr "இந்த நெட்வொர்க்கில் MDM உள்ள
 
 #. text in crashui.rs
 #. crash report window button: send this report yourself, from your browser (GitHub's crash report form, or the issue already filed), as before automatic reports
+#, fuzzy
 msgid "Send manually"
-msgstr ""
+msgstr "கைமுறையாக அனுப்பவும்"
 
 #. text in crashui.rs; text in phonesystem.rs
 #. crash report window button: open GitHub's crash report form filled in
@@ -11304,8 +11401,9 @@ msgstr "சீசெல்சு"
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: the certificate's SHA-256 fingerprint (a technical term, keep "SHA-256")
+#, fuzzy
 msgid "SHA-256 fingerprint"
-msgstr ""
+msgstr "SHA-256 கைரேகை"
 
 #. text in a dialog box; text in phonebrowser.rs; text in phonedl.rs; text in phonesel.rs
 #. the phone's message when no app opens a file: send it to another app instead
@@ -11331,18 +11429,21 @@ msgstr "எந்தவொரு பயன்பாட்டிலிருந�
 #. text in phonedl.rs; window title in sharelimits.rs; text in sharelimits.rs
 #. the phone's selection menu: the torrent's own share limits
 #. Share limits window title (a torrent's own limits for sharing it once finished)
+#, fuzzy
 msgid "Share limits"
-msgstr ""
+msgstr "பகிர்வு வரம்புகள்"
 
 #. message or event log entry in the main window
 #. event log entry: the torrent got share limits of its own (Share limits...)
+#, fuzzy
 msgid "Share limits: its own"
-msgstr ""
+msgstr "பகிர்வு வரம்புகள்: தனியானவை"
 
 #. message or event log entry in the main window
 #. event log entry: the torrent's share limits are Torrent settings' for all torrents again
+#, fuzzy
 msgid "Share limits: those in Torrent settings"
-msgstr ""
+msgstr "பகிர்வு வரம்புகள்: Torrent அமைப்புகளில் உள்ளவை"
 
 #. text in phonebrowser.rs
 #. the phone's browser: a link's long-press sheet: share its address
@@ -11384,8 +11485,9 @@ msgstr "பகிர்வு"
 
 #. text in phonetorrent.rs
 #. the phone's torrent page: a finished torrent is being shared with other people now
+#, fuzzy
 msgid "Sharing now"
-msgstr ""
+msgstr "இப்போது பகிர்கிறது"
 
 #. message or event log entry in the main window
 #. "Keep sharing?" window: what sharing a finished torrent means, for someone who never used torrents
@@ -11402,8 +11504,9 @@ msgstr "பகிர்வு நிறுத்தப்பட்டது"
 #. message or event log entry in the main window
 #. event log entry, past tense: a finished torrent stopped being shared after sending nothing to anyone for the time set in its Share limits; {time} = e.g. 30 min
 #. {time} = a time of day (keep the braces as they are)
+#, fuzzy
 msgid "Sharing stopped after sending nothing for {time}"
-msgstr ""
+msgstr "{time} வரை எதுவும் அனுப்பப்படாததால் பகிர்வு நிறுத்தப்பட்டது"
 
 #. message or event log entry in the main window
 #. event log entry, past tense: a finished torrent stopped being shared to others after the time set in Torrent settings; {time} = e.g. 1 hour(s) 15 min
@@ -12162,18 +12265,21 @@ msgstr "இணைப்புகள் மூலம் தொடக்க நி
 
 #. text in phonetorrent.rs
 #. the phone's torrent page: a button: share a finished torrent with other people again
+#, fuzzy
 msgid "Start sharing"
-msgstr ""
+msgstr "பகிரத் தொடங்கவும்"
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for the proxy set in MDM's Options that doesn't answer
+#, fuzzy
 msgid "Start the proxy's program again, or change the proxy in Options → Proxy / Socks."
-msgstr ""
+msgstr "ப்ராக்ஸி நிரலை மீண்டும் தொடங்கவும், அல்லது விருப்பங்கள் → Proxy / Socks என்பதில் ப்ராக்ஸியை மாற்றவும்."
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for the system's proxy that doesn't answer; Proxy / Socks is the tab of MDM's Options, "No proxy/socks" its choice
+#, fuzzy
 msgid "Start the proxy's program again, or turn the proxy off in the system's settings. Or choose \"No proxy/socks\" in Options → Proxy / Socks."
-msgstr ""
+msgstr "ப்ராக்ஸி நிரலை மீண்டும் தொடங்கவும், அல்லது கணினி அமைப்புகளில் ப்ராக்ஸியை அணைக்கவும். அல்லது விருப்பங்கள் → Proxy / Socks என்பதில் \"No proxy/socks\" என்பதைத் தேர்வுசெய்யவும்."
 
 #. checkbox in a dialog box; text in a dialog box
 #, fuzzy
@@ -12182,8 +12288,9 @@ msgstr "வரிசையை இப்போதே தொடங்கு"
 
 #. text in phonesystem.rs
 #. the phone's dialog after a queue's start time is set: title
+#, fuzzy
 msgid "Start the queue on time?"
-msgstr ""
+msgstr "வரிசையை குறித்த நேரத்தில் தொடங்க வேண்டுமா?"
 
 #. text in phonesettings.rs
 #. the phone's Settings → General: what "Add new downloads without starting them" does
@@ -12243,8 +12350,9 @@ msgstr "yt-dlp {version} ({format}) உடன் தொடங்கப்பட�
 #. text in android.rs
 #. the phone's notification while Mister Download Manager, closed, waits a moment for a queue's start time to start it; {queue} = the queue's name
 #. {queue} = a queue name such as "Main queue" (keep the braces as they are)
+#, fuzzy
 msgid "Starting the queue \"{queue}\" at its start time"
-msgstr ""
+msgstr "\"{queue}\" வரிசை அதன் தொடக்க நேரத்தில் தொடங்கப்படுகிறது"
 
 #. text in helpers.rs
 #. the first start's video helpers: a helper's download has started, its size not known yet
@@ -12320,18 +12428,21 @@ msgstr "பகிர்வு நேரத்திற்குப் பிற�
 
 #. text in sharelimits.rs
 #. the phone's Share limits page: a switch; the time without uploading is under it
+#, fuzzy
 msgid "Stop after a time without uploading"
-msgstr ""
+msgstr "பதிவேற்றம் இல்லாமல் குறிப்பிட்ட நேரத்திற்குப் பின் நிறுத்தவும்"
 
 #. checkbox in sharelimits.rs
 #. Share limits: stop once nothing was sent to anyone for the number of minutes in the box after it
+#, fuzzy
 msgid "Stop after sending nothing for"
-msgstr ""
+msgstr "எதுவும் அனுப்பப்படாமல் இவ்வளவு நேரம் கழித்து நிறுத்தவும்:"
 
 #. checkbox in sharelimits.rs
 #. Share limits: stop after sharing it for the number of minutes in the box after it
+#, fuzzy
 msgid "Stop after sharing for"
-msgstr ""
+msgstr "இவ்வளவு நேரம் பகிர்ந்த பிறகு நிறுத்தவும்:"
 
 #. text in a download's progress window
 #. button in the progress window of a download that never ends by itself (an internet radio, a camera feed: no size, can't be resumed): stop it and keep what has arrived as the finished file
@@ -12359,8 +12470,9 @@ msgstr "பகிர்வு விகிதத்தில் நிறுத�
 
 #. checkbox in sharelimits.rs
 #. Share limits: stop once its share ratio (sent ÷ what it has) reaches the number in the box after it
+#, fuzzy
 msgid "Stop at a share ratio of"
-msgstr ""
+msgstr "பகிர்வு விகிதம் இவ்வளவு அடையும்போது நிறுத்து:"
 
 #. text in the Scheduler window; checkbox in the Scheduler window
 #, fuzzy
@@ -12381,8 +12493,9 @@ msgstr "முக்கிய பதிவிறக்க வரிசையை 
 #. text in phonetorrent.rs; text in sharelimits.rs
 #. the phone's torrent page: a button: stop sharing a finished torrent with other people
 #. Share limits, what happens once a limit is reached: the torrent stops being shared and stays in the list
+#, fuzzy
 msgid "Stop sharing"
-msgstr ""
+msgstr "பகிர்வதை நிறுத்தவும்"
 
 #. text in the Add torrent window
 #. Torrent settings, under "Keep sharing": or stop sharing a finished torrent after sharing it for the number of minutes in the box after it
@@ -12478,8 +12591,9 @@ msgstr "படிக்கப்பட்ட துணைக் கோப்ப�
 #. text in videolookup.rs
 #. fallback label in the video subtitle list when a captured track has no name or language ({n} = 1, 2…, {ext} = VTT, SRT…)
 #. {n} = a number (keep the braces as they are)
+#, fuzzy
 msgid "Subtitle {n} ({ext})"
-msgstr ""
+msgstr "துணைத்தலைப்பு {n} ({ext})"
 
 #. text in settingsnames.rs; text in the Download video window; text in videophone.rs
 #. label before the list of a video's subtitle languages
@@ -12542,8 +12656,9 @@ msgstr "சுவீடன்"
 
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #. button: replace MDM's Windows 7 copy with the regular one (the list and settings stay), then restart
+#, fuzzy
 msgid "Switch now"
-msgstr ""
+msgstr "இப்போதே மாறவும்"
 
 #. text in extension.rs
 #. step 3 of turning on the Safari extension; the quoted tab name is what Safari's settings show in this language: use Apple's own word for it, or keep the English name when unsure
@@ -12566,8 +12681,9 @@ msgstr "\"Extensions\" தாவலுக்கு (புதிர்த் த
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #. Check for updates, under the line saying this copy is made for Windows 7: the offer; {version} = the regular copy's version, like 0.6.0
 #. {version} = a version number (keep the braces as they are)
+#, fuzzy
 msgid "Switch to the regular copy ({version})? Your list and settings stay."
-msgstr ""
+msgstr "வழக்கமான பதிப்பிற்கு ({version}) மாற வேண்டுமா? உங்கள் பட்டியலும் அமைப்புகளும் அப்படியே இருக்கும்."
 
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -12648,8 +12764,9 @@ msgstr "திறந்து மீண்டும் முயற்சிக�
 
 #. text in android.rs
 #. the phone's notice at a queue's start time, under "The queue … is due to start": a tap opens Mister Download Manager and starts the queue
+#, fuzzy
 msgid "Tap to start it now"
-msgstr ""
+msgstr "இப்போதே தொடங்க தட்டவும்"
 
 #. text in phoneoptions.rs
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
@@ -12752,8 +12869,9 @@ msgstr "இது 100,000 கோப்புகளுக்கு மேல்: 
 
 #. text in the Refresh download address window
 #. error in the Refresh download address window when the copied link is the expired one
+#, fuzzy
 msgid "That is the same address. Get a fresh link from the page."
-msgstr ""
+msgstr "அது அதே முகவரி. பக்கத்திலிருந்து புதிய இணைப்பைப் பெறவும்."
 
 #. text in the Options window
 #. Options → Archives, in red: the program chosen with "Use another program..." isn't 7-Zip's command line program (an archiver's window was picked instead); 7z.exe is that program's file name
@@ -12763,8 +12881,9 @@ msgstr "அது 7-Zip இன் கட்டளை வரி நிரல் (
 
 #. text in the Refresh download address window
 #. error in the Refresh download address window when the new link leads to an HTML page
+#, fuzzy
 msgid "That link leads to a web page, not the file."
-msgstr ""
+msgstr "அந்த இணைப்பு வலைப்பக்கத்திற்கு இட்டுச் செல்கிறது, கோப்பிற்கு அல்ல."
 
 #. text in the Download video window
 #. why Download Now is greyed in Download video: Part's times are the whole video's (untick Only a part to download it whole)
@@ -12775,8 +12894,9 @@ msgstr "அது முழு வீடியோ: தொடக்க அல்�
 #. message or event log entry in the main window
 #. a message: the torrent's .torrent file could not be written where the user chose; {error} is the system's reason
 #. {error} = an error message (keep the braces as they are)
+#, fuzzy
 msgid "The .torrent file could not be saved: {error}"
-msgstr ""
+msgstr ".torrent கோப்பைச் சேமிக்க முடியவில்லை: {error}"
 
 #. text in torrent downloads
 #. an error: the copy of the .torrent file the app keeps is missing
@@ -12897,38 +13017,45 @@ msgstr "உலாவி சரியான உள்ளீட்டிற்க�
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: why a site's certificate isn't valid
+#, fuzzy
 msgid "The certificate has expired."
-msgstr ""
+msgstr "சான்றிதழ் காலாவதியாகிவிட்டது."
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: why a site's certificate isn't valid (it names another site)
+#, fuzzy
 msgid "The certificate is for another site."
-msgstr ""
+msgstr "சான்றிதழ் வேறொரு தளத்திற்கானதாகும்."
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: why a site's certificate isn't valid (an unknown certificate authority)
+#, fuzzy
 msgid "The certificate isn't from an authority this phone trusts."
-msgstr ""
+msgstr "இந்த ஃபோன் நம்பும் ஒரு அதிகார அமைப்பிடமிருந்து சான்றிதழ் வரவில்லை."
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: why a site's certificate isn't valid (its start date is still to come)
+#, fuzzy
 msgid "The certificate isn't valid yet."
-msgstr ""
+msgstr "சான்றிதழ் இன்னும் செல்லுபடியாகவில்லை."
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: why a site's certificate isn't valid (any other reason)
+#, fuzzy
 msgid "The certificate isn't valid."
-msgstr ""
+msgstr "சான்றிதழ் செல்லுபடியாகாது."
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: why a site's certificate isn't valid
+#, fuzzy
 msgid "The certificate's dates aren't valid."
-msgstr ""
+msgstr "சான்றிதழின் தேதிகள் செல்லுபடியாகாதவை."
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: the site didn't answer the check for its certificate chain
+#, fuzzy
 msgid "The chain couldn't be read."
-msgstr ""
+msgstr "சங்கிலியைப் படிக்க முடியவில்லை."
 
 #. text in the Options window
 #. Options → Remote → Status: the settings were changed; they apply on OK
@@ -12938,13 +13065,15 @@ msgstr "நீங்கள் சரி என்பதைக் கிளிக
 
 #. text in the Refresh download address window
 #. error in the Refresh download address window when the clipboard holds no supported download link
+#, fuzzy
 msgid "The clipboard does not hold a valid download link."
-msgstr ""
+msgstr "கிளிப்போர்டில் சரியான பதிவிறக்க இணைப்பு இல்லை."
 
 #. text in the Refresh download address window
 #. error in the Refresh download address window when the clipboard is empty
+#, fuzzy
 msgid "The clipboard holds no text."
-msgstr ""
+msgstr "கிளிப்போர்டில் உரை எதுவும் இல்லை."
 
 #. message or event log entry in the main window
 #, fuzzy
@@ -13078,13 +13207,15 @@ msgstr "வட்டு நிரம்பியுள்ளது"
 
 #. text in netcheck.rs
 #. added to a download's error (#2545): {dns} = the DNS chosen in Options (Cloudflare (DNS over HTTPS)...)
+#, fuzzy
 msgid "the DNS chosen in Options ({dns}) doesn't answer"
-msgstr ""
+msgstr "விருப்பங்களில் தேர்ந்தெடுக்கப்பட்ட DNS ({dns}) பதிலளிக்கவில்லை"
 
 #. text in netcheck.rs
 #. the network notice's headline (#2545): {dns} = the DNS chosen in MDM's Options; the system's own DNS finds the server
+#, fuzzy
 msgid "The DNS chosen in Options ({dns}) doesn't answer, while the system's does."
-msgstr ""
+msgstr "விருப்பங்களில் தேர்ந்தெடுக்கப்பட்ட DNS ({dns}) பதிலளிக்கவில்லை, ஆனால் கணினியின் DNS பதிலளிக்கிறது."
 
 #. text in errors.rs
 #. a helper (yt-dlp, ffmpeg) couldn't be downloaded: the connection to its server ({host}) closed before all of it came
@@ -13180,8 +13311,9 @@ msgstr "கோப்பு சேதமடைந்து வந்துள்�
 
 #. text in the Refresh download address window
 #. error in the Refresh download address window when the file on the server changed (different ETag, date, or digest)
+#, fuzzy
 msgid "The file at that address has changed on the server."
-msgstr ""
+msgstr "அந்த முகவரியில் உள்ள கோப்பு சேவையகத்தில் மாற்றப்பட்டுள்ளது."
 
 #. text in errors.rs
 #, fuzzy
@@ -13232,14 +13364,16 @@ msgstr "கோப்பு பொருந்துகிறது ({algorithm})
 
 #. text in a dialog box
 #. why Start Download is greyed in Download File Info (and Save As is red): the name typed, with the temporary files saved beside it while it downloads, is longer than the system allows in that folder
+#, fuzzy
 msgid "The file name is too long for this folder: shorten it"
-msgstr ""
+msgstr "இந்தக் கோப்புறைக்குக் கோப்பு பெயர் மிக நீளமாக உள்ளது: அதைச் சுருக்கவும்"
 
 #. text in the Download video window
 #. why Download Now is greyed in Download video (and the File name box is red): the name, with the temporary files saved beside it while it downloads, is longer than the system allows in this folder; {count} = how many characters to remove
 #. {count} = a number (keep the braces as they are)
+#, fuzzy
 msgid "The file name is too long for this folder: shorten it by {count} characters"
-msgstr ""
+msgstr "இந்தக் கோப்புறைக்குக் கோப்பு பெயர் மிக நீளமாக உள்ளது: அதை {count} எழுத்துகள் சுருக்கவும்"
 
 #. text in errors.rs
 #. why a download failed on Linux or macOS (#1102): the file name is longer than the system allows ({limit} bytes, 255; a letter can take several bytes), counting the temporary files saved beside the file while it downloads. {path} = the path
@@ -13341,8 +13475,9 @@ msgstr "உள்ளூர் பிணையம்"
 
 #. text in moving downloads to another folder
 #. why a download could not be moved (after "The file could not be moved: "): MDM's own thread for moves failed; the user can try the move again
+#, fuzzy
 msgid "the move stopped unexpectedly, try again"
-msgstr ""
+msgstr "நகர்த்துவது எதிர்பாராமல் நின்றது, மீண்டும் முயற்சிக்கவும்"
 
 #. text in a download's progress window
 #. reason shown on the Rename box when the entered name exceeds the length limit
@@ -13352,8 +13487,9 @@ msgstr "பெயர் மிகவும் நீளமாக உள்ளத
 
 #. text in a download's progress window
 #. reason shown on the Rename box when the entered name is too long for the download's folder (the system's limit, counting the temporary files saved beside the file while it downloads)
+#, fuzzy
 msgid "The name is too long for this folder"
-msgstr ""
+msgstr "இந்தக் கோப்புறைக்குப் பெயர் மிக நீளமாக உள்ளது"
 
 #. text in errors.rs; text in torrent downloads
 #. an error: the network adapter chosen in Options (a VPN's, usually) is off or gone; {adapter} its name
@@ -13399,8 +13535,9 @@ msgstr "Windows-க்கான பாதை மிக நீளமானது:
 
 #. text in netcheck.rs
 #. added to a download's error (#2545): {proxy} = the proxy's address (host:port)
+#, fuzzy
 msgid "the proxy {proxy} doesn't answer"
-msgstr ""
+msgstr "ப்ராக்ஸி {proxy} பதிலளிக்கவில்லை"
 
 #. text in requestedit.rs
 #. Site rule: the proxy's user name or password holds a control character (a line break, a tab)
@@ -13411,8 +13548,9 @@ msgstr "ப்ராக்ஸியின் பயனர் பெயர் ம
 #. text in android.rs
 #. the phone's notice at a queue's start time when Android doesn't let Mister Download Manager start it while it is closed; {queue} = the queue's name
 #. {queue} = a queue name such as "Main queue" (keep the braces as they are)
+#, fuzzy
 msgid "The queue \"{queue}\" is due to start"
-msgstr ""
+msgstr "\"{queue}\" வரிசை தொடங்க வேண்டிய நேரம் வந்துவிட்டது"
 
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #. why updates could not be checked: the newest release on the site has no number
@@ -13451,18 +13589,21 @@ msgstr "அறிக்கை உங்கள் கிளிப்போர்�
 
 #. text in netcheck.rs
 #. the network notice (#2545) once the Windows Firewall rule that blocked MDM is off
+#, fuzzy
 msgid "The rule is off: MDM can connect again."
-msgstr ""
+msgstr "விதி முடக்கப்பட்டது: MDM மீண்டும் இணைக்க முடியும்."
 
 #. text in netcheck.rs
 #. the network notice (#2545): the firewall rule couldn't be turned off; {reason} = why (the system's words, or the rules still on)
+#, fuzzy
 msgid "The rule wasn't changed ({reason})."
-msgstr ""
+msgstr "விதி மாற்றப்படவில்லை ({reason})."
 
 #. text in netcheck.rs
 #. the network notice (#2545): the user answered No to Windows' permission prompt
+#, fuzzy
 msgid "The rule wasn't changed: Windows' permission was not given."
-msgstr ""
+msgstr "விதி மாற்றப்படவில்லை: Windows அனுமதி வழங்கப்படவில்லை."
 
 #. text in torrent downloads
 #. error when deleting a torrent: the .torrent file MDM kept is another torrent's
@@ -13575,8 +13716,9 @@ msgstr "உலாவியின் கோப்பு {size} ஆக இரு�
 
 #. text in errors.rs
 #. why a download failed (#2643): the server sent the file compressed for the way ({coding} is the compression's name, such as gzip, left as is) and what arrived doesn't uncompress: it was damaged or cut short on the way
+#, fuzzy
 msgid "the server sent the file compressed ({coding}) and it doesn't uncompress: it arrived damaged (download it again)"
-msgstr ""
+msgstr "சேவையகம் கோப்பை அழுத்தப்பட்ட வடிவில் ({coding}) அனுப்பியது, ஆனால் அதை விரிக்க முடியவில்லை: கோப்பு சேதமடைந்து வந்துள்ளது (மீண்டும் பதிவிறக்கவும்)"
 
 #. text in debrid.rs
 #. Options → Accounts: the service doesn't say whether the account is premium (Mega-Debrid, signed in with an API key); a free account's links are refused when downloading
@@ -13593,8 +13735,9 @@ msgstr "அமைப்புகளைச் சேமிக்க முடி�
 
 #. text in phonebrowser.rs
 #. the phone's browser, the certificate chain's page: the chain read for this page starts with another certificate than the page's (a site with several certificates)
+#, fuzzy
 msgid "The site answered this check with another certificate than the page's: sites with several certificates do."
-msgstr ""
+msgstr "இந்தச் சரிபார்ப்பின்போது பக்கத்தின் சான்றிதழுக்குப் பதிலாக வேறொரு சான்றிதழுடன் தளம் பதிலளித்தது: பல சான்றிதழ்களைக் கொண்ட தளங்கள் இவ்வாறு செய்யும்."
 
 #. text in the Download video window
 #. the phone's Download video page: the site's name couldn't be looked up (no internet, or a mistyped address)
@@ -13815,12 +13958,13 @@ msgstr "புதுப்பிப்பு உங்கள் கணினி�
 #. Site rule / a download's Connection settings: the User-Agent typed holds a control character
 #, fuzzy
 msgid "The User-Agent has a character a header can't hold"
-msgstr "பயனர்-முகவரில் தலைப்பில் இருக்க முடியாத ஒரு எழுத்து உள்ளது"
+msgstr "User-Agent-இல் தலைப்பு கொண்டிருக்க முடியாத எழுத்து உள்ளது"
 
 #. text in netcheck.rs
 #. added to a download's error (#2545): {vpn} = a VPN's network adapter (ProtonVPN, wg0...)
+#, fuzzy
 msgid "the VPN {vpn} may be in the way"
-msgstr ""
+msgstr "VPN {vpn} தடையாக இருக்கலாம்"
 
 #. text in a download's Properties window
 #, fuzzy
@@ -13864,8 +14008,9 @@ msgstr "பின்னர் காப்பகங்களை குப்ப�
 
 #. text in netcheck.rs
 #. the network notice's last line (#2545): the downloads that failed can be resumed once the cause is fixed
+#, fuzzy
 msgid "Then resume the downloads that failed."
-msgstr ""
+msgstr "பிறகு தோல்வியடைந்த பதிவிறக்கங்களை மீண்டும் தொடங்கவும்."
 
 #. text in categories.rs
 #, fuzzy
@@ -13904,8 +14049,9 @@ msgstr "அங்கு போதுமான காலியிடம் இல
 
 #. text in a dialog box
 #. Download File Info's notice as Start Download is pressed, when the file won't fit in the folder it is saved to; {needed} the space the download needs there (the file and some room kept free) and {free} the free space there, sizes ("1.2 GB"). OK goes back to the dialog
+#, fuzzy
 msgid "There isn't enough free space there: {needed} needed, {free} free. Choose another folder, or use Download Later and start it once there is room."
-msgstr ""
+msgstr "அங்குப் போதுமான காலி இடம் இல்லை: {needed} தேவை, {free} காலியாக உள்ளது. வேறொரு கோப்புறையைத் தேர்ந்தெடுக்கவும், அல்லது பின்னர் பதிவிறக்கு என்பதைப் பயன்படுத்தி, இடம் கிடைத்ததும் தொடங்கவும்."
 
 #. text in settingsio.rs
 #, fuzzy
@@ -13993,13 +14139,15 @@ msgstr "இந்தக் கணினி மட்டும் (127.0.0.1)"
 
 #. text in netcheck.rs
 #. the network notice's headline (#2545) on Linux and macOS: the system itself refused MDM's connection, as a firewall's block does
+#, fuzzy
 msgid "This computer refused MDM's connection: a firewall is blocking MDM."
-msgstr ""
+msgstr "இந்தக் கணினி MDM-இன் இணைப்பை நிராகரித்தது: ஃபயர்வால் MDM-ஐத் தடுக்கிறது."
 
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #. Check for updates, offered once by the copy of MDM made for Windows 7 when it runs on Windows 10 or 11: what it is
+#, fuzzy
 msgid "This copy of Mister Download Manager is made for Windows 7, and this PC runs a newer Windows."
-msgstr ""
+msgstr "Mister Download Manager-இன் இந்த நகல் Windows 7-க்காக உருவாக்கப்பட்டது, மேலும் இந்தக் கணினி புதிய Windows பதிப்பை இயக்குகிறது."
 
 #. text in extension.rs
 #. a check of Test browser integration: MDM was started from inside a zip (or from the temporary folder), which is deleted after it quits, so it can't be connected to the browsers
@@ -14275,8 +14423,9 @@ msgstr "இந்த டோரண்ட் ஏற்கனவே பதிவி
 #. text in the Add torrent window
 #. Add torrent, a question: the torrent added is already in the download list, and the new .torrent or magnet link has {n} trackers the list's copy doesn't; answered with the Add trackers button
 #. {n} = a number (keep the braces as they are)
+#, fuzzy
 msgid "This torrent is already in the download list. Add its {n} new tracker to it?"
-msgstr ""
+msgstr "இந்த torrent ஏற்கனவே பதிவிறக்கப் பட்டியலில் உள்ளது. அதன் {n} புதிய டிராக்கர்களை இதில் சேர்க்க வேண்டுமா?"
 
 #. message or event log entry in the main window
 #. said when a torrent is added again while an action on the same torrent is still running
@@ -14352,8 +14501,9 @@ msgstr "இந்த ZIP-இன் கோப்புப் பட்டிய�
 #. text in errors.rs
 #. a download's error: a file-sending site's link leads to nothing any more (the transfer expired or its sender deleted it); {site} = the site's name (WeTransfer)
 #. {site} = a web site's name such as "example.com" (keep the braces as they are)
+#, fuzzy
 msgid "this {site} link has expired or was deleted: ask whoever sent it for a new one"
-msgstr ""
+msgstr "இந்த {site} இணைப்பு காலாவதியாகிவிட்டது அல்லது நீக்கப்பட்டுவிட்டது: அனுப்பியவரிடம் புதிய ஒன்றைக் கேட்கவும்"
 
 #. text in errors.rs
 #. a download's error: the address is a site's web page that needs a browser, not the file; {site} = the site's name (gofile)
@@ -14416,8 +14566,9 @@ msgstr "மீதமுள்ள நேரம்"
 
 #. text in sharelimits.rs
 #. the phone's Share limits page: how long a finished torrent may share without sending anything to anyone
+#, fuzzy
 msgid "Time without uploading"
-msgstr ""
+msgstr "பதிவேற்றம் செய்யப்படாத நேரம்"
 
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -14451,8 +14602,9 @@ msgstr "இறுதி நேரம் தொடக்க நேரத்து
 
 #. text in phonesystem.rs
 #. the phone's dialog after a queue's start time is set, when Android's "Alarms & reminders" doesn't allow MDM's alarms; "Alarms & reminders" is the name of Android's setting
+#, fuzzy
 msgid "To start the queue at its start time while Mister Download Manager is closed, Android needs it allowed in Alarms & reminders. Without it, the queue starts by itself only while the app is open; otherwise a notice around the start time lets you start it."
-msgstr ""
+msgstr "Mister Download Manager மூடப்பட்டிருக்கும் போது, வரிசையை அதன் தொடக்க நேரத்தில் தொடங்க, Alarms & reminders அமைப்பில் இதற்கு அனுமதி தேவை. அனுமதி இல்லாமல், ஆப் திறந்திருக்கும் போது மட்டுமே வரிசை தானாகவே தொடங்கும்; இல்லையெனில், தொடக்க நேரத்தில் வரும் அறிவிப்பிலிருந்து அதைத் தொடங்கலாம்."
 
 #. text in the Batch download window; text in batchphone.rs
 #, fuzzy
@@ -14487,8 +14639,9 @@ msgstr "டோக்கெலாவ்"
 #. text in phone.rs
 #. the phone's Home page: when the next scheduled queue starts, tomorrow; {time} = 08:00 or 8:00 AM
 #. {time} = a time of day (keep the braces as they are)
+#, fuzzy
 msgid "Tomorrow {time}"
-msgstr ""
+msgstr "நாளை {time}"
 
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -14532,8 +14685,9 @@ msgid "Torrent downloads (magnet links and .torrent files)"
 msgstr "டோரண்ட் பதிவிறக்கங்கள் (காந்த இணைப்புகள் மற்றும் .torrent கோப்புகள்)"
 
 #. text in torrentphone.rs
+#, fuzzy
 msgid "Torrent file"
-msgstr ""
+msgstr "டோரண்ட் கோப்பு"
 
 #. message or event log entry in the main window; text in phonedl.rs; text in a download's Properties window; text in the Add torrent window; window title in torrentfiles.rs; text in torrentfiles.rs; text in torrentphone.rs
 #. the kind of file the Open dialog lists
@@ -14543,8 +14697,9 @@ msgid "Torrent files"
 msgstr "டோரண்ட் கோப்புகள்"
 
 #. text in torrentfiles.rs
+#, fuzzy
 msgid "Torrent files could not be read."
-msgstr ""
+msgstr "டோரண்ட் கோப்புகளைப் படிக்க முடியவில்லை."
 
 #. text in settingsnames.rs
 #. Import settings: Torrent settings: the port torrents listen on
@@ -14757,8 +14912,9 @@ msgstr "முதலில் ரிமோட் கட்டுப்பாட�
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) when the proxy may break MDM's secure connections
+#, fuzzy
 msgid "Turn the proxy off once and try again, or ask whoever runs it to let MDM through."
-msgstr ""
+msgstr "ப்ராக்ஸியை ஒருமுறை அணைத்துவிட்டு மீண்டும் முயற்சிக்கவும், அல்லது அதை நிர்வகிப்பவரிடம் MDM-ஐ அனுமதிக்கக் கேட்கவும்."
 
 #. text in the Add torrent window
 #. Torrent settings, under the public tracker list's address: turning the switch off doesn't take away the trackers it added to torrents
@@ -14898,8 +15054,9 @@ msgstr "துருக்கி"
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for ufw (Linux), whose default blocks outgoing connections; the commands stay as they are
+#, fuzzy
 msgid "ufw blocks outgoing connections here. In a terminal: sudo ufw allow out proto tcp to any port 80,443 (or sudo ufw default allow outgoing)."
-msgstr ""
+msgstr "ufw இங்கு வெளிச்செல்லும் இணைப்புகளைத் தடுக்கிறது. டெர்மினலில்: sudo ufw allow out proto tcp to any port 80,443 (அல்லது sudo ufw default allow outgoing)."
 
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -14915,13 +15072,15 @@ msgstr "உக்ரைன்"
 
 #. text in netcheck.rs
 #. the network notice's button (#2545): turns off the Windows Firewall rule that blocks MDM (Windows asks for permission)
+#, fuzzy
 msgid "Unblock"
-msgstr ""
+msgstr "தடையை நீக்கு"
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for a Windows Firewall rule that blocks MDM; Unblock is the notice's button; Windows Defender Firewall → Advanced settings → Outbound Rules are Windows' own names
+#, fuzzy
 msgid "Unblock turns off just that rule (Windows asks for permission). Or turn it off yourself: Windows Defender Firewall → Advanced settings → Outbound Rules."
-msgstr ""
+msgstr "தடையை நீக்கு என்பது அந்த விதியை மட்டுமே முடக்கும் (Windows அனுமதி கேட்கும்). அல்லது நீங்களே அதை அணைக்கவும்: Windows Defender Firewall → Advanced settings → Outbound Rules."
 
 #. text in the Link grabber window
 #. Link grabber button (IDM's): untick every link
@@ -15091,8 +15250,9 @@ msgstr "புதுப்பிக்கிறது…"
 
 #. text in phone.rs
 #. the phone's Home page: the speed the torrents upload at
+#, fuzzy
 msgid "Upload"
-msgstr ""
+msgstr "பதிவேற்றம்"
 
 #. text in phonesettings.rs; text in settingsnames.rs
 #. the phone's Settings → Torrents: the speed all torrents upload at, at most
@@ -15237,8 +15397,9 @@ msgstr "உலாவி பிடிக்கும் பதிவிறக்�
 
 #. text in sharelimits.rs
 #. Share limits: a choice: the limits of Torrent settings, for all torrents
+#, fuzzy
 msgid "Use the limits in Torrent settings"
-msgstr ""
+msgstr "Torrent அமைப்புகளில் உள்ள வரம்புகளைப் பயன்படுத்தவும்"
 
 #. text in a dialog box
 #. the phone's duplicate-link sheet: use the download already in the list
@@ -15312,18 +15473,18 @@ msgstr "சேவையகங்கள்/தளங்களுக்கான �
 #. Site rules: column title: the User-Agent the rule sends (the name a browser or program gives itself to sites)
 #, fuzzy
 msgid "User-Agent"
-msgstr "பயனர் முகவர்"
+msgstr "User-Agent"
 
 #. text in the Options window; text in phoneoptions.rs; text in settingsnames.rs
 #, fuzzy
 msgid "User-Agent for manually added downloads:"
-msgstr "கைமுறையாகச் சேர்க்கப்பட்ட பதிவிறக்கங்களுக்கான பயனர்-முகவர்:"
+msgstr "கைமுறையாகச் சேர்க்கப்பட்ட பதிவிறக்கங்களுக்கான User-Agent:"
 
 #. text in a download's Properties window; text in requestedit.rs
 #. Site rule / a download's Connection settings: label before the User-Agent box (the name the browser or program gives itself to sites)
 #, fuzzy
 msgid "User-Agent:"
-msgstr "பயனர் முகவர்:"
+msgstr "User-Agent:"
 
 #. text in the Options window
 #, fuzzy
@@ -15349,13 +15510,15 @@ msgstr "உஸ்பெகிஸ்தான்"
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: the first day the certificate is valid
+#, fuzzy
 msgid "Valid from"
-msgstr ""
+msgstr "செல்லுபடியாகும் தொடக்கம்"
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: the last day the certificate is valid
+#, fuzzy
 msgid "Valid until"
-msgstr ""
+msgstr "செல்லுபடியாகும் முடிவு"
 
 #. text in a dialog box
 #. Certificate warning: certificate start date when end date is unavailable; {from} is YYYY-MM-DD
@@ -15589,8 +15752,9 @@ msgstr "உலாவியிலிருந்து புதிய முக�
 #. text in the Refresh download address window
 #. status in the Refresh download address window while listening for a link
 #. the trailing ... means it is still going on: keep it
+#, fuzzy
 msgid "Waiting for a new address from the browser or clipboard..."
-msgstr ""
+msgstr "உலாவி அல்லது கிளிப்போர்டில் இருந்து புதிய முகவரிக்காகக் காத்திருக்கிறது..."
 
 #. text in phonesystem.rs
 #. the phone's queue page: a download that waits for its turn in the queue
@@ -15621,8 +15785,9 @@ msgstr "வரிசைக்காகக் காத்திருக்க�
 #. text in netcheck.rs
 #. the network notice (#2545) while Windows asks for permission to turn off the firewall rule that blocks MDM
 #. the trailing ... means it is still going on: keep it
+#, fuzzy
 msgid "Waiting for Windows' permission..."
-msgstr ""
+msgstr "Windows-இன் அனுமதிக்காகக் காத்திருக்கிறது..."
 
 #. text in torrent downloads
 #. a finished torrent's sharing in its progress window: it waits for the answer to "Keep sharing?"
@@ -15733,13 +15898,15 @@ msgstr "நீங்கள் என்ன செய்து கொண்டி
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: under "Connection is not secure" (a page over plain HTTP)
+#, fuzzy
 msgid "What you send and see here can be read or changed on its way: don't type a password or a card number on this site."
-msgstr ""
+msgstr "இங்கு நீங்கள் அனுப்புவதையும் பார்ப்பதையும் வழியில் படிக்கவோ மாற்றவோ முடியும்: இந்த தளத்தில் கடவுச்சொல் அல்லது அட்டை எண்ணைத் தட்டச்சு செய்யாதீர்கள்."
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: under "Connection is secure"
+#, fuzzy
 msgid "What you send and see here is encrypted on its way to and from this site."
-msgstr ""
+msgstr "இங்கு நீங்கள் அனுப்புவதும் பார்ப்பதும் இந்த தளத்திற்குச் செல்லும் வழியிலும் வரும் வழியிலும் குறியாக்கம் செய்யப்படுகிறது."
 
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, fuzzy
@@ -15760,8 +15927,9 @@ msgstr "“ஒவ்வொரு பதிவிறக்கத்திற்�
 
 #. text in sharelimits.rs
 #. Share limits: before the list of what happens once a limit is reached
+#, fuzzy
 msgid "When a limit is reached:"
-msgstr ""
+msgstr "வரம்பை எட்டும்போது:"
 
 #. text in phonesettings.rs
 #. the phone's Settings → General: a row; what happens when a link added is one already in the downloads list
@@ -15783,14 +15951,16 @@ msgstr "வரிசை முடிந்ததும்"
 #. text in sharelimits.rs
 #. asked once, when "Remove it and its files" is chosen in Share limits; {name} is the torrent's name
 #. {name} = a file name (keep the braces as they are)
+#, fuzzy
 msgid "When {name} reaches a share limit, it will be taken off the list and the files MDM made for it deleted from the disk. Files that were already there stay. Do that?"
-msgstr ""
+msgstr "{name} ஒரு பகிர்வு வரம்பை எட்டும்போது, அது பட்டியலில் இருந்து அகற்றப்பட்டு, அதற்காக MDM உருவாக்கிய கோப்புகள் வட்டில் இருந்து நீக்கப்படும். முன்பே அங்கு இருந்த கோப்புகள் அப்படியே இருக்கும். அதைச் செய்யவா?"
 
 #. text in sharelimits.rs
 #. Share limits: the first line; {name} is the torrent's name
 #. {name} = a file name (keep the braces as they are)
+#, fuzzy
 msgid "When {name} stops being shared once finished:"
-msgstr ""
+msgstr "முடிந்ததும் {name} பகிரப்படுவது நிறுத்தப்படும்போது:"
 
 #. text in settingsio.rs
 #. Import settings: what a changed setting does (the categories' folders)
@@ -15830,13 +16000,15 @@ msgstr "பதிவிறக்கம் ஏன் நின்றது?"
 
 #. message or event log entry in the main window; text in netcheck.rs
 #. the window's title (#2545): why MDM can't connect to servers, and what to do
+#, fuzzy
 msgid "Why MDM can't connect"
-msgstr ""
+msgstr "MDM ஏன் இணைக்க முடியவில்லை"
 
 #. text in phone.rs
 #. the phone's Home page: the phone is on a Wi-Fi network
+#, fuzzy
 msgid "Wi-Fi"
-msgstr ""
+msgstr "வைஃபை"
 
 #. text in the Batch download window
 #, fuzzy
@@ -15881,8 +16053,9 @@ msgstr "Windows மறுத்துவிட்டது"
 
 #. text in netcheck.rs
 #. the network notice's headline (#2545): Windows itself refused MDM's connection (error 10013), as a security program's or a firewall's block does
+#, fuzzy
 msgid "Windows refused MDM's connection: a security program or a firewall is blocking MDM."
-msgstr ""
+msgstr "Windows ஆனது MDM-இன் இணைப்பை நிராகரித்தது: ஒரு பாதுகாப்புத் திட்டம் அல்லது ஃபயர்வால் MDM-ஐத் தடுக்கிறது."
 
 #. text in winupdate.rs
 #. Windows 7: Windows' installer says the update doesn't apply to this computer
@@ -15921,8 +16094,9 @@ msgstr "EasyList மற்றும் EasyPrivacy பட்டியல்க�
 
 #. text in phonesystem.rs
 #. the phone's queue page: under "Allow alarms to start while closed"
+#, fuzzy
 msgid "Without Alarms & reminders, the queue starts by itself only while the app is open; otherwise a notice around the start time lets you start it."
-msgstr ""
+msgstr "அலாரங்கள் மற்றும் நினைவூட்டல்கள் இல்லாமல், பயன்பாடு திறந்திருக்கும் போது மட்டுமே வரிசை தானாகவே தொடங்கும்; இல்லையெனில் தொடங்கும் நேரத்தை ஒட்டிய ஓர் அறிவிப்பு அதைத் தொடங்க உங்களை அனுமதிக்கும்."
 
 #. text in rssdlg.rs
 #. RSS feeds window, Download rules: under the boxes; | separates alternatives, * and ? are wildcards, 1x2 is season 1 episode 2
@@ -16056,13 +16230,13 @@ msgstr "உங்கள் உலாவி"
 #. text in the Options window
 #, fuzzy
 msgid "Your default browser isn't one MDM knows: a current Chrome's User-Agent"
-msgstr "உங்கள் இயல்புநிலை உலாவி MDM அறிந்த ஒன்றல்ல: தற்போதைய Chrome இன் பயனர்-முகவர்"
+msgstr "உங்கள் இயல்புநிலை உலாவி MDM-க்குத் தெரிந்த ஒன்று அல்ல: தற்போதைய Chrome-இன் User-Agent"
 
 #. text in the Options window
 #. tooltip; {browser} is a browser and its version, e.g. "Brave 157"
 #, fuzzy
 msgid "Your default browser's User-Agent: {browser}"
-msgstr "உங்கள் இயல்புநிலை உலாவியின் பயனர்-முகவர்: {browser}"
+msgstr "உங்கள் இயல்புநிலை உலாவியின் User-Agent: {browser}"
 
 #. text in the settings
 #. Options → DNS: the name of a DNS the user typed in, in messages: "your DNS (DNS over TLS)"
@@ -16317,8 +16491,9 @@ msgstr "{column} உள்ளடக்கம்"
 #. text in phone.rs
 #. a count on the phone's Home page, and what is counted: "3 downloading"
 #. {count} = a number (keep the braces as they are)
+#, fuzzy
 msgid "{count} {label}"
-msgstr ""
+msgstr "{count} {label}"
 
 #. text in android/notices.rs; message or event log entry in the main window
 #. {count} = "2 downloading"; {speed} = all of them together, like "1.25 MB/sec"
@@ -16368,8 +16543,9 @@ msgstr "{ext} கோப்பு"
 
 #. text in a dialog box
 #. Preview of an unfinished download on a drive (FAT32, exFAT) where it can't be opened under its own name
+#, fuzzy
 msgid "{file} can't be previewed on this drive."
-msgstr ""
+msgstr "இந்த இயக்ககத்தில் {file} கோப்பை மாதிரிக்காட்சி பார்க்க முடியாது."
 
 #. text in the main window's messages (deleting downloads' files); text in torrent downloads
 #. a message: a deleted download's file stayed on the disk; {file} = its name
@@ -16416,8 +16592,9 @@ msgstr "{file} முகவரிகளின் பட்டியலாக இ
 
 #. text in a dialog box
 #. Preview of a download with no data on the disk yet (or already finished)
+#, fuzzy
 msgid "{file} isn't there: nothing of it is on the disk yet."
-msgstr ""
+msgstr "{file} அங்கு இல்லை: அதன் எந்தவொரு தரவும் இன்னும் வட்டில் இல்லை."
 
 #. text in phonesystem.rs
 #. the phone's dialog: {file} leaves the queue but stays in the downloads
@@ -16464,8 +16641,9 @@ msgstr "{folder}: அதன் முதல் {n} கோப்புகள் �
 
 #. text in the Download video window
 #. frames a second of a video's choice, "24 fps"
+#, fuzzy
 msgid "{fps} fps"
-msgstr ""
+msgstr "{fps} வினாடிக்கு பிரேம்கள்"
 
 #. text in videophone.rs
 #. the phone's Download video page while a helper downloads: how much of it came; {got} and {total} are sizes ("4.2 MB")
@@ -16531,8 +16709,9 @@ msgstr "{host} கோரிக்கையை மறுத்தது ({status}
 #. text in the download list (sizes, speeds, status)
 #. the phone's short time: hours and minutes, as "1 h 6 min" (a time left); {h} = hours, {m} = minutes
 #. {h} = hours; {m} = minutes (keep the braces as they are)
+#, fuzzy
 msgid "{h} h {m} min"
-msgstr ""
+msgstr "{h} ம {m} நிமி"
 
 #. text in the download list (sizes, speeds, status)
 #. {h} = hours; {m} = minutes (keep the braces as they are)
@@ -16611,8 +16790,9 @@ msgstr "{month} {year}"
 #. text in the download list (sizes, speeds, status)
 #. the phone's short time: minutes, as "52 min" (a time left); {m} = minutes
 #. {m} = minutes (keep the braces as they are)
+#, fuzzy
 msgid "{m} min"
-msgstr ""
+msgstr "{m} நிமி"
 
 #. text in the download list (sizes, speeds, status)
 #. {m} = minutes; {s} = seconds (keep the braces as they are)
@@ -16839,28 +17019,33 @@ msgstr "{problem}. {advice}"
 
 #. text in netcheck.rs
 #. a download's error ({problem}, such as "cannot connect to the server") and its likely cause on this computer ({cause}, such as "Avast may be blocking MDM"), #2545
+#, fuzzy
 msgid "{problem}: {cause}"
-msgstr ""
+msgstr "{problem}: {cause}"
 
 #. text in netcheck.rs
 #. added to a download's error (#2545): {program} = a security program (Avast, Kaspersky...) that stops MDM's connections
+#, fuzzy
 msgid "{program} blocks MDM"
-msgstr ""
+msgstr "{program} MDM-ஐத் தடுக்கிறது"
 
 #. text in netcheck.rs
 #. the network notice's headline (#2545): {program} = the security program (Avast Premium Security...) that stops MDM's connections; the browser still connects
+#, fuzzy
 msgid "{program} is blocking MDM's connections to the internet."
-msgstr ""
+msgstr "MDM இணையத்துடன் இணைவதை {program} தடுக்கிறது."
 
 #. text in netcheck.rs
 #. added to a download's error (#2545): {program} = a security program installed here (Avast, Kaspersky...) that is the likely reason
+#, fuzzy
 msgid "{program} may be blocking MDM"
-msgstr ""
+msgstr "{program} MDM-ஐத் தடுக்கக்கூடும்"
 
 #. text in netcheck.rs
 #. added to a download's error (#2545): {program} = an antivirus that may read secure (HTTPS) connections
+#, fuzzy
 msgid "{program}'s HTTPS scanning may be in the way"
-msgstr ""
+msgstr "{program}-இன் HTTPS ஸ்கேனிங் தடையாக இருக்கலாம்"
 
 #. text in phonedl.rs
 #. the phone's Add to queue list: a queue a finished download can't join; {queue} = its name
@@ -17092,8 +17277,9 @@ msgstr "இந்த {file_system} இயக்ககத்துக்கு {s
 #. text in the download list (sizes, speeds, status)
 #. the phone's short time: seconds, as "45 s" (a time left); {s} = seconds
 #. {s} = seconds (keep the braces as they are)
+#, fuzzy
 msgid "{s} s"
-msgstr ""
+msgstr "{s} விநா"
 
 #. text in the download list (sizes, speeds, status)
 #. {s} = seconds (keep the braces as they are)
@@ -19282,7 +19468,7 @@ msgstr "வீடியோ பதிவிறக்கங்கள்(&V)"
 #, fuzzy
 msgctxt "menu"
 msgid "&Wayland"
-msgstr "வேலேண்ட்(&W)"
+msgstr "&Wayland"
 
 #. menu command in the main window
 #. View menu: submenu choosing the window system MDM's windows use on Linux (X11 through XWayland, or Wayland)
@@ -19298,7 +19484,7 @@ msgstr "&சாளர அமைப்பு"
 #, fuzzy
 msgctxt "menu"
 msgid "&X11 (XWayland)"
-msgstr "X11 (Xவேலேண்ட்)(&X)"
+msgstr "&X11 (XWayland)"
 
 #. menu command in the main window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
@@ -19578,9 +19764,10 @@ msgstr "கோப்பு இல்லாத பதிவிறக்கங்�
 #. menu command in the main window
 #. right-click → Torrent submenu: open the selected torrent's own window (its files, peers, trackers, pieces and sharing), also once it has finished
 #. the trailing ... means it opens a window: keep it
+#, fuzzy
 msgctxt "menu"
 msgid "Details..."
-msgstr ""
+msgstr "விவரங்கள்..."
 
 #. menu command in the main window
 #. View → Draw with: a graphics system's name (Microsoft's), usually kept as is
@@ -19659,7 +19846,7 @@ msgstr "வரிசையைத் திருத்தவும்"
 #, fuzzy
 msgctxt "menu"
 msgid "Emerald"
-msgstr "எமரால்டு"
+msgstr "Emerald"
 
 #. menu command in the main window
 #. verb: unpack the downloaded archive (zip, 7z, rar) into its folder
@@ -19805,7 +19992,7 @@ msgstr "Metal ஆனது மென்பொருள் ரெண்டரர�
 #, fuzzy
 msgctxt "menu"
 msgid "Metro"
-msgstr "மெட்ரோ"
+msgstr "Metro"
 
 #. menu command in the main window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
@@ -19935,9 +20122,10 @@ msgstr "சாதனத்தை இணைக்கவும்..."
 
 #. menu command in the main window
 #. verb: plays a file that is still downloading (it then downloads in order)
+#, fuzzy
 msgctxt "menu"
 msgid "Preview"
-msgstr ""
+msgstr "முன்னோட்டம் பார்க்கவும்"
 
 #. menu command in the main window; menu command in phonedl.rs; menu command in a download's progress window
 #. what double-clicking a download does — noun: show its properties
@@ -19953,7 +20141,7 @@ msgstr "பண்புகள்"
 #, fuzzy
 msgctxt "menu"
 msgid "pywal"
-msgstr "பைவால்"
+msgstr "pywal"
 
 #. menu command in the main window
 #. verb: download the file again from the start
@@ -20043,9 +20231,10 @@ msgstr "&வரிசையை நிறுத்து"
 #. menu command in the main window
 #. right-click → Torrent: save a copy of the torrent's .torrent file (its list of files and pieces) where the user chooses
 #. the trailing ... means it opens a window: keep it
+#, fuzzy
 msgctxt "menu"
 msgid "Save .torrent file as..."
-msgstr ""
+msgstr ".torrent கோப்பை வேறாகச் சேமிக்கவும்..."
 
 #. menu command in the main window
 #. command: opens this queue's schedule (when it starts and stops)
@@ -20071,9 +20260,10 @@ msgstr "அனுப்ப வேண்டிய இடம்"
 #. menu command in the main window
 #. right-click → Torrent: a window for the torrent's own share limits (share ratio, time shared) and what happens when one is reached
 #. the trailing ... means it opens a window: keep it
+#, fuzzy
 msgctxt "menu"
 msgid "Share limits..."
-msgstr ""
+msgstr "பகிர்வு வரம்புகள்..."
 
 #. menu command in the main window
 #. verb: sends the downloaded file to another app (Android's share sheet)
@@ -20187,9 +20377,10 @@ msgid "The graphics card was lost twice in 10 minutes"
 msgstr "கிராபிக்ஸ் கார்டு 10 நிமிடங்களில் இருமுறை தொலைந்துவிட்டது"
 
 #. menu command in the main window
+#, fuzzy
 msgctxt "menu"
 msgid "The window froze inside the graphics driver with it"
-msgstr ""
+msgstr "அதனுடன் கிராபிக்ஸ் இயக்கியினுள் சாளரம் உறைந்துவிட்டது"
 
 #. menu command in the main window
 #. View menu: submenu choosing MDM's look (colours, sizes, icons): Classic, Native…
@@ -20322,9 +20513,10 @@ msgstr "முன்னோட்டம்"
 
 #. text in phonesel.rs
 #. the phone's text selection toolbar: take the selected text out to the clipboard
+#, fuzzy
 msgctxt "text selection"
 msgid "Cut"
-msgstr ""
+msgstr "வெட்டு"
 
 #. toolbar button in the main window
 #, fuzzy
