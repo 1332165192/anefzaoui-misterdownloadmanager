@@ -25,8 +25,9 @@
 .PARAMETER Only
   Run one step: changes, fmt, clippy, test, rules, catalog, addon, website or smoke.
 .PARAMETER SlotRoot
-  Folder holding build1..3.lock build slots. Taken (mkdir) before cargo work when the folder
-  exists, skipped when it doesn't. Only this run's own lock is removed.
+  Folder holding build1..3.lock build slots (default: the MDM_SLOT_ROOT environment variable,
+  for computers where several builds share the CPU). Taken (mkdir) before cargo work when the
+  folder exists, skipped when it isn't set or doesn't exist. Only this run's own lock is removed.
 .PARAMETER Jobs
   CARGO_BUILD_JOBS (default: the caller's value, else 2).
 .PARAMETER Priority
@@ -46,7 +47,7 @@ param(
     [switch]$Fast,
     [ValidateSet('', 'changes', 'fmt', 'clippy', 'test', 'rules', 'catalog', 'addon', 'website', 'smoke')]
     [string]$Only = '',
-    [string]$SlotRoot = 'C:\mdm-wt\rd',
+    [string]$SlotRoot = $env:MDM_SLOT_ROOT,
     [int]$Jobs = 0,
     [ValidateSet('Idle', 'BelowNormal', 'Normal')]
     [string]$Priority = 'Idle',
@@ -183,6 +184,10 @@ function Get-VerifyTreeState([string[]]$Paths) {
 }
 
 function Enter-VerifySlot {
+    if (-not $SlotRoot) {
+        Write-VerifyLine "no build slots (neither -SlotRoot nor MDM_SLOT_ROOT is set): going on without one"
+        return
+    }
     if (-not (Test-Path -LiteralPath $SlotRoot -PathType Container)) {
         Write-VerifyLine "no build slots here ($SlotRoot is not a folder): going on without one"
         return
