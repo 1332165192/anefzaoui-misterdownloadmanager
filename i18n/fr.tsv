@@ -517,6 +517,14 @@
 #, machine
 	A queue downloads its files a few at a time, now or on a schedule. Add a download to one with Download later.	Une file d’attente télécharge ses fichiers quelques-uns à la fois, maintenant ou selon un calendrier. Ajoutez-y un téléchargement avec Télécharger plus tard.
 #. text in crashui.rs
+#. crash report window, when the user chose to send crash reports automatically: what happens to this report
+#, machine
+	A report was saved. It goes to the developers by itself when you close this window, with your note if you write one. Nothing personal is sent.	Un rapport a été enregistré. Il sera envoyé automatiquement aux développeurs à la fermeture de cette fenêtre, avec votre remarque si vous en saisissez une. Aucune donnée personnelle n'est envoyée.
+#. text in crashui.rs
+#. crash report window, when Send automatically and Send manually are offered: what the report is
+#, machine
+	A report was saved. Sending it to the developers helps them fix this; you can read everything it holds below first.	Un rapport a été enregistré. Son envoi aux développeurs aide à corriger ce problème ; vous pouvez d'abord consulter son contenu complet ci-dessous.
+#. text in crashui.rs
 #. crash report window: what the report is and what Send does
 #, machine
 	A report was saved. Sending it to the developers on GitHub helps them fix this; you can read everything it holds below first. Nothing is sent by itself: Send opens the report form in your browser, filled in, for you to check and submit.	Un rapport a été enregistré. L’envoyer aux développeurs sur GitHub les aide à résoudre ce problème ; vous pouvez lire tout ce qu’il contient ci-dessous. Rien n’est envoyé automatiquement : Envoyer ouvre le formulaire de rapport dans votre navigateur, prérempli, pour que vous puissiez le vérifier et le soumettre.
@@ -1376,6 +1384,10 @@
 #, machine
 	Bosnia and Herzegovina	Bosnie-Herzégovine
 #. text in helpers.rs
+#. the first start's helpers window in MDM's Windows 7 version: yt-dlp's own builds no longer run on Windows 7, so MDM gets a yt-dlp built for Windows 7 (with QuickJS, the JavaScript runtime YouTube needs) and ffmpeg, and checks each file against the list of checked builds MDM publishes and signs (yt-dlp, ffmpeg and QuickJS are program names)
+#, machine
+	Both are open source. MDM gets ffmpeg and a yt-dlp built for Windows 7 (with QuickJS for YouTube) with its own downloader and checks each file against MDM's signed list before it runs. About 30 MB, once.	Les deux sont open source. MDM télécharge ffmpeg et une version de yt-dlp conçue pour Windows 7 (avec QuickJS pour YouTube) avec son propre téléchargeur et vérifie chaque fichier par rapport à la liste signée de MDM avant son exécution. Environ 30 Mo, une seule fois.
+#. text in helpers.rs
 #, machine
 	Both are open source. MDM gets them from their official releases with its own downloader and checks each file's signature before it runs. About 100 MB, once.	Les deux sont open source. MDM les obtient de leurs versions officielles avec son propre téléchargeur et vérifie la signature de chaque fichier avant de l’exécuter. Environ 100 Mo, une seule fois.
 #. text in countries.rs
@@ -1642,6 +1654,10 @@
 #. tooltip of "Show downloads when the notification area icon is clicked": what the click on MDM's tray icon does when it is ticked and when not
 #, machine
 	Checked, a click on MDM's icon shows what is downloading, with Pause and Cancel, and a double click opens the window; unchecked, a click shows or hides the window	Lorsque cette option est cochée, un clic sur l’icône de MDM affiche les téléchargements en cours, avec les options Pause et Annuler, et un double clic ouvre la fenêtre. Lorsque cette option est décochée, un clic affiche ou masque la fenêtre
+#. text in the Options window
+#. tooltip of "Send crash reports automatically": what is sent and what isn't, and what happens when unticked
+#, machine
+	Checked, a crash, freeze or internal error is reported to MDM's developers by itself: where in MDM's code it happened, and which MDM and system it ran on. Nothing personal. Unchecked, the crash report window offers to send each report from your browser	Si cette case est cochée, les plantages, blocages ou erreurs internes sont signalés automatiquement aux développeurs de MDM : l'emplacement dans le code de MDM, la version de MDM et le système utilisé. Aucune donnée personnelle. Si elle est décochée, la fenêtre de rapport propose d'envoyer chaque rapport depuis votre navigateur.
 #. text in the Options window
 #. tooltip of the close-setting: checked keeps MDM running when the window closes, in the notification area when available or else the taskbar; downloads continue; unchecked closing quits
 #, machine
@@ -2142,6 +2158,10 @@
 #. window title: an archive (zip, 7z, rar) that was downloaded is damaged
 #, machine
 	Damaged archive	Archive endommagée
+#. text in android/notices.rs
+#. a notification's title: a finished archive whose test found damaged files
+#, machine
+	Damaged download	Téléchargement endommagé
 #. text in the download list (sizes, speeds, status)
 #. a download's status, whole (the Status cell's tip): its archive's test found it damaged; "Redownload" is the right-click command
 #, machine
@@ -2605,6 +2625,15 @@
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
 	Downloading Mesa's software renderer: {done} of {size}	Téléchargement du moteur de rendu logiciel Mesa : {done} sur {size}
+#. text in winupdate.rs
+#. Windows 7: MDM is starting to download Microsoft's update; {kb} = its number
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Downloading Microsoft's {kb}...	Téléchargement de {kb} de Microsoft...
+#. text in winupdate.rs
+#. Windows 7: MDM is downloading Microsoft's update; {kb} = its number, {percent} = how far, a number
+#, machine
+	Downloading Microsoft's {kb}... {percent}%	Téléchargement de {kb} de Microsoft... {percent} %
 #. text in archtest.rs
 #. in a download's log: after its archive test found damaged files, only their bytes are downloaded again from the same server; {size} like "1.20 MB"
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
@@ -3186,6 +3215,10 @@
 #. Options → Archives → Link grabber, one line with two boxes: an FTP folder or a web server's folder listing ("Index of") given to Link grabber is read with its subfolders: {depth} is a number box (how many levels of subfolders, 3 at first; 0 is the folder's own files only), {types} a text box (file types such as ISO ZIP; empty for every type)
 #, machine
 	Folders: {depth} levels deep, types: {types}	Dossiers : {depth} niveaux de profondeur, types : {types}
+#. text in crashui.rs
+#. crash report window: link that opens the GitHub issue the automatic report was filed as
+#, machine
+	Follow it on GitHub	Suivre sur GitHub
 #. text in phonesettings.rs
 #. the phone's Settings → Look: the theme that is light or dark as the phone is
 #, machine
@@ -3259,6 +3292,10 @@
 #. a promise in the helpers window: the helpers are free, official and checked
 #, machine
 	Free, official and checked	Gratuit, officiel et vérifié
+#. text in helpers.rs
+#. a promise in the helpers window of MDM's Windows 7 version: the helpers are free, open source and checked
+#, machine
+	Free, open source and checked	Gratuit, open source et vérifié
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -3771,6 +3808,10 @@
 #. in the "7-Zip needed" window, under why
 #, machine
 	Install 7-Zip (free), then right-click the download and choose Extract.	Installez 7-Zip (gratuit), puis cliquez avec le bouton droit sur le téléchargement et choisissez Extraire.
+#. text in winupdate.rs
+#. the title of the confirmation before MDM installs Microsoft's update on Windows 7
+#, machine
+	Install a Windows update	Installer une mise à jour de Windows
 #. text in helpers.rs; text in the Download video window
 #. button: download and install the ffmpeg program
 #, machine
@@ -3787,6 +3828,10 @@
 #. button in Download video: download and install Node.js, the JavaScript runtime YouTube needs (Node.js is a program's name)
 #, machine
 	Install Node.js	Installer Node.js
+#. text in winupdate.rs
+#. button where MDM's Windows 7 version offers yt-dlp and Windows lacks the update it needs: download Microsoft's update and install it (asks first)
+#, machine
+	Install the Windows update	Installer la mise à jour de Windows
 #. text in unix.rs
 #. Linux, after a missing library's name, on a distribution MDM doesn't know
 #, machine
@@ -4139,6 +4184,10 @@
 #. text in the Batch download window; text in batchphone.rs
 #, machine
 	Last file:	Dernier fichier :
+#. text in the Options window
+#. Options → General, after "Send crash reports automatically": a link to the GitHub issue the last automatic crash report was filed as; {number} is the issue's number
+#, machine
+	Last report: #{number}	Dernier rapport : #{number}
 #. text in the Options window
 #. column title: when the device last reached MDM
 #, machine
@@ -4632,6 +4681,27 @@
 #. error installing Mesa's software renderer: the list of builds MDM accepts doesn't carry MDM's own signature
 #, machine
 	MDM's list of checked software renderers isn't signed by MDM's key, so nothing was installed	La liste des moteurs de rendu logiciel vérifiés de MDM n’est pas signée par la clé de MDM, rien n’a donc été installé
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts couldn't be read; {detail} = the technical detail, in English
+#, machine
+	MDM's list of checked yt-dlp builds can't be read ({detail})	Impossible de lire la liste des versions de yt-dlp vérifiées par MDM ({detail})
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: MDM installs only the Windows 7 builds named in a list it publishes, signed with its key, and that list couldn't be downloaded; {error} = why
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	MDM's list of checked yt-dlp builds could not be downloaded: {error}	La liste des versions de yt-dlp vérifiées par MDM n’a pas pu être téléchargée : {error}
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts has none for this computer's processor
+#, machine
+	MDM's list of checked yt-dlp builds has none for this computer	La liste des versions de yt-dlp vérifiées par MDM n’en contient aucune pour cet ordinateur
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts is older than one this copy of MDM already used (it never goes back to an older list)
+#, machine
+	MDM's list of checked yt-dlp builds is older than one already used, so yt-dlp wasn't installed	La liste des versions de yt-dlp vérifiées par MDM est plus ancienne qu’une liste déjà utilisée, yt-dlp n’a donc pas été installé
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts doesn't carry MDM's own signature
+#, machine
+	MDM's list of checked yt-dlp builds isn't signed by MDM's key, so yt-dlp wasn't installed	La liste des versions de yt-dlp vérifiées par MDM n’est pas signée par la clé de MDM, yt-dlp n’a donc pas été installé
 #. text in phoneoptions.rs
 #. the phone's Settings → Connection: no User-Agent of the user's own is set (MDM's own is sent)
 #, machine
@@ -4982,6 +5052,10 @@
 #. Link grabber, a link's status: a Google Drive folder that isn't shared with everyone needs the browser's Google sign-in. The sentence is the cell's hover tip
 #, machine
 	Needs a sign-in	Nécessite une connexion
+#. text in winupdate.rs
+#. Helpers, yt-dlp's row on Windows 7 (one line): yt-dlp can't start without a Windows update this computer lacks; {kb} = its number (KB3063858)
+#, machine
+	Needs Microsoft's update {kb} first	Nécessite d'abord la mise à jour {kb} de Microsoft
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -6294,6 +6368,10 @@
 #. choice in Download video's Part: cut where the video has a keyframe, the streams copied as they are (fast; it may start a little before From)
 #, machine
 	Quick cut, at keyframes	Découpe rapide, aux images clés
+#. text in helpers.rs
+#. Helpers, Windows 7: no JavaScript runtime yet; MDM's yt-dlp for Windows 7 brings QuickJS (a program's name) with it
+#, machine
+	QuickJS comes with MDM's yt-dlp for Windows 7	QuickJS est inclus avec la version de yt-dlp de MDM pour Windows 7
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites: a note under the choices
 #, machine
@@ -6477,6 +6555,10 @@
 #. the phone's Help page: under Report a problem
 #, machine
 	Report a problem	Signaler un problème
+#. text in crashui.rs
+#. crash report window: the automatic report was filed on GitHub as this issue; {number} is the issue's number
+#, machine
+	Reported: #{number}.	Signalé : #{number}.
 #. text in a download's Properties window
 #. a download's Connection settings on a phone: the title of the form of one request header
 #, machine
@@ -6753,6 +6835,14 @@
 #. window title when a server's HTTPS certificate is refused
 #, machine
 	Security Alert	Alerte de sécurité
+#. text in crashui.rs
+#. crash report window link: back from what an automatic report sends to the whole report
+#, machine
+	See the report	Voir le rapport
+#. text in crashui.rs
+#. crash report window link: shows exactly the data an automatic crash report sends
+#, machine
+	See what's sent	Voir ce qui est envoyé
 #. text in preview.rs
 #. the preview pane when no download is selected, under its title
 #, machine
@@ -6798,10 +6888,26 @@
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
 	Selected: {files}, {size}	Sélectionné : {files}, {size}
+#. text in crashui.rs
+#. crash report window button: send this report to the developers now, and every report after it by itself (changed in Options → General)
+#, machine
+	Send automatically	Envoyer automatiquement
+#. text in crashui.rs
+#. crash report window, under the note box, when Send automatically is offered: what an automatic report holds
+#, machine
+	Send automatically sends where in MDM's code this happened and which MDM and system it ran on, and your note privately. Nothing personal.	L’envoi automatique transmet l’emplacement concerné dans le code de MDM, la version de MDM et du système utilisés, ainsi que votre note en toute confidentialité. Aucune donnée personnelle n’est envoyée.
+#. text in the Options window
+#. checkbox: MDM sends its crash, freeze and internal error reports to its developers by itself (the user agreed); unticked, the crash report window offers to send each one from the browser
+#, machine
+	Send crash reports automatically	Envoyer automatiquement les rapports de plantage
 #. text in the Options window
 #. Options → Remote → Send to devices: what the window does; "Remote" and "Pair a device" are MDM's page and button on the other device
 #, machine
 	Send downloads to a phone or another computer with MDM on this network. On it, turn on Remote and click Pair a device, then type its code here.	Envoyez des téléchargements vers un téléphone ou un autre ordinateur équipé de MDM sur ce réseau. Sur cet appareil, activez la fonction « À distance », puis cliquez sur « Appairer un appareil » et saisissez le code ici.
+#. text in crashui.rs
+#. crash report window button: send this report yourself, from your browser (GitHub's crash report form, or the issue already filed), as before automatic reports
+#, machine
+	Send manually	Envoyer manuellement
 #. text in crashui.rs; text in phonesystem.rs
 #. crash report window button: open GitHub's crash report form filled in
 #, machine
@@ -6831,6 +6937,10 @@
 #. Options → Accounts: checkbox: magnet links and .torrent files go to the first account's service, which downloads them; MDM then downloads the files from it (no connections to peers)
 #, machine
 	Send torrents and magnet links to the first account instead of to peers	Envoyer les torrents et les liens magnet au premier compte au lieu des pairs
+#. text in crashui.rs
+#. crash report window: the automatic report is on its way to the developers
+#, machine
+	Sending the report…	Envoi du rapport en cours…
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -6843,6 +6953,9 @@
 #. item in the Categories tree in phonetorrent.rs
 #, machine
 	sent	envoyé
+#. text in crashui.rs
+#, machine
+	Sent: the developers have it. Thank you.	Envoyé : les développeurs l’ont bien reçu. Merci.
 #. text in the Scheduler window
 #, machine
 	September	Septembre
@@ -7734,6 +7847,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Tanzania	Tanzanie
+#. text in android/notices.rs
+#. a failed download's notification: a tap opens the app, where Retry is
+#, machine
+	Tap to open it and try again	Appuyez pour l’ouvrir et réessayer
 #. text in phoneoptions.rs
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #, machine
@@ -7963,6 +8080,9 @@
 #. files kept appearing while the user was confirming a torrent start; stop rather than repeat questions indefinitely
 #, machine
 	The destination keeps changing. Stop changes to its files and try starting the torrent again.	La destination ne cesse de changer. Arrêtez les modifications apportées à ses fichiers et essayez de redémarrer le torrent.
+#. text in crashui.rs
+#, machine
+	The developers' server couldn't be reached: the report waits, and is sent at a later start.	Le serveur des développeurs n’a pas pu être contacté : le rapport est mis en attente et sera envoyé lors d’un prochain démarrage.
 #. text in the Add torrent window
 #. a magnet link's lookup, after 30 seconds: the DHT got no answer from anyone
 	The DHT reached no one. A firewall, a VPN or the network may be blocking UDP, which the DHT and most trackers use.	Le DHT n’a joint personne. Un pare-feu, un VPN ou le réseau peuvent bloquer l’UDP, que le DHT et la plupart des trackers utilisent.
@@ -8010,6 +8130,10 @@
 #. error installing Mesa's software renderer: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
 #, machine
 	the downloaded software renderer isn't the build MDM's list of checked builds names, so it wasn't installed	Le moteur de rendu logiciel téléchargé ne correspond pas à la version indiquée dans la liste des versions vérifiées de MDM ; il n’a donc pas été installé
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
+#, machine
+	the downloaded yt-dlp isn't the build MDM's list of checked builds names, so it wasn't installed	le fichier yt-dlp téléchargé ne correspond pas à la version répertoriée par MDM et n’a donc pas été installé
 #. message or event log entry in the main window
 #. in the empty download list, under its title
 #, machine
@@ -8653,6 +8777,13 @@
 #. a download's Connection settings → Proxy: the proxy typed in the box beside
 #, machine
 	This proxy:	Ce proxy :
+#. text in crashui.rs
+#. crash report window: the crash relay didn't take the automatic report; the browser's way (Send on GitHub) is offered instead
+#, machine
+	This report couldn't be sent automatically: Send on GitHub sends it from your browser.	Ce rapport n’a pas pu être envoyé automatiquement : « Envoyer sur GitHub » l’envoie depuis votre navigateur.
+#. text in crashui.rs
+#, machine
+	This report is sent automatically when you close this window.	Ce rapport sera envoyé automatiquement lorsque vous fermerez cette fenêtre.
 #. text in phonesystem.rs
 #. why a download failed (phone): the server can't resume it; Retry downloads it again from the start
 #, machine
@@ -9578,6 +9709,10 @@
 #. Options → Archives: a label before the list of where extracted files go
 #, machine
 	What an archive holds goes:	Le contenu d’une archive va :
+#. text in crashui.rs
+#. crash report window: label above the exact data an automatic report sends (See what's sent)
+#, machine
+	What is sent automatically, exactly	Détail précis des données envoyées automatiquement
 #. text in batchphone.rs
 #. the phone's Batch download: the heading over what the * in the address becomes
 #, machine
@@ -9655,10 +9790,18 @@
 #. Options → Accounts: Windows Credential Manager didn't answer, so the sign-ins stay in MDM's settings, encrypted so that only this Windows account can read them
 #, machine
 	Windows Credential Manager didn't answer, so sign-ins and passwords are kept in MDM's settings, encrypted for your Windows account.	Le Gestionnaire d’informations d’identification Windows n’a pas répondu. Les identifiants et mots de passe sont donc conservés dans les paramètres de MDM, chiffrés pour votre compte Windows.
+#. text in winupdate.rs
+#. Windows 7: Windows' own installer is installing the update (its window and the administrator prompt are Windows'); {kb} = its number
+#, machine
+	Windows is installing {kb}: follow its window.	Windows installe {kb} : suivez les instructions dans sa fenêtre.
 #. text in a dialog box
 #. why the computer could not be put to sleep (fills {error})
 #, machine
 	Windows refused	Windows a refusé
+#. text in winupdate.rs
+#. Windows 7: Windows' installer says the update doesn't apply to this computer
+#, machine
+	Windows says {kb} isn't for this computer, so it wasn't installed.	Windows indique que {kb} ne s'applique pas à cet ordinateur ; elle n'a donc pas été installée.
 #. message or event log entry in the main window
 #. after ticking "Open magnet links and .torrent files with Mister Download Manager", when Windows' Default apps keeps another app; {apps}: their names. "MAGNET" as Windows' Default apps lists it
 #, machine
@@ -9780,6 +9923,10 @@
 #. a download's error: the signed-in Google account may not download this Drive file
 #, machine
 	your Google account has no access to this file, or its owner turned off downloading	votre compte Google n’a pas accès à ce fichier, ou son propriétaire a désactivé le téléchargement
+#. text in crashui.rs
+#. crash report window, under the note box when reports are sent automatically: the note isn't public
+#, machine
+	Your note stays private: only MDM's developer reads it, it is never posted on GitHub.	Votre note reste confidentielle : seul le développeur de MDM la lit, elle n’est jamais publiée sur GitHub.
 #. text in helpers.rs
 #. Video helpers: the person's own gallery-dl is too old and not used; {version} = its version, {oldest} = the oldest MDM can use
 #. {version} = a version number (keep the braces as they are)
@@ -9856,6 +10003,15 @@
 #. message or event log entry in the main window
 #, machine
 	yt-dlp is not installed (Tasks → Download video from a page installs it)	yt-dlp n’est pas installé (Tâches → Télécharger une vidéo depuis une page l’installe)
+#. text in winupdate.rs
+#. Windows 7: yt-dlp can't start without a Windows update this computer lacks; {kb} = its number (KB3063858)
+#, machine
+	yt-dlp needs a Windows update first: Microsoft's {kb}, which this Windows 7 doesn't have yet.	yt-dlp nécessite d'abord une mise à jour de Windows : {kb} de Microsoft, qui n'est pas encore présente sur ce Windows 7.
+#. text in winupdate.rs
+#. the confirmation before MDM installs Microsoft's update on Windows 7; {kb} = its number (KB3063858)
+#. \\n starts a new line: break lines where they fit the translation
+#, machine
+	yt-dlp needs Microsoft's update {kb} for Windows 7. MDM downloads it from Microsoft, checks it, and opens Windows' own installer for it. Windows asks for administrator rights, and may need to restart the computer afterwards.\n\nInstall it?	yt-dlp nécessite la mise à jour {kb} de Microsoft pour Windows 7. MDM la télécharge depuis les serveurs de Microsoft, la vérifie et lance le programme d'installation de Windows. Windows demandera les droits d'administrateur et devra peut-être redémarrer l'ordinateur ensuite.\n\nVoulez-vous l'installer ?
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites: the tooltip of its choices
 #, machine
@@ -10076,6 +10232,23 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	{i} of {n}	{i} sur {n}
+#. text in winupdate.rs
+#. Windows 7: the update is installed, and Windows must restart before yt-dlp can start
+#, machine
+	{kb} is installed: restart the computer, then yt-dlp works.	{kb} est installée : redémarrez l'ordinateur pour que yt-dlp fonctionne.
+#. text in winupdate.rs
+#. Windows 7: the update is installed and yt-dlp can start
+#, machine
+	{kb} is installed: yt-dlp works now.	{kb} est installée : yt-dlp est maintenant prêt à l'emploi.
+#. text in winupdate.rs
+#. Windows 7: the person said No to Windows' administrator prompt or to the installer; nothing was installed
+#, machine
+	{kb} wasn't installed: Windows' prompt was answered No.	{kb} n'a pas été installée : vous avez répondu Non à l'invite de Windows.
+#. text in winupdate.rs
+#. Windows 7: the update couldn't be downloaded or installed; {error} = why
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	{kb} wasn't installed: {error}	{kb} n'a pas été installée : {error}
 #. text in the Download video window
 #. in Download video's Sound list: a language's sound track that describes the picture for people who can't see it; {language} is the language's name
 #, machine

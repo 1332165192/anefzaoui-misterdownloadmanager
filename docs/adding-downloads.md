@@ -97,6 +97,23 @@ URL**, or right-click it in the browser and choose **Download with Mister Downlo
 Link grabber lists its files and its subfolders' to download into the same folders. See
 [Google Drive folders](link-grabber.md#google-drive-folders).
 
+## WeTransfer links
+
+A WeTransfer transfer downloads through MDM whichever way it comes:
+
+- click **Download** on the transfer's page in the browser, with the add-on on;
+- or paste the transfer's link in **Add URL**: its page (`https://wetransfer.com/downloads/…`,
+  or its preview, `https://wetransfer.com/previews/…`) or its short link (`https://we.tl/t-…`).
+
+MDM asks WeTransfer's API for the file's address and downloads it over several
+connections; a download stopped and started again later goes on from where it was, MDM getting a
+fresh address by itself when the old one expired. A transfer of several files comes as the one
+ZIP WeTransfer makes of them, or, with a single file picked on the page, as that file.
+
+A transfer that expired or that its sender deleted says **this WeTransfer link has expired or was
+deleted**: ask the sender for a new one. An end-to-end encrypted transfer can only be opened by
+the browser, so the add-on leaves it there.
+
 ## Download File Info
 
 MDM asks the server for the file's name and size, and shows them in **Download File Info**:
@@ -161,7 +178,7 @@ Copied several links at once, a list or a whole forum post? Choose **Tasks → A
 1. Choose **Tasks → Show drop target**. A small box with the MDM icon appears and stays on top of other windows.
 2. Drag a link from your browser onto it. MDM adds it as if you had used **Add URL**.
 
-You can also drop magnet links and `.torrent` files on it. Drag the box to move it, and double-click it to bring the main window back. Right-click it for **Show Mister Download Manager**, **Add new download** and **Hide drop target**.
+You can also drop magnet links, `.torrent` files and Windows Internet Shortcut (`.url`) files on it. Drag the box to move it, and double-click it to bring the main window back. Right-click it for **Show Mister Download Manager**, **Add new download** and **Hide drop target**.
 
 ## Batch download: many numbered files
 

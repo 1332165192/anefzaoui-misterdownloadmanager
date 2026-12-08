@@ -149,7 +149,7 @@ MDM installs Node.js, or uses yours, so YouTube look-ups are quick and list ever
 
 ### More sites work {#f32}
 
-Videos from LuluStream, MediaFire links, TikTok, Instagram sizes, video links that end in .php and members-only videos now download. Sites change; no site is a promise.
+Videos from LuluStream, MediaFire links, WeTransfer transfers, TikTok, Instagram sizes, video links that end in .php and members-only videos now download. Sites change; no site is a promise.
 
 *Coming in 0.6* · Windows, macOS, Linux · [Video downloads](/features/video.html)
 

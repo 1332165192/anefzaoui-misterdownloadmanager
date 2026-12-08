@@ -1893,7 +1893,9 @@ pub fn row_list(
     p.rect_filled(rc.shrink(1.0), 0.0, FIELD());
     // Laid out in English, made where it is on screen.
     let inner = rect(rc).shrink(1.0);
-    let page = (((inner.height() - 2.0) / row_h).floor() as usize).max(1);
+    // The rows start a pixel into the inside and may end at its bottom edge: a list that holds
+    // all its rows shows no scroll bar.
+    let page = (((inner.height() - 1.0) / row_h).floor() as usize).max(1);
     let max_first = n.saturating_sub(page);
     let bar = n > page;
     let right = inner.right() - if bar { crate::scrollbar::THICK } else { 0.0 };
@@ -4333,6 +4335,92 @@ pub fn button(
     button_face(ui, rc, &label, kind, focus_rect)
 }
 
+/// A [`button`] whose label is translated and laid out already ([`fit_button_row`]'s, which may
+/// hold a line break).
+pub fn button_shown(ui: &mut Ui, rc: Rect, shown: &str, kind: ButtonKind) -> Response {
+    button_face(ui, rc, shown, kind, false)
+}
+
+/// A row of buttons laid out from their translated labels alone, from English x `from` to `to`
+/// (left to right in English, mirrored on screen in a right-to-left language), `gap` apart.
+#[derive(Clone, Debug, PartialEq)]
+pub struct FitRow {
+    /// Each button's English (x, width), in the order given.
+    pub places: Vec<(f32, f32)>,
+    /// Each label as shown, translated: on two lines (a `\n`) where the row needed it.
+    pub labels: Vec<String>,
+    /// The buttons' height: 25, or 34 when a label takes two lines.
+    pub height: f32,
+}
+
+/// [`FitRow`] for the English `labels`: every label whole. Each button is as wide as its label
+/// and the usual room (73 px at least, Windows' button), the room left over shared out evenly.
+/// When the labels don't fit side by side, the ones that save the most go on two lines, broken
+/// where the wider line is narrowest ([`fit_lines`]), and the row is taller; only a row that
+/// still doesn't fit has its labels cut with "..." (whole on hover).
+pub fn fit_button_row(p: &Painter, labels: &[&str], from: f32, to: f32, gap: f32) -> FitRow {
+    const PAD: f32 = 16.0;
+    const LEAST: f32 = 73.0;
+    let n = labels.len();
+    let shown: Vec<String> = labels
+        .iter()
+        .map(|l| crate::i18n::t(l).replace('&', ""))
+        .collect();
+    let room = to - from - gap * n.saturating_sub(1) as f32;
+    let need = |t: &str| (text_width(p, t) + PAD).ceil().max(LEAST);
+    let mut widths: Vec<f32> = shown.iter().map(|t| need(t)).collect();
+    let mut lines: Vec<String> = shown.clone();
+    // Two lines where they save the most, until the row fits.
+    let mut two: Vec<(usize, f32, String)> = shown
+        .iter()
+        .enumerate()
+        .filter_map(|(i, t)| {
+            let split = fit_lines(p, tahoma(), t, text_width(p, t) - 1.0);
+            let [a, b] = &split[..] else { return None };
+            let w = need(a).max(need(b));
+            (w < widths[i]).then(|| (i, w, format!("{a}\n{b}")))
+        })
+        .collect();
+    two.sort_by(|a, b| (widths[b.0] - b.1).total_cmp(&(widths[a.0] - a.1)));
+    for (i, w, l) in two {
+        if widths.iter().sum::<f32>() <= room {
+            break;
+        }
+        widths[i] = w;
+        lines[i] = l;
+    }
+    let total: f32 = widths.iter().sum();
+    if total > room {
+        // Still too long: each narrowed alike, its label cut ("..." on the button).
+        let k = room / total;
+        widths.iter_mut().for_each(|w| *w = (*w * k).floor());
+    } else {
+        let extra = ((room - total) / n.max(1) as f32).floor();
+        widths.iter_mut().for_each(|w| *w += extra);
+        // What the whole pixels leave over goes to the first: the row spans `from` to `to`.
+        if let Some(first) = widths.first_mut() {
+            *first += room - total - extra * n as f32;
+        }
+    }
+    // The last one ends at `to`.
+    let mut places = Vec::with_capacity(n);
+    let mut x = to - widths.iter().sum::<f32>() - gap * n.saturating_sub(1) as f32;
+    for w in &widths {
+        places.push((x, *w));
+        x += w + gap;
+    }
+    let height = if lines.iter().any(|l| l.contains('\n')) {
+        34.0
+    } else {
+        25.0
+    };
+    FitRow {
+        places,
+        labels: lines,
+        height,
+    }
+}
+
 /// A button's rect `rc` widened to the left (its right edge stays: a button against the right
 /// side, with room before it) to fit its translated `label` whole, with the room [`button`]
 /// keeps inside the border, at most to `max_width`. English labels fit IDM's buttons, so
@@ -5047,6 +5135,91 @@ pub fn multiline_light(
     } else {
         LIGHT_DISABLED()
     };
+    multiline_in(ui, rc, id, enabled, |ui, width| {
+        // Its own id, known before it draws (keep_selection_on_right_click).
+        let text_id = ui.unique_id().with("text");
+        let te = egui::TextEdit::multiline(value)
+            .id(text_id)
+            .font(tahoma())
+            .text_color(ink)
+            .frame(egui::Frame::NONE)
+            .margin(egui::Margin::ZERO)
+            .desired_width(width)
+            .desired_rows(3);
+        let before = selection_now(ui.ctx(), text_id);
+        let resp = without_alt_text(ui, |ui| ui.add(te));
+        keep_selection_on_right_click(&resp, false, before);
+        edit_menu(&resp, value, false, true);
+        // Enter here is a new line, not the dialog's OK.
+        if resp.has_focus() {
+            take_key(ui, egui::Key::Enter);
+        }
+        resp
+    })
+}
+
+/// Read-only data on several lines (what an automatic crash report sends): a read-only box
+/// whose text can be selected and copied, never changed, scrolled as [`multiline_light`]'s, and
+/// read left to right in every language (it is data). `id` keeps its scroll place.
+pub fn multiline_readonly(ui: &mut Ui, rc: Rect, value: &str, id: &str) -> Response {
+    field_frame(ui.painter(), rc, FieldLook::ReadOnly);
+    multiline_in(ui, rc, id, true, |ui, width| {
+        let ctx = ui.ctx().clone();
+        let text_id = ui.unique_id().with("text");
+        let focused = ui.memory(|m| m.has_focus(text_id));
+        // Ctrl+C: what is selected, or all of it, through MDM's own clipboard.
+        if focused && ui.input(|i| i.events.iter().any(|e| matches!(e, egui::Event::Copy))) {
+            crate::copy_text(&ctx, readonly_copy(&ctx, text_id, value));
+        }
+        // What would change it never reaches it; kept for the rest of the window.
+        let held: Vec<egui::Event> = if focused {
+            ui.input_mut(|i| {
+                let (held, rest): (Vec<egui::Event>, Vec<egui::Event>) =
+                    std::mem::take(&mut i.events)
+                        .into_iter()
+                        .partition(edits_readonly_text);
+                i.events = rest;
+                held
+            })
+        } else {
+            Vec::new()
+        };
+        let mut layouter = |ui: &Ui, buf: &dyn egui::TextBuffer, wrap: f32| {
+            let mut job =
+                egui::text::LayoutJob::simple(buf.as_str().to_owned(), tahoma(), TEXT(), wrap);
+            job.direction = egui::epaint::text::TextDirection::LeftToRight;
+            ui.fonts_mut(|f| f.layout_job(job))
+        };
+        let mut buf: &str = value;
+        let te = egui::TextEdit::multiline(&mut buf)
+            .id(text_id)
+            .font(tahoma())
+            .text_color(TEXT())
+            .frame(egui::Frame::NONE)
+            .margin(egui::Margin::ZERO)
+            .layouter(&mut layouter)
+            .desired_width(width)
+            .desired_rows(3);
+        let before = selection_now(&ctx, text_id);
+        let resp = ui.add(te);
+        if !held.is_empty() {
+            ui.input_mut(|i| i.events.extend(held));
+        }
+        keep_selection_on_right_click(&resp, false, before);
+        readonly_menu(&resp, value);
+        resp
+    })
+}
+
+/// What [`multiline_light`] and [`multiline_readonly`] share: the text (`add`, given its width)
+/// inside `rc`'s frame, scrolled by the wheel, the caret and the shared scroll bar.
+fn multiline_in(
+    ui: &mut Ui,
+    rc: Rect,
+    id: &str,
+    enabled: bool,
+    add: impl FnOnce(&mut Ui, f32) -> Response,
+) -> Response {
     // The text left of the shared scroll bar (egui's own was a thin overlay unlike every other
     // list's), which sits inside the frame when the text is taller than the box.
     let track = Rect::from_min_max(
@@ -5082,28 +5255,10 @@ pub fn multiline_light(
         // `out.state.clamped_offset()`.
         .animated(false)
         .vertical_scroll_offset(off)
-        .show(&mut child, |ui| {
-            // Its own id, known before it draws (keep_selection_on_right_click).
-            let text_id = ui.unique_id().with("text");
-            let te = egui::TextEdit::multiline(value)
-                .id(text_id)
-                .font(tahoma())
-                .text_color(ink)
-                .frame(egui::Frame::NONE)
-                .margin(egui::Margin::ZERO)
-                .desired_width(inner.width())
-                .desired_rows(3);
-            let before = selection_now(ui.ctx(), text_id);
-            let resp = without_alt_text(ui, |ui| ui.add(te));
-            keep_selection_on_right_click(&resp, false, before);
-            edit_menu(&resp, value, false, true);
-            // Enter here is a new line, not the dialog's OK.
-            if resp.has_focus() {
-                take_key(ui, egui::Key::Enter);
-            }
-            resp
-        });
+        .show(&mut child, |ui| add(ui, inner.width()));
     let resp = out.inner;
+    // Named by its caption above it, for screen readers.
+    name_from_caption(&resp);
     // Where the caret took it (typing past the bottom), then the wheel and the bar.
     off = out.state.clamped_offset().y;
     let (total, page) = (out.content_size.y, inner.height());
@@ -5229,7 +5384,7 @@ fn button_face(
     expose(
         &resp,
         egui::Role::Button,
-        crate::i18n::t(label),
+        &crate::i18n::t(label).replace('\n', " "),
         enabled,
         None,
     );
@@ -5248,9 +5403,30 @@ fn button_face(
         Some((before, after)) if !after.is_empty() => (format!("{before}{after}"), Some(before)),
         _ => (label.to_owned(), None),
     };
+    // A label broken on two lines ([`fit_button_row`]): each line centred, the pair in the
+    // middle of the button; it was laid out to fit.
+    if shown.contains('\n') {
+        let lines: Vec<&str> = shown.split('\n').collect();
+        let line_h = p
+            .layout_no_wrap("Ag".to_owned(), tahoma(), TEXT())
+            .size()
+            .y
+            .round();
+        let first = rc.top() + button_baseline(rc.height())
+            - ((lines.len() - 1) as f32 * line_h / 2.0).round();
+        for (k, l) in lines.iter().enumerate() {
+            let x = (rc.center().x - text_width(p, l) / 2.0).round();
+            text_at(p, tahoma(), x, first + k as f32 * line_h, l, face.text);
+        }
+    }
+    let one_line = !shown.contains('\n');
     // A translation wider than the button ends in "..." and shows whole on hover (UI rule).
-    let (shown, cut) = fit_label(p, &shown, rc);
-    let mnemonic = mnemonic.filter(|_| !cut);
+    let (shown, cut) = if one_line {
+        fit_label(p, &shown, rc)
+    } else {
+        (shown, false)
+    };
+    let mnemonic = mnemonic.filter(|_| !cut && one_line);
     let w = text_width(p, &shown);
     let x = (rc.center().x - w / 2.0).round();
     // "..." sits on the baseline (no capitals above it): the dots themselves centred.
@@ -5260,7 +5436,12 @@ fn button_face(
         rc.top() + button_baseline(rc.height())
     };
     // Centred in a rect on screen: placed by its left, not by an English pen.
-    let drawn = text_at(p, tahoma(), x, baseline, &shown, face.text);
+    let drawn = if one_line {
+        text_at(p, tahoma(), x, baseline, &shown, face.text)
+    } else {
+        // Drawn above; no mnemonic on two lines.
+        Rect::NOTHING
+    };
     let mut pressed_by_key = false;
     if let Some(before) = mnemonic
         && let Some(letter) = shown[before.len()..].chars().next()
@@ -9507,6 +9688,57 @@ mod tests {
                 .zip(&row)
                 .all(|(p, r)| p.1 < r.2.max(r.1 + 1.0))
         );
+    }
+
+    /// A row laid out from its labels: one line each where they fit, the room left shared out,
+    /// the last ending at its edge; too long, the labels that save the most go on two lines
+    /// (never cut) and the row is taller.
+    #[test]
+    fn a_row_of_buttons_keeps_every_label_whole() {
+        with_painter(|p| {
+            let short = [
+                "Send automatically",
+                "Send manually",
+                "Copy report",
+                "Close",
+            ];
+            let row = fit_button_row(p, &short, 16.0, 604.0, 6.0);
+            assert_eq!(row.height, 25.0);
+            assert_eq!(row.labels, short.map(str::to_owned));
+            let (x, w) = *row.places.last().unwrap();
+            assert!((x + w - 604.0).abs() < 1.0, "{:?}", row.places);
+            // From edge to edge.
+            assert!((row.places[0].0 - 16.0).abs() < 1.0, "{:?}", row.places);
+            for (i, (x, w)) in row.places.iter().enumerate() {
+                assert!(*w >= text_width(p, short[i]) + 16.0 - 1.0, "{i}");
+                if i > 0 {
+                    let (px, pw) = row.places[i - 1];
+                    assert!(x - (px + pw) >= 6.0 - 0.01, "{i}");
+                }
+            }
+            // As long as a long language's: two lines where they help, every word kept.
+            let long = [
+                "Send these reports automatically",
+                "Send this one by hand",
+                "Copy the report",
+                "Open its folder",
+                "End and restart the program",
+                "Close",
+            ];
+            let row = fit_button_row(p, &long, 16.0, 604.0, 6.0);
+            assert_eq!(row.height, 34.0);
+            assert!(row.labels.iter().any(|l| l.contains('\n')));
+            let (x, w) = *row.places.last().unwrap();
+            assert!((x + w - 604.0).abs() < 1.0);
+            assert!(row.places[0].0 >= 16.0 - 0.01, "{:?}", row.places);
+            for (i, (l, (_, w))) in row.labels.iter().zip(&row.places).enumerate() {
+                assert_eq!(l.replace('\n', " "), long[i]);
+                for line in l.split('\n') {
+                    assert!(text_width(p, line) + 16.0 <= w + 1.0, "{line:?} in {w}");
+                }
+            }
+            assert_eq!(row.labels[5], "Close");
+        });
     }
 
     #[test]

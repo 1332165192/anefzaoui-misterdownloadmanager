@@ -13,6 +13,7 @@ mod clock;
 mod cnl;
 mod countries;
 mod crash;
+mod crashsend;
 mod crashui;
 mod debrid;
 mod defaultbrowser;
@@ -28,6 +29,8 @@ mod extension;
 mod extractq;
 mod fileclip;
 mod fileicons;
+mod filematch;
+mod filetreeview;
 mod find;
 mod finish;
 mod freshlink;
@@ -86,6 +89,7 @@ mod settingsio;
 // Each setting's name and its value in words, for the import review (#1891).
 mod settingsnames;
 mod sharecap;
+mod sharelimits;
 // The offer of Mesa's software renderer (#476): Windows only, where WARP draws without a card;
 // Linux and macOS have their own software OpenGL.
 mod moved;
@@ -135,6 +139,7 @@ mod whereis;
 #[cfg(windows)]
 mod win32;
 mod winui;
+mod winupdate;
 #[cfg(any(target_os = "linux", test))]
 mod xdgicons;
 mod zippreview;
@@ -465,7 +470,11 @@ pub fn main() -> std::process::ExitCode {
     mdm_engine::naming::set_long_paths(win32::long_paths_enabled());
     // misterdownloadmanager-cli's commands (crates/cli): its launcher starts this program for
     // them. Nothing of the app's runs: no window, instance, crash monitor or crash log.
-    if let Some(cli) = mdm_cli::launched(std::env::args_os().collect()) {
+    // `misterdownloadmanager --version` (or `--help`) alone is the command line's too: it prints
+    // and ends, instead of starting the app with whatever data folder it was given (#2650: a
+    // `--version` started a second MDM, whose "can't open its windows" box came after the first).
+    let args_os: Vec<std::ffi::OsString> = std::env::args_os().collect();
+    if let Some(cli) = mdm_cli::launched(args_os.clone()).or_else(|| info_only(&args_os)) {
         // On a thread with room for the command line's parser: its many commands (clap's
         // derive) take more than the main thread's 1 MB on Windows in a debug build.
         let run = move || {
@@ -524,6 +533,21 @@ pub fn main() -> std::process::ExitCode {
     // The log's last lines, still on their way to the file (its own thread, #513).
     mdm_crash::logs::flush(LOG_AT_THE_END);
     code
+}
+
+/// `--version`, `-V`, `--help` or `-h` as the program's only argument: the command line's (it
+/// prints and ends), not the app's (#2650).
+fn info_only(args: &[std::ffi::OsString]) -> Option<mdm_cli::Launch> {
+    let [_, only] = args else {
+        return None;
+    };
+    ["--version", "-V", "--help", "-h"]
+        .iter()
+        .any(|f| only == f)
+        .then(|| mdm_cli::Launch {
+            launcher: None,
+            args: vec![only.clone()],
+        })
 }
 
 /// How long MDM's end waits for its log's last lines (a disk that holds them longer loses them).
@@ -845,8 +869,57 @@ fn app() -> eframe::Result {
         }
         Shared(app)
     });
+    // No way of drawing started: said in a message box, instead of an end without a word. In
+    // Windows 7's build OpenGL is the only way (no Direct3D 12 there, docs/windows-7.md), so it
+    // names the OpenGL 2.1 driver it needs; elsewhere Direct3D 12, its software renderer and
+    // OpenGL all failed, so it points at the graphics driver. The details are the last way's
+    // error, as the log has it.
+    #[cfg(windows)]
+    if let Err(e) = &result
+        && !renderer::drew()
+        && !offscreen()
+    {
+        #[cfg(target_vendor = "win7")]
+        let template = i18n::t(
+            // i18n: Windows 7: a message box when Mister Download Manager can't draw its windows at all: Windows 7 has only OpenGL for it, and this computer's graphics driver has no OpenGL 2.1 or later (a PC without its graphics card's driver, a virtual machine, Remote Desktop); {details} = the system's error, in English
+            "Mister Download Manager can't open its windows: on Windows 7 it needs a graphics driver with OpenGL 2.1 or later, and this computer's has none. Install your graphics card's driver (from its maker or Windows Update), then start Mister Download Manager again.\n\n{details}",
+        );
+        #[cfg(not(target_vendor = "win7"))]
+        let template = i18n::t(
+            // i18n: Windows 10 and 11: a message box when Mister Download Manager can't draw its windows at all: none of the ways it draws them (Direct3D 12, Windows' software renderer for it, OpenGL) started on this computer; {details} = the system's error, in English
+            "Mister Download Manager can't open its windows: none of the ways it draws them worked on this computer. Install or update your graphics card's driver (from its maker or Windows Update), then start Mister Download Manager again.\n\n{details}",
+        );
+        let details = short(&e.to_string(), 300);
+        // Windows 7's build (#2651): Mesa's llvmpipe offered first, when it isn't here yet (once
+        // here, the plan tried it, and this message says that failed too).
+        #[cfg(not(gpu))]
+        if renderer::mesa_dll().is_none() {
+            match softgl::offer_without_windows(&rt, &details) {
+                softgl::NoWindows::Installed => renderer::start_again("Mesa's llvmpipe installed"),
+                softgl::NoWindows::Done => {
+                    crash::clean_exit();
+                    return result;
+                }
+                softgl::NoWindows::NotOffered(why) => {
+                    tracing::info!("Mesa's software renderer isn't offered: {why}");
+                }
+            }
+        }
+        let text = i18n::fmt(template, &[("details", &details)]);
+        win32::message_box("Mister Download Manager", &text);
+    }
     crash::clean_exit();
     result
+}
+
+/// `text`'s first `max` characters, with "…" when it is longer (an error's details for a message
+/// box: OpenGL's can list a whole pixel format).
+#[cfg(windows)]
+fn short(text: &str, max: usize) -> String {
+    match text.char_indices().nth(max) {
+        Some((at, _)) => format!("{}…", &text[..at]),
+        None => text.to_owned(),
+    }
 }
 
 /// The app as eframe runs it, shared with the window's own messages: the session's end saves
@@ -946,6 +1019,31 @@ mod tests {
         assert_eq!(start_mode(false, true, false), Start::Minimized);
         assert_eq!(start_mode(false, false, true), Start::Shown);
         assert_eq!(start_mode(false, false, false), Start::Shown);
+    }
+
+    /// `--version` and `--help` alone print and end, as the command line's (#2650): they never
+    /// start the app; with anything else, or more, the program is the app's as before.
+    #[test]
+    fn version_and_help_alone_are_the_command_lines() {
+        let args = |a: &[&str]| -> Vec<std::ffi::OsString> { a.iter().map(Into::into).collect() };
+        for flag in ["--version", "-V", "--help", "-h"] {
+            let got = super::info_only(&args(&["mdm.exe", flag])).expect(flag);
+            assert_eq!(got.args, args(&[flag]));
+            assert_eq!(got.launcher, None);
+        }
+        assert!(super::info_only(&args(&["mdm.exe"])).is_none());
+        assert!(super::info_only(&args(&["mdm.exe", "/d", "https://example.com/a"])).is_none());
+        assert!(super::info_only(&args(&["mdm.exe", "--version", "/show", "options"])).is_none());
+        assert!(super::info_only(&args(&["mdm.exe", "/updated"])).is_none());
+    }
+
+    /// The "can't open its windows" message box's details: an error cut to its first characters.
+    #[test]
+    #[cfg(windows)]
+    fn a_long_error_is_cut_for_its_message_box() {
+        assert_eq!(super::short("abc", 3), "abc");
+        assert_eq!(super::short("abcd", 3), "abc…");
+        assert_eq!(super::short("ééé", 2), "éé…");
     }
 
     /// An off-screen run neither reads the clipboard (Add URL, Batch, the clipboard monitor…)
@@ -1062,24 +1160,40 @@ mod tests {
                 // At least this long, all at once, and until each kind has done enough.
                 const MIN: std::time::Duration = std::time::Duration::from_secs(2);
                 const ENOUGH: u32 = 100;
-                // A deadlock breaker, never the time the check is about.
+                // A deadlock breaker, never the time the check is about: a kind still short of
+                // ENOUGH that hasn't moved for this long is stuck. It times the lack of
+                // progress, not the whole run: on a busy computer every use is slow (the run
+                // took over a minute beside 512 busy threads), never none.
                 const STUCK: std::time::Duration = std::time::Duration::from_secs(120);
                 let (reads, found, writes) =
                     (AtomicU32::new(0), AtomicU32::new(0), AtomicU32::new(0));
                 let all = std::sync::Barrier::new(6);
                 let start = std::sync::OnceLock::new();
+                // Each kind's count when it last moved, and when.
+                let moved = std::sync::Mutex::new(None::<[(u32, std::time::Instant); 2]>);
                 let done = || {
                     let start: &std::time::Instant = start.get_or_init(std::time::Instant::now);
-                    let elapsed = start.elapsed();
-                    assert!(
-                        elapsed < STUCK,
-                        "{} reads found a text, {} writes, in {elapsed:?}",
+                    let now = [
                         found.load(Ordering::Relaxed),
-                        writes.load(Ordering::Relaxed)
-                    );
-                    elapsed >= MIN
-                        && found.load(Ordering::Relaxed) > ENOUGH
-                        && writes.load(Ordering::Relaxed) > ENOUGH
+                        writes.load(Ordering::Relaxed),
+                    ];
+                    let mut moved = moved
+                        .lock()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner);
+                    let moved = moved.get_or_insert_with(|| now.map(|n| (n, *start)));
+                    for (kind, (count, at)) in moved.iter_mut().enumerate() {
+                        if now[kind] != *count {
+                            (*count, *at) = (now[kind], std::time::Instant::now());
+                        }
+                        assert!(
+                            *count > ENOUGH || at.elapsed() < STUCK,
+                            "{} reads found a text, {} writes; none more for {:?}",
+                            now[0],
+                            now[1],
+                            at.elapsed()
+                        );
+                    }
+                    start.elapsed() >= MIN && now.iter().all(|&n| n > ENOUGH)
                 };
                 std::thread::scope(|s| {
                     for who in 0..6 {

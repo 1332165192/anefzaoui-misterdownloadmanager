@@ -519,6 +519,14 @@
 #, machine
 	A queue downloads its files a few at a time, now or on a schedule. Add a download to one with Download later.	ஒரு வரிசை அதன் கோப்புகளை ஒரே நேரத்தில் சிலவற்றைப் பதிவிறக்கும்; இப்போதே அல்லது திட்டமிட்ட நேரத்தில். பின்னர் பதிவிறக்கு என்பதைப் பயன்படுத்தி ஒரு பதிவிறக்கத்தை அதில் சேர்க்கவும்.
 #. text in crashui.rs
+#. crash report window, when the user chose to send crash reports automatically: what happens to this report
+#, machine
+	A report was saved. It goes to the developers by itself when you close this window, with your note if you write one. Nothing personal is sent.	அறிக்கை சேமிக்கப்பட்டது. இந்த சாளரத்தை நீங்கள் மூடும்போது, உங்கள் குறிப்பு ஏதேனும் இருந்தால் அதனுடன், டெவலப்பர்களுக்கு இது தானாகவே செல்லும். தனிப்பட்ட விவரங்கள் எதுவும் அனுப்பப்படாது.
+#. text in crashui.rs
+#. crash report window, when Send automatically and Send manually are offered: what the report is
+#, machine
+	A report was saved. Sending it to the developers helps them fix this; you can read everything it holds below first.	அறிக்கை சேமிக்கப்பட்டது. இதை டெவலப்பர்களுக்கு அனுப்புவது சிக்கலைச் சரிசெய்ய உதவும்; இதில் உள்ள அனைத்தையும் முதலில் கீழே நீங்கள் படிக்கலாம்.
+#. text in crashui.rs
 #. crash report window: what the report is and what Send does
 #, machine
 	A report was saved. Sending it to the developers on GitHub helps them fix this; you can read everything it holds below first. Nothing is sent by itself: Send opens the report form in your browser, filled in, for you to check and submit.	அறிக்கை சேமிக்கப்பட்டது. அதை GitHub இல் உள்ள டெவலப்பர்களுக்கு அனுப்புவது, இந்தச் சிக்கலைச் சரிசெய்ய அவர்களுக்கு உதவும்; அறிக்கையில் உள்ள அனைத்தையும் முதலில் கீழே படிக்கலாம். எதுவும் தானாக அனுப்பப்படாது: அனுப்பு பொத்தான் உங்கள் உலாவியில் அறிக்கைப் படிவத்தைத் திறக்கும்; அது நிரப்பப்பட்டிருக்கும், நீங்கள் சரிபார்த்துச் சமர்ப்பிக்கலாம்.
@@ -1372,6 +1380,10 @@
 #, machine
 	Bosnia and Herzegovina	போஸ்னியா மற்றும் ஹெர்சகோவினா
 #. text in helpers.rs
+#. the first start's helpers window in MDM's Windows 7 version: yt-dlp's own builds no longer run on Windows 7, so MDM gets a yt-dlp built for Windows 7 (with QuickJS, the JavaScript runtime YouTube needs) and ffmpeg, and checks each file against the list of checked builds MDM publishes and signs (yt-dlp, ffmpeg and QuickJS are program names)
+#, machine
+	Both are open source. MDM gets ffmpeg and a yt-dlp built for Windows 7 (with QuickJS for YouTube) with its own downloader and checks each file against MDM's signed list before it runs. About 30 MB, once.	இரண்டும் திறந்த மூல மென்பொருள்கள். MDM தனது சொந்தப் பதிவிறக்கியைக் கொண்டு ffmpeg மற்றும் Windows 7-க்காக உருவாக்கப்பட்ட yt-dlp (YouTube-க்கான QuickJS உடன்) ஆகியவற்றைப் பெறுகிறது, மேலும் அவை இயங்கும் முன் MDM-இன் கையொப்பமிட்ட பட்டியலுக்கு எதிராக ஒவ்வொரு கோப்பையும் சரிபார்க்கிறது. சுமார் 30 MB, ஒரு முறை மட்டும்.
+#. text in helpers.rs
 #, machine
 	Both are open source. MDM gets them from their official releases with its own downloader and checks each file's signature before it runs. About 100 MB, once.	இரண்டும் திறந்த மூலமாகும். MDM அவற்றை அதன் சொந்த டவுன்லோடருடன் அதிகாரப்பூர்வ வெளியீடுகளிலிருந்து பெறுகிறது மற்றும் இயக்கும் முன் ஒவ்வொரு கோப்பின் கையொப்பத்தையும் சரிபார்க்கிறது. சுமார் 100 MB, ஒருமுறை.
 #. text in countries.rs
@@ -1638,6 +1650,10 @@
 #. tooltip of "Show downloads when the notification area icon is clicked": what the click on MDM's tray icon does when it is ticked and when not
 #, machine
 	Checked, a click on MDM's icon shows what is downloading, with Pause and Cancel, and a double click opens the window; unchecked, a click shows or hides the window	சரிபார்க்கப்பட்டால், MDM ஐகானைக் கிளிக் செய்தால் பதிவிறக்கங்கள், இடைநிறுத்தம் மற்றும் ரத்துசெய்தல் ஆகியவை காண்பிக்கப்படும், மேலும் இருமுறை கிளிக் செய்தால் சாளரம் திறக்கும்; சரிபார்க்கப்படாவிட்டால், ஒரு கிளிக் சாளரத்தைக் காண்பிக்கும் அல்லது மறைக்கும்
+#. text in the Options window
+#. tooltip of "Send crash reports automatically": what is sent and what isn't, and what happens when unticked
+#, machine
+	Checked, a crash, freeze or internal error is reported to MDM's developers by itself: where in MDM's code it happened, and which MDM and system it ran on. Nothing personal. Unchecked, the crash report window offers to send each report from your browser	தேர்ந்தெடுக்கப்பட்டால், செயலிழப்பு, உறைதல் அல்லது உள் பிழை தானாகவே MDM-இன் டெவலப்பர்களுக்குத் தெரிவிக்கப்படும்: MDM-இன் குறியீட்டில் அது எங்கு நிகழ்ந்தது மற்றும் அது எந்த MDM மற்றும் கணினியில் இயங்கியது என்ற விவரங்கள் மட்டும். தனிப்பட்ட தகவல் எதுவும் அனுப்பப்படாது. தேர்வுநீக்கப்பட்டால், செயலிழப்பு அறிக்கை சாளரம் ஒவ்வொரு அறிக்கையையும் உங்கள் உலாவியில் இருந்து அனுப்ப வாய்ப்பளிக்கும்
 #. text in the Options window
 #. tooltip of the close-setting: checked keeps MDM running when the window closes, in the notification area when available or else the taskbar; downloads continue; unchecked closing quits
 #, machine
@@ -2138,6 +2154,10 @@
 #. window title: an archive (zip, 7z, rar) that was downloaded is damaged
 #, machine
 	Damaged archive	சேதமடைந்த காப்பகம்
+#. text in android/notices.rs
+#. a notification's title: a finished archive whose test found damaged files
+#, machine
+	Damaged download	சிதைந்த பதிவிறக்கம்
 #. text in the download list (sizes, speeds, status)
 #. a download's status, whole (the Status cell's tip): its archive's test found it damaged; "Redownload" is the right-click command
 #, machine
@@ -2601,6 +2621,15 @@
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
 	Downloading Mesa's software renderer: {done} of {size}	மேசாவின் மென்பொருள் ரெண்டரரைப் பதிவிறக்குகிறது: {done} / {size}
+#. text in winupdate.rs
+#. Windows 7: MDM is starting to download Microsoft's update; {kb} = its number
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Downloading Microsoft's {kb}...	Microsoft இன் {kb} பதிவிறக்கப்படுகிறது...
+#. text in winupdate.rs
+#. Windows 7: MDM is downloading Microsoft's update; {kb} = its number, {percent} = how far, a number
+#, machine
+	Downloading Microsoft's {kb}... {percent}%	Microsoft இன் {kb} பதிவிறக்கப்படுகிறது... {percent}%
 #. text in archtest.rs
 #. in a download's log: after its archive test found damaged files, only their bytes are downloaded again from the same server; {size} like "1.20 MB"
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
@@ -3183,6 +3212,10 @@
 #. Options → Archives → Link grabber, one line with two boxes: an FTP folder or a web server's folder listing ("Index of") given to Link grabber is read with its subfolders: {depth} is a number box (how many levels of subfolders, 3 at first; 0 is the folder's own files only), {types} a text box (file types such as ISO ZIP; empty for every type)
 #, machine
 	Folders: {depth} levels deep, types: {types}	கோப்புறைகள்: {depth} நிலைகள் ஆழம், வகைகள்: {types}
+#. text in crashui.rs
+#. crash report window: link that opens the GitHub issue the automatic report was filed as
+#, machine
+	Follow it on GitHub	இதை GitHub-இல் பின்தொடரவும்
 #. text in phonesettings.rs
 #. the phone's Settings → Look: the theme that is light or dark as the phone is
 #, machine
@@ -3256,6 +3289,10 @@
 #. a promise in the helpers window: the helpers are free, official and checked
 #, machine
 	Free, official and checked	இலவசம், அதிகாரப்பூர்வமானது மற்றும் சரிபார்க்கப்பட்டது
+#. text in helpers.rs
+#. a promise in the helpers window of MDM's Windows 7 version: the helpers are free, open source and checked
+#, machine
+	Free, open source and checked	இலவசம், திறந்த மூலமானவை மற்றும் சரிபார்க்கப்பட்டவை
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -3768,6 +3805,10 @@
 #. in the "7-Zip needed" window, under why
 #, machine
 	Install 7-Zip (free), then right-click the download and choose Extract.	7-Zip ஐ (இலவசம்) நிறுவி, பதிவிறக்கத்தை வலது கிளிக் செய்து, பிரித்தெடு என்பதைத் தேர்ந்தெடுக்கவும்.
+#. text in winupdate.rs
+#. the title of the confirmation before MDM installs Microsoft's update on Windows 7
+#, machine
+	Install a Windows update	Windows புதுப்பிப்பை நிறுவு
 #. text in helpers.rs; text in the Download video window
 #. button: download and install the ffmpeg program
 #, machine
@@ -3784,6 +3825,10 @@
 #. button in Download video: download and install Node.js, the JavaScript runtime YouTube needs (Node.js is a program's name)
 #, machine
 	Install Node.js	Node.js ஐ நிறுவவும்
+#. text in winupdate.rs
+#. button where MDM's Windows 7 version offers yt-dlp and Windows lacks the update it needs: download Microsoft's update and install it (asks first)
+#, machine
+	Install the Windows update	Windows புதுப்பிப்பை நிறுவு
 #. text in unix.rs
 #. Linux, after a missing library's name, on a distribution MDM doesn't know
 #, machine
@@ -4137,6 +4182,10 @@
 #. text in the Batch download window; text in batchphone.rs
 #, machine
 	Last file:	கடைசி கோப்பு:
+#. text in the Options window
+#. Options → General, after "Send crash reports automatically": a link to the GitHub issue the last automatic crash report was filed as; {number} is the issue's number
+#, machine
+	Last report: #{number}	கடைசி அறிக்கை: #{number}
 #. text in the Options window
 #. column title: when the device last reached MDM
 #, machine
@@ -4630,6 +4679,27 @@
 #. error installing Mesa's software renderer: the list of builds MDM accepts doesn't carry MDM's own signature
 #, machine
 	MDM's list of checked software renderers isn't signed by MDM's key, so nothing was installed	MDM இன் சரிபார்க்கப்பட்ட மென்பொருள் ரெண்டரர்களின் பட்டியலில் MDM இன் சொந்த கையொப்பம் இல்லை, எனவே எதுவும் நிறுவப்படவில்லை
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts couldn't be read; {detail} = the technical detail, in English
+#, machine
+	MDM's list of checked yt-dlp builds can't be read ({detail})	MDM-இன் சரிபார்க்கப்பட்ட yt-dlp பில்டுகளின் பட்டியலைப் படிக்க முடியவில்லை ({detail})
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: MDM installs only the Windows 7 builds named in a list it publishes, signed with its key, and that list couldn't be downloaded; {error} = why
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	MDM's list of checked yt-dlp builds could not be downloaded: {error}	MDM-இன் சரிபார்க்கப்பட்ட yt-dlp பில்டுகளின் பட்டியலைப் பதிவிறக்க முடியவில்லை: {error}
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts has none for this computer's processor
+#, machine
+	MDM's list of checked yt-dlp builds has none for this computer	MDM-இன் சரிபார்க்கப்பட்ட yt-dlp பில்டுகளின் பட்டியலில் இந்தக் கணினியின் செயலிக்கானவை எதுவும் இல்லை
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts is older than one this copy of MDM already used (it never goes back to an older list)
+#, machine
+	MDM's list of checked yt-dlp builds is older than one already used, so yt-dlp wasn't installed	MDM-இன் சரிபார்க்கப்பட்ட yt-dlp பில்டுகளின் பட்டியல் ஏற்கனவே பயன்படுத்தியதை விடப் பழையதாக இருப்பதால் yt-dlp நிறுவப்படவில்லை
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts doesn't carry MDM's own signature
+#, machine
+	MDM's list of checked yt-dlp builds isn't signed by MDM's key, so yt-dlp wasn't installed	MDM-இன் சரிபார்க்கப்பட்ட yt-dlp பில்டுகளின் பட்டியலில் MDM-இன் விசை கையொப்பம் இல்லாததால் yt-dlp நிறுவப்படவில்லை
 #. text in phoneoptions.rs
 #. the phone's Settings → Connection: no User-Agent of the user's own is set (MDM's own is sent)
 #, machine
@@ -4981,6 +5051,10 @@
 #. Link grabber, a link's status: a Google Drive folder that isn't shared with everyone needs the browser's Google sign-in. The sentence is the cell's hover tip
 #, machine
 	Needs a sign-in	உள்நுழைவு தேவை
+#. text in winupdate.rs
+#. Helpers, yt-dlp's row on Windows 7 (one line): yt-dlp can't start without a Windows update this computer lacks; {kb} = its number (KB3063858)
+#, machine
+	Needs Microsoft's update {kb} first	முதலில் Microsoft இன் புதுப்பிப்பு {kb} தேவைப்படுகிறது
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -6296,6 +6370,10 @@
 #. choice in Download video's Part: cut where the video has a keyframe, the streams copied as they are (fast; it may start a little before From)
 #, machine
 	Quick cut, at keyframes	விரைவான வெட்டு, கீஃப்ரேம்களில்
+#. text in helpers.rs
+#. Helpers, Windows 7: no JavaScript runtime yet; MDM's yt-dlp for Windows 7 brings QuickJS (a program's name) with it
+#, machine
+	QuickJS comes with MDM's yt-dlp for Windows 7	QuickJS ஆனது Windows 7 க்கான MDM இன் yt-dlp உடன் வருகிறது
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites: a note under the choices
 #, machine
@@ -6479,6 +6557,10 @@
 #. the phone's Help page: under Report a problem
 #, machine
 	Report a problem	சிக்கலைப் புகாரளிக்கவும்
+#. text in crashui.rs
+#. crash report window: the automatic report was filed on GitHub as this issue; {number} is the issue's number
+#, machine
+	Reported: #{number}.	புகாரளிக்கப்பட்டது: #{number}.
 #. text in a download's Properties window
 #. a download's Connection settings on a phone: the title of the form of one request header
 #, machine
@@ -6751,6 +6833,14 @@
 #. window title when a server's HTTPS certificate is refused
 #, machine
 	Security Alert	பாதுகாப்பு எச்சரிக்கை
+#. text in crashui.rs
+#. crash report window link: back from what an automatic report sends to the whole report
+#, machine
+	See the report	அறிக்கையைப் பார்க்கவும்
+#. text in crashui.rs
+#. crash report window link: shows exactly the data an automatic crash report sends
+#, machine
+	See what's sent	அனுப்பப்படுவதைப் பார்க்கவும்
 #. text in preview.rs
 #. the preview pane when no download is selected, under its title
 #, machine
@@ -6796,6 +6886,18 @@
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
 	Selected: {files}, {size}	தேர்ந்தெடுக்கப்பட்டது: {files}, {size}
+#. text in crashui.rs
+#. crash report window button: send this report to the developers now, and every report after it by itself (changed in Options → General)
+#, machine
+	Send automatically	தானாக அனுப்பவும்
+#. text in crashui.rs
+#. crash report window, under the note box, when Send automatically is offered: what an automatic report holds
+#, machine
+	Send automatically sends where in MDM's code this happened and which MDM and system it ran on, and your note privately. Nothing personal.	தானாக அனுப்புதல் என்பது MDM குறியீட்டில் இது எங்கு நடந்தது, எந்த MDM மற்றும் கணினியில் இது இயங்கியது என்பதையும், உங்கள் குறிப்பையும் தனிப்பட்ட முறையில் அனுப்புகிறது. தனிப்பட்ட தகவல்கள் எதுவும் இல்லை.
+#. text in the Options window
+#. checkbox: MDM sends its crash, freeze and internal error reports to its developers by itself (the user agreed); unticked, the crash report window offers to send each one from the browser
+#, machine
+	Send crash reports automatically	செயலிழப்பு அறிக்கைகளைத் தானாக அனுப்புதல்
 #. text in the Options window
 #. Options → Remote → Send to devices: what the window does; "Remote" and "Pair a device" are MDM's page and button on the other device
 #, machine
@@ -6829,6 +6931,10 @@
 #. Options → Accounts: checkbox: magnet links and .torrent files go to the first account's service, which downloads them; MDM then downloads the files from it (no connections to peers)
 #, machine
 	Send torrents and magnet links to the first account instead of to peers	டாரண்டுகளையும் மேக்னட் இணைப்புகளையும் பியர்களுக்குப் பதிலாக முதல் கணக்கின் சேவைக்கு அனுப்பவும்
+#. text in crashui.rs
+#. crash report window: the automatic report is on its way to the developers
+#, machine
+	Sending the report…	அறிக்கை அனுப்பப்படுகிறது…
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -6841,6 +6947,9 @@
 #. item in the Categories tree in phonetorrent.rs
 #, machine
 	sent	அனுப்பப்பட்டது
+#. text in crashui.rs
+#, machine
+	Sent: the developers have it. Thank you.	அனுப்பப்பட்டது: டெவெலப்பர்கள் பெற்றுக்கொண்டனர். நன்றி.
 #. text in the Scheduler window
 #, machine
 	September	செப்டம்பர்
@@ -7732,6 +7841,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Tanzania	தான்சானியா
+#. text in android/notices.rs
+#. a failed download's notification: a tap opens the app, where Retry is
+#, machine
+	Tap to open it and try again	திறந்து மீண்டும் முயற்சிக்க தட்டவும்
 #. text in phoneoptions.rs
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #, machine
@@ -7961,6 +8074,9 @@
 #. files kept appearing while the user was confirming a torrent start; stop rather than repeat questions indefinitely
 #, machine
 	The destination keeps changing. Stop changes to its files and try starting the torrent again.	இலக்கு தொடர்ந்து மாறிக்கொண்டே இருக்கிறது. அதன் கோப்புகளில் மாற்றங்களை நிறுத்திவிட்டு, டொரண்டை மீண்டும் தொடங்க முயற்சிக்கவும்.
+#. text in crashui.rs
+#, machine
+	The developers' server couldn't be reached: the report waits, and is sent at a later start.	டெவெலப்பர்களின் சேவையகத்தைத் தொடர்புகொள்ள முடியவில்லை: அறிக்கை காத்திருப்பில் உள்ளது, அடுத்த தொடக்கத்தில் அனுப்பப்படும்.
 #. text in the Add torrent window
 #. a magnet link's lookup, after 30 seconds: the DHT got no answer from anyone
 #, machine
@@ -8009,6 +8125,10 @@
 #. error installing Mesa's software renderer: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
 #, machine
 	the downloaded software renderer isn't the build MDM's list of checked builds names, so it wasn't installed	பதிவிறக்கப்பட்ட மென்பொருள் ரெண்டரர் MDM இன் சரிபார்க்கப்பட்ட உருவாக்கங்களின் பட்டியலில் உள்ள உருவாக்கத்தின் பெயர் இல்லை, எனவே அது நிறுவப்படவில்லை
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
+#, machine
+	the downloaded yt-dlp isn't the build MDM's list of checked builds names, so it wasn't installed	பதிவிறக்கப்பட்ட yt-dlp, MDM இன் சரிபார்க்கப்பட்ட உருவாக்கப் பட்டியலில் பெயரிடப்பட்ட உருவாக்கம் அல்ல, எனவே நிறுவப்படவில்லை
 #. message or event log entry in the main window
 #. in the empty download list, under its title
 #, machine
@@ -8654,6 +8774,13 @@
 #. a download's Connection settings → Proxy: the proxy typed in the box beside
 #, machine
 	This proxy:	இந்த ப்ராக்ஸி:
+#. text in crashui.rs
+#. crash report window: the crash relay didn't take the automatic report; the browser's way (Send on GitHub) is offered instead
+#, machine
+	This report couldn't be sent automatically: Send on GitHub sends it from your browser.	இந்த அறிக்கையைத் தானாக அனுப்ப முடியவில்லை: GitHub இல் அனுப்பு என்பது உங்கள் உலாவியிலிருந்து அதை அனுப்புகிறது.
+#. text in crashui.rs
+#, machine
+	This report is sent automatically when you close this window.	இந்தச் சாளரத்தை மூடும்போது இந்த அறிக்கை தானாகவே அனுப்பப்படும்.
 #. text in phonesystem.rs
 #. why a download failed (phone): the server can't resume it; Retry downloads it again from the start
 #, machine
@@ -9579,6 +9706,10 @@
 #. Options → Archives: a label before the list of where extracted files go
 #, machine
 	What an archive holds goes:	ஒரு காப்பகம் வைத்திருப்பது செல்கிறது:
+#. text in crashui.rs
+#. crash report window: label above the exact data an automatic report sends (See what's sent)
+#, machine
+	What is sent automatically, exactly	தானாக என்ன அனுப்பப்படுகிறது என்பதன் விவரம்
 #. text in batchphone.rs
 #. the phone's Batch download: the heading over what the * in the address becomes
 #, machine
@@ -9656,10 +9787,18 @@
 #. Options → Accounts: Windows Credential Manager didn't answer, so the sign-ins stay in MDM's settings, encrypted so that only this Windows account can read them
 #, machine
 	Windows Credential Manager didn't answer, so sign-ins and passwords are kept in MDM's settings, encrypted for your Windows account.	Windows நற்சான்றிதழ் மேலாளர் பதிலளிக்கவில்லை, எனவே உள்நுழைவு விவரங்களும் கடவுச்சொற்களும் MDM அமைப்புகளில் வைக்கப்பட்டுள்ளன; உங்கள் Windows கணக்கால் மட்டுமே படிக்கக்கூடிய வகையில் குறியாக்கம் செய்யப்பட்டுள்ளன.
+#. text in winupdate.rs
+#. Windows 7: Windows' own installer is installing the update (its window and the administrator prompt are Windows'); {kb} = its number
+#, machine
+	Windows is installing {kb}: follow its window.	Windows {kb}-ஐ நிறுவுகிறது: அதன் சாளரத்தில் உள்ள வழிமுறைகளைப் பின்பற்றவும்.
 #. text in a dialog box
 #. why the computer could not be put to sleep (fills {error})
 #, machine
 	Windows refused	Windows மறுத்துவிட்டது
+#. text in winupdate.rs
+#. Windows 7: Windows' installer says the update doesn't apply to this computer
+#, machine
+	Windows says {kb} isn't for this computer, so it wasn't installed.	{kb} இந்தக் கணினிக்கானது அல்ல என்று Windows தெரிவிக்கிறது, எனவே அது நிறுவப்படவில்லை.
 #. message or event log entry in the main window
 #. after ticking "Open magnet links and .torrent files with Mister Download Manager", when Windows' Default apps keeps another app; {apps}: their names. "MAGNET" as Windows' Default apps lists it
 #, machine
@@ -9781,6 +9920,10 @@
 #. a download's error: the signed-in Google account may not download this Drive file
 #, machine
 	your Google account has no access to this file, or its owner turned off downloading	உங்கள் Google கணக்கிற்கு இந்தக் கோப்பை அணுக அனுமதி இல்லை, அல்லது அதன் உரிமையாளர் பதிவிறக்கத்தை முடக்கியுள்ளார்
+#. text in crashui.rs
+#. crash report window, under the note box when reports are sent automatically: the note isn't public
+#, machine
+	Your note stays private: only MDM's developer reads it, it is never posted on GitHub.	உங்கள் குறிப்பு தனிப்பட்டதாகவே இருக்கும்: MDM டெவலப்பர் மட்டுமே அதைப் படிப்பார், அது ஒருபோதும் GitHub இல் பதிவிடப்படாது.
 #. text in helpers.rs
 #. Video helpers: the person's own gallery-dl is too old and not used; {version} = its version, {oldest} = the oldest MDM can use
 #. {version} = a version number (keep the braces as they are)
@@ -9857,6 +10000,15 @@
 #. message or event log entry in the main window
 #, machine
 	yt-dlp is not installed (Tasks → Download video from a page installs it)	yt-dlp நிறுவப்படவில்லை (பணிகள் → ஒரு பக்கத்திலிருந்து வீடியோவைப் பதிவிறக்கு என்பதை நிறுவவும்)
+#. text in winupdate.rs
+#. Windows 7: yt-dlp can't start without a Windows update this computer lacks; {kb} = its number (KB3063858)
+#, machine
+	yt-dlp needs a Windows update first: Microsoft's {kb}, which this Windows 7 doesn't have yet.	yt-dlp க்கு முதலில் ஒரு Windows புதுப்பிப்பு தேவைப்படுகிறது: Microsoft இன் {kb}, இது இந்த Windows 7 இல் இன்னும் இல்லை.
+#. text in winupdate.rs
+#. the confirmation before MDM installs Microsoft's update on Windows 7; {kb} = its number (KB3063858)
+#. \\n starts a new line: break lines where they fit the translation
+#, machine
+	yt-dlp needs Microsoft's update {kb} for Windows 7. MDM downloads it from Microsoft, checks it, and opens Windows' own installer for it. Windows asks for administrator rights, and may need to restart the computer afterwards.\n\nInstall it?	Windows 7 க்கு yt-dlp இற்கு Microsoft இன் புதுப்பிப்பு {kb} தேவைப்படுகிறது. MDM அதை Microsoft இலிருந்து பதிவிறக்கி, சரிபார்த்து, அதற்கான Windows இன் சொந்த நிறுவியைத் திறக்கிறது. Windows நிர்வாகி உரிமைகளைக் கேட்கும், அத்துடன் அதன் பிறகு கணினியை மறுதொடக்கம் செய்ய வேண்டியிருக்கலாம்.\n\nஇதை நிறுவவா?
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites: the tooltip of its choices
 #, machine
@@ -10073,6 +10225,23 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	{i} of {n}	{n} இல் {i}
+#. text in winupdate.rs
+#. Windows 7: the update is installed, and Windows must restart before yt-dlp can start
+#, machine
+	{kb} is installed: restart the computer, then yt-dlp works.	{kb} நிறுவப்பட்டது: கணினியை மறுதொடக்கம் செய்யவும், பின்னர் yt-dlp செயல்படும்.
+#. text in winupdate.rs
+#. Windows 7: the update is installed and yt-dlp can start
+#, machine
+	{kb} is installed: yt-dlp works now.	{kb} நிறுவப்பட்டது: yt-dlp இப்போது செயல்படுகிறது.
+#. text in winupdate.rs
+#. Windows 7: the person said No to Windows' administrator prompt or to the installer; nothing was installed
+#, machine
+	{kb} wasn't installed: Windows' prompt was answered No.	{kb} நிறுவப்படவில்லை: Windows இன் கேள்விக்கு “இல்லை” என்று பதிலளிக்கப்பட்டது.
+#. text in winupdate.rs
+#. Windows 7: the update couldn't be downloaded or installed; {error} = why
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	{kb} wasn't installed: {error}	{kb} நிறுவப்படவில்லை: {error}
 #. text in the Download video window
 #. in Download video's Sound list: a language's sound track that describes the picture for people who can't see it; {language} is the language's name
 #, machine

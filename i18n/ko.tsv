@@ -519,6 +519,14 @@
 #, machine
 	A queue downloads its files a few at a time, now or on a schedule. Add a download to one with Download later.	큐는 파일을 한 번에 몇 개씩, 지금 또는 예약된 시간에 다운로드합니다. 나중에 다운로드를 사용하여 다운로드를 큐에 추가하세요.
 #. text in crashui.rs
+#. crash report window, when the user chose to send crash reports automatically: what happens to this report
+#, machine
+	A report was saved. It goes to the developers by itself when you close this window, with your note if you write one. Nothing personal is sent.	보고서가 저장되었습니다. 이 창을 닫으면 사용자가 작성한 메모와 함께 개발자에게 자동으로 전송됩니다. 개인 정보는 전송되지 않습니다.
+#. text in crashui.rs
+#. crash report window, when Send automatically and Send manually are offered: what the report is
+#, machine
+	A report was saved. Sending it to the developers helps them fix this; you can read everything it holds below first.	보고서가 저장되었습니다. 개발자에게 보고서를 보내면 문제 해결에 도움이 됩니다. 전송하기 전에 보고서의 모든 내용을 아래에서 먼저 확인할 수 있습니다.
+#. text in crashui.rs
 #. crash report window: what the report is and what Send does
 #, machine
 	A report was saved. Sending it to the developers on GitHub helps them fix this; you can read everything it holds below first. Nothing is sent by itself: Send opens the report form in your browser, filled in, for you to check and submit.	보고서가 저장되었습니다. GitHub의 개발자에게 보내면 문제를 해결하는 데 도움이 됩니다. 먼저 아래에서 보고서의 모든 내용을 읽을 수 있습니다. 아무것도 자동으로 전송되지 않습니다. 보내기를 클릭하면 브라우저에서 보고서 양식이 채워진 상태로 열리므로 확인하고 제출할 수 있습니다.
@@ -1372,6 +1380,10 @@
 #, machine
 	Bosnia and Herzegovina	보스니아 헤르체고비나
 #. text in helpers.rs
+#. the first start's helpers window in MDM's Windows 7 version: yt-dlp's own builds no longer run on Windows 7, so MDM gets a yt-dlp built for Windows 7 (with QuickJS, the JavaScript runtime YouTube needs) and ffmpeg, and checks each file against the list of checked builds MDM publishes and signs (yt-dlp, ffmpeg and QuickJS are program names)
+#, machine
+	Both are open source. MDM gets ffmpeg and a yt-dlp built for Windows 7 (with QuickJS for YouTube) with its own downloader and checks each file against MDM's signed list before it runs. About 30 MB, once.	둘 다 오픈 소스입니다. MDM은 자체 다운로더로 ffmpeg와 Windows 7용 yt-dlp(YouTube용 QuickJS 포함)를 가져오고, 실행 전에 MDM의 서명된 목록과 대조하여 각 파일을 확인합니다. 한 번만 약 30MB를 다운로드합니다.
+#. text in helpers.rs
 #, machine
 	Both are open source. MDM gets them from their official releases with its own downloader and checks each file's signature before it runs. About 100 MB, once.	둘 다 오픈 소스입니다. MDM은 자체 다운로더로 공식 릴리스에서 가져오며 실행하기 전에 각 파일의 서명을 확인합니다. 약 100MB, 한 번.
 #. text in countries.rs
@@ -1638,6 +1650,10 @@
 #. tooltip of "Show downloads when the notification area icon is clicked": what the click on MDM's tray icon does when it is ticked and when not
 #, machine
 	Checked, a click on MDM's icon shows what is downloading, with Pause and Cancel, and a double click opens the window; unchecked, a click shows or hides the window	선택하면 MDM 아이콘을 클릭할 때 일시 중지 및 취소 옵션과 함께 다운로드 중인 항목이 표시되고, 두 번 클릭하면 창이 열립니다. 선택하지 않으면 클릭할 때 창이 표시되거나 숨겨집니다.
+#. text in the Options window
+#. tooltip of "Send crash reports automatically": what is sent and what isn't, and what happens when unticked
+#, machine
+	Checked, a crash, freeze or internal error is reported to MDM's developers by itself: where in MDM's code it happened, and which MDM and system it ran on. Nothing personal. Unchecked, the crash report window offers to send each report from your browser	선택하면 충돌, 응답 없음 또는 내부 오류 발생 시 문제 발생 위치와 실행 중이던 MDM 및 시스템 정보가 MDM 개발자에게 자동으로 보고됩니다. 개인 정보는 포함되지 않습니다. 선택을 해제하면 충돌 보고서 창에서 브라우저를 통해 각 보고서를 전송할 수 있는 옵션이 제공됩니다.
 #. text in the Options window
 #. tooltip of the close-setting: checked keeps MDM running when the window closes, in the notification area when available or else the taskbar; downloads continue; unchecked closing quits
 #, machine
@@ -2138,6 +2154,10 @@
 #. window title: an archive (zip, 7z, rar) that was downloaded is damaged
 #, machine
 	Damaged archive	손상된 압축 파일
+#. text in android/notices.rs
+#. a notification's title: a finished archive whose test found damaged files
+#, machine
+	Damaged download	손상된 다운로드
 #. text in the download list (sizes, speeds, status)
 #. a download's status, whole (the Status cell's tip): its archive's test found it damaged; "Redownload" is the right-click command
 #, machine
@@ -2601,6 +2621,15 @@
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
 	Downloading Mesa's software renderer: {done} of {size}	Mesa 소프트웨어 렌더러 다운로드 중: {size} 중 {done}
+#. text in winupdate.rs
+#. Windows 7: MDM is starting to download Microsoft's update; {kb} = its number
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Downloading Microsoft's {kb}...	Microsoft {kb} 다운로드 중...
+#. text in winupdate.rs
+#. Windows 7: MDM is downloading Microsoft's update; {kb} = its number, {percent} = how far, a number
+#, machine
+	Downloading Microsoft's {kb}... {percent}%	Microsoft {kb} 다운로드 중... {percent}%
 #. text in archtest.rs
 #. in a download's log: after its archive test found damaged files, only their bytes are downloaded again from the same server; {size} like "1.20 MB"
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
@@ -3183,6 +3212,10 @@
 #. Options → Archives → Link grabber, one line with two boxes: an FTP folder or a web server's folder listing ("Index of") given to Link grabber is read with its subfolders: {depth} is a number box (how many levels of subfolders, 3 at first; 0 is the folder's own files only), {types} a text box (file types such as ISO ZIP; empty for every type)
 #, machine
 	Folders: {depth} levels deep, types: {types}	폴더: 하위 폴더 {depth}단계, 유형: {types}
+#. text in crashui.rs
+#. crash report window: link that opens the GitHub issue the automatic report was filed as
+#, machine
+	Follow it on GitHub	GitHub에서 추적
 #. text in phonesettings.rs
 #. the phone's Settings → Look: the theme that is light or dark as the phone is
 #, machine
@@ -3256,6 +3289,10 @@
 #. a promise in the helpers window: the helpers are free, official and checked
 #, machine
 	Free, official and checked	무료, 공식 및 확인됨
+#. text in helpers.rs
+#. a promise in the helpers window of MDM's Windows 7 version: the helpers are free, open source and checked
+#, machine
+	Free, open source and checked	무료 오픈 소스 및 검증 완료
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -3768,6 +3805,10 @@
 #. in the "7-Zip needed" window, under why
 #, machine
 	Install 7-Zip (free), then right-click the download and choose Extract.	7-Zip(무료)을 설치한 다음 다운로드를 마우스 오른쪽 단추로 클릭하고 압축 해제를 선택하세요.
+#. text in winupdate.rs
+#. the title of the confirmation before MDM installs Microsoft's update on Windows 7
+#, machine
+	Install a Windows update	Windows 업데이트 설치
 #. text in helpers.rs; text in the Download video window
 #. button: download and install the ffmpeg program
 #, machine
@@ -3784,6 +3825,10 @@
 #. button in Download video: download and install Node.js, the JavaScript runtime YouTube needs (Node.js is a program's name)
 #, machine
 	Install Node.js	Node.js 설치
+#. text in winupdate.rs
+#. button where MDM's Windows 7 version offers yt-dlp and Windows lacks the update it needs: download Microsoft's update and install it (asks first)
+#, machine
+	Install the Windows update	Windows 업데이트 설치
 #. text in unix.rs
 #. Linux, after a missing library's name, on a distribution MDM doesn't know
 #, machine
@@ -4137,6 +4182,10 @@
 #. text in the Batch download window; text in batchphone.rs
 #, machine
 	Last file:	마지막 파일:
+#. text in the Options window
+#. Options → General, after "Send crash reports automatically": a link to the GitHub issue the last automatic crash report was filed as; {number} is the issue's number
+#, machine
+	Last report: #{number}	마지막 보고: #{number}
 #. text in the Options window
 #. column title: when the device last reached MDM
 #, machine
@@ -4630,6 +4679,27 @@
 #. error installing Mesa's software renderer: the list of builds MDM accepts doesn't carry MDM's own signature
 #, machine
 	MDM's list of checked software renderers isn't signed by MDM's key, so nothing was installed	MDM에서 확인한 소프트웨어 렌더러 목록이 MDM 키로 서명되지 않아 아무것도 설치되지 않았습니다.
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts couldn't be read; {detail} = the technical detail, in English
+#, machine
+	MDM's list of checked yt-dlp builds can't be read ({detail})	MDM의 확인된 yt-dlp 빌드 목록을 읽을 수 없음({detail})
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: MDM installs only the Windows 7 builds named in a list it publishes, signed with its key, and that list couldn't be downloaded; {error} = why
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	MDM's list of checked yt-dlp builds could not be downloaded: {error}	MDM의 확인된 yt-dlp 빌드 목록을 다운로드할 수 없습니다: {error}
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts has none for this computer's processor
+#, machine
+	MDM's list of checked yt-dlp builds has none for this computer	MDM의 확인된 yt-dlp 빌드 목록에 이 컴퓨터의 프로세서에 맞는 빌드가 없습니다
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts is older than one this copy of MDM already used (it never goes back to an older list)
+#, machine
+	MDM's list of checked yt-dlp builds is older than one already used, so yt-dlp wasn't installed	MDM의 확인된 yt-dlp 빌드 목록이 이미 사용한 목록보다 이전 버전이므로 yt-dlp을(를) 설치하지 않았습니다
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts doesn't carry MDM's own signature
+#, machine
+	MDM's list of checked yt-dlp builds isn't signed by MDM's key, so yt-dlp wasn't installed	MDM의 확인된 yt-dlp 빌드 목록이 MDM 키로 서명되지 않아 yt-dlp을(를) 설치하지 않았습니다
 #. text in phoneoptions.rs
 #. the phone's Settings → Connection: no User-Agent of the user's own is set (MDM's own is sent)
 #, machine
@@ -4981,6 +5051,10 @@
 #. Link grabber, a link's status: a Google Drive folder that isn't shared with everyone needs the browser's Google sign-in. The sentence is the cell's hover tip
 #, machine
 	Needs a sign-in	로그인 필요
+#. text in winupdate.rs
+#. Helpers, yt-dlp's row on Windows 7 (one line): yt-dlp can't start without a Windows update this computer lacks; {kb} = its number (KB3063858)
+#, machine
+	Needs Microsoft's update {kb} first	먼저 Microsoft 업데이트 {kb} 필요
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -6296,6 +6370,10 @@
 #. choice in Download video's Part: cut where the video has a keyframe, the streams copied as they are (fast; it may start a little before From)
 #, machine
 	Quick cut, at keyframes	키프레임에서 빠르게 자르기
+#. text in helpers.rs
+#. Helpers, Windows 7: no JavaScript runtime yet; MDM's yt-dlp for Windows 7 brings QuickJS (a program's name) with it
+#, machine
+	QuickJS comes with MDM's yt-dlp for Windows 7	QuickJS는 Windows 7용 MDM의 yt-dlp와 함께 제공됩니다
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites: a note under the choices
 #, machine
@@ -6479,6 +6557,10 @@
 #. the phone's Help page: under Report a problem
 #, machine
 	Report a problem	문제 보고
+#. text in crashui.rs
+#. crash report window: the automatic report was filed on GitHub as this issue; {number} is the issue's number
+#, machine
+	Reported: #{number}.	보고됨: #{number}.
 #. text in a download's Properties window
 #. a download's Connection settings on a phone: the title of the form of one request header
 #, machine
@@ -6751,6 +6833,14 @@
 #. window title when a server's HTTPS certificate is refused
 #, machine
 	Security Alert	보안 경고
+#. text in crashui.rs
+#. crash report window link: back from what an automatic report sends to the whole report
+#, machine
+	See the report	보고서 보기
+#. text in crashui.rs
+#. crash report window link: shows exactly the data an automatic crash report sends
+#, machine
+	See what's sent	전송되는 데이터 보기
 #. text in preview.rs
 #. the preview pane when no download is selected, under its title
 #, machine
@@ -6796,10 +6886,26 @@
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
 	Selected: {files}, {size}	선택됨: {files}, {size}
+#. text in crashui.rs
+#. crash report window button: send this report to the developers now, and every report after it by itself (changed in Options → General)
+#, machine
+	Send automatically	자동으로 보내기
+#. text in crashui.rs
+#. crash report window, under the note box, when Send automatically is offered: what an automatic report holds
+#, machine
+	Send automatically sends where in MDM's code this happened and which MDM and system it ran on, and your note privately. Nothing personal.	자동 전송을 사용하면 문제가 발생한 MDM의 코드 위치, MDM 버전 및 시스템 정보, 작성한 메모가 비공개로 전송됩니다. 개인 정보는 포함되지 않습니다.
+#. text in the Options window
+#. checkbox: MDM sends its crash, freeze and internal error reports to its developers by itself (the user agreed); unticked, the crash report window offers to send each one from the browser
+#, machine
+	Send crash reports automatically	충돌 보고서 자동으로 보내기
 #. text in the Options window
 #. Options → Remote → Send to devices: what the window does; "Remote" and "Pair a device" are MDM's page and button on the other device
 #, machine
 	Send downloads to a phone or another computer with MDM on this network. On it, turn on Remote and click Pair a device, then type its code here.	이 네트워크에서 MDM이 설치된 휴대폰 또는 다른 컴퓨터로 다운로드를 보냅니다. 해당 장치에서 원격 제어를 켜고 장치 페어링을 클릭한 다음 여기에 코드를 입력하세요.
+#. text in crashui.rs
+#. crash report window button: send this report yourself, from your browser (GitHub's crash report form, or the issue already filed), as before automatic reports
+#, machine
+	Send manually	직접 전송
 #. text in crashui.rs; text in phonesystem.rs
 #. crash report window button: open GitHub's crash report form filled in
 #, machine
@@ -6829,6 +6935,10 @@
 #. Options → Accounts: checkbox: magnet links and .torrent files go to the first account's service, which downloads them; MDM then downloads the files from it (no connections to peers)
 #, machine
 	Send torrents and magnet links to the first account instead of to peers	토렌트 및 마그넷 링크를 피어 대신 첫 번째 계정으로 보내기
+#. text in crashui.rs
+#. crash report window: the automatic report is on its way to the developers
+#, machine
+	Sending the report…	보고서를 보내는 중…
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -6841,6 +6951,9 @@
 #. item in the Categories tree in phonetorrent.rs
 #, machine
 	sent	보냄
+#. text in crashui.rs
+#, machine
+	Sent: the developers have it. Thank you.	전송 완료: 개발자에게 전달되었습니다. 감사합니다.
 #. text in the Scheduler window
 #, machine
 	September	9월
@@ -7732,6 +7845,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Tanzania	탄자니아
+#. text in android/notices.rs
+#. a failed download's notification: a tap opens the app, where Retry is
+#, machine
+	Tap to open it and try again	탭하여 열고 다시 시도하세요
 #. text in phoneoptions.rs
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #, machine
@@ -7961,6 +8078,9 @@
 #. files kept appearing while the user was confirming a torrent start; stop rather than repeat questions indefinitely
 #, machine
 	The destination keeps changing. Stop changes to its files and try starting the torrent again.	대상이 계속 변경됩니다. 파일 변경을 중지하고 토렌트 시작을 다시 시도하세요.
+#. text in crashui.rs
+#, machine
+	The developers' server couldn't be reached: the report waits, and is sent at a later start.	개발자 서버에 연결할 수 없습니다. 보고서를 보관했다가 다음에 시작할 때 보냅니다.
 #. text in the Add torrent window
 #. a magnet link's lookup, after 30 seconds: the DHT got no answer from anyone
 #, machine
@@ -8009,6 +8129,10 @@
 #. error installing Mesa's software renderer: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
 #, machine
 	the downloaded software renderer isn't the build MDM's list of checked builds names, so it wasn't installed	다운로드한 소프트웨어 렌더러가 MDM의 확인된 빌드 목록에 있는 빌드가 아니므로 설치되지 않았습니다.
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
+#, machine
+	the downloaded yt-dlp isn't the build MDM's list of checked builds names, so it wasn't installed	다운로드한 yt-dlp가 MDM의 확인된 빌드 목록과 일치하지 않아 설치되지 않았음
 #. message or event log entry in the main window
 #. in the empty download list, under its title
 #, machine
@@ -8654,6 +8778,13 @@
 #. a download's Connection settings → Proxy: the proxy typed in the box beside
 #, machine
 	This proxy:	이 프록시:
+#. text in crashui.rs
+#. crash report window: the crash relay didn't take the automatic report; the browser's way (Send on GitHub) is offered instead
+#, machine
+	This report couldn't be sent automatically: Send on GitHub sends it from your browser.	이 보고서를 자동으로 보낼 수 없습니다. GitHub에서 보내기를 사용하면 브라우저에서 보낼 수 있습니다.
+#. text in crashui.rs
+#, machine
+	This report is sent automatically when you close this window.	이 창을 닫으면 보고서가 자동으로 전송됩니다.
 #. text in phonesystem.rs
 #. why a download failed (phone): the server can't resume it; Retry downloads it again from the start
 #, machine
@@ -9579,6 +9710,10 @@
 #. Options → Archives: a label before the list of where extracted files go
 #, machine
 	What an archive holds goes:	압축 파일 내용:
+#. text in crashui.rs
+#. crash report window: label above the exact data an automatic report sends (See what's sent)
+#, machine
+	What is sent automatically, exactly	자동으로 전송되는 정확한 항목
 #. text in batchphone.rs
 #. the phone's Batch download: the heading over what the * in the address becomes
 #, machine
@@ -9656,10 +9791,18 @@
 #. Options → Accounts: Windows Credential Manager didn't answer, so the sign-ins stay in MDM's settings, encrypted so that only this Windows account can read them
 #, machine
 	Windows Credential Manager didn't answer, so sign-ins and passwords are kept in MDM's settings, encrypted for your Windows account.	Windows 자격 증명 관리자가 응답하지 않아 로그인 및 암호는 사용자 Windows 계정용으로 암호화된 MDM 설정에 보관됩니다.
+#. text in winupdate.rs
+#. Windows 7: Windows' own installer is installing the update (its window and the administrator prompt are Windows'); {kb} = its number
+#, machine
+	Windows is installing {kb}: follow its window.	Windows에서 {kb}을(를) 설치하는 중입니다. 해당 창의 안내를 따르세요.
 #. text in a dialog box
 #. why the computer could not be put to sleep (fills {error})
 #, machine
 	Windows refused	Windows에서 거부했습니다.
+#. text in winupdate.rs
+#. Windows 7: Windows' installer says the update doesn't apply to this computer
+#, machine
+	Windows says {kb} isn't for this computer, so it wasn't installed.	Windows에서 {kb}이(가) 이 컴퓨터용이 아니라고 하므로 설치되지 않았습니다.
 #. message or event log entry in the main window
 #. after ticking "Open magnet links and .torrent files with Mister Download Manager", when Windows' Default apps keeps another app; {apps}: their names. "MAGNET" as Windows' Default apps lists it
 #, machine
@@ -9781,6 +9924,10 @@
 #. a download's error: the signed-in Google account may not download this Drive file
 #, machine
 	your Google account has no access to this file, or its owner turned off downloading	Google 계정에 이 파일에 대한 액세스 권한이 없거나 소유자가 다운로드를 해제했습니다.
+#. text in crashui.rs
+#. crash report window, under the note box when reports are sent automatically: the note isn't public
+#, machine
+	Your note stays private: only MDM's developer reads it, it is never posted on GitHub.	메모는 비공개로 유지됩니다. MDM 개발자만 확인하며 GitHub에 절대 게시되지 않습니다.
 #. text in helpers.rs
 #. Video helpers: the person's own gallery-dl is too old and not used; {version} = its version, {oldest} = the oldest MDM can use
 #. {version} = a version number (keep the braces as they are)
@@ -9857,6 +10004,15 @@
 #. message or event log entry in the main window
 #, machine
 	yt-dlp is not installed (Tasks → Download video from a page installs it)	yt-dlp가 설치되지 않았습니다(작업 → 페이지에서 비디오 다운로드로 설치).
+#. text in winupdate.rs
+#. Windows 7: yt-dlp can't start without a Windows update this computer lacks; {kb} = its number (KB3063858)
+#, machine
+	yt-dlp needs a Windows update first: Microsoft's {kb}, which this Windows 7 doesn't have yet.	yt-dlp를 사용하려면 먼저 Windows 업데이트가 필요합니다. 이 Windows 7에 아직 설치되지 않은 Microsoft {kb}입니다.
+#. text in winupdate.rs
+#. the confirmation before MDM installs Microsoft's update on Windows 7; {kb} = its number (KB3063858)
+#. \\n starts a new line: break lines where they fit the translation
+#, machine
+	yt-dlp needs Microsoft's update {kb} for Windows 7. MDM downloads it from Microsoft, checks it, and opens Windows' own installer for it. Windows asks for administrator rights, and may need to restart the computer afterwards.\n\nInstall it?	yt-dlp를 사용하려면 Windows 7용 Microsoft 업데이트 {kb}이(가) 필요합니다. MDM이 Microsoft에서 다운로드하고 확인한 후 Windows 자체 설치 프로그램을 실행합니다. Windows에서 관리자 권한을 요청하며, 이후 컴퓨터를 다시 시작해야 할 수 있습니다.\n\n설치하시겠습니까?
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites: the tooltip of its choices
 #, machine
@@ -10073,6 +10229,23 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	{i} of {n}	{n}개 중 {i}개
+#. text in winupdate.rs
+#. Windows 7: the update is installed, and Windows must restart before yt-dlp can start
+#, machine
+	{kb} is installed: restart the computer, then yt-dlp works.	{kb}이(가) 설치되었습니다. 컴퓨터를 다시 시작하면 yt-dlp가 작동합니다.
+#. text in winupdate.rs
+#. Windows 7: the update is installed and yt-dlp can start
+#, machine
+	{kb} is installed: yt-dlp works now.	{kb}이(가) 설치되었습니다. 이제 yt-dlp가 작동합니다.
+#. text in winupdate.rs
+#. Windows 7: the person said No to Windows' administrator prompt or to the installer; nothing was installed
+#, machine
+	{kb} wasn't installed: Windows' prompt was answered No.	{kb}이(가) 설치되지 않음: Windows 프롬프트에서 '아니요'를 선택했습니다.
+#. text in winupdate.rs
+#. Windows 7: the update couldn't be downloaded or installed; {error} = why
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	{kb} wasn't installed: {error}	{kb}이(가) 설치되지 않음: {error}
 #. text in the Download video window
 #. in Download video's Sound list: a language's sound track that describes the picture for people who can't see it; {language} is the language's name
 #, machine

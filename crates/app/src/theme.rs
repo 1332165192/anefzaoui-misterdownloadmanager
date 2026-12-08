@@ -273,8 +273,19 @@ pub fn apply_mode(ctx: &egui::Context) {
     // The window's own theme (caption, DWM): otherwise winit follows the system theme.
     ctx.send_viewport_cmd_to(
         egui::ViewportId::ROOT,
-        egui::ViewportCommand::SetTheme(system_theme(dark_surface)),
+        egui::ViewportCommand::SetTheme(main_window_theme(dark_surface)),
     );
+}
+
+/// The main window's own theme for a dark (true) or light surface. macOS: the system's own (none
+/// set) when it is the same, so that AppKit tells winit when the system's changes and the theme
+/// check runs at once in the frame that wakes (#2529); set, winit hears no change of it.
+fn main_window_theme(dark: bool) -> egui::SystemTheme {
+    #[cfg(target_os = "macos")]
+    if crate::unix::macos_system_dark() == Some(dark) {
+        return egui::SystemTheme::SystemDefault;
+    }
+    system_theme(dark)
 }
 
 /// The winit window theme for a dark (true) or light caption.
@@ -288,7 +299,7 @@ pub fn system_theme(dark: bool) -> egui::SystemTheme {
 
 /// Decide the mode from the setting and the system's: Windows' app mode; on Linux the desktop's
 /// preference (the freedesktop portal), else what the window system reports; on macOS the
-/// appearance the window system reports (light when nothing says). True if it changed.
+/// application's appearance (the system's, live, #2529). True if it changed.
 /// `always_dark` (View → Always dark, #60): dark whatever the system says, for desktops that
 /// report no preference.
 /// On Windows the registry is read by `lookwatch`'s thread, never this one (#719).
@@ -303,10 +314,29 @@ pub fn update(dark_mode_support: bool, always_dark: bool, ctx: &egui::Context) -
     #[cfg(target_os = "android")]
     let system_dark = crate::android::system_dark()
         .unwrap_or_else(|| ctx.system_theme() == Some(egui::Theme::Dark));
-    #[cfg(not(any(windows, target_os = "linux", target_os = "android")))]
+    // macOS: the application's appearance, which follows the system's live; the window's (what
+    // egui hears from winit) is the one MDM set (#2529).
+    #[cfg(target_os = "macos")]
+    let system_dark = crate::unix::macos_system_dark()
+        .unwrap_or_else(|| ctx.system_theme() == Some(egui::Theme::Dark));
+    #[cfg(not(any(
+        windows,
+        target_os = "linux",
+        target_os = "android",
+        target_os = "macos"
+    )))]
     let system_dark = ctx.system_theme() == Some(egui::Theme::Dark);
     let want = wanted(dark_mode_support, always_dark, system_dark);
     let changed = DARK.swap(want, Ordering::Relaxed) != want;
+    // macOS: the system's own change re-applies the mode even when MDM's stays (dark mode support
+    // off, Always dark): the main window, following the system's when it was the same
+    // (`main_window_theme`), is given MDM's again.
+    #[cfg(target_os = "macos")]
+    let changed = {
+        static SYSTEM: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(u8::MAX);
+        let now = u8::from(system_dark);
+        (SYSTEM.swap(now, Ordering::Relaxed) != now) | changed
+    };
     #[cfg(target_os = "android")]
     if changed {
         tracing::info!("dark mode: {want} (the phone's: {system_dark})");
@@ -362,7 +392,8 @@ pub(crate) use themed;
 /// files to try (in the fonts folder), the interface languages that need it. CJK fonts are large
 /// (13–20 MB), so only the interface language's are loaded, and all of them while the language
 /// picker shows every language by its own name ([`all_scripts`]). Windows: Segoe UI and Tahoma
-/// already cover Arabic, Hebrew, Armenian and Georgian.
+/// already cover Arabic, Hebrew, Armenian and Georgian (not Windows 7's: it takes Georgian, and its
+/// own font for each Indian script, on demand: [`FALLBACK_FONTS`]).
 #[cfg(windows)]
 const SCRIPT_FONTS: &[(&str, &[&str], &[&str])] = &[
     ("han-sc", HAN_SC, &["zh-hans"]),
@@ -1040,18 +1071,58 @@ struct FallbackFont {
     files: &'static [&'static str],
 }
 
-/// Windows' fonts for the scripts egui's fonts and Segoe UI don't cover.
+/// Windows' fonts for the scripts egui's fonts and Segoe UI don't cover. Windows 8 and later
+/// have one font for several scripts (Nirmala UI for India's and Sri Lanka's, Leelawadee UI for
+/// Thai, Lao and Khmer); Windows 7, a font for each, which come after them (#2660): each
+/// character takes the first file whose face has it ([`fallback_font`]). Windows 7 has no system
+/// font fallback for MDM to ask (DirectWrite's came with Windows 8.1: [`SystemFallback`] finds
+/// nothing there), so a script these lists don't name is boxes there.
 #[cfg(windows)]
 const FALLBACK_FONTS: &[FallbackFont] = &[
     FallbackFont {
         key: "indic",
         ranges: &[(0x0900, 0x0DFF), (0x1C50, 0x1C7F)],
-        files: &["Nirmala.ttc", "Nirmala.ttf"],
+        files: &[
+            "Nirmala.ttc",
+            "Nirmala.ttf",
+            // Windows 7: Devanagari, Bengali, Gurmukhi, Gujarati, Odia, Tamil, Telugu, Kannada,
+            // Malayalam, Sinhala.
+            "mangal.ttf",
+            "vrinda.ttf",
+            "raavi.ttf",
+            "shruti.ttf",
+            "kalinga.ttf",
+            "latha.ttf",
+            "gautami.ttf",
+            "tunga.ttf",
+            "kartika.ttf",
+            "iskpota.ttf",
+        ],
     },
     FallbackFont {
         key: "thai-lao-khmer",
         ranges: &[(0x0E00, 0x0EFF), (0x1780, 0x17FF), (0x19E0, 0x19FF)],
-        files: &["LeelawUI.ttf", "leelawdb.ttf", "tahoma.ttf"],
+        // Windows 7: Tahoma has Thai; Lao UI and Khmer UI.
+        files: &[
+            "LeelawUI.ttf",
+            "leelawdb.ttf",
+            "tahoma.ttf",
+            "LaoUI.ttf",
+            "KhmerUI.ttf",
+        ],
+    },
+    // Later Windows' Segoe UI has Georgian; Windows 7's doesn't: Sylfaen, which has Armenian too
+    // (Windows 7 draws that with its own fonts already).
+    FallbackFont {
+        key: "armenian-georgian",
+        ranges: &[
+            (0x0530, 0x058F),
+            (0xFB13, 0xFB17),
+            (0x10A0, 0x10FF),
+            (0x1C90, 0x1CBF),
+            (0x2D00, 0x2D2F),
+        ],
+        files: &["sylfaen.ttf"],
     },
     FallbackFont {
         key: "myanmar",
@@ -1066,12 +1137,14 @@ const FALLBACK_FONTS: &[FallbackFont] = &[
     FallbackFont {
         key: "ethiopic",
         ranges: &[(0x1200, 0x139F), (0x2D80, 0x2DDF), (0xAB00, 0xAB2F)],
-        files: &["ebrima.ttf"],
+        // Windows 7's Ebrima has no Ethiopic: Nyala.
+        files: &["ebrima.ttf", "nyala.ttf"],
     },
     FallbackFont {
         key: "cherokee",
         ranges: &[(0x13A0, 0x13FF), (0xAB70, 0xABBF)],
-        files: &["gadugi.ttf"],
+        // Windows 7: Plantagenet Cherokee (Gadugi came with Windows 8).
+        files: &["gadugi.ttf", "plantc.ttf"],
     },
     FallbackFont {
         key: "hangul",
@@ -3500,6 +3573,68 @@ mod glyph_tests {
         // MS Gothic alone: still nothing Japanese passes for Chinese up front.
         let japanese_only = fonts_folder_with(&["msgothic.ttc"]).unwrap();
         assert!(super::script_fonts_in(japanese_only.path(), "zh-hans", false).is_empty());
+    }
+
+    /// #2660: Windows 7 has a font of its own for each of these scripts, and no Nirmala UI,
+    /// Leelawadee UI or Gadugi, nor Georgian in Segoe UI, nor a system fallback to
+    /// find them: each one's file is on its script's list, after the later Windows' font.
+    #[cfg(windows)]
+    #[test]
+    fn windows_7s_script_fonts_are_listed() {
+        for (c, file) in [
+            ('\u{0915}', "mangal.ttf"),  // Devanagari (Hindi, Marathi, Nepali)
+            ('\u{0995}', "vrinda.ttf"),  // Bengali, Assamese
+            ('\u{0A15}', "raavi.ttf"),   // Gurmukhi (Punjabi)
+            ('\u{0A97}', "shruti.ttf"),  // Gujarati
+            ('\u{0B15}', "kalinga.ttf"), // Odia
+            ('\u{0B95}', "latha.ttf"),   // Tamil
+            ('\u{0C15}', "gautami.ttf"), // Telugu
+            ('\u{0C95}', "tunga.ttf"),   // Kannada
+            ('\u{0D15}', "kartika.ttf"), // Malayalam
+            ('\u{0D9A}', "iskpota.ttf"), // Sinhala
+            ('\u{0E81}', "LaoUI.ttf"),   // Lao
+            ('\u{1780}', "KhmerUI.ttf"), // Khmer
+            ('\u{10E5}', "sylfaen.ttf"), // Georgian
+            ('\u{0540}', "sylfaen.ttf"), // Armenian
+            ('\u{1200}', "nyala.ttf"),   // Ethiopic (Amharic)
+            ('\u{13A0}', "plantc.ttf"),  // Cherokee
+        ] {
+            let entry = super::fallback_entry(super::FALLBACK_FONTS, c)
+                .unwrap_or_else(|| panic!("U+{:04X} has no list", c as u32));
+            let files = super::fallback_files(entry, "en");
+            assert!(files.contains(&file), "U+{:04X}: {files:?}", c as u32);
+        }
+    }
+
+    /// #2660: the Georgian language's own name, drawn with Sylfaen where it is the one font
+    /// that has Georgian (Windows 7's fonts folder; here a copy of this Windows' Sylfaen alone).
+    /// Before, it was boxes there. The system's fallback isn't asked here.
+    #[cfg(windows)]
+    #[test]
+    fn georgian_is_drawn_with_sylfaen_where_segoe_ui_lacks_it() {
+        use egui::epaint::text::{Fonts, TextOptions};
+        use egui::{FontFamily, FontId};
+        let Some(dir) = fonts_folder_with(&["sylfaen.ttf"]) else {
+            return;
+        };
+        let provider = super::ScriptFallback {
+            dir: Some(dir.path().to_owned()),
+            code: Some("fr".into()),
+            reading: super::Reading::Here,
+        };
+        let mut fonts = Fonts::new(TextOptions::default(), egui::FontDefinitions::default())
+            .with_font_providers(vec![std::sync::Arc::new(provider)]);
+        let id = FontId::new(13.0, FontFamily::Proportional);
+        let georgian = "\u{10E5}\u{10D0}\u{10E0}\u{10D7}\u{10E3}\u{10DA}\u{10D8}"; // ქართული
+        let armenian = "\u{0540}\u{0561}\u{0575}\u{0565}\u{0580}\u{0565}\u{0576}"; // Հայերեն
+        assert!(fonts.has_glyphs(&id, georgian), "{georgian}");
+        assert!(fonts.has_glyphs(&id, armenian), "{armenian}");
+        let found: Vec<String> = fonts
+            .discovered_fonts()
+            .iter()
+            .map(|f| f.name.clone())
+            .collect();
+        assert_eq!(found, ["fallback:sylfaen.ttf"]);
     }
 
     /// #1605: for a Simplified Chinese interface, no Traditional Chinese or Japanese font comes

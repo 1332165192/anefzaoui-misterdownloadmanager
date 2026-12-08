@@ -1,16 +1,21 @@
-//! A torrent's files on a phone, as a folder tree (#2601): the add sheet's file choice
-//! (torrentphone.rs) and the Torrent files page (torrentfiles.rs) both draw this one list.
+//! A torrent's files as a folder tree (#2601): on a phone, the add sheet's file choice
+//! (torrentphone.rs) and the Torrent files page (torrentfiles.rs) both draw this one list; on
+//! the desktop, Add torrent and Torrent → Files... draw the same model (filetreeview.rs).
 //!
 //! - [`FileTree`], the model (no egui): the torrent's paths as folders and files, each node
 //!   with its files and bytes and how many of them are chosen, kept up to date as they change
 //!   (a folder of 2,000 files taken or left updates that folder and the folders above it, never
 //!   the whole torrent); a folder is all, some or none chosen ([`Tri`]). The open tree is
 //!   flattened into the rows shown, kept until a folder opens or closes or the filter changes.
-//!   A search and a kind of file (audio, video, pictures, archives, other) filter it; "Select
-//!   these" and "Leave these out" act on what the filter shows. Padding files are left out.
+//!   A search (text, patterns such as `*.srt`, a `/regex/`: filematch.rs, compiled once per
+//!   change) and a kind of file (audio, video, pictures, archives, other) filter it: the files
+//!   it shows stay in their folders, which open, and each folder counts, ticks and sizes only
+//!   what it shows; "Select these" and "Leave these out" act on what the filter shows. With
+//!   the filter gone, the folders are open or closed as they were. Padding files are left out.
 //! - [`list`], the page's part: the search box, the kind chips, Select all / Select none /
 //!   Invert, then the rows; only the rows on screen are laid out and drawn, so 10,000 files
-//!   scroll as 10 do. A folder's check takes or leaves it whole, a tap on the row opens it.
+//!   scroll as 10 do. A folder's check takes or leaves it whole (while filtering, what it shows), a tap on the
+//!   row opens it.
 //! - [`bar`], the page's footer: "312 files · 4.2 GB of 38 GB chosen".
 //!
 //! Where the torrent needs one file at least (one already added: Torrent files), an action
@@ -90,13 +95,22 @@ pub struct Entry {
     pub padding: bool,
 }
 
+/// The files a filter shows under a node, and how many of them are chosen.
+#[derive(Clone, Copy, Default)]
+struct Shown {
+    files: u32,
+    bytes: u64,
+    on_files: u32,
+    on_bytes: u64,
+}
+
 /// No parent: a node at the top.
 const TOP: u32 = u32::MAX;
 
 struct Node {
     name: String,
-    /// `name` in lower case, for the search.
-    lower: String,
+    /// A file's path in the torrent, `/` between its parts, for the search (empty: a folder).
+    path: String,
     depth: u16,
     parent: u32,
     /// The end of its subtree in [`FileTree::nodes`]: its descendants are `id + 1..end`.
@@ -120,12 +134,15 @@ pub struct FileTree {
     by_file: HashMap<usize, u32>,
     /// One file stays chosen (a torrent already added).
     keep_one: bool,
-    /// The search box's text, and the search and kind the filter was worked out for.
+    /// The search box's text, and the search and kind the filter was worked out for, the
+    /// search compiled (filematch.rs).
     pub query: String,
     applied: String,
+    matcher: crate::filematch::Matcher,
     kind: Option<Kind>,
-    /// While filtering: the matching files under each node (0: not shown).
-    matches: Vec<u32>,
+    /// While filtering: the matching files under each node, their bytes and how many of them
+    /// are chosen (no files: not shown). Empty: not filtering.
+    shown: Vec<Shown>,
     /// While filtering: which folders are open (all, at first).
     filter_open: Vec<bool>,
     rows: Vec<u32>,
@@ -192,12 +209,14 @@ impl FileTree {
         struct T {
             name: String,
             file: Option<(usize, u64, bool)>,
+            path: String,
             kids: Vec<usize>,
             dirs: HashMap<String, usize>,
         }
         let mut trie = vec![T {
             name: String::new(),
             file: None,
+            path: String::new(),
             kids: Vec::new(),
             dirs: HashMap::new(),
         }];
@@ -215,6 +234,7 @@ impl FileTree {
                         trie.push(T {
                             name: d.to_owned(),
                             file: None,
+                            path: String::new(),
                             kids: Vec::new(),
                             dirs: HashMap::new(),
                         });
@@ -225,9 +245,15 @@ impl FileTree {
                     }
                 };
             }
+            let path = if ps.is_empty() {
+                name.clone()
+            } else {
+                ps.join("/")
+            };
             trie.push(T {
                 name,
                 file: Some((e.index, e.size, e.chosen)),
+                path,
                 kids: Vec::new(),
                 dirs: HashMap::new(),
             });
@@ -259,7 +285,7 @@ impl FileTree {
                 None => (None, 0, 0, false),
             };
             nodes.push(Node {
-                lower: n.name.to_lowercase(),
+                path: n.path.clone(),
                 kind: if file.is_some() {
                     Kind::of(&n.name)
                 } else {
@@ -309,14 +335,15 @@ impl FileTree {
             .into_iter()
             .filter(|k| nodes.iter().any(|n| n.file.is_some() && n.kind == *k))
             .collect();
-        FileTree {
+        let mut tree = FileTree {
             nodes,
             by_file,
             keep_one,
             query: String::new(),
             applied: String::new(),
+            matcher: Default::default(),
             kind: None,
-            matches: Vec::new(),
+            shown: Vec::new(),
             filter_open: Vec::new(),
             rows: Vec::new(),
             rows_stale: true,
@@ -325,7 +352,15 @@ impl FileTree {
             kinds,
             flattened: 0,
             drawn: 0,
+        };
+        // Off-screen test copies (screenshots, nothing typed): a search typed in already.
+        if crate::offscreen()
+            && let Ok(q) = std::env::var("MDM_TEST_FILE_SEARCH")
+        {
+            tree.query = q;
+            tree.apply_query();
         }
+        tree
     }
 
     fn tops(&self) -> impl Iterator<Item = u32> + '_ {
@@ -367,13 +402,47 @@ impl FileTree {
     }
 
     /// How much of node `m` is chosen.
+    /// While filtering, of the files it shows.
     pub fn tri(&self, m: u32) -> Tri {
-        let n = &self.nodes[m as usize];
-        match n.on_files {
+        let (files, _, on, _) = self.counts(m);
+        match on {
             0 => Tri::None,
-            k if k == n.files => Tri::All,
+            k if k == files => Tri::All,
             _ => Tri::Some,
         }
+    }
+
+    /// Node `m`'s files, their bytes, and how many of them (and their bytes) are chosen; while
+    /// filtering, of the files it shows.
+    pub fn counts(&self, m: u32) -> (u32, u64, u32, u64) {
+        if let Some(s) = self.shown.get(m as usize) {
+            return (s.files, s.bytes, s.on_files, s.on_bytes);
+        }
+        let n = &self.nodes[m as usize];
+        (n.files, n.bytes, n.on_files, n.on_bytes)
+    }
+
+    /// Node `m`'s name.
+    pub fn name(&self, m: u32) -> &str {
+        &self.nodes[m as usize].name
+    }
+
+    /// How deep node `m` is (0: at the top).
+    pub fn depth(&self, m: u32) -> u16 {
+        self.nodes[m as usize].depth
+    }
+
+    /// Node `m`'s file index in the torrent; None for a folder.
+    pub fn file(&self, m: u32) -> Option<usize> {
+        self.nodes[m as usize].file
+    }
+
+    /// Opens every folder less than `depth` deep, closes the others (as the tree starts).
+    pub fn open_to(&mut self, depth: u16) {
+        for n in &mut self.nodes {
+            n.open = n.file.is_none() && n.depth < depth;
+        }
+        self.rows_stale = true;
     }
 
     /// Whether what is chosen changed since the last call: the caller applies it once, however
@@ -463,12 +532,20 @@ impl FileTree {
         if changed {
             self.changed = true;
         }
+        if self.filtering() {
+            self.count_shown();
+        }
     }
 
-    /// A tap on node `m`'s check: all of it chosen, unless it already is, then none.
+    /// A tap on node `m`'s check: all of it chosen, unless it already is, then none. While
+    /// filtering, a folder's takes or leaves the files it shows.
     pub fn toggle(&mut self, m: u32) {
         let on = self.tri(m) != Tri::All;
         let end = self.nodes[m as usize].end;
+        if self.filtering() && self.nodes[m as usize].file.is_none() {
+            self.set_shown(m..end, on);
+            return;
+        }
         let keep = (!on).then(|| self.first_on(m..end)).flatten();
         let changed = self.set_subtree(m, on);
         self.after(changed, keep);
@@ -508,26 +585,42 @@ impl FileTree {
 
     /// Whether a search or a kind filters the list.
     pub fn filtering(&self) -> bool {
-        !self.matches.is_empty()
+        !self.shown.is_empty()
+    }
+
+    /// The search is a regular expression that isn't valid: it filters nothing.
+    pub fn query_invalid(&self) -> bool {
+        self.matcher.invalid()
     }
 
     /// The files the filter shows.
     pub fn matching(&self) -> u64 {
+        self.shown_total().0
+    }
+
+    /// The files the filter shows and their bytes.
+    pub fn shown_total(&self) -> (u64, u64) {
         if !self.filtering() {
-            return 0;
+            return (0, 0);
         }
-        self.tops()
-            .map(|t| u64::from(self.matches[t as usize]))
-            .sum()
+        self.tops().fold((0, 0), |(f, b), t| {
+            let s = &self.shown[t as usize];
+            (f + u64::from(s.files), b + s.bytes)
+        })
     }
 
     /// "Select these" (`on`) or "Leave these out": every file the filter shows.
     pub fn set_matching(&mut self, on: bool) {
+        self.set_shown(0..self.nodes.len() as u32, on);
+    }
+
+    /// Chooses (`on`) or leaves the files among `range` that the filter shows.
+    fn set_shown(&mut self, range: std::ops::Range<u32>, on: bool) {
         if !self.filtering() {
             return;
         }
-        let hits: Vec<u32> = (0..self.nodes.len() as u32)
-            .filter(|&m| self.nodes[m as usize].file.is_some() && self.matches[m as usize] > 0)
+        let hits: Vec<u32> = range
+            .filter(|&m| self.nodes[m as usize].file.is_some() && self.shown[m as usize].files > 0)
             .collect();
         let keep = (!on).then(|| self.first_on(hits.iter().copied())).flatten();
         let mut changed = false;
@@ -562,50 +655,64 @@ impl FileTree {
         }
     }
 
-    /// Takes the search box's text (`query`) as the filter, if it changed.
+    /// Takes the search box's text (`query`) as the filter, if it changed (compiled then,
+    /// once: filematch.rs).
     pub fn apply_query(&mut self) {
-        let q = self.query.trim().to_lowercase();
+        let q = self.query.trim();
         if q != self.applied {
-            self.applied = q;
+            self.applied = q.to_owned();
+            self.matcher = crate::filematch::Matcher::new(q);
             self.refilter();
         }
     }
 
-    /// The files a search for `q` (with the kind chosen) shows: a file whose name holds it, or
-    /// that is in a folder whose name does; and the folders above them. Every folder shown
+    /// The files the search (with the kind chosen) shows: those whose path matches it (so a
+    /// folder's name finds what is in it), and the folders above them. Every folder shown
     /// starts open.
     fn refilter(&mut self) {
         self.rows_stale = true;
-        let q = self.applied.as_str();
-        if q.is_empty() && self.kind.is_none() {
-            self.matches = Vec::new();
+        if self.matcher.is_empty() && self.kind.is_none() {
+            self.shown = Vec::new();
             self.filter_open = Vec::new();
             return;
         }
-        let mut matches = vec![0u32; self.nodes.len()];
-        // Below a folder whose name matched, up to the end of its subtree.
-        let mut named_until = 0u32;
+        let mut shown = vec![Shown::default(); self.nodes.len()];
         for (m, n) in self.nodes.iter().enumerate() {
-            let hit = !q.is_empty() && n.lower.contains(q);
-            if n.file.is_none() {
-                if hit {
-                    named_until = named_until.max(n.end);
-                }
-                continue;
+            if n.file.is_some()
+                && self.kind.is_none_or(|k| k == n.kind)
+                && self.matcher.matches(&n.path)
+            {
+                shown[m].files = 1;
             }
-            let named = q.is_empty() || hit || (m as u32) < named_until;
-            if named && self.kind.is_none_or(|k| k == n.kind) {
-                matches[m] = 1;
+        }
+        self.shown = shown;
+        self.count_shown();
+        self.filter_open = vec![true; self.nodes.len()];
+    }
+
+    /// The shown files' bytes and what is chosen of them, every folder counted from its files.
+    fn count_shown(&mut self) {
+        for (s, n) in self.shown.iter_mut().zip(&self.nodes) {
+            if n.file.is_some() {
+                let hit = s.files > 0;
+                s.bytes = if hit { n.bytes } else { 0 };
+                s.on_files = if hit { n.on_files } else { 0 };
+                s.on_bytes = if hit { n.on_bytes } else { 0 };
+            } else {
+                *s = Shown::default();
             }
         }
         for m in (0..self.nodes.len()).rev() {
             let p = self.nodes[m].parent;
             if p != TOP {
-                matches[p as usize] += matches[m];
+                let s = self.shown[m];
+                let x = &mut self.shown[p as usize];
+                x.files += s.files;
+                x.bytes += s.bytes;
+                x.on_files += s.on_files;
+                x.on_bytes += s.on_bytes;
             }
         }
-        self.matches = matches;
-        self.filter_open = vec![true; self.nodes.len()];
     }
 
     /// Opens or closes folder `m` (only while it is shown as it is now: filtered or not).
@@ -638,7 +745,7 @@ impl FileTree {
             let mut m = 0usize;
             while m < self.nodes.len() {
                 let n = &self.nodes[m];
-                if filtering && self.matches[m] == 0 {
+                if filtering && self.shown[m].files == 0 {
                     m = n.end as usize;
                     continue;
                 }
@@ -656,6 +763,11 @@ impl FileTree {
             }
             self.rows = rows;
         }
+        &self.rows
+    }
+
+    /// The rows [`FileTree::rows`] made last (a painter holding the tree while it draws them).
+    pub fn last_rows(&self) -> &[u32] {
         &self.rows
     }
 
@@ -701,8 +813,9 @@ pub fn chosen_text(tree: &FileTree) -> String {
 }
 
 /// A folder's summary: "312 of 2,000 files · 4.1 GB".
-fn folder_text(n: &Node) -> String {
-    let files = u64::from(n.files);
+fn folder_text(tree: &FileTree, m: u32) -> String {
+    let (files, bytes, on, _) = tree.counts(m);
+    let files = u64::from(files);
     crate::i18n::fmt(
         &crate::i18n::tn(
             files,
@@ -711,8 +824,8 @@ fn folder_text(n: &Node) -> String {
             "{chosen} of {n} files · {size}",
         ),
         &[
-            ("chosen", &crate::i18n::integer(u64::from(n.on_files))),
-            ("size", &crate::i18n::ltr(&crate::model::size(n.bytes))),
+            ("chosen", &crate::i18n::integer(u64::from(on))),
+            ("size", &crate::i18n::ltr(&crate::model::size(bytes))),
         ],
     )
 }
@@ -815,10 +928,19 @@ pub fn list(
             sr.shrink2(vec2(dp::MARGIN, 8.0)),
             id.with("search"),
             &mut tree.query,
-            // i18n: the phone's torrent files: the hint in the search box over the list of files
-            crate::i18n::t("Search files"),
+            crate::filematch::hint(),
         );
         tree.apply_query();
+        if tree.query_invalid() {
+            kit::paragraph(
+                ui,
+                crate::filematch::invalid_text(),
+                Type::BodyMedium.font(),
+                t.error,
+                8.0,
+                0.0,
+            );
+        }
     }
     if many && tree.kinds().len() > 1 {
         let kinds = tree.kinds().to_vec();
@@ -978,7 +1100,7 @@ fn row(
     let name = crate::i18n::isolate(&n.name);
     let sub = match n.file {
         Some(i) => summary(i, state == Tri::All),
-        None => folder_text(n),
+        None => folder_text(tree, m),
     };
     let mut tap = RowTap::None;
     if is_dir {
@@ -1284,8 +1406,11 @@ mod tests {
         // Leave the covers out, then bring them back.
         tree.set_matching(false);
         assert_eq!(tree.chosen().0, 9_800);
+        // While filtering, a folder's check is of the files it shows (all covers out); the
+        // whole folder is partly chosen.
         let set = tree.rows()[0];
-        assert_eq!(tree.tri(set), Tri::Some);
+        assert_eq!(tree.tri(set), Tri::None);
+        assert_eq!(tree.node(set).on_files, 9_800);
         tree.set_matching(true);
         assert_eq!(tree.chosen().0, 10_000);
         // No filter: the tree as it was (one top folder open, albums closed).
@@ -1303,6 +1428,97 @@ mod tests {
         assert_eq!(Kind::of("a.flac"), Kind::Audio);
         assert_eq!(Kind::of("readme"), Kind::Other);
         assert_eq!(Kind::of("a.nfo"), Kind::Other);
+    }
+
+    /// A show: two seasons with videos, subtitles beside them and in Subs folders, samples.
+    fn show() -> FileTree {
+        let paths = [
+            ("Show/Season 1/E01.mkv", 700),
+            ("Show/Season 1/E01.srt", 1),
+            ("Show/Season 1/Subs/E01.ar.srt", 2),
+            ("Show/Season 1/Sample/e01-sample.mkv", 30),
+            ("Show/Season 2/E01.mkv", 800),
+            ("Show/Season 2/E01.srt", 3),
+            ("Show/Season 2/Subs/E01.ar.srt", 4),
+            ("Show/Extras/Making of.mp4", 500),
+            ("Show/readme.txt", 5),
+        ];
+        let files = paths.iter().enumerate().map(|(i, (p, s))| entry(i, p, *s));
+        FileTree::new(files, false)
+    }
+
+    fn search(tree: &mut FileTree, q: &str) -> Vec<String> {
+        tree.query = q.into();
+        tree.apply_query();
+        names(tree)
+    }
+
+    #[test]
+    fn a_pattern_shows_its_files_in_their_folders() {
+        let mut tree = show();
+        // As it starts: the one top folder open, the seasons closed.
+        assert_eq!(tree.rows().len(), 5);
+        let rows = search(&mut tree, "*.srt");
+        assert_eq!(
+            rows,
+            [
+                "Show",
+                "  Season 1",
+                "    Subs",
+                "      E01.ar.srt",
+                "    E01.srt",
+                "  Season 2",
+                "    Subs",
+                "      E01.ar.srt",
+                "    E01.srt",
+            ]
+        );
+        assert_eq!(tree.shown_total(), (4, 10));
+        let show = tree.rows()[0];
+        let season1 = tree.rows()[1];
+        // A folder counts what it shows: 2 files, 3 bytes, all chosen.
+        assert_eq!(tree.counts(season1), (2, 3, 2, 3));
+        // Its check leaves out the subtitles it shows, and nothing else.
+        tree.toggle(season1);
+        assert!(tree.take_changed());
+        assert_eq!(tree.counts(season1), (2, 3, 0, 0));
+        assert_eq!(tree.tri(season1), Tri::None);
+        assert_eq!(tree.tri(show), Tri::Some);
+        assert!(tree.is_chosen(0) && !tree.is_chosen(1) && !tree.is_chosen(2));
+        assert_eq!(tree.chosen(), (7, 2_042));
+        // Leave these out / Select these: every file shown.
+        tree.set_matching(false);
+        assert_eq!(tree.chosen(), (5, 2_035));
+        assert_eq!(tree.tri(show), Tri::None);
+        tree.set_matching(true);
+        assert_eq!(tree.chosen(), (9, 2_045));
+        // Paths, excludes and a regular expression.
+        assert_eq!(
+            search(&mut tree, "Season 1/*.srt"),
+            ["Show", "  Season 1", "    E01.srt"]
+        );
+        assert_eq!(search(&mut tree, "*.mkv !*sample*").len(), 5);
+        assert_eq!(
+            search(&mut tree, r"/season 2/.*\.srt$/"),
+            [
+                "Show",
+                "  Season 2",
+                "    Subs",
+                "      E01.ar.srt",
+                "    E01.srt",
+            ]
+        );
+        // A closed folder while filtering hides its rows; the tree's own stay as they were.
+        let season2 = tree.rows()[1];
+        tree.toggle_open(season2);
+        assert_eq!(tree.rows().len(), 2);
+        // A bad expression filters nothing and says so.
+        assert_eq!(search(&mut tree, "/(oops/").len(), 5);
+        assert!(tree.query_invalid() && !tree.filtering());
+        // Cleared: the tree as it was.
+        assert_eq!(search(&mut tree, "").len(), 5);
+        assert!(!tree.query_invalid());
+        assert!(tree.is_open(show) && !tree.is_open(season1));
     }
 
     #[test]

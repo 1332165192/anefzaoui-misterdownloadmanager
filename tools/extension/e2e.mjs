@@ -43,7 +43,9 @@
 // nothing and says so, never the feed: sample pages served at LinkedIn's, Facebook's, X's,
 // Instagram's, Reddit's, TikTok's, Vimeo's, Dailymotion's addresses, #689), preview (the video button kept over a hover-to-play
 // preview the page stopped as the pointer went to it, #503), ytpreview (the same over YouTube's own
-// preview, a click sending the preview's video, not the one its main player watched last, #1271), steady (the video button keeping one place over
+// preview, a click sending the preview's video, not the one its main player watched last, #1271),
+// embedcover (a YouTube player embedded under a page's own layer, as a webinar room has it: the
+// page's button over it, its click naming the embedded video with the page as referrer, #1965), steady (the video button keeping one place over
 // a preview that grows and shows its own buttons while hovered, #560), player (one place over a
 // player whose settings button comes and goes as the pointer moves, #899), bilibili (one free
 // corner over Bilibili's player, clear of its feedback button under the button's end, kept as the
@@ -1870,8 +1872,12 @@ const GO_AT = `function () {
 }`;
 const mainPart = async (session, b) => {
   const go = session.pill ? await session.pill(GO_AT).catch(() => null) : null;
-  return go && go.w ? go.x : b.l + 14;
+  return go && go.w ? go.x : b.l + 28;
 };
+const gripAt = (session) => until("the drag grip", 5000, () => session.pill(`function () {
+  const r = this.querySelector(".grip")?.getBoundingClientRect();
+  return JSON.stringify(r?.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null);
+}`));
 
 // The button's menu, then "All qualities and subtitles…" in it (openInMdm): the app's Download
 // video window opens; the address it shows.
@@ -1934,9 +1940,10 @@ async function videoButton(session, never) {
   // Dropped with its corner where the corner spot is (8 px in): a drop stays where it lands, only
   // within 12 px of a corner is it put in it (#1923).
   b = await hover(session, v);
-  await session.mouse(b.l + 14, (b.t + b.b) / 2, "down");
-  await session.mouse(b.l + 30, (b.t + b.b) / 2 + 20);
-  const drop = { x: v.l + 8 + 14, y: v.b - 8 - (b.b - b.t) / 2 };
+  const grip = await gripAt(session);
+  await session.mouse(grip.x, grip.y, "down");
+  await session.mouse(grip.x + 16, grip.y + 20);
+  const drop = { x: v.l + 8 + grip.x - b.l, y: v.b - 8 - (b.b - grip.y) };
   await session.mouse(drop.x, drop.y);
   await session.mouse(drop.x, drop.y, "up");
   await sleep(300);
@@ -1952,7 +1959,20 @@ async function videoButton(session, never) {
   if (!b) throw new Error("no button after a reload");
   near(b.l, v.l + 8, "after a reload: left edge");
   near(b.b, v.b - 8, "after a reload: bottom");
-  if (!never) return "shown, clicked (its file downloaded, Show), its menu's window, dragged, kept";
+  // #2635: only its grip moves it: pressed on its main part and moved, it stays where it is.
+  {
+    const at = { x: await mainPart(session, b), y: (b.t + b.b) / 2 };
+    await session.mouse(at.x, at.y, "down");
+    await session.mouse(at.x + 30, at.y - 30);
+    await session.mouse(at.x + 60, at.y - 60);
+    await session.mouse(at.x + 60, at.y - 60, "up");
+    await sleep(300);
+    const still = await rect(session, "mdm-video-button");
+    near(still.l, v.l + 8, "its main part pressed and moved: left edge");
+    near(still.b, v.b - 8, "its main part pressed and moved: bottom");
+    if (appWindows(appPid()).includes(VIDEO_WINDOW)) throw new Error("a press on its main part let go off it opened the video window");
+  }
+  if (!never) return "shown, clicked (its file downloaded, Show), its menu's window, dragged by its grip (not its main part), kept";
   const listed = () => {
     try {
       const s = JSON.parse(fs.readFileSync(path.join(data, "downloads.json"), "utf8").replace(/^\uFEFF/, "")).settings;
@@ -2093,9 +2113,9 @@ async function calmButton(session) {
     await sleep(300);
   };
   const form = () => session.pill(PILL_STATE);
-  // A drag of the button's main part from where it is to (x, y), as a person makes it.
-  const drag = async (b, x, y) => {
-    const from = { x: await mainPart(session, b), y: (b.t + b.b) / 2 };
+  // A drag of the button's grip to (x, y), as a person makes it.
+  const drag = async (x, y) => {
+    const from = await gripAt(session);
     await session.mouse(from.x, from.y, "down");
     await session.mouse(from.x + 6, from.y + 6);
     await session.mouse((from.x + x) / 2, (from.y + y) / 2);
@@ -2191,7 +2211,7 @@ async function calmButton(session) {
     outsideEnd(b, v, rtl, "the big player: its own place");
     near(b.b, v.t - 6, "the big player: above it");
     const corner = rtl ? v.l + 20 : v.r - 20;
-    b = await drag(b, corner, v.b + 30);
+    b = await drag(corner, v.b + 30);
     if (!b) throw new Error("the button went with the drag");
     near(b.t, v.b + 6, "outside: its top, 6 px under the player");
     if (rtl) near(b.l, v.l, "outside: at the player's left end");
@@ -2226,7 +2246,7 @@ async function calmButton(session) {
     // snaps to), and there after a reload; its menu puts it back in its corner again.
     {
       const mx = (v.l + v.r) / 2, my = (v.t + v.b) / 2;
-      b = await drag(b, mx + (b.r - b.l) / 2 - 10, my);
+      b = await drag(mx + (b.r - b.l) / 2 - 10, my);
       if (!b) throw new Error("the button went with the drag to the middle");
       const cx = (b.l + b.r) / 2, cy = (b.t + b.b) / 2;
       if (Math.abs(cy - my) > 40 || b.t < v.t + 30 || b.b > v.b - 30 || b.l < v.l + 30 || b.r > v.r - 30) throw new Error(`dropped in the middle, it went to ${JSON.stringify(b)} (player ${JSON.stringify(v)})`);
@@ -2270,7 +2290,7 @@ async function calmButton(session) {
 
     // 6. Over the player's middle again, then the popup's Reset: back in its own place in the
     // open tab, no reload.
-    b = await drag(b, (v.l + v.r) / 2 + (b.r - b.l) / 2 - 10, (v.t + v.b) / 2);
+    b = await drag((v.l + v.r) / 2 + (b.r - b.l) / 2 - 10, (v.t + v.b) / 2);
     if (!b || b.t < v.t + 30 || b.b > v.b - 30) throw new Error(`dropped in the middle again, it went to ${JSON.stringify(b)}`);
     await session.mouse(5, 5);
     const popup = await session.tab(`${session.base}popup.html`);
@@ -4755,6 +4775,73 @@ thumb.addEventListener("mouseleave", () => { preview.classList.add("off"); docum
     await t.session.mouse(5, 5);
     await until("the button gone after the pointer left", 6000, async () => !(await rect(t.session, "mdm-video-button")));
     return `kept over the stopped preview, sent watch?v=${PREVIEW} (not the main player's ${WATCHED}), gone after`;
+  },
+
+  // #1965: a YouTube player embedded in a page under a layer of the page's own, as a webinar room
+  // has it (its viewers can't reach the player's controls): the pointer never reaches the player's
+  // frame. Pages answered here, the room at room.example.test and the player at www.youtube.com
+  // (nothing from YouTube). Over the layer, the room's copy of the add-on shows the button above
+  // the player, uncovered; its click names the embedded video, with the room as referrer and no
+  // stream of the room's. What the click asks MDM is caught in the extension and not sent (Chromium:
+  // its service worker), so no look-up reaches YouTube. A player the pointer reaches (no layer)
+  // stays its frame's: the room shows no button of its own over it. Firefox: the same, but no
+  // click (nothing there to catch its message in).
+  async embedcover(t) {
+    const s = t.session;
+    const click = Boolean(s.inExtension);
+    const ID = "lab-video1";
+    const watch = `https://www.youtube.com/watch?v=${ID}`;
+    const embed = `<!doctype html><meta charset=utf-8><title>embed</title><style>body{margin:0}#movie_player{position:relative;width:640px;height:360px;overflow:hidden;background:#20242c}video{position:absolute;left:0;top:-360px;width:640px;height:360px}</style><div id=movie_player class=html5-video-player><div class=html5-video-container><video class="video-stream html5-main-video"></video></div></div>`;
+    const room = (cover) => `<!doctype html><meta charset=utf-8><title>Day 5: a class</title>
+<style>:root{color-scheme:light dark}body{margin:0;font:14px sans-serif}#stage{position:absolute;left:60px;top:90px;width:640px;height:360px}#stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0}#cover{position:absolute;inset:0}</style>
+<div id=stage><iframe id=yt src="https://www.youtube.com/embed/${ID}?autoplay=1&controls=0&enablejsapi=1" allow=autoplay></iframe>${cover ? "<div id=cover></div>" : ""}</div>`;
+    await s.serve(["room.example.test", "www.youtube.com"], (url) => {
+      const u = new URL(url);
+      if (u.hostname === "www.youtube.com") return u.pathname === `/embed/${ID}` ? { status: 200, type: "text/html", body: embed } : { status: 404, type: "text/plain", body: "" };
+      return { status: 200, type: "text/html", body: room(u.pathname === "/live") };
+    });
+    // What the button asks MDM (its look-up, the Download video window), kept and answered
+    // "not sent" here.
+    if (click) await s.inExtension(`(() => { globalThis.e2eNative = globalThis.e2eNative || native; globalThis.e2eAsked = []; native = (m, ms) => (m && (m.videoLookup || m.video) ? (e2eAsked.push(m), Promise.resolve({ ok: false })) : e2eNative(m, ms)); return true; })()`);
+    try {
+      await s.navigate("http://room.example.test/live");
+      const stage = await until("the room's player", 10000, () => rect(s, "#stage"));
+      const b = await hover(s, stage);
+      // E2E_SHOTS (Chromium): the room's player, button or none, for a pull request:
+      // <lang>-<scheme>-embedcover.png.
+      if (process.env.E2E_SHOTS && s.shot) {
+        await sleep(400); // sleep-ok: the button's fade-in ends before the picture
+        const name = `${process.env.E2E_LANG || "en"}-${process.env.E2E_COLOR_SCHEME || "light"}-embedcover.png`;
+        await s.shot(path.join(path.resolve(process.env.E2E_SHOTS), name), { l: stage.l - 16, t: stage.t - 56, r: stage.r + 16, b: stage.b + 16 });
+      }
+      if (!b) throw new Error("no button over the room's player (under its layer)");
+      const shown = await surveyButton(s);
+      if (shown && shown.b.covered) throw new Error(`the button is covered by <${shown.b.covered}>`);
+      const where = surveyWhere(b, stage);
+      if (!/^outside top /.test(where)) throw new Error(`the button is ${where}`);
+      let named = "not clicked";
+      if (click) {
+        await s.mouse(await mainPart(s, b), (b.t + b.b) / 2, "click");
+        const asked = await until("what the click asks MDM", 15000, () => s.inExtension("JSON.stringify(e2eAsked)").then((a) => JSON.parse(a).at(-1)));
+        const sent = asked.videoLookup || { page: asked.url, src: asked.src, referrer: asked.referrer };
+        if (sent.page !== watch) throw new Error(`the click named ${sent.page}, not ${watch}`);
+        if (sent.referrer !== "http://room.example.test/live") throw new Error(`its referrer: ${sent.referrer}`);
+        if (sent.src) throw new Error(`a stream went with it: ${sent.src}`);
+        named = `the click named watch?v=${ID} (${asked.videoLookup ? "its look-up" : "the Download video window"}), the room as referrer, no stream`;
+      }
+      // No layer: the frame's own copy's (the room's shows nothing over it).
+      await s.mouse(5, 5);
+      await s.navigate("http://room.example.test/open");
+      const open = await until("the open player", 10000, () => rect(s, "#stage"));
+      for (let i = 0; i < 10; i++) {
+        await s.mouse((open.l + open.r) / 2 + (i % 3) * 7, (open.t + open.b) / 2 + (i % 2) * 7);
+        await sleep(200); // sleep-ok: the room's copy gets a frame to show a button it shouldn't
+        if (await rect(s, "mdm-video-button")) throw new Error("the room showed its own button over a player the pointer reaches");
+      }
+      return `over the room's layer: ${where}, uncovered; ${named}; no room's button over an open player`;
+    } finally {
+      if (click) await s.inExtension("(native = globalThis.e2eNative || native, refreshRules().then(() => true))").catch(() => {});
+    }
   },
 
   // #899: a site's player shows its own settings button at the top right while the pointer moves

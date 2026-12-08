@@ -160,8 +160,24 @@ impl RuntimeProbe {
     }
 }
 
-/// Whether to offer the helpers at this start: never asked, and one of them is missing (ffmpeg
-/// counts only where MDM can install one, Windows; elsewhere the system's is used).
+/// Whether MDM downloads a copy of its own of `t` on this system and processor: yt-dlp almost
+/// everywhere (in Windows 7's build, where yt-dlp's own Windows builds no longer start, the
+/// maintainer's builds for Windows 7 that MDM's signed list names, mdm_tools' `win7`), gallery-dl
+/// not on macOS nor Linux on ARM, ffmpeg on Windows only (MDM's own build, #2316, for x64, ARM64
+/// and 32-bit), Node.js where nodejs.org has a build (not Windows 7, whose yt-dlp comes with
+/// QuickJS). Where it doesn't, the person's own program (Helpers' "Use another program") or the
+/// system's is used (docs/windows-7.md).
+fn has_own(t: Tool) -> bool {
+    match t {
+        Tool::YtDlp => mdm_tools::ytdlp_asset().is_some(),
+        Tool::Ffmpeg => mdm_tools::ffmpeg::available(),
+        Tool::GalleryDl => mdm_tools::gallery::asset().is_some(),
+        Tool::Node => mdm_tools::jsruntime::available(),
+    }
+}
+
+/// Whether to offer the helpers at this start: never asked, and one of them is missing that MDM
+/// can install here ([`has_own`]: ffmpeg only on Windows, where the system has none).
 pub fn worth_asking() -> bool {
     // Android: ffmpeg, Python and QuickJS come in the app (mdm-tools' android.rs), and yt-dlp is
     // offered the first time a video is downloaded: nothing to ask at the first start.
@@ -171,8 +187,8 @@ pub fn worth_asking() -> bool {
     let Some(dir) = mdm_tools::tools_dir() else {
         return false;
     };
-    mdm_tools::installed(&dir).is_none()
-        || (cfg!(windows) && mdm_tools::ffmpeg::installed(&dir).is_none())
+    (has_own(Tool::YtDlp) && mdm_tools::installed(&dir).is_none())
+        || (has_own(Tool::Ffmpeg) && mdm_tools::ffmpeg::installed(&dir).is_none())
 }
 
 /// The first row of the page's rows: where they start under the window's banner and steps.
@@ -270,13 +286,14 @@ impl Offer {
     }
 
     /// Whether `t` can be installed from here now: missing, not under way, and MDM has a copy of
-    /// it for this system (ffmpeg only on Windows: elsewhere the system's is used).
+    /// it for this system ([`has_own`]: ffmpeg only on Windows).
     fn installable(&self, t: Tool) -> bool {
         self.dir.is_some()
             && self.reading.is_none()
             && !self.have.of(t)
             && !self.installing(t)
-            && (t != Tool::Ffmpeg || cfg!(windows))
+            && has_own(t)
+            && !(t == Tool::YtDlp && crate::winupdate::needed())
     }
 
     /// Install MDM's own copy of `t` in the background (`mdm_tools::autoupdate::install_own`:
@@ -386,7 +403,16 @@ impl Offer {
         // The column of the rows' buttons and states, as wide as the widest Install in this
         // language (#192).
         let rows = self.rows();
-        let labels: Vec<&str> = rows.iter().map(|t| install_label(*t)).collect();
+        let mut labels: Vec<&str> = rows.iter().map(|t| install_label(*t)).collect();
+        // Windows 7 without the update its yt-dlp needs: yt-dlp's row offers that instead.
+        let update_row = crate::winupdate::needed();
+        if update_row {
+            labels.push(crate::winupdate::button_label());
+            if crate::winupdate::busy() {
+                ui.ctx()
+                    .request_repaint_after(std::time::Duration::from_millis(250));
+            }
+        }
         let trail = labels
             .iter()
             .map(|l| winui::button_fit_width(&p, l, 110.0, 200.0))
@@ -396,6 +422,17 @@ impl Offer {
         let mut y = ROWS_TOP;
         for (k, t) in rows.iter().copied().enumerate() {
             let (icon, name, what) = row_text(t, self.dir.as_deref());
+            let update_here = update_row && t == Tool::YtDlp && !self.installing(t);
+            let (what, what_color) = if update_here {
+                let color = if crate::winupdate::failed() {
+                    winui::ERROR()
+                } else {
+                    muted
+                };
+                (crate::winupdate::status(), color)
+            } else {
+                (what, muted)
+            };
             icon.image(true)
                 .paint_at(ui, r(o, 22.0, y + 2.0, 32.0, 32.0));
             let name_rc = winui::text_font(
@@ -414,13 +451,30 @@ impl Offer {
                 o.x + 68.0,
                 o.y + y + 29.0,
                 &what,
-                muted,
+                what_color,
                 o.x + trail_x - 12.0,
                 14.0,
                 ("helpers-what", k),
             );
-            // Its state, at the row's end: there, downloading, or its Install button.
-            if self.have.of(t) {
+            // Its state, at the row's end: the Windows update yt-dlp needs first (Windows 7),
+            // there, downloading, or its Install button.
+            if update_here {
+                let b = winui::button(
+                    ui,
+                    r(o, trail_x, y + 2.0, trail, 25.0),
+                    crate::winupdate::button_label(),
+                    if crate::winupdate::offerable() {
+                        ButtonKind::Normal
+                    } else {
+                        ButtonKind::Disabled
+                    },
+                    false,
+                    None,
+                );
+                if b.clicked() {
+                    crate::winupdate::start(rt, ui.ctx());
+                }
+            } else if self.have.of(t) {
                 // i18n: the first start's video helpers: beside a helper that is there already (MDM's own copy or the system's)
                 let there = crate::i18n::t("Installed");
                 // A drawn check before it (#2008), the same on every system.
@@ -680,8 +734,21 @@ fn row_text(t: Tool, dir: Option<&std::path::Path>) -> (Icon, &'static str, Stri
     }
 }
 
-/// The promise under the helpers: free, official and checked; three of them with Node.js.
+/// The promise under the helpers: free, official and checked; three of them with Node.js. In
+/// Windows 7's build, whose yt-dlp is the maintainer's build for Windows 7 (not yt-dlp's own
+/// release), checked against MDM's signed list as its ffmpeg is: said as it is.
 fn promise(node: bool) -> (Icon, &'static str, &'static str) {
+    if mdm_tools::update::WINDOWS_7 {
+        return (
+            Icon::HelperChecked,
+            // i18n: a promise in the helpers window of MDM's Windows 7 version: the helpers are free, open source and checked
+            "Free, open source and checked",
+            crate::i18n::t(
+                // i18n: the first start's helpers window in MDM's Windows 7 version: yt-dlp's own builds no longer run on Windows 7, so MDM gets a yt-dlp built for Windows 7 (with QuickJS, the JavaScript runtime YouTube needs) and ffmpeg, and checks each file against the list of checked builds MDM publishes and signs (yt-dlp, ffmpeg and QuickJS are program names)
+                "Both are open source. MDM gets ffmpeg and a yt-dlp built for Windows 7 (with QuickJS for YouTube) with its own downloader and checks each file against MDM's signed list before it runs. About 30 MB, once.",
+            ),
+        );
+    }
     (
         Icon::HelperChecked,
         // i18n: a promise in the helpers window: the helpers are free, official and checked
@@ -1314,20 +1381,27 @@ impl Programs {
                 .filter(|c| h == Helper::GalleryDl && mdm_tools::gallery::too_old(&c.version));
             let checking = self.checking.as_ref().is_some_and(|(c, _)| *c == h);
             let downloading = self.installing.as_ref().is_some_and(|(i, _)| *i == h);
-            // Whether MDM downloads a copy of its own on this system and processor: yt-dlp
-            // almost everywhere, gallery-dl not on macOS nor Linux on ARM, ffmpeg on Windows
-            // only (MDM's own build, #2316, for x64, ARM64 and 32-bit).
-            let has_own = match h {
-                Helper::YtDlp => mdm_tools::ytdlp_asset().is_some(),
-                Helper::GalleryDl => mdm_tools::gallery::asset().is_some(),
-                Helper::Ffmpeg => mdm_tools::ffmpeg::available(),
-            };
+            // Whether MDM downloads a copy of its own on this system and processor: where it
+            // doesn't, the row says so and offers "Use another program" (docs/windows-7.md).
+            let has_own = has_own(tool_of(h));
             // MDM's own copy, where MDM has one for this system and processor: back from the
             // person's own program, in place of the system's (which may be the person's to keep
             // up to date, #452, #571), or installed where there is none yet (#1801).
             let own_button =
                 OwnButton::of(mine, found.map(mdm_tools::Installed::is_system), has_own);
+            // Windows 7 without the update its yt-dlp needs: yt-dlp's row says so and offers it
+            // in place of MDM's own copy, unless another program is the one in use.
+            let update_here = h == Helper::YtDlp
+                && crate::winupdate::needed()
+                && !mine
+                && !found.is_some_and(mdm_tools::Installed::is_system)
+                && !downloading;
+            if update_here && crate::winupdate::busy() {
+                ui.ctx()
+                    .request_repaint_after(std::time::Duration::from_millis(250));
+            }
             let status = match (too_old, found) {
+                _ if update_here => crate::winupdate::status_short(),
                 _ if downloading => downloading_own(self.dir.as_deref(), tool_of(h)),
                 _ if checking => {
                     // i18n: Video helpers: a program just chosen is being checked
@@ -1380,7 +1454,11 @@ impl Programs {
                 o.x + INSET,
                 y + 36.0,
                 &status,
-                winui::MUTED(),
+                if update_here && crate::winupdate::failed() {
+                    winui::ERROR()
+                } else {
+                    winui::MUTED()
+                },
                 o.x + 486.0,
                 false,
                 Some(h.name()),
@@ -1397,7 +1475,11 @@ impl Programs {
             };
             self.update_row(ui, &p, o, y, name_end, tool_of(h), updates, rt);
             let busy = self.busy();
-            let own_label = own_button.label(tool_of(h));
+            let own_label = if update_here {
+                crate::winupdate::button_label()
+            } else {
+                own_button.label(tool_of(h))
+            };
             // As wide as their labels in this language (#192), side by side from the left.
             let [other_at, own_at] = winui::button_row_from_left(
                 &p,
@@ -1456,7 +1538,13 @@ impl Programs {
                 ui,
                 r(o, own_at.0, y - o.y + 46.0, own_at.1, 21.0),
                 own_label,
-                if own_button != OwnButton::Off && !busy {
+                if update_here {
+                    if crate::winupdate::offerable() {
+                        ButtonKind::Normal
+                    } else {
+                        ButtonKind::Disabled
+                    }
+                } else if own_button != OwnButton::Off && !busy {
                     ButtonKind::Normal
                 } else {
                     ButtonKind::Disabled
@@ -1476,7 +1564,9 @@ impl Programs {
                     ),
                 );
             }
-            if own_b.clicked()
+            if update_here && own_b.clicked() {
+                crate::winupdate::start(rt, ui.ctx());
+            } else if own_b.clicked()
                 && let Some(dir) = self.dir.clone()
             {
                 match own_button {
@@ -1516,6 +1606,25 @@ impl Programs {
         {
             mdm_tools::autoupdate::set_auto(dir, auto);
             self.updates.auto = auto;
+        }
+        // On a metered connection too (#2486): unticked, the automatic checks wait for another
+        // network. The system says which connections are metered (`crate::metered`).
+        {
+            let mut on_metered = self.updates.on_metered;
+            winui::checkbox(
+                ui,
+                o + egui::vec2(32.0, 350.0),
+                &mut on_metered,
+                // i18n: Helpers: checkbox under "Keep MDM's helpers up to date automatically": also check and update on a connection the system marks as metered (a phone's hotspot, a capped data plan)
+                "Also on a metered connection",
+                enabled && auto,
+            );
+            if on_metered != self.updates.on_metered
+                && let Some(dir) = self.dir.as_deref()
+            {
+                mdm_tools::autoupdate::set_on_metered(dir, on_metered);
+                self.updates.on_metered = on_metered;
+            }
         }
         let [check_at, close_at] = winui::button_row(
             &p,
@@ -1819,6 +1928,11 @@ impl Programs {
                         None => own,
                     }
                 }
+                // Windows 7's build: the QuickJS that came with its yt-dlp, updated with it.
+                (Origin::Own, Kind::QuickJs) => crate::i18n::fmt(
+                    crate::i18n::t("{runtime}, Mister Download Manager's own copy"),
+                    &[("runtime", &named(r))],
+                ),
                 (Origin::Own, _) => crate::i18n::fmt(
                     // i18n: Video helpers: the Deno an earlier version of MDM installed, still used until MDM's own Node.js replaces it (by the next update, or Use MDM's own copy); {runtime} = "Deno" and its version
                     crate::i18n::t(
@@ -1829,6 +1943,9 @@ impl Programs {
             }
         } else if available {
             crate::i18n::t("Not installed yet").to_owned()
+        } else if mdm_tools::update::WINDOWS_7 {
+            // i18n: Helpers, Windows 7: no JavaScript runtime yet; MDM's yt-dlp for Windows 7 brings QuickJS (a program's name) with it
+            crate::i18n::t("QuickJS comes with MDM's yt-dlp for Windows 7").to_owned()
         } else {
             // i18n: Video helpers: MDM can't download Node.js on this system (an unusual processor); Node.js and Deno are program names; "Use another program" is the button below
             crate::i18n::t(
@@ -1852,6 +1969,8 @@ impl Programs {
         // downloaded where the computer has none ("Install Node.js") or only MDM's earlier Deno
         // (which it replaces, as the system's copy of a helper); never in place of the
         // computer's own runtime.
+        // (Windows 7's QuickJS, MDM's own, comes with its yt-dlp: nothing to install, `available`
+        // is false there.)
         let own_button = OwnButton::of(
             chosen,
             runtime
@@ -1932,7 +2051,15 @@ impl Programs {
                 &crate::i18n::fmt(
                     // i18n: Helpers: the "Use MDM's own copy" button's name for a screen reader; {name} = the helper (Node.js)
                     crate::i18n::t("Use MDM's own copy of {name}"),
-                    &[("name", Kind::Node.label())],
+                    // Windows 7's own: the QuickJS that comes with its yt-dlp.
+                    &[(
+                        "name",
+                        if mdm_tools::update::WINDOWS_7 {
+                            Kind::QuickJs.label()
+                        } else {
+                            Kind::Node.label()
+                        },
+                    )],
                 ),
             );
         }
@@ -2006,6 +2133,14 @@ impl Keeper {
         let running = self.running.clone();
         let net = crate::settings::own_net();
         rt.spawn(async move {
+            // A metered connection (a phone's hotspot, a capped plan): the automatic round waits
+            // for the next look, unless Helpers says "Also on a metered connection" (#2486).
+            // Asked here, off the window's thread, as `metered::Watch` asks.
+            if !mdm_tools::autoupdate::read(&dir).on_metered && metered() {
+                tracing::info!("helper update check: the connection is metered: it waits");
+                running.store(false, Ordering::Release);
+                return;
+            }
             let now = mdm_tools::autoupdate::unix_now();
             for (tool, found) in mdm_tools::autoupdate::run_due(&dir, &net, now).await {
                 tracing::info!("helper update check: {}: {found:?}", tool.name());
@@ -2015,9 +2150,37 @@ impl Keeper {
     }
 }
 
+/// Whether the connection is metered for the automatic helper checks (#2486), as the system says
+/// (`metered::System`, #2577, which an off-screen test run can set with `MDM_LAB_METERED`). Not
+/// told: on Windows 8 and later that means no internet connection or no answer, and the checks
+/// wait; elsewhere nothing is ever told, and they go: macOS, Linux without NetworkManager, and
+/// Windows 7's build (Windows 7 tells programs nothing about metered connections, so waiting
+/// there would stop the automatic updates for good).
+fn metered() -> bool {
+    use crate::metered::Probe as _;
+    metered_when(
+        crate::metered::System.read().map(|s| s.metered),
+        cfg!(all(windows, not(target_vendor = "win7"))),
+    )
+}
+
+/// [`metered`]'s rule: the system's answer, else `windows` (not told counts as metered there).
+fn metered_when(told: Option<bool>, windows: bool) -> bool {
+    told.unwrap_or(windows)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// #2486: the system's answer decides; not told, Windows waits and the others go.
+    #[test]
+    fn helper_checks_wait_on_a_metered_connection() {
+        assert!(metered_when(Some(true), false));
+        assert!(!metered_when(Some(false), true));
+        assert!(metered_when(None, true));
+        assert!(!metered_when(None, false));
+    }
 
     /// Opening the first start's page or Helpers runs no program on the window's thread: a
     /// runtime on the computer that must be asked for its version is asked from `show`, on a
@@ -2087,8 +2250,9 @@ mod tests {
         for t in offer.rows() {
             assert!(!offer.installing(t));
         }
+        // yt-dlp: to install wherever MDM has its own copy (not in Windows 7's build, #2657).
         if !offer.have.ytdlp {
-            assert!(offer.installable(Tool::YtDlp));
+            assert_eq!(offer.installable(Tool::YtDlp), has_own(Tool::YtDlp));
         }
         assert_eq!(
             offer.installable(Tool::Ffmpeg),

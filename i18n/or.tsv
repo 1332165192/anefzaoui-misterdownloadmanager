@@ -519,6 +519,14 @@
 #, machine
 	A queue downloads its files a few at a time, now or on a schedule. Add a download to one with Download later.	କ୍ୟୁ ଏକାଥରକେ କିଛି ଫାଇଲ୍ ଡାଉନଲୋଡ୍ କରେ, ବର୍ତ୍ତମାନ ବା ଏକ ସିଡ୍ୟୁଲ୍ ଅନୁଯାୟୀ। ପରେ ଡାଉନଲୋଡ୍ ସହିତ ଏଥିରେ ଡାଉନଲୋଡ୍ ଯୋଡ଼ନ୍ତୁ।
 #. text in crashui.rs
+#. crash report window, when the user chose to send crash reports automatically: what happens to this report
+#, machine
+	A report was saved. It goes to the developers by itself when you close this window, with your note if you write one. Nothing personal is sent.	ଏକ ରିପୋର୍ଟ ସଂରକ୍ଷିତ ହେଲା। ଆପଣ ଏହି ୱିଣ୍ଡୋ ବନ୍ଦ କଲେ ଏହା ଆପେଆପେ ଡେଭଲପର୍‌ମାନଙ୍କ ନିକଟକୁ ଯିବ, ଆପଣ ଲେଖିଥିବା ଟିପ୍ପଣୀ ସହିତ। କୌଣସି ବ୍ୟକ୍ତିଗତ ତଥ୍ୟ ପଠାଯାଏ ନାହିଁ।
+#. text in crashui.rs
+#. crash report window, when Send automatically and Send manually are offered: what the report is
+#, machine
+	A report was saved. Sending it to the developers helps them fix this; you can read everything it holds below first.	ଏକ ରିପୋର୍ଟ ସଂରକ୍ଷିତ ହେଲା। ଏହାକୁ ଡେଭଲପର୍‌ମାନଙ୍କ ନିକଟକୁ ପଠାଇଲେ ସେମାନଙ୍କୁ ସମସ୍ୟାର ସମାଧାନ କରିବାରେ ସାହାଯ୍ୟ ମିଳିବ; ଏଥିରେ ଥିବା ସମସ୍ତ ବିବରଣୀ ଆପଣ ତଳେ ପ୍ରଥମେ ପଢ଼ିପାରିବେ।
+#. text in crashui.rs
 #. crash report window: what the report is and what Send does
 #, machine
 	A report was saved. Sending it to the developers on GitHub helps them fix this; you can read everything it holds below first. Nothing is sent by itself: Send opens the report form in your browser, filled in, for you to check and submit.	ଏକ ରିପୋର୍ଟ ସେଭ୍ ହୋଇଛି। GitHub ରେ ଡେଭଲପର୍‌ମାନଙ୍କୁ ଏହା ପଠାଇଲେ ସେମାନେ ଏହି ସମସ୍ୟା ଠିକ୍ କରିବାରେ ସାହାଯ୍ୟ ପାଇବେ; ଆପଣ ପ୍ରଥମେ ଏଥିରେ ଥିବା ସମସ୍ତ ବିଷୟ ନିମ୍ନରେ ପଢ଼ିପାରିବେ। କିଛି ବି ନିଜେ ପଠାଯାଏ ନାହିଁ: ପଠାନ୍ତୁ ବିକଳ୍ପଟି ଆପଣଙ୍କ ବ୍ରାଉଜର୍‌ରେ ପୂରଣ କରାଯାଇଥିବା ରିପୋର୍ଟ ଫର୍ମ ଖୋଲେ, ଯାହାକୁ ଆପଣ ଯାଞ୍ଚ କରି ଦାଖଲ କରିପାରିବେ।
@@ -1372,6 +1380,10 @@
 #, machine
 	Bosnia and Herzegovina	ବୋସନିଆ ଏବଂ ହର୍ଜେଗୋଭିନା
 #. text in helpers.rs
+#. the first start's helpers window in MDM's Windows 7 version: yt-dlp's own builds no longer run on Windows 7, so MDM gets a yt-dlp built for Windows 7 (with QuickJS, the JavaScript runtime YouTube needs) and ffmpeg, and checks each file against the list of checked builds MDM publishes and signs (yt-dlp, ffmpeg and QuickJS are program names)
+#, machine
+	Both are open source. MDM gets ffmpeg and a yt-dlp built for Windows 7 (with QuickJS for YouTube) with its own downloader and checks each file against MDM's signed list before it runs. About 30 MB, once.	ଉଭୟ ଓପନ୍ ସୋର୍ସ୍ ଅଟନ୍ତି। MDM ତାହାର ନିଜସ୍ୱ ଡାଉନଲୋଡର୍ ମାଧ୍ୟମରେ Windows 7 ପାଇଁ ନିର୍ମିତ ଏକ yt-dlp (YouTube ପାଇଁ QuickJS ସହିତ) ଏବଂ ffmpeg ସଂଗ୍ରହ କରେ ଏବଂ ଚାଲିବା ପୂର୍ବରୁ MDMର ସ୍ୱାକ୍ଷରିତ ତାଲିକା ସହିତ ପ୍ରତ୍ୟେକ ଫାଇଲ୍ ଯାଞ୍ଚ କରେ। ପ୍ରାୟ 30 MB, ଥରେ ମାତ୍ର।
+#. text in helpers.rs
 #, machine
 	Both are open source. MDM gets them from their official releases with its own downloader and checks each file's signature before it runs. About 100 MB, once.	ଉଭୟ ଖୋଲା ଉତ୍ସ ଅଟନ୍ତି। MDM ସେମାନଙ୍କୁ ନିଜର ଡାଉନଲୋଡର୍ ସହିତ ସେମାନଙ୍କର ଅଫିସିଆଲ୍ ରିଲିଜ୍‌ରୁ ପାଏ ଏବଂ ଚାଲୁ କରିବା ପୂର୍ବରୁ ପ୍ରତ୍ୟେକ ଫାଇଲର ସ୍ୱାକ୍ଷର ଯାଞ୍ଚ କରେ। ପ୍ରାୟ 100 MB, ଥରେ।
 #. text in countries.rs
@@ -1638,6 +1650,10 @@
 #. tooltip of "Show downloads when the notification area icon is clicked": what the click on MDM's tray icon does when it is ticked and when not
 #, machine
 	Checked, a click on MDM's icon shows what is downloading, with Pause and Cancel, and a double click opens the window; unchecked, a click shows or hides the window	ଚିହ୍ନିତ ଥିଲେ, MDM ଆଇକନ୍‌ରେ କ୍ଲିକ୍ କରିବା ଦ୍ୱାରା କ’ଣ ଡାଉନଲୋଡ୍ ହେଉଛି, ପଜ୍ ଓ ବାତିଲ୍ ସହିତ ଦେଖାଯାଏ ଏବଂ ଡବଲ୍ କ୍ଲିକ୍ କରିବା ଦ୍ୱାରା ୱିଣ୍ଡୋ ଖୋଲିଥାଏ; ଅଚିହ୍ନିତ ଥିଲେ, କ୍ଲିକ୍ କରିବା ଦ୍ୱାରା ୱିଣ୍ଡୋ ଦେଖାଯାଏ ବା ଲୁଚିଯାଏ
+#. text in the Options window
+#. tooltip of "Send crash reports automatically": what is sent and what isn't, and what happens when unticked
+#, machine
+	Checked, a crash, freeze or internal error is reported to MDM's developers by itself: where in MDM's code it happened, and which MDM and system it ran on. Nothing personal. Unchecked, the crash report window offers to send each report from your browser	ଚିହ୍ନିତ ଥିଲେ, କୌଣସି କ୍ରାଶ୍, ଫ୍ରିଜ୍ କିମ୍ବା ଆଭ୍ୟନ୍ତରୀଣ ତ୍ରୁଟି ଆପେଆପେ MDM ଡେଭଲପର୍‌ମାନଙ୍କୁ ରିପୋର୍ଟ ହୁଏ: MDM କୋଡ୍‌ର କେଉଁଠାରେ ଏହା ଘଟିଲା, ଏବଂ ଏହା କେଉଁ MDM ତଥା ସିଷ୍ଟମ୍‌ରେ ଚାଲୁଥିଲା। କୌଣସି ବ୍ୟକ୍ତିଗତ ତଥ୍ୟ ନୁହେଁ। ଅଣଚିହ୍ନିତ ଥିଲେ, କ୍ରାଶ୍ ରିପୋର୍ଟ ୱିଣ୍ଡୋ ପ୍ରତ୍ୟେକ ରିପୋର୍ଟକୁ ଆପଣଙ୍କ ବ୍ରାଉଜର୍‌ରୁ ପଠାଇବା ପାଇଁ ବିକଳ୍ପ ଦିଏ
 #. text in the Options window
 #. tooltip of the close-setting: checked keeps MDM running when the window closes, in the notification area when available or else the taskbar; downloads continue; unchecked closing quits
 #, machine
@@ -2133,6 +2149,10 @@
 #. window title: an archive (zip, 7z, rar) that was downloaded is damaged
 #, machine
 	Damaged archive	କ୍ଷତିଗ୍ରସ୍ତ ଆର୍କାଇଭ୍
+#. text in android/notices.rs
+#. a notification's title: a finished archive whose test found damaged files
+#, machine
+	Damaged download	କ୍ଷତିଗ୍ରସ୍ତ ଡାଉନଲୋଡ୍
 #. text in the download list (sizes, speeds, status)
 #. a download's status, whole (the Status cell's tip): its archive's test found it damaged; "Redownload" is the right-click command
 #, machine
@@ -2596,6 +2616,15 @@
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
 	Downloading Mesa's software renderer: {done} of {size}	ମେସାର ସଫ୍ଟୱେର୍ ରେଣ୍ଡରର୍ ଡାଉନଲୋଡ୍ କରୁଛି: {done} / {size}
+#. text in winupdate.rs
+#. Windows 7: MDM is starting to download Microsoft's update; {kb} = its number
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Downloading Microsoft's {kb}...	Microsoft ର {kb} ଡାଉନଲୋଡ୍ କରାଯାଉଛି...
+#. text in winupdate.rs
+#. Windows 7: MDM is downloading Microsoft's update; {kb} = its number, {percent} = how far, a number
+#, machine
+	Downloading Microsoft's {kb}... {percent}%	Microsoft ର {kb} ଡାଉନଲୋଡ୍ କରାଯାଉଛି... {percent}%
 #. text in archtest.rs
 #. in a download's log: after its archive test found damaged files, only their bytes are downloaded again from the same server; {size} like "1.20 MB"
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
@@ -3174,6 +3203,10 @@
 #. Options → Archives → Link grabber, one line with two boxes: an FTP folder or a web server's folder listing ("Index of") given to Link grabber is read with its subfolders: {depth} is a number box (how many levels of subfolders, 3 at first; 0 is the folder's own files only), {types} a text box (file types such as ISO ZIP; empty for every type)
 #, machine
 	Folders: {depth} levels deep, types: {types}	ଫୋଲ୍ଡର୍: {depth} ସ୍ତର ଗଭୀର, ପ୍ରକାର: {types}
+#. text in crashui.rs
+#. crash report window: link that opens the GitHub issue the automatic report was filed as
+#, machine
+	Follow it on GitHub	ଏହାକୁ GitHubରେ ଫଲୋ କରନ୍ତୁ
 #. text in phonesettings.rs
 #. the phone's Settings → Look: the theme that is light or dark as the phone is
 #, machine
@@ -3247,6 +3280,10 @@
 #. a promise in the helpers window: the helpers are free, official and checked
 #, machine
 	Free, official and checked	ମାଗଣା, ଅଫିସିଆଲ୍ ଏବଂ ଯାଞ୍ଚ କରାଯାଇଛି
+#. text in helpers.rs
+#. a promise in the helpers window of MDM's Windows 7 version: the helpers are free, open source and checked
+#, machine
+	Free, open source and checked	ମାଗଣା, ଓପନ୍ ସୋର୍ସ୍ ଏବଂ ଯାଞ୍ଚ କରାଯାଇଛି
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -3755,6 +3792,10 @@
 #. in the "7-Zip needed" window, under why
 #, machine
 	Install 7-Zip (free), then right-click the download and choose Extract.	7-Zip (ମାଗଣା) ସ୍ଥାପନ କରନ୍ତୁ, ତା’ପରେ ଡାଉନଲୋଡ୍ ଉପରେ ରାଇଟ୍-କ୍ଲିକ୍ କରନ୍ତୁ ଏବଂ ଏକ୍ସଟ୍ରାକ୍ଟ ବାଛନ୍ତୁ।
+#. text in winupdate.rs
+#. the title of the confirmation before MDM installs Microsoft's update on Windows 7
+#, machine
+	Install a Windows update	ଏକ Windows ଅପଡେଟ୍ ଇନଷ୍ଟଲ୍ କରନ୍ତୁ
 #. text in helpers.rs; text in the Download video window
 #. button: download and install the ffmpeg program
 #, machine
@@ -3771,6 +3812,10 @@
 #. button in Download video: download and install Node.js, the JavaScript runtime YouTube needs (Node.js is a program's name)
 #, machine
 	Install Node.js	Node.js ଇନଷ୍ଟଲ୍ କରନ୍ତୁ
+#. text in winupdate.rs
+#. button where MDM's Windows 7 version offers yt-dlp and Windows lacks the update it needs: download Microsoft's update and install it (asks first)
+#, machine
+	Install the Windows update	Windows ଅପଡେଟ୍ ଇନଷ୍ଟଲ୍ କରନ୍ତୁ
 #. text in unix.rs
 #. Linux, after a missing library's name, on a distribution MDM doesn't know
 #, machine
@@ -4124,6 +4169,10 @@
 #. text in the Batch download window; text in batchphone.rs
 #, machine
 	Last file:	ଶେଷ ଫାଇଲ୍:
+#. text in the Options window
+#. Options → General, after "Send crash reports automatically": a link to the GitHub issue the last automatic crash report was filed as; {number} is the issue's number
+#, machine
+	Last report: #{number}	ଶେଷ ରିପୋର୍ଟ: #{number}
 #. text in the Options window
 #. column title: when the device last reached MDM
 #, machine
@@ -4617,6 +4666,27 @@
 #. error installing Mesa's software renderer: the list of builds MDM accepts doesn't carry MDM's own signature
 #, machine
 	MDM's list of checked software renderers isn't signed by MDM's key, so nothing was installed	MDMର ଯାଞ୍ଚ କରାଯାଇଥିବା ସଫ୍ଟୱେର୍ ରେଣ୍ଡରର୍‌ର ତାଲିକା MDMର କି’ ଦ୍ୱାରା ସାଇନ୍ ହୋଇନାହିଁ, ତେଣୁ କିଛି ଇନଷ୍ଟଲ୍ ହେଲା ନାହିଁ
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts couldn't be read; {detail} = the technical detail, in English
+#, machine
+	MDM's list of checked yt-dlp builds can't be read ({detail})	MDM ର ଯାଞ୍ଚ ହୋଇଥିବା yt-dlp ବିଲ୍ଡ ତାଲିକା ପଢ଼ିହେଲା ନାହିଁ ({detail})
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: MDM installs only the Windows 7 builds named in a list it publishes, signed with its key, and that list couldn't be downloaded; {error} = why
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	MDM's list of checked yt-dlp builds could not be downloaded: {error}	MDM ର ଯାଞ୍ଚ ହୋଇଥିବା yt-dlp ବିଲ୍ଡ ତାଲିକା ଡାଉନଲୋଡ୍ ହୋଇପାରିଲା ନାହିଁ: {error}
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts has none for this computer's processor
+#, machine
+	MDM's list of checked yt-dlp builds has none for this computer	MDM ର ଯାଞ୍ଚ ହୋଇଥିବା yt-dlp ବିଲ୍ଡ ତାଲିକାରେ ଏହି କମ୍ପ୍ୟୁଟର୍ ପାଇଁ କିଛି ନାହିଁ
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts is older than one this copy of MDM already used (it never goes back to an older list)
+#, machine
+	MDM's list of checked yt-dlp builds is older than one already used, so yt-dlp wasn't installed	MDM ର ଯାଞ୍ଚ ହୋଇଥିବା yt-dlp ବିଲ୍ଡ ତାଲିକା ପୂର୍ବରୁ ବ୍ୟବହୃତ ହୋଇଥିବା ତାଲିକା ଠାରୁ ପୁରୁଣା, ତେଣୁ yt-dlp ଇନଷ୍ଟଲ୍ ହୋଇନାହିଁ
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts doesn't carry MDM's own signature
+#, machine
+	MDM's list of checked yt-dlp builds isn't signed by MDM's key, so yt-dlp wasn't installed	MDM ର ଯାଞ୍ଚ ହୋଇଥିବା yt-dlp ବିଲ୍ଡ ତାଲିକା MDM ର କୀ ଦ୍ୱାରା ସ୍ୱାକ୍ଷରିତ ନୁହେଁ, ତେଣୁ yt-dlp ଇନଷ୍ଟଲ୍ ହୋଇନାହିଁ
 #. text in phoneoptions.rs
 #. the phone's Settings → Connection: no User-Agent of the user's own is set (MDM's own is sent)
 #, machine
@@ -4968,6 +5038,10 @@
 #. Link grabber, a link's status: a Google Drive folder that isn't shared with everyone needs the browser's Google sign-in. The sentence is the cell's hover tip
 #, machine
 	Needs a sign-in	ସାଇନ୍-ଇନ୍ ଆବଶ୍ୟକ
+#. text in winupdate.rs
+#. Helpers, yt-dlp's row on Windows 7 (one line): yt-dlp can't start without a Windows update this computer lacks; {kb} = its number (KB3063858)
+#, machine
+	Needs Microsoft's update {kb} first	ପ୍ରଥମେ Microsoft ର {kb} ଅପଡେଟ୍ ଆବଶ୍ୟକ
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -6283,6 +6357,10 @@
 #. choice in Download video's Part: cut where the video has a keyframe, the streams copied as they are (fast; it may start a little before From)
 #, machine
 	Quick cut, at keyframes	ଶୀଘ୍ର କଟ୍, କିଫ୍ରେମ୍‌ରେ
+#. text in helpers.rs
+#. Helpers, Windows 7: no JavaScript runtime yet; MDM's yt-dlp for Windows 7 brings QuickJS (a program's name) with it
+#, machine
+	QuickJS comes with MDM's yt-dlp for Windows 7	Windows 7 ପାଇଁ MDM ର yt-dlp ସହିତ QuickJS ଆସିଥାଏ
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites: a note under the choices
 #, machine
@@ -6466,6 +6544,10 @@
 #. the phone's Help page: under Report a problem
 #, machine
 	Report a problem	ଏକ ସମସ୍ୟା ରିପୋର୍ଟ କରନ୍ତୁ
+#. text in crashui.rs
+#. crash report window: the automatic report was filed on GitHub as this issue; {number} is the issue's number
+#, machine
+	Reported: #{number}.	ରିପୋର୍ଟ ହେଲା: #{number}।
 #. text in a download's Properties window
 #. a download's Connection settings on a phone: the title of the form of one request header
 #, machine
@@ -6738,6 +6820,14 @@
 #. window title when a server's HTTPS certificate is refused
 #, machine
 	Security Alert	ସୁରକ୍ଷା ସତର୍କତା
+#. text in crashui.rs
+#. crash report window link: back from what an automatic report sends to the whole report
+#, machine
+	See the report	ରିପୋର୍ଟ ଦେଖନ୍ତୁ
+#. text in crashui.rs
+#. crash report window link: shows exactly the data an automatic crash report sends
+#, machine
+	See what's sent	କ’ଣ ପଠାଯାଉଛି ତାହା ଦେଖନ୍ତୁ
 #. text in preview.rs
 #. the preview pane when no download is selected, under its title
 #, machine
@@ -6783,10 +6873,26 @@
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
 	Selected: {files}, {size}	ଚୟନ କରାଯାଇଛି: {files}, {size}
+#. text in crashui.rs
+#. crash report window button: send this report to the developers now, and every report after it by itself (changed in Options → General)
+#, machine
+	Send automatically	ସ୍ୱୟଂଚାଳିତ ଭାବେ ପଠାନ୍ତୁ
+#. text in crashui.rs
+#. crash report window, under the note box, when Send automatically is offered: what an automatic report holds
+#, machine
+	Send automatically sends where in MDM's code this happened and which MDM and system it ran on, and your note privately. Nothing personal.	ସ୍ୱୟଂଚାଳିତ ଭାବରେ ପଠାଇଲେ MDMର କୋଡ୍‌ର କେଉଁଠାରେ ଏହା ଘଟିଲା, ଏହା କେଉଁ MDM ଓ ସିଷ୍ଟମ୍‌ରେ ଚାଲୁଥିଲା, ଏବଂ ଆପଣଙ୍କ ଟିପ୍ପଣୀ ବ୍ୟକ୍ତିଗତ ଭାବେ ପଠାଯାଏ। କୌଣସି ବ୍ୟକ୍ତିଗତ ତଥ୍ୟ ଯାଏ ନାହିଁ।
+#. text in the Options window
+#. checkbox: MDM sends its crash, freeze and internal error reports to its developers by itself (the user agreed); unticked, the crash report window offers to send each one from the browser
+#, machine
+	Send crash reports automatically	କ୍ରାସ୍ ରିପୋର୍ଟ ସ୍ୱୟଂଚାଳିତ ଭାବେ ପଠାନ୍ତୁ
 #. text in the Options window
 #. Options → Remote → Send to devices: what the window does; "Remote" and "Pair a device" are MDM's page and button on the other device
 #, machine
 	Send downloads to a phone or another computer with MDM on this network. On it, turn on Remote and click Pair a device, then type its code here.	ଏହି ନେଟୱର୍କରେ MDM ଥିବା ଫୋନ୍ ବା ଅନ୍ୟ କମ୍ପ୍ୟୁଟରକୁ ଡାଉନଲୋଡ୍ ପଠାନ୍ତୁ। ସେଠାରେ Remote ଚାଲୁ କରନ୍ତୁ ଏବଂ ଏକ ଡିଭାଇସ୍ ପେୟାର୍ କରନ୍ତୁ କ୍ଲିକ୍ କରନ୍ତୁ, ତା’ପରେ ଏହାର କୋଡ୍ ଏଠାରେ ଟାଇପ୍ କରନ୍ତୁ।
+#. text in crashui.rs
+#. crash report window button: send this report yourself, from your browser (GitHub's crash report form, or the issue already filed), as before automatic reports
+#, machine
+	Send manually	ମାନୁଆଲି ପଠାନ୍ତୁ
 #. text in crashui.rs; text in phonesystem.rs
 #. crash report window button: open GitHub's crash report form filled in
 #, machine
@@ -6816,6 +6922,10 @@
 #. Options → Accounts: checkbox: magnet links and .torrent files go to the first account's service, which downloads them; MDM then downloads the files from it (no connections to peers)
 #, machine
 	Send torrents and magnet links to the first account instead of to peers	ଟରେଣ୍ଟ ଏବଂ ମ୍ୟାଗ୍ନେଟ୍ ଲିଙ୍କ୍‌ଗୁଡ଼ିକୁ ପିଅର୍‌ମାନଙ୍କ ନିକଟକୁ ପଠାଇବା ପରିବର୍ତ୍ତେ ପ୍ରଥମ ଆକାଉଣ୍ଟ୍‌କୁ ପଠାନ୍ତୁ
+#. text in crashui.rs
+#. crash report window: the automatic report is on its way to the developers
+#, machine
+	Sending the report…	ରିପୋର୍ଟ ପଠାଯାଉଛି…
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -6828,6 +6938,9 @@
 #. item in the Categories tree in phonetorrent.rs
 #, machine
 	sent	ପଠାଗଲା
+#. text in crashui.rs
+#, machine
+	Sent: the developers have it. Thank you.	ପଠାଗଲା: ଡେଭଲପର୍‌ମାନେ ଏହା ପାଇଛନ୍ତି। ଧନ୍ୟବାଦ।
 #. text in the Scheduler window
 #, machine
 	September	ସେପ୍ଟେମ୍ବର
@@ -7719,6 +7832,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Tanzania	ତାଞ୍ଜାନିଆ
+#. text in android/notices.rs
+#. a failed download's notification: a tap opens the app, where Retry is
+#, machine
+	Tap to open it and try again	ଏହାକୁ ଖୋଲିବା ଏବଂ ପୁଣି ଚେଷ୍ଟା କରିବା ପାଇଁ ଟ୍ୟାପ୍ କରନ୍ତୁ
 #. text in phoneoptions.rs
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #, machine
@@ -7948,6 +8065,9 @@
 #. files kept appearing while the user was confirming a torrent start; stop rather than repeat questions indefinitely
 #, machine
 	The destination keeps changing. Stop changes to its files and try starting the torrent again.	ଗନ୍ତବ୍ୟସ୍ଥଳ ବଦଳୁଛି। ଏହାର ଫାଇଲ୍‌ଗୁଡ଼ିକରେ ପରିବର୍ତ୍ତନ ବନ୍ଦ କରନ୍ତୁ ଏବଂ ପୁଣି ଥରେ ଟୋରେଣ୍ଟ୍ ଆରମ୍ଭ କରିବାକୁ ଚେଷ୍ଟା କରନ୍ତୁ।
+#. text in crashui.rs
+#, machine
+	The developers' server couldn't be reached: the report waits, and is sent at a later start.	ଡେଭଲପର୍‌ମାନଙ୍କ ସର୍ଭର୍ ସହିତ ସଂଯୋଗ ହୋଇପାରିଲା ନାହିଁ: ରିପୋର୍ଟ ଅପେକ୍ଷା କରୁଛି, ଏବଂ ପରବର୍ତ୍ତୀ ଆରମ୍ଭରେ ପଠାଯିବ।
 #. text in the Add torrent window
 #. a magnet link's lookup, after 30 seconds: the DHT got no answer from anyone
 #, machine
@@ -7996,6 +8116,10 @@
 #. error installing Mesa's software renderer: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
 #, machine
 	the downloaded software renderer isn't the build MDM's list of checked builds names, so it wasn't installed	ଡାଉନଲୋଡ୍ ହୋଇଥିବା ସଫ୍ଟୱେର୍ ରେଣ୍ଡରର୍ MDMର ଯାଞ୍ଚ କରାଯାଇଥିବା ବିଲ୍ଡଗୁଡ଼ିକର ତାଲିକାରେ ଥିବା ବିଲ୍ଡ ନୁହେଁ, ତେଣୁ ଏହା ଇନଷ୍ଟଲ୍ ହେଲା ନାହିଁ
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
+#, machine
+	the downloaded yt-dlp isn't the build MDM's list of checked builds names, so it wasn't installed	ଡାଉନଲୋଡ୍ ହୋଇଥିବା yt-dlp ଟି MDM ଯାଞ୍ଚ କରିଥିବା ବିଲ୍ଡ ତାଲିକାରେ ଥିବା ବିଲ୍ଡ ନୁହେଁ, ତେଣୁ ଏହା ଇନଷ୍ଟଲ୍ ହେଲା ନାହିଁ
 #. message or event log entry in the main window
 #. in the empty download list, under its title
 #, machine
@@ -8641,6 +8765,13 @@
 #. a download's Connection settings → Proxy: the proxy typed in the box beside
 #, machine
 	This proxy:	ଏହି ପ୍ରକ୍ସି:
+#. text in crashui.rs
+#. crash report window: the crash relay didn't take the automatic report; the browser's way (Send on GitHub) is offered instead
+#, machine
+	This report couldn't be sent automatically: Send on GitHub sends it from your browser.	ଏହି ରିପୋର୍ଟ ସ୍ୱୟଂଚାଳିତ ଭାବେ ପଠାଯାଇ ପାରିଲା ନାହିଁ: GitHub ରେ ପଠାନ୍ତୁ ଆପଣଙ୍କ ବ୍ରାଉଜର୍‌ରୁ ଏହାକୁ ପଠାଇବ।
+#. text in crashui.rs
+#, machine
+	This report is sent automatically when you close this window.	ଆପଣ ଏହି ୱିଣ୍ଡୋ ବନ୍ଦ କଲେ ଏହି ରିପୋର୍ଟ ସ୍ୱୟଂଚାଳିତ ଭାବେ ପଠାଯିବ।
 #. text in phonesystem.rs
 #. why a download failed (phone): the server can't resume it; Retry downloads it again from the start
 #, machine
@@ -9566,6 +9697,10 @@
 #. Options → Archives: a label before the list of where extracted files go
 #, machine
 	What an archive holds goes:	ଆର୍କାଇଭ୍‌ରେ ଥିବା ଫାଇଲ୍‌ଗୁଡ଼ିକ ଯିବେ:
+#. text in crashui.rs
+#. crash report window: label above the exact data an automatic report sends (See what's sent)
+#, machine
+	What is sent automatically, exactly	ସ୍ୱୟଂଚାଳିତ ଭାବେ ପ୍ରକୃତରେ କ’ଣ ପଠାଯାଏ
 #. text in batchphone.rs
 #. the phone's Batch download: the heading over what the * in the address becomes
 #, machine
@@ -9643,10 +9778,18 @@
 #. Options → Accounts: Windows Credential Manager didn't answer, so the sign-ins stay in MDM's settings, encrypted so that only this Windows account can read them
 #, machine
 	Windows Credential Manager didn't answer, so sign-ins and passwords are kept in MDM's settings, encrypted for your Windows account.	Windows କ୍ରେଡେନ୍ସିଆଲ୍ ମ୍ୟାନେଜର ଉତ୍ତର ଦେଇନାହିଁ, ତେଣୁ ସାଇନ୍-ଇନ୍ ଏବଂ ପାସୱାର୍ଡଗୁଡ଼ିକ MDM ର ସେଟିଙ୍ଗ୍ସରେ ରଖାଯାଇଛି, ଯାହା ଆପଣଙ୍କ Windows ଆକାଉଣ୍ଟ୍ ପାଇଁ ଏନକ୍ରିପ୍ଟ ହୋଇଛି।
+#. text in winupdate.rs
+#. Windows 7: Windows' own installer is installing the update (its window and the administrator prompt are Windows'); {kb} = its number
+#, machine
+	Windows is installing {kb}: follow its window.	Windows {kb} ଇନଷ୍ଟଲ୍ କରୁଛି: ଏହାର ୱିଣ୍ଡୋକୁ ଅନୁସରଣ କରନ୍ତୁ।
 #. text in a dialog box
 #. why the computer could not be put to sleep (fills {error})
 #, machine
 	Windows refused	Windows ପ୍ରତ୍ୟାଖ୍ୟାନ କଲା
+#. text in winupdate.rs
+#. Windows 7: Windows' installer says the update doesn't apply to this computer
+#, machine
+	Windows says {kb} isn't for this computer, so it wasn't installed.	Windows କହୁଛି ଯେ {kb} ଏହି କମ୍ପ୍ୟୁଟର ପାଇଁ ନୁହେଁ, ତେଣୁ ଏହା ଇନଷ୍ଟଲ୍ ହୋଇନାହିଁ।
 #. message or event log entry in the main window
 #. after ticking "Open magnet links and .torrent files with Mister Download Manager", when Windows' Default apps keeps another app; {apps}: their names. "MAGNET" as Windows' Default apps lists it
 #, machine
@@ -9768,6 +9911,10 @@
 #. a download's error: the signed-in Google account may not download this Drive file
 #, machine
 	your Google account has no access to this file, or its owner turned off downloading	ଆପଣଙ୍କ Google ଆକାଉଣ୍ଟ୍‌ର ଏହି ଫାଇଲ୍‌କୁ ଆକ୍ସେସ୍ ନାହିଁ, କିମ୍ବା ଏହାର ମାଲିକ ଡାଉନଲୋଡ୍ ବନ୍ଦ କରିଛନ୍ତି
+#. text in crashui.rs
+#. crash report window, under the note box when reports are sent automatically: the note isn't public
+#, machine
+	Your note stays private: only MDM's developer reads it, it is never posted on GitHub.	ଆପଣଙ୍କ ନୋଟ୍ ବ୍ୟକ୍ତିଗତ ରହେ: କେବଳ MDM ର ଡେଭଲପର୍ ଏହାକୁ ପଢ଼ନ୍ତି, ଏହା କେବେହେଲେ GitHub ରେ ପୋଷ୍ଟ କରାଯାଏ ନାହିଁ।
 #. text in helpers.rs
 #. Video helpers: the person's own gallery-dl is too old and not used; {version} = its version, {oldest} = the oldest MDM can use
 #. {version} = a version number (keep the braces as they are)
@@ -9844,6 +9991,15 @@
 #. message or event log entry in the main window
 #, machine
 	yt-dlp is not installed (Tasks → Download video from a page installs it)	yt-dlp ସ୍ଥାପିତ ହୋଇନାହିଁ (କାର୍ଯ୍ୟଗୁଡ଼ିକ → ଏକ ପୃଷ୍ଠାରୁ ଭିଡିଓ ଡାଉନଲୋଡ୍ କରନ୍ତୁ ଏହାକୁ ସ୍ଥାପନ କରେ)
+#. text in winupdate.rs
+#. Windows 7: yt-dlp can't start without a Windows update this computer lacks; {kb} = its number (KB3063858)
+#, machine
+	yt-dlp needs a Windows update first: Microsoft's {kb}, which this Windows 7 doesn't have yet.	yt-dlp ପାଇଁ ପ୍ରଥମେ ଏକ Windows ଅପଡେଟ୍ ଆବଶ୍ୟକ: Microsoft ର {kb}, ଯାହା ଏହି Windows 7 ରେ ଏପର୍ଯ୍ୟନ୍ତ ନାହିଁ।
+#. text in winupdate.rs
+#. the confirmation before MDM installs Microsoft's update on Windows 7; {kb} = its number (KB3063858)
+#. \\n starts a new line: break lines where they fit the translation
+#, machine
+	yt-dlp needs Microsoft's update {kb} for Windows 7. MDM downloads it from Microsoft, checks it, and opens Windows' own installer for it. Windows asks for administrator rights, and may need to restart the computer afterwards.\n\nInstall it?	Windows 7 ପାଇଁ yt-dlp କୁ Microsoft ର {kb} ଅପଡେଟ୍ ଆବଶ୍ୟକ। MDM ଏହାକୁ Microsoft ରୁ ଡାଉନଲୋଡ୍ କରେ, ଯାଞ୍ଚ କରେ ଏବଂ ଏହା ପାଇଁ Windows ର ନିଜସ୍ୱ ଇନଷ୍ଟଲର୍ ଖୋଲେ। Windows ଆଡମିନିଷ୍ଟ୍ରେଟର୍ ଅଧିକାର ମାଗିବ, ଏବଂ ପରେ କମ୍ପ୍ୟୁଟର ପୁନଃଆରମ୍ଭ କରିବା ଆବଶ୍ୟକ ହୋଇପାରେ।\n\nଏହାକୁ ଇନଷ୍ଟଲ୍ କରିବେ କି?
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites: the tooltip of its choices
 #, machine
@@ -10060,6 +10216,23 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	{i} of {n}	{n} ମଧ୍ୟରୁ {i}
+#. text in winupdate.rs
+#. Windows 7: the update is installed, and Windows must restart before yt-dlp can start
+#, machine
+	{kb} is installed: restart the computer, then yt-dlp works.	{kb} ଇନଷ୍ଟଲ୍ ହୋଇଛି: କମ୍ପ୍ୟୁଟର ପୁନଃଆରମ୍ଭ କରନ୍ତୁ, ତା'ପରେ yt-dlp କାମ କରିବ।
+#. text in winupdate.rs
+#. Windows 7: the update is installed and yt-dlp can start
+#, machine
+	{kb} is installed: yt-dlp works now.	{kb} ଇନଷ୍ଟଲ୍ ହୋଇଛି: yt-dlp ବର୍ତ୍ତମାନ କାମ କରୁଛି।
+#. text in winupdate.rs
+#. Windows 7: the person said No to Windows' administrator prompt or to the installer; nothing was installed
+#, machine
+	{kb} wasn't installed: Windows' prompt was answered No.	{kb} ଇନଷ୍ଟଲ୍ ହୋଇନାହିଁ: Windows ର ପ୍ରମ୍ପ୍ଟରେ 'ନାହିଁ' ଉତ୍ତର ଦିଆଯାଇଛି।
+#. text in winupdate.rs
+#. Windows 7: the update couldn't be downloaded or installed; {error} = why
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	{kb} wasn't installed: {error}	{kb} ଇନଷ୍ଟଲ୍ ହୋଇନାହିଁ: {error}
 #. text in the Download video window
 #. in Download video's Sound list: a language's sound track that describes the picture for people who can't see it; {language} is the language's name
 #, machine

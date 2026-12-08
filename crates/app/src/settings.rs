@@ -320,6 +320,10 @@ pub struct Settings {
     /// Mesa's software renderer was offered once, at a start drawn with Windows' WARP (#476,
     /// softgl.rs); View → Draw with offers it from then on.
     pub software_renderer_asked: bool,
+    /// Windows 7's copy on Windows 10 or later offered once to become the regular copy
+    /// (update.rs `offers_switch`, docs/windows-7.md); Help → Check for updates keeps updating it
+    /// to Windows 7's files after "Not now".
+    pub win7_switch_asked: bool,
     /// The start's checks (#2544, startcheck.rs) whose window the user turned off with "Don't
     /// show this again": their ids (selfcheck.rs `NEEDS`). Still checked and logged; not shown.
     /// One found there again leaves the list: a new problem shows.
@@ -794,6 +798,7 @@ impl Default for Settings {
             helpers_asked: false,
             extension_never_ask: false,
             software_renderer_asked: false,
+            win7_switch_asked: false,
             start_checks_off: Vec::new(),
             moved_places: Vec::new(),
             clipboard_autostart: true,
@@ -1275,6 +1280,11 @@ impl Settings {
             // listener on every address makes Windows Firewall ask about each test build.
             listen_ip: crate::offscreen()
                 .then_some(std::net::IpAddr::V4(std::net::Ipv4Addr::LOCALHOST)),
+            // This crate's own tests run on a computer someone is using (`crate::hands_off`): a
+            // session one of them starts (a finished torrent seeding again, Add torrent's look at
+            // a magnet) stays on loopback, without the DHT, local discovery or trackers. On every
+            // address, it made Windows Firewall ask about each test build.
+            offline: cfg!(test),
             ..mdm_torrent::Config::new(state_dir)
         })
     }
@@ -1512,6 +1522,7 @@ impl Settings {
             secs: self
                 .torrent_stop_minutes_on
                 .then(|| u64::from(self.torrent_stop_minutes.max(1)) * 60),
+            idle_secs: None,
         }
     }
 
@@ -2244,6 +2255,11 @@ mod tests {
         assert_eq!(
             (c.port, c.listen, c.dht, c.lsd),
             (Some(51413), true, true, true)
+        );
+        // Torrent settings as they are, but a test's session never leaves this computer.
+        assert!(
+            c.offline,
+            "a test's torrent session listens on loopback only"
         );
     }
 

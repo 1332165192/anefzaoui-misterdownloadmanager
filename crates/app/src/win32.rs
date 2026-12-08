@@ -29,7 +29,17 @@ pub fn torrent_file_identity(file: &std::fs::File) -> std::io::Result<[u64; 5]> 
         )
     } == 0
     {
-        return Err(std::io::Error::last_os_error());
+        let e = std::io::Error::last_os_error();
+        // Windows 7 has no FileIdInfo (Windows 8 and later) and refuses it as an invalid
+        // parameter: no file had an identity there, so every start of a torrent, a Resume after
+        // Pause too, asked about MDM's own files (#2648). Its file index then ([`file_index`]).
+        if !(cfg!(target_vendor = "win7")
+            && e.raw_os_error()
+                == Some(windows_sys::Win32::Foundation::ERROR_INVALID_PARAMETER as i32))
+        {
+            return Err(e);
+        }
+        id = file_index(file)?;
     }
     // SAFETY: the live handle and correctly sized output are valid for FileBasicInfo.
     if unsafe {
@@ -53,6 +63,33 @@ pub fn torrent_file_identity(file: &std::fs::File) -> std::io::Result<[u64; 5]> 
         basic.CreationTime as u64,
         0,
     ])
+}
+
+/// The file's volume and index as `FileIdInfo` gives them, from `GetFileInformationByHandle`
+/// (Windows XP and later), for Windows 7, which lacks `FileIdInfo`. On NTFS, the only file system
+/// [`keeps_file_ids`] lets through there (ReFS came with Windows 8), the index is the file's
+/// 64-bit reference number, `FileIdInfo`'s first 8 bytes on later Windows; the volume is the
+/// 32-bit serial number.
+#[cfg_attr(not(any(target_vendor = "win7", test)), allow(dead_code))]
+fn file_index(
+    file: &std::fs::File,
+) -> std::io::Result<windows_sys::Win32::Storage::FileSystem::FILE_ID_INFO> {
+    use std::os::windows::io::AsRawHandle;
+    use windows_sys::Win32::Storage::FileSystem::{
+        BY_HANDLE_FILE_INFORMATION, FILE_ID_INFO, GetFileInformationByHandle,
+    };
+    // SAFETY: every field of this output structure admits zero.
+    let mut info: BY_HANDLE_FILE_INFORMATION = unsafe { zeroed() };
+    // SAFETY: the file owns a live handle and info is a writable output structure.
+    if unsafe { GetFileInformationByHandle(file.as_raw_handle(), &mut info) } == 0 {
+        return Err(std::io::Error::last_os_error());
+    }
+    let index = (u64::from(info.nFileIndexHigh) << 32) | u64::from(info.nFileIndexLow);
+    // SAFETY: every field of this output structure admits zero.
+    let mut id: FILE_ID_INFO = unsafe { zeroed() };
+    id.VolumeSerialNumber = u64::from(info.dwVolumeSerialNumber);
+    id.FileId.Identifier[..8].copy_from_slice(&index.to_le_bytes());
+    Ok(id)
 }
 
 /// Whether the file's volume is NTFS or ReFS, where a file's index is its own and a recreated
@@ -84,6 +121,69 @@ fn keeps_file_ids(file: &std::fs::File) -> bool {
     let end = name.iter().position(|c| *c == 0).unwrap_or(name.len());
     let name = String::from_utf16_lossy(&name[..end]);
     name.eq_ignore_ascii_case("NTFS") || name.eq_ignore_ascii_case("ReFS")
+}
+
+#[cfg(test)]
+mod file_index_tests {
+    use super::*;
+
+    /// `FileIdInfo` as Windows 8 and later give it.
+    fn file_id_info(file: &std::fs::File) -> windows_sys::Win32::Storage::FileSystem::FILE_ID_INFO {
+        use std::os::windows::io::AsRawHandle;
+        use windows_sys::Win32::Storage::FileSystem::{
+            FILE_ID_INFO, FileIdInfo, GetFileInformationByHandleEx,
+        };
+        // SAFETY: every field of this output structure admits zero.
+        let mut id: FILE_ID_INFO = unsafe { zeroed() };
+        // SAFETY: the file owns a live handle and id is a writable output structure.
+        let ok = unsafe {
+            GetFileInformationByHandleEx(
+                file.as_raw_handle(),
+                FileIdInfo,
+                (&mut id as *mut FILE_ID_INFO).cast(),
+                size_of::<FILE_ID_INFO>() as u32,
+            )
+        };
+        assert_ne!(ok, 0, "{}", std::io::Error::last_os_error());
+        id
+    }
+
+    /// #2648: Windows 7's file index (no `FileIdInfo` there) is the number `FileIdInfo` gives on
+    /// NTFS: the same file opened again has it, another file has another, and the volume is
+    /// the serial number's 32 bits.
+    #[test]
+    fn windows_7s_file_index_is_file_id_infos_on_ntfs() {
+        let dir = tempfile::tempdir().unwrap();
+        let (a, b) = (dir.path().join("a.bin"), dir.path().join("b.bin"));
+        let fa = std::fs::File::create(&a).unwrap();
+        let fb = std::fs::File::create(&b).unwrap();
+        if !keeps_file_ids(&fa) {
+            eprintln!("the temporary folder isn't on NTFS or ReFS: not checked");
+            return;
+        }
+        let new = file_id_info(&fa);
+        let old = file_index(&fa).unwrap();
+        // ReFS's ids are 128 bits; NTFS's fill the first 8 bytes.
+        if new.FileId.Identifier[8..] != [0; 8] {
+            eprintln!("a ReFS volume: not checked");
+            return;
+        }
+        assert_eq!(old.FileId.Identifier, new.FileId.Identifier);
+        assert_ne!(old.FileId.Identifier, [0; 16]);
+        assert_eq!(
+            old.VolumeSerialNumber,
+            new.VolumeSerialNumber & u64::from(u32::MAX)
+        );
+        let again = std::fs::File::open(&a).unwrap();
+        assert_eq!(
+            file_index(&again).unwrap().FileId.Identifier,
+            old.FileId.Identifier
+        );
+        assert_ne!(
+            file_index(&fb).unwrap().FileId.Identifier,
+            old.FileId.Identifier
+        );
+    }
 }
 
 pub fn torrent_file_identity_at(path: &std::path::Path) -> std::io::Result<[u64; 5]> {
@@ -1468,6 +1568,14 @@ pub fn thin_frame_on(
 /// Windows 10 can't (DWMWA_CAPTION_COLOR is Windows 11's).
 pub(crate) fn windows_11() -> bool {
     windows_build().is_some_and(|build| build >= 22000)
+}
+
+/// Windows 10 or later (build 10240 and up): what the regular build needs (Rust's `-pc-` Windows
+/// targets), so a Windows 7 copy there offers to switch to it (update.rs `offers_switch`). Read
+/// from the registry, which says the truth to a program without Windows 10 in its manifest.
+#[cfg_attr(not(target_vendor = "win7"), allow(dead_code))]
+pub(crate) fn windows_10_or_later() -> bool {
+    windows_build().is_some_and(|build| build >= 10240)
 }
 
 fn windows_build() -> Option<u32> {
@@ -3386,6 +3494,19 @@ fn dpi_fns() -> DpiFns {
     };
     static FNS: std::sync::OnceLock<DpiFns> = std::sync::OnceLock::new();
     *FNS.get_or_init(|| {
+        let none = DpiFns {
+            get_dpi_for_window: None,
+            get_dpi_for_system: None,
+            adjust_window_rect_ex_for_dpi: None,
+            get_system_metrics_for_dpi: None,
+        };
+        // An off-screen test copy acting as Windows 7 (docs/windows-7.md), which has none of
+        // them: the older calls for the system's DPI, the only DPI Windows 7 has.
+        if crate::offscreen()
+            && std::env::var_os("MDM_TEST_NO_DPI_FUNCTIONS").is_some_and(|v| v == "1")
+        {
+            return none;
+        }
         let name: Vec<u16> = "user32.dll\0".encode_utf16().collect();
         // SAFETY: NUL-terminated System32 DLL name; module stays loaded for the process lifetime,
         // so retrieved function pointers remain valid and match user32's Win10 1607+ ABI.
@@ -3396,12 +3517,7 @@ fn dpi_fns() -> DpiFns {
                 LOAD_LIBRARY_SEARCH_SYSTEM32,
             );
             if module.is_null() {
-                return DpiFns {
-                    get_dpi_for_window: None,
-                    get_dpi_for_system: None,
-                    adjust_window_rect_ex_for_dpi: None,
-                    get_system_metrics_for_dpi: None,
-                };
+                return none;
             }
             macro_rules! proc {
                 ($sym:literal, $ty:ty) => {
@@ -3662,6 +3778,112 @@ mod dpi_import_tests {
         // Runtime lookup resolves cleanly and matches GDI/AdjustWindowRectEx on supported hosts.
         let fns = dpi_fns();
         assert!(system_dpi_with(fns.get_dpi_for_system) >= 96);
+    }
+}
+
+/// A message box with an error's icon and an OK button, for what MDM must say without a window
+/// of its own (no way of drawing one started). Returns when it is closed.
+pub fn message_box(title: &str, text: &str) {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{MB_ICONERROR, MB_OK, MessageBoxW};
+    let wide = |s: &str| -> Vec<u16> { s.encode_utf16().chain(std::iter::once(0)).collect() };
+    let (title, text) = (wide(title), wide(text));
+    // SAFETY: NUL-terminated texts that outlive the call; no owner window.
+    unsafe {
+        MessageBoxW(
+            std::ptr::null_mut(),
+            text.as_ptr(),
+            title.as_ptr(),
+            MB_OK | MB_ICONERROR,
+        );
+    }
+}
+
+/// A system message box with Yes and No (no owner window): true for Yes. For a question MDM asks
+/// when it can't draw a window of its own (Windows 7 without OpenGL 2.1, #2651). Used by Windows 7's
+/// build (no `gpu`); compiled everywhere.
+#[cfg_attr(gpu, allow(dead_code))]
+pub fn ask_yes_no(title: &str, text: &str) -> bool {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        IDYES, MB_ICONQUESTION, MB_YESNO, MessageBoxW,
+    };
+    let wide = |s: &str| -> Vec<u16> { s.encode_utf16().chain(std::iter::once(0)).collect() };
+    let (title, text) = (wide(title), wide(text));
+    // SAFETY: NUL-terminated texts that outlive the call; no owner window.
+    let answer = unsafe {
+        MessageBoxW(
+            std::ptr::null_mut(),
+            text.as_ptr(),
+            title.as_ptr(),
+            MB_YESNO | MB_ICONQUESTION,
+        )
+    };
+    answer == IDYES
+}
+
+/// Windows' own progress window (the shell's IProgressDialog: a title, two lines, a progress bar
+/// and Cancel, drawn and run by the shell on a thread of its own), for a download MDM makes when
+/// it can't draw a window of its own (Windows 7 without OpenGL 2.1: Mesa's llvmpipe, #2651).
+/// Closed when dropped. Used by Windows 7's build (no `gpu`); compiled everywhere.
+#[cfg_attr(gpu, allow(dead_code))]
+pub struct ShellProgress(windows::Win32::UI::Shell::IProgressDialog);
+
+#[cfg_attr(gpu, allow(dead_code))]
+impl ShellProgress {
+    /// Shown now, with `title` and `line` (its first line); None if the shell has none.
+    pub fn start(title: &str, line: &str) -> Option<ShellProgress> {
+        use windows::Win32::System::Com::{
+            CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED, CoCreateInstance, CoInitializeEx,
+        };
+        use windows::Win32::UI::Shell::{
+            CLSID_ProgressDialog, IProgressDialog, PROGDLG_NOMINIMIZE, PROGDLG_NORMAL,
+        };
+        use windows::core::HSTRING;
+        // SAFETY: COM on this thread (a second CoInitializeEx is harmless, and a thread already
+        // in another apartment keeps it); the dialog is a live interface from CoCreateInstance,
+        // its calls given NUL-terminated texts that outlive them, and no owner window.
+        unsafe {
+            let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
+            let dialog: IProgressDialog =
+                CoCreateInstance(&CLSID_ProgressDialog, None, CLSCTX_INPROC_SERVER).ok()?;
+            dialog.SetTitle(&HSTRING::from(title)).ok()?;
+            dialog.SetLine(1, &HSTRING::from(line), false, None).ok()?;
+            dialog
+                .StartProgressDialog(
+                    None,
+                    None::<&windows::core::IUnknown>,
+                    PROGDLG_NORMAL | PROGDLG_NOMINIMIZE,
+                    None,
+                )
+                .ok()?;
+            Some(ShellProgress(dialog))
+        }
+    }
+
+    /// Its second line and its bar (`done` of `total`; a total of 0 leaves the bar as it is).
+    pub fn set(&self, line: &str, done: u64, total: u64) {
+        use windows::core::HSTRING;
+        // SAFETY: a live IProgressDialog; a NUL-terminated text that outlives the call.
+        unsafe {
+            let _ = self.0.SetLine(2, &HSTRING::from(line), false, None);
+            if total > 0 {
+                let _ = self.0.SetProgress64(done.min(total), total);
+            }
+        }
+    }
+
+    /// Cancel was pressed (or the window closed).
+    pub fn cancelled(&self) -> bool {
+        // SAFETY: a live IProgressDialog.
+        unsafe { self.0.HasUserCancelled().as_bool() }
+    }
+}
+
+impl Drop for ShellProgress {
+    fn drop(&mut self) {
+        // SAFETY: a live IProgressDialog, started by `start`.
+        unsafe {
+            let _ = self.0.StopProgressDialog();
+        }
     }
 }
 
@@ -8499,6 +8721,71 @@ pub fn thread_id() -> u32 {
     unsafe { windows_sys::Win32::System::Threading::GetCurrentThreadId() }
 }
 
+/// Tell `power` when the computer is about to sleep (`true`) and when it woke (`false`), on a
+/// thread of the system's own, so a window thread that is stuck as the computer goes to sleep
+/// doesn't hold the news back (crash.rs's freeze watchdog, #2537). Windows 8 and later
+/// (`PowerRegisterSuspendResumeNotification`, looked up at run time: Windows 7 has none, and
+/// its watchdog sees a sleep by its clocks alone). False when it couldn't be asked for.
+pub fn watch_power(power: fn(bool)) -> bool {
+    use windows_sys::Win32::System::LibraryLoader::{
+        GetProcAddress, LOAD_LIBRARY_SEARCH_SYSTEM32, LoadLibraryExW,
+    };
+    use windows_sys::Win32::System::Power::DEVICE_NOTIFY_SUBSCRIBE_PARAMETERS;
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        DEVICE_NOTIFY_CALLBACK, PBT_APMRESUMEAUTOMATIC, PBT_APMRESUMESUSPEND, PBT_APMSUSPEND,
+    };
+    type Register = unsafe extern "system" fn(u32, *mut c_void, *mut *mut c_void) -> u32;
+    static POWER: std::sync::OnceLock<fn(bool)> = std::sync::OnceLock::new();
+    if POWER.set(power).is_err() {
+        return false;
+    }
+    unsafe extern "system" fn on_power(_: *const c_void, kind: u32, _: *const c_void) -> u32 {
+        let asleep = match kind {
+            PBT_APMSUSPEND => true,
+            PBT_APMRESUMEAUTOMATIC | PBT_APMRESUMESUSPEND => false,
+            _ => return 0,
+        };
+        if let Some(power) = POWER.get() {
+            power(asleep);
+        }
+        0
+    }
+    let name: Vec<u16> = "powrprof.dll\0".encode_utf16().collect();
+    // SAFETY: a NUL-terminated System32 DLL name; the module stays loaded for the process's
+    // life. The parameters are leaked: the system keeps the pointer for as long as the
+    // registration, which is never undone (the process's life). The callback only reads a
+    // `OnceLock` and stores atomics (crash.rs `power`), from any thread.
+    unsafe {
+        let module = LoadLibraryExW(
+            name.as_ptr(),
+            std::ptr::null_mut(),
+            LOAD_LIBRARY_SEARCH_SYSTEM32,
+        );
+        if module.is_null() {
+            return false;
+        }
+        let Some(register) = GetProcAddress(
+            module,
+            c"PowerRegisterSuspendResumeNotification".as_ptr().cast(),
+        ) else {
+            return false;
+        };
+        let register =
+            std::mem::transmute::<unsafe extern "system" fn() -> isize, Register>(register);
+        let params: &'static mut DEVICE_NOTIFY_SUBSCRIBE_PARAMETERS =
+            Box::leak(Box::new(DEVICE_NOTIFY_SUBSCRIBE_PARAMETERS {
+                Callback: Some(on_power),
+                Context: std::ptr::null_mut(),
+            }));
+        let mut handle: *mut c_void = std::ptr::null_mut();
+        register(
+            DEVICE_NOTIFY_CALLBACK,
+            (params as *mut DEVICE_NOTIFY_SUBSCRIBE_PARAMETERS).cast(),
+            &mut handle,
+        ) == 0
+    }
+}
+
 /// Give this process's working set back to the system while every window is out of sight
 /// (#72, #2446: hidden to the tray or minimized): the pages go to the standby list, still in
 /// RAM, and come back on first touch (soft faults, no disk). What Task Manager's "Memory" column
@@ -8649,8 +8936,109 @@ pub fn to_recycle_bin(files: &[std::path::PathBuf]) -> bool {
     r == 0 && op.fAnyOperationsAborted == 0
 }
 
+/// This process's hard page faults so far: the pages Windows had to read back from the disk
+/// (the paging file, or a mapped file such as a font) because they were no longer in memory
+/// (#2196). `NtQuerySystemInformation`'s list of processes is the one place Windows counts them
+/// per process (`HardFaultCount`, Windows 7 on); it lists every process of the computer, a few
+/// milliseconds, so the freeze watchdog asks only once a frame is already long. None when
+/// ntdll doesn't answer.
+pub fn hard_faults() -> Option<u64> {
+    use windows_sys::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress};
+    use windows_sys::Win32::System::Threading::GetCurrentProcessId;
+    type Query = unsafe extern "system" fn(u32, *mut c_void, u32, *mut u32) -> i32;
+    /// The start of a SYSTEM_PROCESS_INFORMATION entry, up to its process id: the same fields on
+    /// 32 and 64 bits, only the pointers' sizes (and so the id's place) differ.
+    #[repr(C)]
+    struct Head {
+        next: u32,
+        threads: u32,
+        private_set: i64,
+        hard_faults: u32,
+        threads_peak: u32,
+        cycles: u64,
+        created: i64,
+        user: i64,
+        kernel: i64,
+        name_len: u16,
+        name_max: u16,
+        name: *const u16,
+        priority: i32,
+        pid: usize,
+    }
+    const SYSTEM_PROCESS_INFORMATION: u32 = 5;
+    const STATUS_INFO_LENGTH_MISMATCH: i32 = 0xC000_0004_u32 as i32;
+    static QUERY: std::sync::OnceLock<Option<Query>> = std::sync::OnceLock::new();
+    let query = (*QUERY.get_or_init(|| {
+        let name: Vec<u16> = "ntdll.dll\0".encode_utf16().collect();
+        // SAFETY: ntdll is in every process and never unloaded; the name is NUL-terminated, and
+        // the function's signature is NtQuerySystemInformation's.
+        unsafe {
+            let module = GetModuleHandleW(name.as_ptr());
+            if module.is_null() {
+                return None;
+            }
+            GetProcAddress(module, c"NtQuerySystemInformation".as_ptr().cast())
+                .map(|p| std::mem::transmute::<unsafe extern "system" fn() -> isize, Query>(p))
+        }
+    }))?;
+    // SAFETY: a plain query.
+    let me = unsafe { GetCurrentProcessId() } as usize;
+    // u64s: the entries' 8-byte fields aligned.
+    let mut buf: Vec<u64> = vec![0; 64 * 1024];
+    for _ in 0..4 {
+        let bytes = (buf.len() * 8) as u32;
+        let mut needed = 0u32;
+        // SAFETY: the buffer is `bytes` long and written by the call only within that.
+        let status = unsafe {
+            query(
+                SYSTEM_PROCESS_INFORMATION,
+                buf.as_mut_ptr().cast(),
+                bytes,
+                &mut needed,
+            )
+        };
+        if status == STATUS_INFO_LENGTH_MISMATCH {
+            // More processes since: room for them and a few more.
+            buf = vec![0; (needed as usize + 64 * 1024) / 8 + 1];
+            continue;
+        }
+        if status < 0 {
+            return None;
+        }
+        let base = buf.as_ptr().cast::<u8>();
+        let end = bytes as usize;
+        let mut at = 0usize;
+        while at + size_of::<Head>() <= end {
+            // SAFETY: inside the buffer the call filled (checked above); entries start at
+            // 8-byte multiples, read unaligned anyway.
+            let head = unsafe { std::ptr::read_unaligned(base.add(at).cast::<Head>()) };
+            if head.pid == me {
+                return Some(u64::from(head.hard_faults));
+            }
+            if head.next == 0 {
+                return None;
+            }
+            at += head.next as usize;
+        }
+        return None;
+    }
+    None
+}
+
+#[cfg(test)]
+mod hard_fault_tests {
+    /// This process is found in the system's list, and its count only grows.
+    #[test]
+    fn this_process_hard_faults_are_counted() {
+        let first = super::hard_faults().expect("this process in the system's list");
+        let then = super::hard_faults().expect("still there");
+        assert!(then >= first, "{first} then {then}");
+    }
+}
+
 /// Thread `tid`'s processor time so far, and this process's page faults so far (soft ones
-/// included: Windows counts no hard faults per process here): crash.rs's freeze notes.
+/// included: Windows counts no hard faults per process here, [`hard_faults`] does): crash.rs's
+/// freeze notes.
 pub fn thread_usage(tid: u32) -> Option<crate::crash::Usage> {
     use windows_sys::Win32::Foundation::{CloseHandle, FILETIME};
     use windows_sys::Win32::System::ProcessStatus::{
@@ -8794,7 +9182,7 @@ pub fn gl_driver(gl: &eframe::glow::Context) -> String {
 /// delay-loaded (build.rs, `/DELAYLOAD:opengl32.dll`): nothing has loaded an `opengl32.dll` before
 /// OpenGL's first start, and once this one is loaded by its full path, every later load by name
 /// (eframe's, GDI's pixel formats, the delay-loaded imports) is answered with it, as Windows does
-/// for a DLL of that name loaded already. Its own DLLs (pal1000's `libgallium_wgl.dll`) come from
+/// for a DLL of that name loaded already. Its own DLLs (Mesa's `libgallium_wgl.dll`) come from
 /// its folder, the rest from System32 only. It stays loaded for the process's life.
 ///
 /// Refused when an `opengl32.dll` is loaded already (Windows' own: a start with OpenGL before
@@ -8821,9 +9209,10 @@ pub fn load_mesa(dll: &std::path::Path) -> Result<(), String> {
             path_of(before)
         ));
     }
-    // pal1000's gallium has Mesa's Direct3D 12 driver too, which would draw on WARP again:
-    // llvmpipe only. Set before Mesa is loaded (its C runtime takes the environment then); MDM
-    // itself reads no GALLIUM_ variable.
+    // llvmpipe only: MDM's own Mesa build has no Direct3D 12 driver, but pal1000's (what lists
+    // before it named, still installed where it was) has, which would draw on WARP again. Set
+    // before Mesa is loaded (its C runtime takes the environment then); MDM itself reads no
+    // GALLIUM_ variable.
     // SAFETY: Windows' environment is the process's own block, written through Rust's lock.
     unsafe { std::env::set_var("GALLIUM_DRIVER", "llvmpipe") };
     let path: Vec<u16> = dll.as_os_str().encode_wide().chain(Some(0)).collect();
@@ -8909,6 +9298,34 @@ pub fn graphics_drivers() -> Option<Vec<(String, String, bool)>> {
     }
 }
 
+/// Tests only: the processor time the calling thread has used so far (user and kernel). A test
+/// that bounds how much work something is measures this, not the clock: on a busy computer the
+/// thread waits for a processor, and the clock counts that wait too.
+#[cfg(test)]
+pub fn thread_cpu_time() -> std::time::Duration {
+    use windows_sys::Win32::Foundation::FILETIME;
+    use windows_sys::Win32::System::Threading::{GetCurrentThread, GetThreadTimes};
+    let zero = FILETIME {
+        dwLowDateTime: 0,
+        dwHighDateTime: 0,
+    };
+    let (mut created, mut exited, mut kernel, mut user) = (zero, zero, zero, zero);
+    // SAFETY: the pseudo-handle of the calling thread, never closed; four FILETIMEs to fill.
+    let ok = unsafe {
+        GetThreadTimes(
+            GetCurrentThread(),
+            &mut created,
+            &mut exited,
+            &mut kernel,
+            &mut user,
+        )
+    };
+    assert!(ok != 0, "{}", std::io::Error::last_os_error());
+    let ticks = |t: FILETIME| (u64::from(t.dwHighDateTime) << 32) | u64::from(t.dwLowDateTime);
+    // In units of 100 ns.
+    std::time::Duration::from_nanos((ticks(kernel) + ticks(user)) * 100)
+}
+
 /// Windows' clipboard sequence number: it changes each time the clipboard does, and asking for
 /// it neither opens the clipboard nor waits for its owner (clipboard.rs: the watch for copied
 /// links reads the clipboard only when it changed).
@@ -8925,7 +9342,9 @@ pub fn clipboard_sequence() -> u32 {
 /// reads and writes with the real clipboard functions, arboard's and MDM's own, and the person's
 /// clipboard is neither read nor written. Without a name, Windows makes (or opens) the window
 /// station of the logon session, `Service-0x0-…$`, which shows nothing and whose clipboard no
-/// program of the person's uses; the tests that use it run one at a time.
+/// program of the person's uses (a window station with a name of its own is refused to a
+/// standard user). Every such test process of the session shares it, those of another test run
+/// at the same time (another checkout) too, so they take turns ([`SessionTurn`]).
 ///
 /// [`in_private_clipboard`]: private_clipboard::in_private_clipboard
 #[cfg(test)]
@@ -9086,19 +9505,62 @@ pub mod private_clipboard {
         }
     }
 
+    /// One test process at a time on the logon session's window station, of every test run on
+    /// this computer: its clipboard is the one they all use. Without it two test runs at once (two
+    /// checkouts) opened that clipboard in turn, and arboard gives up after five tries 5 ms
+    /// apart: on a busy computer, where the process that has it open waits seconds for a
+    /// processor, a write failed and the clipboard test with it. A mutex of the session, held
+    /// until dropped (or the process ends: Windows then gives it to the next).
+    struct SessionTurn(windows_sys::Win32::Foundation::HANDLE);
+
+    impl SessionTurn {
+        fn take() -> Self {
+            use windows_sys::Win32::Foundation::{WAIT_ABANDONED, WAIT_OBJECT_0};
+            use windows_sys::Win32::System::Threading::{
+                CreateMutexW, INFINITE, WaitForSingleObject,
+            };
+            let name = wide("Local\\mdm-test-private-clipboard");
+            // SAFETY: a NUL-terminated name, no security attributes, not owned at once; the
+            // handle is checked, and closed on drop.
+            let mutex = unsafe { CreateMutexW(std::ptr::null(), 0, name.as_ptr()) };
+            assert!(
+                !mutex.is_null(),
+                "no mutex: {}",
+                std::io::Error::last_os_error()
+            );
+            // SAFETY: the mutex just opened. Waits for the test before it, however long it
+            // takes: it ends, or its process does.
+            let waited = unsafe { WaitForSingleObject(mutex, INFINITE) };
+            assert!(
+                waited == WAIT_OBJECT_0 || waited == WAIT_ABANDONED,
+                "mutex not taken ({waited}): {}",
+                std::io::Error::last_os_error()
+            );
+            SessionTurn(mutex)
+        }
+    }
+
+    impl Drop for SessionTurn {
+        fn drop(&mut self) {
+            use windows_sys::Win32::Foundation::CloseHandle;
+            use windows_sys::Win32::System::Threading::ReleaseMutex;
+            // SAFETY: the mutex this thread took in `take`, released and closed once.
+            unsafe {
+                ReleaseMutex(self.0);
+                CloseHandle(self.0);
+            }
+        }
+    }
+
     /// Run `body` in a clipboard of its own: the test (`test`, its path in the crate as `cargo
     /// test` names it) runs again in a process of its own, which moves to a new window station
     /// first ([`PrivateClipboard`]), and passes when `body` passed there.
     pub fn in_private_clipboard(test: &str, body: impl FnOnce(&PrivateClipboard)) {
         if std::env::var_os(CHILD).is_some() {
+            let _turn = SessionTurn::take();
             body(&PrivateClipboard::enter());
             return;
         }
-        // One at a time: they share the logon session's window station, and its clipboard.
-        static ONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
-        let _one = ONE
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let exe = std::env::current_exe().expect("the test program");
         let out = std::process::Command::new(exe)
             .args([test, "--exact", "--nocapture", "--test-threads=1"])
@@ -9191,6 +9653,25 @@ pub fn end_process(pid: u32) -> bool {
         CloseHandle(h);
         ok
     }
+}
+
+/// The processors' idle time and all their time since Windows started (100 ns units, summed over
+/// every processor), for how busy they are: the first frame's watch (renderer.rs).
+// Only wgpu's starts are watched: none in a build without it (Windows 7's).
+#[cfg_attr(not(gpu), allow(dead_code))]
+pub fn processor_times() -> Option<(u64, u64)> {
+    use windows_sys::Win32::Foundation::FILETIME;
+    use windows_sys::Win32::System::Threading::GetSystemTimes;
+    let mut idle = FILETIME {
+        dwLowDateTime: 0,
+        dwHighDateTime: 0,
+    };
+    let (mut kernel, mut user) = (idle, idle);
+    // SAFETY: three valid FILETIMEs to write.
+    let ok = unsafe { GetSystemTimes(&mut idle, &mut kernel, &mut user) } != 0;
+    let value = |t: FILETIME| (u64::from(t.dwHighDateTime) << 32) | u64::from(t.dwLowDateTime);
+    // The kernel's time counts the idle time too.
+    ok.then(|| (value(idle), value(kernel).saturating_add(value(user))))
 }
 
 /// The crash test's access violation (MDM_CRASH_TEST=1, `/show crash-test:crash`).
@@ -10100,6 +10581,24 @@ mod classic_text {
     /// How much the smooth look thins its edges: 1.0 keeps DirectWrite's coverage as it is.
     const SMOOTH_COVERAGE_GAMMA: f32 = 1.8;
 
+    /// Below this width (px, the font's own) a letter is narrow: i, l, ı, I, j, t, f, !...
+    const NARROW: f32 = 4.0;
+
+    /// A letter's width in the classic look: the whole pixels GDI's hinting gives it (`hinted`),
+    /// as Windows' own controls draw it, but for a narrow letter that hinting makes a whole
+    /// pixel or more narrower than the font's own width (`linear`), which keeps that width,
+    /// rounded. Tahoma's hinting draws i, l, ı, I and İ two pixels wide at 14 and 15 px, beside
+    /// an n of 8: the size MDM's 11 px text takes at 125 % (13.75), where Windows' own dialogs
+    /// use 13 px and give them 3. Turkish, with an ı in most words, showed it most: "Bağlanılıyor"
+    /// with its ı, l, ı touching (#2594). Elsewhere (Tahoma at 11 px, its bold at 13) the
+    /// hinting keeps its look: the letters it narrows there are wide ones.
+    pub(super) fn classic_advance(hinted: f32, linear: Option<f32>) -> f32 {
+        match linear {
+            Some(linear) if linear < NARROW && linear - hinted >= 1.0 => linear.round(),
+            _ => hinted,
+        }
+    }
+
     pub struct Glyphs {
         factory: IDWriteFactory2,
         dir: PathBuf,
@@ -10285,10 +10784,21 @@ mod classic_text {
                     .ok()?;
                 }
             }
-            let advance = metrics.advanceWidth as f32 * em / f32::from(font.designUnitsPerEm);
+            let upem = f32::from(font.designUnitsPerEm);
+            let advance = metrics.advanceWidth as f32 * em / upem;
             // Smooth: the font's own width, as egui lays a line out by it (and places each letter
-            // at a quarter pixel). Classic: the whole pixels GDI's hinting gives.
-            let advance_px = if smooth { advance } else { advance.round() };
+            // at a quarter pixel). Classic: the whole pixels GDI's hinting gives, but for a narrow
+            // letter it squeezes ([`classic_advance`]).
+            let advance_px = if smooth {
+                advance
+            } else {
+                let mut design = DWRITE_GLYPH_METRICS::default();
+                // SAFETY: one element, the count given.
+                let linear = unsafe { face.GetDesignGlyphMetrics(&id, 1, &mut design, false) }
+                    .ok()
+                    .map(|()| design.advanceWidth as f32 * em / upem);
+                classic_advance(advance.round(), linear)
+            };
             let origin = if smooth { req.subpixel_offset_px } else { 0.0 };
             let bitmap = self
                 .draw(face, id, em, smooth, origin)
@@ -10800,6 +11310,40 @@ mod classic_text_tests {
         }
     }
 
+    /// #2594: at 14 and 15 px (MDM's 11 px text at 125 %), Tahoma's hinting gave i, l and ı two
+    /// pixels beside an n of eight, and Turkish's "Bağlanılıyor" ran its ı, l, ı together. They
+    /// get the font's own width there; at 11 px (100 %) and in bold at 13, GDI's widths stay.
+    #[test]
+    fn narrow_letters_keep_their_width_where_hinting_squeezes_them() {
+        use super::classic_text::classic_advance;
+        assert_eq!(classic_advance(2.0, Some(3.2)), 3.0, "i at 14 px");
+        assert_eq!(classic_advance(2.0, Some(3.43)), 3.0, "l at 15 px");
+        assert_eq!(classic_advance(2.0, Some(2.51)), 2.0, "i at 11 px: GDI's 2");
+        assert_eq!(
+            classic_advance(8.0, Some(9.2)),
+            8.0,
+            "m at 11 px: a wide letter"
+        );
+        assert_eq!(classic_advance(5.0, Some(6.3)), 5.0, "bold I at 13 px");
+        assert_eq!(classic_advance(3.0, None), 3.0);
+        let mut g = glyphs();
+        let tahoma = FontFamily::Name("tahoma".into());
+        let width = |g: &mut super::classic_text::Glyphs, ch: &str, size: f32| {
+            g.glyph(&req(ch, &tahoma, size), false, false)
+                .unwrap()
+                .advance_px
+        };
+        for size in [13.75, 15.0] {
+            for ch in ["i", "l", "ı"] {
+                assert!(width(&mut g, ch, size) >= 3.0, "{ch} at {size}");
+            }
+            assert!(width(&mut g, "n", size) >= 8.0);
+        }
+        // 100 %: as Windows' own dialogs draw Tahoma 8 pt.
+        assert_eq!(width(&mut g, "i", 11.0), 2.0);
+        assert_eq!(width(&mut g, "n", 11.0), 6.0);
+    }
+
     /// #837: Chinese, Japanese and Korean characters are drawn by the same rasterizer as the
     /// Latin beside them, at whole-pixel widths in the classic look. Fractional interface sizes
     /// (110 %, 115 %…) round to a whole em instead of blurring the CJK fallback.
@@ -11189,6 +11733,7 @@ pub fn copy_files(paths: &[&std::path::Path]) -> Result<(), String> {
 
 /// How long the share sheet's window waits for the share to end before it goes (a share the
 /// sheet never says ended: closed without choosing, on a Windows before 11).
+#[cfg(not(target_vendor = "win7"))]
 const SHARE_WAIT_MS: u32 = 5 * 60 * 1000;
 
 /// Windows' share sheet for the file at `path` (#1496): DataTransferManager through its interop
@@ -11199,6 +11744,7 @@ const SHARE_WAIT_MS: u32 = 5 * 60 * 1000;
 /// of its own, the window's: the sheet asks that thread for the file (`DataRequested`), and
 /// the window stays until the share is done or cancelled ([`SHARE_WAIT_MS`] at most). Returns
 /// once the sheet was asked for, or why it couldn't be.
+#[cfg(not(target_vendor = "win7"))]
 pub fn share_file(path: &std::path::Path) -> Result<(), String> {
     let (tx, rx) = std::sync::mpsc::channel();
     let path = path.to_owned();
@@ -11212,6 +11758,14 @@ pub fn share_file(path: &std::path::Path) -> Result<(), String> {
         .unwrap_or(Ok(()))
 }
 
+/// Windows 7's build (docs/windows-7.md): Windows 7 has no share sheet (DataTransferManager is
+/// Windows 10's WinRT), and a program that links WinRT's functions doesn't start there.
+#[cfg(target_vendor = "win7")]
+pub fn share_file(_path: &std::path::Path) -> Result<(), String> {
+    Err("Windows 7 has no share sheet".into())
+}
+
+#[cfg(not(target_vendor = "win7"))]
 fn share_on_this_thread(
     path: &std::path::Path,
     said: &std::sync::mpsc::Sender<Result<(), String>>,
@@ -11270,6 +11824,7 @@ fn share_on_this_thread(
 /// the file as a `StorageFile`, the window's DataTransferManager (through the desktop interop),
 /// and its `DataRequested` handler, which gives the sheet the file and closes the window once
 /// the share is done or cancelled. On the window's thread, with COM on it.
+#[cfg(not(target_vendor = "win7"))]
 fn share_prepare(
     hwnd: HWND,
     path: &std::path::Path,
@@ -11331,8 +11886,10 @@ fn share_prepare(
 }
 
 /// The share sheet's window ([`share_file`]): destroyed when dropped.
+#[cfg(not(target_vendor = "win7"))]
 struct ShareAnchor(HWND);
 
+#[cfg(not(target_vendor = "win7"))]
 impl ShareAnchor {
     /// A 1×1 window at the pointer, all but transparent (a window at alpha 0 counts as hidden);
     /// `show`: shown, activated and brought to the front (the tests make one never shown). The
@@ -11391,6 +11948,7 @@ impl ShareAnchor {
     }
 }
 
+#[cfg(not(target_vendor = "win7"))]
 impl Drop for ShareAnchor {
     fn drop(&mut self) {
         use windows_sys::Win32::UI::WindowsAndMessaging::DestroyWindow;
@@ -11428,6 +11986,7 @@ mod fileclip_tests {
     /// a downloaded file as a StorageFile from its path, the DataTransferManager of an MDM window
     /// through the desktop interop, and the handler that gives the sheet the file.
     #[test]
+    #[cfg(not(target_vendor = "win7"))]
     fn the_share_sheet_is_prepared_for_a_file() {
         super::com_on_this_thread();
         let dir = tempfile::tempdir().unwrap();
@@ -11847,6 +12406,120 @@ mod watch {
     }
 }
 
+/// Starts `exe` with `arg` elevated (Windows' admin prompt) and waits for it: its exit code,
+/// or why it didn't run (the prompt answered No: "cancelled"). `shown`: its windows are shown
+/// (Windows Update Standalone Installer's), else hidden (a helper of MDM's own).
+pub fn run_elevated(exe: &std::path::Path, arg: &str, shown: bool) -> Result<u32, String> {
+    use std::mem::{size_of, zeroed};
+    use std::os::windows::ffi::OsStrExt;
+    use windows_sys::Win32::Foundation::{CloseHandle, ERROR_CANCELLED, GetLastError};
+    use windows_sys::Win32::System::Threading::{
+        GetExitCodeProcess, INFINITE, WaitForSingleObject,
+    };
+    use windows_sys::Win32::UI::Shell::{
+        SEE_MASK_NOASYNC, SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW, ShellExecuteExW,
+    };
+    use windows_sys::Win32::UI::WindowsAndMessaging::{SW_HIDE, SW_SHOWNORMAL};
+    let wide = |s: &std::ffi::OsStr| -> Vec<u16> { s.encode_wide().chain(Some(0)).collect() };
+    let file = wide(exe.as_os_str());
+    let verb = wide("runas".as_ref());
+    let params = wide(arg.as_ref());
+    // SAFETY: every field admits zero; the strings are NUL-terminated and outlive the call;
+    // the process handle, when one comes back, is waited on and closed below.
+    let mut info: SHELLEXECUTEINFOW = unsafe { zeroed() };
+    info.cbSize = size_of::<SHELLEXECUTEINFOW>() as u32;
+    info.fMask = SEE_MASK_NOCLOSEPROCESS | SEE_MASK_NOASYNC;
+    info.lpVerb = verb.as_ptr();
+    info.lpFile = file.as_ptr();
+    info.lpParameters = params.as_ptr();
+    info.nShow = if shown { SW_SHOWNORMAL } else { SW_HIDE };
+    // SAFETY: as above.
+    if unsafe { ShellExecuteExW(&mut info) } == 0 {
+        // SAFETY: reads this thread's last error.
+        let code = unsafe { GetLastError() };
+        return Err(if code == ERROR_CANCELLED {
+            "cancelled".to_owned()
+        } else {
+            std::io::Error::from_raw_os_error(code as i32).to_string()
+        });
+    }
+    if info.hProcess.is_null() {
+        return Err("no process".to_owned());
+    }
+    let mut code = 1u32;
+    // SAFETY: the handle ShellExecuteExW gave, waited on, read and closed once.
+    unsafe {
+        WaitForSingleObject(info.hProcess, INFINITE);
+        GetExitCodeProcess(info.hProcess, &mut code);
+        CloseHandle(info.hProcess);
+    }
+    Ok(code)
+}
+
+/// Whether Windows lacks `AddDllDirectory` (kernel32's): a Windows 7 SP1 without Microsoft's
+/// update KB3063858 (or KB2533623, or the SHA-2 update KB4474419, which bring it too). The yt-dlp
+/// built for Windows 7 can't start without it (mdm_tools' `winupdate`).
+pub fn dll_directories_missing() -> bool {
+    use windows_sys::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress};
+    let name: Vec<u16> = "kernel32.dll".encode_utf16().chain(Some(0)).collect();
+    // SAFETY: a NUL-terminated name; kernel32 is loaded in every process, and its handle isn't
+    // released (GetModuleHandleW takes no reference).
+    let kernel32 = unsafe { GetModuleHandleW(name.as_ptr()) };
+    if kernel32.is_null() {
+        return false;
+    }
+    // SAFETY: a loaded module's handle and a NUL-terminated ANSI name; the address is only
+    // compared, never called.
+    unsafe { GetProcAddress(kernel32, c"AddDllDirectory".as_ptr().cast()) }.is_none()
+}
+
+/// Windows' System32 folder as Windows gives it (GetSystemDirectoryW; System32 for a 32-bit MDM
+/// on 64-bit Windows too): never from `%SystemRoot%`, which any program that starts MDM sets.
+/// None unless absolute.
+pub fn system_folder() -> Option<std::path::PathBuf> {
+    use std::os::windows::ffi::OsStringExt;
+    use windows_sys::Win32::System::SystemInformation::GetSystemDirectoryW;
+    let mut buf = vec![0u16; 512];
+    loop {
+        // SAFETY: a buffer of the length given, which the call writes at most.
+        let n = unsafe { GetSystemDirectoryW(buf.as_mut_ptr(), buf.len() as u32) } as usize;
+        if n == 0 {
+            return None;
+        }
+        // Too small: `n` is the length it needs, its NUL included.
+        if n >= buf.len() {
+            buf.resize(n + 1, 0);
+            continue;
+        }
+        let path = std::path::PathBuf::from(std::ffi::OsString::from_wide(&buf[..n]));
+        return path.is_absolute().then_some(path);
+    }
+}
+
+/// Opens `path` to read it, letting others read it too but nobody write, rename or delete it
+/// while it is open: a file checked through this handle stays the file checked (KB3063858's
+/// package, until Windows' installer has read it).
+pub fn open_held(path: &std::path::Path) -> std::io::Result<std::fs::File> {
+    use std::os::windows::fs::OpenOptionsExt;
+    use windows_sys::Win32::Storage::FileSystem::FILE_SHARE_READ;
+    std::fs::OpenOptions::new()
+        .read(true)
+        .share_mode(FILE_SHARE_READ)
+        .open(path)
+}
+
+/// Whether Windows itself is 64-bit, whatever this program's build (a 32-bit MDM on 64-bit
+/// Windows runs under WOW64).
+pub fn windows_is_64_bit() -> bool {
+    if cfg!(target_pointer_width = "64") {
+        return true;
+    }
+    use windows_sys::Win32::System::Threading::{GetCurrentProcess, IsWow64Process};
+    let mut wow64 = 0;
+    // SAFETY: the current process's pseudo handle, and a BOOL to write.
+    unsafe { IsWow64Process(GetCurrentProcess(), &mut wow64) != 0 && wow64 != 0 }
+}
+
 /// Why MDM can't connect (#2545, netcheck.rs): what Windows says about this computer's security
 /// programs and its firewall's rules. Every query only reads, except
 /// [`netcheck::disable_block_rules`], which the elevated `--firewall-unblock` helper alone calls.
@@ -12059,55 +12732,6 @@ pub mod netcheck {
         Ok(done)
     }
 
-    /// Starts `exe` with `arg` elevated (Windows' admin prompt) and waits for it: its exit code,
-    /// or why it didn't run (the prompt answered No: "cancelled").
-    pub fn run_elevated(exe: &Path, arg: &str) -> Result<u32, String> {
-        use std::mem::{size_of, zeroed};
-        use std::os::windows::ffi::OsStrExt;
-        use windows_sys::Win32::Foundation::{CloseHandle, ERROR_CANCELLED, GetLastError};
-        use windows_sys::Win32::System::Threading::{
-            GetExitCodeProcess, INFINITE, WaitForSingleObject,
-        };
-        use windows_sys::Win32::UI::Shell::{
-            SEE_MASK_NOASYNC, SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW, ShellExecuteExW,
-        };
-        use windows_sys::Win32::UI::WindowsAndMessaging::SW_HIDE;
-        let wide = |s: &std::ffi::OsStr| -> Vec<u16> { s.encode_wide().chain(Some(0)).collect() };
-        let file = wide(exe.as_os_str());
-        let verb = wide("runas".as_ref());
-        let params = wide(arg.as_ref());
-        // SAFETY: every field admits zero; the strings are NUL-terminated and outlive the call;
-        // the process handle, when one comes back, is waited on and closed below.
-        let mut info: SHELLEXECUTEINFOW = unsafe { zeroed() };
-        info.cbSize = size_of::<SHELLEXECUTEINFOW>() as u32;
-        info.fMask = SEE_MASK_NOCLOSEPROCESS | SEE_MASK_NOASYNC;
-        info.lpVerb = verb.as_ptr();
-        info.lpFile = file.as_ptr();
-        info.lpParameters = params.as_ptr();
-        info.nShow = SW_HIDE;
-        // SAFETY: as above.
-        if unsafe { ShellExecuteExW(&mut info) } == 0 {
-            // SAFETY: reads this thread's last error.
-            let code = unsafe { GetLastError() };
-            return Err(if code == ERROR_CANCELLED {
-                "cancelled".to_owned()
-            } else {
-                std::io::Error::from_raw_os_error(code as i32).to_string()
-            });
-        }
-        if info.hProcess.is_null() {
-            return Err("no process".to_owned());
-        }
-        let mut code = 1u32;
-        // SAFETY: the handle ShellExecuteExW gave, waited on, read and closed once.
-        unsafe {
-            WaitForSingleObject(info.hProcess, INFINITE);
-            GetExitCodeProcess(info.hProcess, &mut code);
-            CloseHandle(info.hProcess);
-        }
-        Ok(code)
-    }
-
     /// Opens Windows' "Allow an app through Windows Firewall" page (Control Panel's Windows
     /// Defender Firewall, its Allowed apps page).
     pub fn open_allowed_apps() {
@@ -12132,6 +12756,7 @@ pub mod netcheck {
 /// its cost is unrestricted (a fixed or a variable data plan, an unknown cost, roaming, over its
 /// data limit), and its profile's name (a Wi-Fi's, "Ethernet 2"). None without a connection to
 /// the internet.
+#[cfg(not(target_vendor = "win7"))]
 pub fn network_state() -> Option<crate::metered::NetState> {
     use windows::Networking::Connectivity::{NetworkCostType, NetworkInformation};
     let profile = NetworkInformation::GetInternetConnectionProfile().ok()?;
@@ -12144,4 +12769,12 @@ pub fn network_state() -> Option<crate::metered::NetState> {
         .map(|n| n.to_string_lossy())
         .unwrap_or_default();
     Some(crate::metered::NetState { metered, network })
+}
+
+/// Windows 7's build (docs/windows-7.md): Windows 7 tells programs nothing about a metered
+/// connection (NetworkInformation is Windows 8's WinRT, which a Windows 7 program can't link), so
+/// none is known.
+#[cfg(target_vendor = "win7")]
+pub fn network_state() -> Option<crate::metered::NetState> {
+    None
 }

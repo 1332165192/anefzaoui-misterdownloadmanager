@@ -11,9 +11,11 @@ fn main() {
     let os = std::env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
     let windows = os == "windows";
     // `cfg(gpu)`: wgpu is built, with this system's own graphics API (renderer.rs, #89, #206):
-    // Direct3D 12 on Windows, Vulkan on Linux, Metal on macOS (Cargo.toml).
+    // Direct3D 12 on Windows, Vulkan on Linux, Metal on macOS (Cargo.toml). Not in Windows 7's
+    // builds (target vendor `win7`): no Direct3D 12 there, OpenGL only (docs/windows-7.md).
     println!("cargo::rustc-check-cfg=cfg(gpu)");
-    if matches!(os.as_str(), "windows" | "linux" | "macos") {
+    let win7 = std::env::var("CARGO_CFG_TARGET_VENDOR").as_deref() == Ok("win7");
+    if matches!(os.as_str(), "windows" | "linux" | "macos") && !win7 {
         println!("cargo::rustc-cfg=gpu");
     }
     if windows && std::env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") {
@@ -25,35 +27,10 @@ fn main() {
         println!("cargo:rustc-link-arg-bins=/DELAYLOAD:opengl32.dll");
         println!("cargo:rustc-link-arg-bins=delayimp.lib");
     }
-    // The icon and version info are for a Windows program only (not one built on Windows for
-    // Linux or macOS); winresource builds on Windows only.
+    // The icon and version info (a Windows program's only; the resource compiler runs on Windows
+    // only), shared with the helper programs' build scripts.
     #[cfg(windows)]
-    if windows {
-        println!("cargo:rerun-if-changed=assets/icons/app/mdm.ico");
-        let mut res = winresource::WindowsResource::new();
-        // The four numbers Windows compares (`0.5.65535.1` for 0.6.0-pre.1, `0.6.0.0` for 0.6.0:
-        // a release is never older than its pre-releases); the texts say the version itself.
-        let v = mdm_version::Version::current();
-        let [a, b, c, d] = v.win4().map(u64::from);
-        let packed = (a << 48) | (b << 32) | (c << 16) | d;
-        res.set_version_info(winresource::VersionInfo::FILEVERSION, packed)
-            .set_version_info(winresource::VersionInfo::PRODUCTVERSION, packed)
-            .set("FileVersion", &v.display())
-            .set("ProductVersion", &v.display());
-        res.set_icon("assets/icons/app/mdm.ico")
-            .set("ProductName", "Mister Download Manager")
-            .set("FileDescription", "Mister Download Manager")
-            .set("CompanyName", "Ahmed Nefzaoui")
-            .set(
-                "LegalCopyright",
-                "Copyright (C) 2026 Ahmed Nefzaoui. GPL-3.0-or-later.",
-            );
-        if let Err(e) = res.compile() {
-            // A missing resource compiler must not break the build; the window still sets
-            // its icon at runtime.
-            println!("cargo:warning=exe icon not embedded: {e}");
-        }
-    }
+    mdm_version::winres::embed("assets/icons/app/mdm.ico", "Mister Download Manager");
 }
 
 /// Embed every translation catalog, `i18n/<locale>.tsv` at the repository root (craft-i18n's

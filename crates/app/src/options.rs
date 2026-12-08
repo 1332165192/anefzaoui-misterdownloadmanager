@@ -466,6 +466,13 @@ pub struct OptionsDialog {
     transfer: crate::settingsio::Transfer,
     /// Import settings → Apply: the window closes as with OK.
     imported: bool,
+    /// General → Send crash reports automatically (#2707): kept in its own file
+    /// (crash-reports.json, crashsend.rs), read beside the window as it opens. Asked for yet,
+    /// read yet, the answer as read (None: never answered), and the box.
+    crash_asked: bool,
+    crash_read: bool,
+    crash_was: Option<bool>,
+    crash_send: bool,
 }
 
 impl OptionsDialog {
@@ -622,6 +629,10 @@ impl OptionsDialog {
         tick_manual_protocols(&mut s);
         OptionsDialog {
             from,
+            crash_asked: false,
+            crash_read: false,
+            crash_was: None,
+            crash_send: false,
             browser_rows: Default::default(),
             cat_dir: display_dir(&s.category_dir(Category::General, downloads)),
             conns: s.max_connections.clamp(1, s.connection_limit()).to_string(),
@@ -703,6 +714,17 @@ impl OptionsDialog {
     /// `Done(settings)` on OK.
     pub fn show(&mut self, ctx: &egui::Context, downloads: &std::path::Path) -> Outcome<Settings> {
         self.take_found(ctx);
+        // The answer to "Send crash reports automatically?", read beside the window.
+        if !std::mem::replace(&mut self.crash_asked, true) {
+            crate::crashsend::read_for_options(ctx);
+        }
+        if !self.crash_read
+            && let Some(was) = crate::crashsend::consent_read()
+        {
+            self.crash_read = true;
+            self.crash_was = was;
+            self.crash_send = was.unwrap_or(false);
+        }
         let modal = self.sub.is_some() || self.cat_edit.is_some() || self.restore_ask.is_some();
         if modal || self.page != 0 {
             self.recording_hotkey = false;
@@ -864,7 +886,16 @@ impl OptionsDialog {
             outcome
         };
         match outcome {
-            Outcome::Done(()) => Outcome::Done(self.resolved()),
+            Outcome::Done(()) => {
+                // Only a change is written: an unanswered question stays one (crashsend.rs).
+                if self.crash_read
+                    && let Some(send) =
+                        crate::crashsend::options_answer(self.crash_was, self.crash_send)
+                {
+                    crate::crashsend::save_from_options(send);
+                }
+                Outcome::Done(self.resolved())
+            }
             Outcome::Closed => Outcome::Closed,
             Outcome::Open => Outcome::Open,
         }
@@ -1431,29 +1462,24 @@ impl OptionsDialog {
         let can_hide_dock = s.close_to_tray;
         let checks = [
             (
-                94.0,
                 &mut s.launch_on_startup,
                 crate::i18n::mark("Launch Mister Download Manager on startup"),
             ),
             (
-                112.0,
                 &mut s.clipboard_autostart,
                 crate::i18n::mark("Offer to download links copied to the clipboard"),
             ),
             (
-                130.0,
                 &mut s.mv2_extensions,
                 crate::i18n::mark("Extend the availability of Manifest 2 Chrome extensions"),
             ),
             (
-                148.0,
                 &mut s.advanced_integration,
                 crate::i18n::mark("Use advanced browser integration"),
             ),
             // MDM's: turns back on the delete confirmation that "Don't show this dialog again"
             // turned off. The browsers' group below starts a row lower for it.
             (
-                166.0,
                 &mut s.confirm_delete,
                 crate::i18n::mark("Confirm before deleting downloads"),
             ),
@@ -1461,7 +1487,6 @@ impl OptionsDialog {
             // only, gone when MDM closes). The rows below, and the browsers' group, a row lower,
             // its list a row shorter again (it scrolls).
             (
-                184.0,
                 &mut s.keep_private_downloads,
                 // i18n: checkbox: downloads started from a browser's private (incognito) window are saved in MDM's download list like any other, so they are still there after MDM restarts
                 crate::i18n::mark("Keep private-window downloads in the list"),
@@ -1469,14 +1494,12 @@ impl OptionsDialog {
             // MDM's (#63): Minimize hides the main window and progress windows in the tray too.
             // The browsers' group starts a row lower again, its list a row shorter (it scrolls).
             (
-                202.0,
                 &mut s.minimize_to_tray,
                 // i18n: checkbox: the Minimize button hides MDM's windows to the notification area (system tray) instead of the taskbar
                 crate::i18n::mark("Minimize to the notification area"),
             ),
             // MDM's: the × hides the window in the notification area, or quits.
             (
-                220.0,
                 &mut s.close_to_tray,
                 // i18n: checkbox: closing keeps MDM running, in the notification area when available or else the taskbar, instead of quitting
                 crate::i18n::mark("Keep running when closing the window"),
@@ -1485,14 +1508,12 @@ impl OptionsDialog {
             // unticked, it shows or hides the window as before. With MDM's other tray settings:
             // the rows are 18 apart (were 19 or 20) to make room, the rest of the page 9 lower.
             (
-                238.0,
                 &mut s.tray_panel,
                 // i18n: checkbox: a click on MDM's icon in the notification area (system tray) shows a small panel over it with the downloads now running, their progress, Pause and Cancel; unticked, the click shows or hides the main window
                 crate::i18n::mark("Show downloads when the notification area icon is clicked"),
             ),
             #[cfg(target_os = "macos")]
             (
-                256.0,
                 &mut s.hide_dock_on_close,
                 // i18n: General checkbox on macOS: closing the main window also hides its Dock icon; downloads continue in the menu bar
                 crate::i18n::mark("Hide the Dock icon when closing the main window"),
@@ -1501,15 +1522,22 @@ impl OptionsDialog {
         // Greyed where no tray shows MDM's icon (some Linux desktops): nothing could bring the
         // window back from there.
         let tray = crate::tray::available();
-        for (i, (y, v, label)) in checks.into_iter().enumerate() {
+        // One row each, 16 apart (15 on macOS, a row more): the last is Send crash reports
+        // automatically (#2707), whose answer has a file of its own.
+        let row_step = if cfg!(target_os = "macos") {
+            15.0
+        } else {
+            16.0
+        };
+        let rows = checks.len();
+        for (i, (v, label)) in checks.into_iter().enumerate() {
+            let y = 94.0 + row_step * i as f32;
             // Portable: nothing is written to the registry, so no start with Windows. Manifest 2
             // extensions: an IDM-era Chrome policy with no meaning for MDM's extension (MV3):
             // shown as IDM has it, greyed (D-021).
             let enabled = !(portable && i == 0) && i != 2 && (i < 6 || tray);
             #[cfg(target_os = "macos")]
             let enabled = enabled && (i != 9 || can_hide_dock);
-            #[cfg(target_os = "macos")]
-            let y = y - i as f32 * 2.0;
             let check = winui::checkbox_light(ui, o + vec2(30.0, y), v, label, enabled);
             // Where a start with the session leaves the window (#226).
             if i == 0 && enabled && check.hovered() {
@@ -1538,6 +1566,39 @@ impl OptionsDialog {
                     "Checked, closing the window keeps MDM running: it hides in the notification area when available, or minimizes to the taskbar otherwise, and downloads continue; unchecked, closing quits MDM",
                 ));
             }
+        }
+        // MDM's (#2707): the answer to the crash report window's "Send crash reports
+        // automatically?", changed here; the last report filed, to follow on GitHub.
+        let y = 94.0 + row_step * rows as f32;
+        let last = crate::crashsend::last_issue()
+            .filter(|_| self.crash_read)
+            .map(|n| {
+                crate::i18n::fmt(
+                    // i18n: Options → General, after "Send crash reports automatically": a link to the GitHub issue the last automatic crash report was filed as; {number} is the issue's number
+                    crate::i18n::t("Last report: #{number}"),
+                    &[("number", &n.to_string())],
+                )
+            });
+        let link_x = last.as_ref().map(|l| 392.0 - winui::text_width(&p, l));
+        let crash = winui::checkbox_light_until(
+            ui,
+            o + vec2(30.0, y),
+            &mut self.crash_send,
+            // i18n: checkbox: MDM sends its crash, freeze and internal error reports to its developers by itself (the user agreed); unticked, the crash report window offers to send each one from the browser
+            crate::i18n::mark("Send crash reports automatically"),
+            self.crash_read,
+            link_x.map(|x| x - 8.0),
+        );
+        if crash.hovered() {
+            // i18n: tooltip of "Send crash reports automatically": what is sent and what isn't, and what happens when unticked
+            crash.on_hover_text(crate::i18n::t(
+                "Checked, a crash, freeze or internal error is reported to MDM's developers by itself: where in MDM's code it happened, and which MDM and system it ran on. Nothing personal. Unchecked, the crash report window offers to send each report from your browser",
+            ));
+        }
+        if let (Some(label), Some(x), Some(n)) = (&last, link_x, crate::crashsend::last_issue())
+            && winui::link(ui, &p, o.x + x, o.y + y + 10.0, label, "crash-last-issue")
+        {
+            crate::launch::open(mdm_crash::auto::issue_url(n));
         }
         // MDM's (#558): global keyboard shortcut (2-key or 3-key combination) to show or hide
         // the main window (Windows and macOS).
@@ -1819,13 +1880,22 @@ impl OptionsDialog {
         {
             self.sub = Some(Sub::Keys(self.s.capture_opened));
         }
+        // Its button as the panels' below it: as wide as its label, the caption ending 6 px before
+        // it (a fixed 103 px button at 289 ran 24 px over the end of the caption).
+        let menu_at = fit_right("Edit...");
         let label = crate::i18n::t("Customize MDM menu items in context menu of browsers");
-        let (rect, cut) = winui::text_right(&p, o.x + 313.0, o.y + 428.0, label, LIGHT_DISABLED());
+        let (rect, cut) = winui::text_right(
+            &p,
+            o.x + menu_at.0 - 6.0,
+            o.y + 428.0,
+            label,
+            LIGHT_DISABLED(),
+        );
         if cut {
             winui::full_on_hover(ui, rect, ("general-right", 419), label);
         }
         // i18n: verb: edit the item
-        let menu_edit = off(ui, r(o, 289.0, 415.0, 103.0, 21.0), "Edit...");
+        let menu_edit = off(ui, r(o, menu_at.0, 415.0, menu_at.1, 21.0), "Edit...");
         winui::name(&menu_edit, label);
         // The download button over videos in the browsers (our own panel, Sub::Panels).
         let label = crate::i18n::t("Customize MDM Download panels in browsers");
@@ -8812,15 +8882,18 @@ mod tests {
         let ctx = context();
         let settings = Settings::default();
         let mut dlg = OptionsDialog::new(&settings, std::path::Path::new("."), Vec::new());
+        // The rows are 15 apart on macOS from y 94: the tray panel's is the 9th, the Dock's the
+        // 10th (then Send crash reports automatically, #2707).
+        let (panel, dock) = (94.0 + 15.0 * 8.0 + 6.0, 94.0 + 15.0 * 9.0 + 6.0);
         frame(&ctx, Vec::new(), |ui| dlg.general(ui, Pos2::ZERO));
-        click(&ctx, pos2(36.0, 244.0), |ui| dlg.general(ui, Pos2::ZERO));
+        click(&ctx, pos2(36.0, dock), |ui| dlg.general(ui, Pos2::ZERO));
         assert!(dlg.s.hide_dock_on_close);
         assert!(dlg.s.tray_panel);
-        click(&ctx, pos2(36.0, 228.0), |ui| dlg.general(ui, Pos2::ZERO));
+        click(&ctx, pos2(36.0, panel), |ui| dlg.general(ui, Pos2::ZERO));
         assert!(!dlg.s.tray_panel);
         assert!(dlg.s.hide_dock_on_close);
         dlg.s.close_to_tray = false;
-        click(&ctx, pos2(36.0, 244.0), |ui| dlg.general(ui, Pos2::ZERO));
+        click(&ctx, pos2(36.0, dock), |ui| dlg.general(ui, Pos2::ZERO));
         assert!(dlg.s.hide_dock_on_close, "disabled while closing quits");
     }
 

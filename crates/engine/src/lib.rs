@@ -2,6 +2,7 @@
 
 pub mod agent;
 pub mod browserlike;
+pub mod coding;
 pub mod cookies;
 pub mod disk;
 pub mod dns;
@@ -36,8 +37,8 @@ pub use dns::{Dns, DnsChoice, DnsError};
 pub use download::{
     Destination, Download, Error, Event, FileHook, FreshCheck, FreshExpect, FreshMismatch,
     KeptAnswer, NetKind, Options, Outcome, ProbeInfo, Proxy, Request, Snapshot,
-    check_fresh_address, fetch, hop_client, http_client, page_links, page_videos, probe,
-    probe_kept, supported,
+    check_fresh_address, fetch, fetch_while, hop_client, http_client, page_links, page_videos,
+    probe, probe_kept, supported,
 };
 pub use html::{DeclaredVideo, DeclaredVideos};
 pub use mirrors::{MirrorProblem, MirrorState, MirrorView};

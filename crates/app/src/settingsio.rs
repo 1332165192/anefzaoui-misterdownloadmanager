@@ -72,6 +72,7 @@ pub const LEFT_OUT: &[(&str, Left)] = &[
     ("helpers_asked", Left::Machine),
     ("extension_never_ask", Left::Machine),
     ("software_renderer_asked", Left::Machine),
+    ("win7_switch_asked", Left::Machine),
     ("private_notice_shown", Left::Machine),
     ("complete_snoozed_until", Left::Machine),
     ("update_checked", Left::Machine),
