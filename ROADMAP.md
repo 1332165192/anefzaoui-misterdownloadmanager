@@ -3070,6 +3070,10 @@ Everything below ships together, in version 0.6.0, the next release.
 - ✅ CI catches flaky tests before they are merged: every Rust test a pull request adds or
   changes runs 10 times in a row, and one failure, named with its run, fails the check (never
   retried until it passes)
+- ✅ macOS: when macOS asks whether MDM may use the local network (the first torrent asks, as it
+  looks for peers nearby), the question says why MDM wants it and that downloads from the
+  internet work without it, instead of macOS's generic text
+  ([#2735](https://github.com/anefzaoui/misterdownloadmanager/issues/2735))
 
 ## Being worked on
 
