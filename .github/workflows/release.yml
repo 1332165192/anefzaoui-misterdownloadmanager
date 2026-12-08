@@ -18,8 +18,9 @@
 #   refuses a tag that isn't exactly v + Cargo.toml's release version, so a pre-release tag
 #   (v0.6.0-pre.1) builds nothing and reaches no GitHub release, store, Docker image or package.
 # - Windows, when the SIGNPATH_API_TOKEN secret is set: code-signed through SignPath (signpath.io)
-#   before anything is published. Job `windows` builds and tests each processor's programs;
-#   `windows-to-sign` puts all of them, with Inno Setup's uninstaller for each, in one artifact;
+#   before anything is published, Windows 7's build included. Jobs `windows` and `windows7` build
+#   and test each processor's programs; `windows-to-sign` puts all of them, with Inno Setup's
+#   uninstaller for each, in one artifact;
 #   `sign-windows` sends it to SignPath as one signing request and waits for it; `windows-installers`
 #   makes the installers and zips from the signed files; `sign-windows-installers` sends the
 #   installers as a second request; `publish` checks every program is signed, then makes
@@ -27,8 +28,7 @@
 #   installer contains the signed programs. A pushed tag uses SignPath's release-signing policy,
 #   each request waiting (hours if need be) for the maintainer's approval in SignPath; a run by
 #   hand uses its test-signing. Without the token (a fork), or run by hand with "unsigned", the
-#   Windows files are built as before: a PFX certificate if one is set, else unsigned. Windows 7's
-#   build isn't sent to SignPath: a signed release leaves its files out.
+#   Windows files are built as before: a PFX certificate if one is set, else unsigned.
 name: Release
 
 on:
@@ -316,15 +316,15 @@ jobs:
           retention-days: 1
 
   windows-to-sign:
-    # With SignPath: every processor's programs and Inno Setup's uninstaller for each, in ONE
-    # artifact (x64/, arm64/, x86/), so a release asks SignPath for one signing request (one
-    # approval) for all of them. The uninstaller is made here, on the same kind of runner as the
-    # installers later (windows-installers), so both use the same Inno Setup. x64 must be there;
-    # a processor whose build failed is left out, as from the release.
-    needs: [signing, windows]
+    # With SignPath: every processor's programs and Inno Setup's uninstaller for each, Windows 7's
+    # build's included, in ONE artifact (x64/, arm64/, x86/, win7-x64/, win7-x86/), so a release
+    # asks SignPath for one signing request (one approval) for all of them. The uninstaller is made
+    # here, on the same kind of runner as the installers later (windows-installers), so both use
+    # the same Inno Setup. x64 must be there; a build that failed is left out, as from the release.
+    needs: [signing, windows, windows7]
     if: >-
       ${{ !cancelled() && needs.signing.result == 'success' && needs.signing.outputs.policy != '' &&
-      needs.windows.result != 'cancelled' }}
+      needs.windows.result != 'cancelled' && needs.windows7.result != 'cancelled' }}
     runs-on: windows-latest
     timeout-minutes: 30
     permissions:
@@ -352,15 +352,24 @@ jobs:
       - name: The files to sign
         shell: pwsh
         run: |
-          $targets = [ordered]@{ x64 = "x86_64-pc-windows-msvc"; arm64 = "aarch64-pc-windows-msvc"; x86 = "i686-pc-windows-msvc" }
+          # Each build: its folder's name, build.ps1's -Arch, Rust's target, and whether it is
+          # Windows 7's (-Windows7: its names, its installer, and the import check again).
+          $builds = [ordered]@{
+            "x64" = "x64", "x86_64-pc-windows-msvc", $false
+            "arm64" = "arm64", "aarch64-pc-windows-msvc", $false
+            "x86" = "x86", "i686-pc-windows-msvc", $false
+            "win7-x64" = "x64", "x86_64-win7-windows-msvc", $true
+            "win7-x86" = "x86", "i686-win7-windows-msvc", $true
+          }
           if (-not (Test-Path "$env:RUNNER_TEMP/built/signing-windows-x64-programs")) { throw "x64 Windows' programs aren't there: nothing to sign" }
-          foreach ($arch in $targets.Keys) {
-            $built = "$env:RUNNER_TEMP/built/signing-windows-$arch-programs"
-            if (-not (Test-Path $built)) { "::warning::$arch Windows' programs aren't there (its build failed): left out"; continue }
-            $bin = "target/$($targets[$arch])/release"
+          foreach ($name in $builds.Keys) {
+            $arch, $target, $win7 = $builds[$name]
+            $built = "$env:RUNNER_TEMP/built/signing-windows-$name-programs"
+            if (-not (Test-Path $built)) { "::warning::$name Windows' programs aren't there (its build failed): left out"; continue }
+            $bin = "target/$target/release"
             New-Item -ItemType Directory -Force $bin | Out-Null
             Copy-Item "$built/*.exe" $bin
-            ./tools/installer/build.ps1 -Arch $arch -NoBuild -ToSign "$env:RUNNER_TEMP/to-sign/$arch"
+            ./tools/installer/build.ps1 -Arch $arch -Windows7:$win7 -NoBuild -ToSign "$env:RUNNER_TEMP/to-sign/$name"
           }
 
       - name: Upload the files to sign
@@ -378,7 +387,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $names = "signing-windows-x64-programs", "signing-windows-arm64-programs", "signing-windows-x86-programs"
+          $names = "x64", "arm64", "x86", "win7-x64", "win7-x86" | ForEach-Object { "signing-windows-$_-programs" }
           $all = gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts?per_page=100" --jq '.artifacts[] | "\(.id) \(.name)"'
           foreach ($line in $all) {
             $id, $name = $line -split " ", 2
@@ -432,9 +441,9 @@ jobs:
           if ($LASTEXITCODE) { throw "the unsigned files' artifact couldn't be deleted" }
 
   windows-installers:
-    # The installers and zips of every processor signed above, from the signed programs (no
-    # build): Inno Setup embeds the signed uninstaller. The zips are done; the installers go to
-    # SignPath next.
+    # The installers and zips of every build signed above (Windows 7's included), from the signed
+    # programs (no build): Inno Setup embeds the signed uninstaller. The zips are done; the
+    # installers go to SignPath next.
     needs: [signing, sign-windows]
     if: ${{ !cancelled() && needs.sign-windows.result == 'success' }}
     runs-on: windows-latest
@@ -464,10 +473,16 @@ jobs:
       - name: Installers and zips, from the signed programs
         shell: pwsh
         run: |
-          foreach ($arch in "x64", "arm64", "x86") {
-            $signed = "$env:RUNNER_TEMP/signed/$arch"
+          # Each build: its folder's name, build.ps1's -Arch, and whether it is Windows 7's.
+          $builds = [ordered]@{
+            "x64" = "x64", $false; "arm64" = "arm64", $false; "x86" = "x86", $false
+            "win7-x64" = "x64", $true; "win7-x86" = "x86", $true
+          }
+          foreach ($name in $builds.Keys) {
+            $arch, $win7 = $builds[$name]
+            $signed = "$env:RUNNER_TEMP/signed/$name"
             if (-not (Test-Path $signed)) { continue }
-            ./tools/installer/build.ps1 -Arch $arch -Signed $signed
+            ./tools/installer/build.ps1 -Arch $arch -Windows7:$win7 -Signed $signed
           }
 
       - name: Upload the installers to sign
@@ -545,8 +560,10 @@ jobs:
     # (setup-win7-x64.exe...), which only Windows 7 copies update to. A failed build leaves its
     # files out of the release, as another processor's does. Its cache holds cargo's downloads only:
     # each target's build would push the others' caches out of the repository's 10 GB.
+    # With SignPath, as the windows job: only the programs (and their symbols) are built and tested
+    # here; windows-to-sign and the jobs after it get them signed and make the installers and zips.
     name: windows7-${{ matrix.arch }}
-    needs: geo
+    needs: [geo, signing]
     # As the Windows job's.
     timeout-minutes: 90
     strategy:
@@ -593,6 +610,7 @@ jobs:
         run: ./tools/win7/cargo.ps1 -Arch ${{ matrix.arch }} test --workspace --no-default-features --features mdm-crash/native-symbols
 
       - name: Inno Setup
+        if: needs.signing.outputs.policy == ''
         shell: pwsh
         run: |
           if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
@@ -601,8 +619,15 @@ jobs:
 
       # Builds, checks every import against Windows 7's (tools/win7/imports.py), then packs.
       - name: Installer and portable zip
+        if: needs.signing.outputs.policy == ''
         shell: pwsh
         run: ./tools/installer/build.ps1 -Arch ${{ matrix.arch }} -Windows7
+
+      # With SignPath: builds and checks the imports only.
+      - name: Programs
+        if: needs.signing.outputs.policy != ''
+        shell: pwsh
+        run: ./tools/installer/build.ps1 -Arch ${{ matrix.arch }} -Windows7 -BuildOnly
 
       - name: Smoke test
         run: python tools/installer/smoke.py target/${{ matrix.target }}/release ${{ matrix.arch }}
@@ -618,10 +643,32 @@ jobs:
           python tools/installer/symbols.py windows-win7-${{ matrix.arch }} $v target/dist @exes
           if ($LASTEXITCODE) { throw "symbols failed" }
 
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - if: needs.signing.outputs.policy == ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: windows7-${{ matrix.arch }}
           path: target/dist/*
+
+      # With SignPath: the symbols for the release, and the unsigned programs for windows-to-sign
+      # only ("signing-*": deleted once used; publish refuses to go on while one is left).
+      - if: needs.signing.outputs.policy != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows7-${{ matrix.arch }}-symbols
+          path: target/dist/MisterDownloadManager-${{ needs.signing.outputs.version }}-symbols-windows-win7-${{ matrix.arch }}.zip
+          if-no-files-found: error
+
+      - if: needs.signing.outputs.policy != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signing-windows-win7-${{ matrix.arch }}-programs
+          path: |
+            target/${{ matrix.target }}/release/misterdownloadmanager.exe
+            target/${{ matrix.target }}/release/misterdownloadmanager-nmhost.exe
+            target/${{ matrix.target }}/release/misterdownloadmanager-cli.exe
+            target/${{ matrix.target }}/release/misterdownloadmanager-mcp.exe
+          if-no-files-found: error
+          retention-days: 1
 
   extension:
     needs: version
@@ -874,18 +921,8 @@ jobs:
           path: dist
           merge-multiple: true
 
-      # Windows 7's build (windows7) isn't sent to SignPath: a signed release leaves its files out,
-      # as a failed build's, rather than publish unsigned programs.
-      - name: Windows 7's unsigned files left out
-        if: needs.signing.outputs.policy != ''
-        run: |
-          for f in dist/MisterDownloadManager-*-win7-*; do
-            [ -f "$f" ] || continue
-            echo "::warning::Windows 7's build isn't signed through SignPath: $(basename "$f") left out of this release."
-            rm -- "$f"
-          done
-
-      # SignPath's jobs checked their files; this checks the ones being published.
+      # SignPath's jobs checked their files; this checks the ones being published, Windows 7's
+      # included: an unsigned file fails the release.
       - name: Every Windows program signed
         if: needs.signing.outputs.policy != ''
         run: python3 tools/release/check_signed.py dist
