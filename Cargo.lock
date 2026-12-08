@@ -5029,7 +5029,6 @@ dependencies = [
  "windows-future",
  "windows-sys 0.61.2",
  "winit",
- "winresource",
  "x11rb 0.14.0",
  "zbus",
 ]
@@ -5063,6 +5062,7 @@ dependencies = [
  "mdm-ipc",
  "mdm-tools",
  "mdm-torrent",
+ "mdm-version",
  "reqwest 0.13.5",
  "serde_json",
  "tempfile",
@@ -5272,6 +5272,7 @@ name = "mdm-mcp"
 version = "0.6.0-pre.1"
 dependencies = [
  "mdm-ipc",
+ "mdm-version",
  "rmcp",
  "schemars 1.2.3",
  "serde",
@@ -5287,6 +5288,7 @@ version = "0.6.0-pre.1"
 dependencies = [
  "chrono",
  "mdm-ipc",
+ "mdm-version",
  "serde",
  "serde_json",
  "windows-sys 0.61.2",
@@ -5375,6 +5377,7 @@ name = "mdm-version"
 version = "0.6.0-pre.1"
 dependencies = [
  "serde_json",
+ "winresource",
 ]
 
 [[package]]
