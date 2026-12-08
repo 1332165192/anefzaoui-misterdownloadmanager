@@ -334,6 +334,8 @@ jobs:
           persist-credentials: false
       - name: The pinned commit holds the published crate with only the Windows 7 change
         run: python3 tools/win7/check_windows_link.py
+      - name: The check's own tests
+        run: python3 -I tools/win7/test_check_windows_link.py
 
   # Every run, whatever it affects: the formatting, the English catalog against the code, the
   # review catches checked by script, and the analyzer's own tests (every tracked file

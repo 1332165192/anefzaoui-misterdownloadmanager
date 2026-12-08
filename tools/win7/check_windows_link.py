@@ -14,6 +14,12 @@ checks the pinned commit instead:
 
 Moving to another commit (a new windows-link version) changes REV here and in Cargo.toml together.
 
+A [patch] replaces only the versions semver-compatible with its own (0.2.x here). Another line in
+the tree (windows-sys 0.101 brings windows-link 0.101) comes from crates.io as published, with
+Cargo.lock's checksum, and is allowed beside the fork: its `link!` names combase.dll as Windows 8
+has it, and tools/win7/imports.py fails Windows 7's build on any combase.dll import it brings in
+(the DLL isn't in win7-imports.tsv). When that happens, the fork takes that line too.
+
     python tools/win7/check_windows_link.py
 """
 
@@ -107,8 +113,16 @@ def check_pins(cargo_toml, cargo_lock):
     entries = [p for p in tomllib.loads(cargo_lock).get("package", [])
                if p.get("name") == "windows-link"]
     want = {"name": "windows-link", "version": VERSION, "source": f"git+{FORK}?rev={REV}#{REV}"}
-    if entries != [want]:
-        problems.append(f"Cargo.lock: windows-link is {entries!r}, want only {want!r}")
+    others = [e for e in entries if e != want]
+    if len(entries) - len(others) != 1:
+        problems.append(f"Cargo.lock: windows-link is {entries!r}, want {want!r} once")
+    for e in others:
+        # Only a line the patch can't reach (another 0.x minor), from crates.io with a checksum.
+        if (e.get("version", "").split(".")[:2] == VERSION.split(".")[:2]
+                or e.get("source") != "registry+https://github.com/rust-lang/crates.io-index"
+                or not e.get("checksum") or set(e) != {"name", "version", "source", "checksum"}):
+            problems.append(f"Cargo.lock: windows-link {e!r} beside the fork: only another "
+                            "version line from crates.io, with its checksum, may be")
     return problems
 
 
