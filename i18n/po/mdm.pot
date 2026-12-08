@@ -2436,6 +2436,12 @@ msgstr ""
 msgid "Checking for updates..."
 msgstr ""
 
+#. text in gallerydlg.rs; text in galleryphone.rs; text in the Download video window
+#. Download video: MDM is still looking for its helper programs (yt-dlp, ffmpeg) on this computer; shown for a moment where a missing helper would be offered
+#. the trailing ... means it is still going on: keep it
+msgid "Checking helpers..."
+msgstr ""
+
 #. text in gallerydlg.rs; text in galleryphone.rs
 #. in Download a gallery, while gallery-dl checks the address (offline)
 #. the trailing ... means it is still going on: keep it
@@ -6228,6 +6234,11 @@ msgstr ""
 #. text in remote.rs
 #. remote control page (on a phone): an action failed
 msgid "MDM could not do it."
+msgstr ""
+
+#. text in videolookup.rs
+#. the browser's video menu, when MDM had just started and couldn't find out in time whether yt-dlp is installed
+msgid "MDM couldn't check its helpers in time. Try again in a moment."
 msgstr ""
 
 #. text in torrent downloads

@@ -2843,6 +2843,12 @@ msgstr "ஒவ்வொரு பகுதியையும் மீண்ட�
 msgid "Checking for updates..."
 msgstr "புதுப்பிப்புகளைச் சரிபார்க்கிறது..."
 
+#. text in gallerydlg.rs; text in galleryphone.rs; text in the Download video window
+#. Download video: MDM is still looking for its helper programs (yt-dlp, ffmpeg) on this computer; shown for a moment where a missing helper would be offered
+#. the trailing ... means it is still going on: keep it
+msgid "Checking helpers..."
+msgstr ""
+
 #. text in gallerydlg.rs; text in galleryphone.rs
 #. in Download a gallery, while gallery-dl checks the address (offline)
 #. the trailing ... means it is still going on: keep it
@@ -7377,6 +7383,11 @@ msgstr "MDM அதைச் சேர்க்க முடியவில்ல
 #, fuzzy
 msgid "MDM could not do it."
 msgstr "MDM அதைச் செய்ய முடியவில்லை."
+
+#. text in videolookup.rs
+#. the browser's video menu, when MDM had just started and couldn't find out in time whether yt-dlp is installed
+msgid "MDM couldn't check its helpers in time. Try again in a moment."
+msgstr ""
 
 #. text in torrent downloads
 #. question before starting/resuming a torrent that would modify files MDM did not create; Yes authorizes writes, No leaves files unchanged
