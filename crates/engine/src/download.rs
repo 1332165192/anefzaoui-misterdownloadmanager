@@ -2529,9 +2529,11 @@ impl Ctx {
     /// today's target (once for all connections, at most every `REFRESH_EVERY`) and switch to
     /// it if it is the same file. True when there is a newer target to retry with.
     async fn refresh_target(&self, generation: u64) -> bool {
-        let Some((origin, headers)) = &self.origin else {
+        // No original address to ask (the address the user gave is the expired one, and no
+        // site's rules know its page): the page it was started from may list it again (#2739).
+        if self.origin.is_none() && pages_of(&self.opts, &self.target_headers()).is_empty() {
             return false;
-        };
+        }
         let mut refreshes = self.refreshed.lock().await;
         if self.target.lock().unwrap().generation != generation {
             return true; // another connection already switched
@@ -2560,29 +2562,49 @@ impl Ctx {
             refreshes.failed_at = Some(std::time::Instant::now());
             return false;
         }
-        let Some((url, mut headers)) = refresh_final_url(
-            &self.client,
-            origin,
-            headers,
-            self.opts.post.as_ref(),
-            self.opts.site_agent(),
-            self.size,
-            &self.cancel,
-            self.opts.unlocker.as_ref(),
-            &self.shared,
-            self.opts.cookie_jar.as_deref(),
-        )
-        .await
-        .filter(|(u, _)| *u != self.target.lock().unwrap().url) else {
+        let current = self.target.lock().unwrap().url.clone();
+        let mut found = match &self.origin {
+            Some((origin, headers)) => refresh_final_url(
+                &self.client,
+                origin,
+                headers,
+                self.opts.post.as_ref(),
+                self.opts.site_agent(),
+                self.size,
+                &self.cancel,
+                self.opts.unlocker.as_ref(),
+                &self.shared,
+                self.opts.cookie_jar.as_deref(),
+            )
+            .await
+            .filter(|(u, _)| *u != current)
+            .map(|f| (f, false)),
+            None => None,
+        };
+        if found.is_none() && self.opts.post.is_none() {
+            found = self
+                .fresh_from_page(&current)
+                .await
+                .filter(|(u, _)| *u != current)
+                .map(|f| (f, true));
+        }
+        let Some(((url, mut headers), from_page)) = found else {
             refreshes.failed_at = Some(std::time::Instant::now());
             return false;
         };
         refreshes.failed_at = None;
         refreshes.switched_at = Some(std::time::Instant::now());
-        self.shared.event(format!(
-            "The address stopped working; the original address now leads to {}",
-            url.host_str().unwrap_or("?")
-        ));
+        self.shared.event(if from_page {
+            format!(
+                "The address stopped working; the page it came from gives the same file at {}",
+                url.host_str().unwrap_or("?")
+            )
+        } else {
+            format!(
+                "The address stopped working; the original address now leads to {}",
+                url.host_str().unwrap_or("?")
+            )
+        });
         let post = post_for(&self.opts, self.as_get.contains(&url), &mut headers);
         let mut t = self.target.lock().unwrap();
         t.headers = headers;
@@ -2590,6 +2612,57 @@ impl Ctx {
         t.url = url;
         t.generation += 1;
         true
+    }
+
+    /// The headers the download asks its target with now.
+    fn target_headers(&self) -> HeaderMap {
+        self.target.lock().unwrap().headers.clone()
+    }
+
+    /// A fresh address for `old`, the expired target, from the page the download was started
+    /// from (#2739): the browser's tab, then its Referer (`pages_of`), asked again (its own
+    /// cookies only: credentials are scoped to each host). The link it lists to the same file
+    /// (`sites::same_file_link`) is taken once it answers with the same file's size
+    /// ([`refresh_final_url`]); a page that lists none, or a link to another file, gives nothing.
+    async fn fresh_from_page(&self, old: &Url) -> Option<(Url, HeaderMap)> {
+        let headers = self.target_headers();
+        let jar = self.opts.cookie_jar.as_deref();
+        for page in pages_of(&self.opts, &headers) {
+            // The original address's own page was asked already (origin).
+            if page == *old
+                || !matches!(page.scheme(), "http" | "https")
+                || self.origin.as_ref().is_some_and(|(o, _)| *o == page)
+            {
+                continue;
+            }
+            let at_page = scoped_headers(&headers, old, &page);
+            let Some((text, read_at)) =
+                page_text(&self.client, &page, at_page.clone(), jar, &self.cancel).await
+            else {
+                continue;
+            };
+            let Some(link) = sites::same_file_link(&text, &read_at, old) else {
+                continue;
+            };
+            let at_link = scoped_headers(&at_page, &read_at, &link);
+            if let Some(found) = refresh_final_url(
+                &self.client,
+                &link,
+                &at_link,
+                None,
+                self.opts.site_agent(),
+                self.size,
+                &self.cancel,
+                None,
+                &self.shared,
+                jar,
+            )
+            .await
+            {
+                return Some(found);
+            }
+        }
+        None
     }
 
     /// Whether ranges work, learned from the first answer that tells; true when this one did.
@@ -2629,6 +2702,43 @@ fn origin_of(
             (page, headers)
         })
     }
+}
+
+/// A web page's text, `PAGE_PEEK` bytes of it at most, and where it was answered (after its
+/// redirects): for [`Ctx::fresh_from_page`]. None: not a page (another file), or not reachable.
+async fn page_text(
+    client: &Client,
+    page: &Url,
+    headers: HeaderMap,
+    jar: Option<&crate::cookies::CookieJar>,
+    cancel: &CancellationToken,
+) -> Option<(String, Url)> {
+    let (mut resp, _, _) = get(
+        client,
+        page.clone(),
+        headers,
+        None,
+        false,
+        false,
+        jar,
+        cancel,
+    )
+    .await
+    .ok()?;
+    let html = header_text(resp.headers(), header::CONTENT_TYPE)
+        .is_some_and(|t| t.to_ascii_lowercase().contains("html"));
+    if !html {
+        return None;
+    }
+    let at = resp.url().clone();
+    let mut body = Vec::new();
+    while body.len() < PAGE_PEEK
+        && let Ok(Some(chunk)) = cancellable(cancel, async { Ok(resp.chunk().await?) }).await
+    {
+        body.extend_from_slice(&chunk);
+    }
+    body.truncate(PAGE_PEEK);
+    Some((String::from_utf8_lossy(&body).into_owned(), at))
 }
 
 /// The web pages a download's file may be given on again (`sites::origin`): the browser's tab
