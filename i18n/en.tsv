@@ -4980,8 +4980,8 @@
 #. column title in a torrent's files: each file's download priority (Maximum, High, Normal, Skip)
 	Priority	Priority
 #. text in phonefiletree.rs
-#. the phone's torrent files: what a screen reader says for the button that sets a file's (or folder's) download priority; {priority} is its priority now
-	Priority: {priority}	Priority: {priority}
+#. the phone's torrent files: what a screen reader says for the button that sets a file's (or folder's) download priority; {file} is the file's or folder's name, {priority} its priority now
+	Priority of {file}: {priority}	Priority of {file}: {priority}
 #. link (opens a web page) in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phoneoptions.rs
 	Privacy policy	Privacy policy
 #. text in phonebrowser.rs

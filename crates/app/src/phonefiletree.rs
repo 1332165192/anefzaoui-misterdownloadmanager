@@ -1413,10 +1413,15 @@ fn row(
         r.center().y,
     );
     if enabled {
+        // Named after its row (each row has one): a screen reader moving button to button
+        // tells which file's priority this is.
         let label = crate::i18n::fmt(
-            // i18n: the phone's torrent files: what a screen reader says for the button that sets a file's (or folder's) download priority; {priority} is its priority now
-            crate::i18n::t("Priority: {priority}"),
-            &[("priority", priority_label(tree.priority(m)))],
+            // i18n: the phone's torrent files: what a screen reader says for the button that sets a file's (or folder's) download priority; {file} is the file's or folder's name, {priority} its priority now
+            crate::i18n::t("Priority of {file}: {priority}"),
+            &[
+                ("file", name.as_str()),
+                ("priority", priority_label(tree.priority(m))),
+            ],
         );
         let more = kit::icon_button(
             ui,
@@ -1921,6 +1926,68 @@ mod tests {
         assert!(keep.note().is_some());
         assert!(keep.priorities().is_empty());
         assert_eq!(keep.priority(a), Some(FilePriority::Normal));
+    }
+
+    /// #2738: each row's priority button names its file or folder, so a screen reader moving
+    /// from button to button tells which one it sets; and says the priority it has now.
+    #[test]
+    fn each_priority_button_names_its_row() {
+        let ctx = egui::Context::default();
+        let mut defs = egui::FontDefinitions::default();
+        crate::winui::install_fonts(&mut defs, None);
+        ctx.set_fonts(defs);
+        ctx.enable_accesskit();
+        let mut tree = FileTree::new(
+            vec![
+                entry(0, "Clip one.mkv", 1),
+                entry(1, "Clip two.srt", 1),
+                entry(2, "Extras/notes.txt", 1),
+            ],
+            true,
+        );
+        let two = tree.by_file[&1];
+        tree.set_priority(&[two], FilePriority::High);
+        let summary = |_: usize, _: bool| -> String { "1 B".to_owned() };
+        let input = egui::RawInput {
+            screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, vec2(360.0, 780.0))),
+            ..Default::default()
+        };
+        let mut out = ctx.run_ui(input, |ui| {
+            list(
+                ui,
+                Id::unique("t-priority-names"),
+                &mut tree,
+                &summary,
+                true,
+            );
+        });
+        out.textures_delta.clear();
+        let update = out
+            .platform_output
+            .accesskit_update
+            .expect("AccessKit is on");
+        let mut said: Vec<String> = update
+            .nodes
+            .iter()
+            .filter(|(_, n)| n.role() == egui::accesskit::Role::Button)
+            .filter_map(|(_, n)| n.label().map(str::to_owned))
+            .filter(|l| l.starts_with("Priority"))
+            .collect();
+        said.sort();
+        let named = |name: &str, p: &str| {
+            crate::i18n::fmt(
+                "Priority of {file}: {priority}",
+                &[("file", &crate::i18n::isolate(name)), ("priority", p)],
+            )
+        };
+        assert_eq!(
+            said,
+            [
+                named("Clip one.mkv", "Normal"),
+                named("Clip two.srt", "High"),
+                named("Extras", "Normal"),
+            ]
+        );
     }
 
     /// A frame of the list over 10,000 files in 200 open folders, in a phone-sized scrolled

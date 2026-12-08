@@ -10133,8 +10133,8 @@ msgid "Priority"
 msgstr ""
 
 #. text in phonefiletree.rs
-#. the phone's torrent files: what a screen reader says for the button that sets a file's (or folder's) download priority; {priority} is its priority now
-msgid "Priority: {priority}"
+#. the phone's torrent files: what a screen reader says for the button that sets a file's (or folder's) download priority; {file} is the file's or folder's name, {priority} its priority now
+msgid "Priority of {file}: {priority}"
 msgstr ""
 
 #. link (opens a web page) in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phoneoptions.rs
