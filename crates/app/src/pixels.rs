@@ -851,5 +851,47 @@ mod tests {
                 atlas[1],
             );
         }
+        // A new title's read doesn't grow with the atlas (it reads only the glyphs' texels, in
+        // place); a copy of the atlas, as `FontsView::image` makes, does.
+        // (In one pass: the next one would start from an empty atlas, as egui clears one that
+        // is more than 80 % full when a pass begins.)
+        ctx.set_pixels_per_point(1.0);
+        let text: String = (' '..='~').chain('\u{a1}'..='\u{17f}').collect();
+        let (mut read, mut copy) = (std::time::Duration::ZERO, std::time::Duration::ZERO);
+        let mut atlas = [0, 0];
+        pass(&ctx, |ctx| {
+            for size in (8..=160).step_by(4) {
+                let _ = ctx.fonts_mut(|f| {
+                    f.layout_no_wrap(
+                        text.clone(),
+                        egui::FontId::proportional(size as f32),
+                        Color32::WHITE,
+                    )
+                });
+            }
+            atlas = ctx.fonts(|f| f.font_image_size());
+            for i in 0..200 {
+                let title = format!("{i}% another-{i}.iso - Mister Download Manager");
+                let galley = ctx.fonts_mut(|f| {
+                    f.layout_no_wrap(title, egui::FontId::proportional(12.0), Color32::WHITE)
+                });
+                let t = Instant::now();
+                let _ = std::hint::black_box(text_pixels(ctx, &galley, Color32::WHITE, 1.0));
+                read += t.elapsed();
+            }
+            for _ in 0..20 {
+                let t = Instant::now();
+                let _ = std::hint::black_box(ctx.fonts(|f| f.image()));
+                copy += t.elapsed();
+            }
+        });
+        println!(
+            "atlas {}x{} ({:.0} MB): a new title read {:.1} us; a copy of the atlas would take {:.0} us",
+            atlas[0],
+            atlas[1],
+            (atlas[0] * atlas[1] * 4) as f64 / 1e6,
+            read.as_secs_f64() * 1e6 / 200.0,
+            copy.as_secs_f64() * 1e6 / 20.0,
+        );
     }
 }
