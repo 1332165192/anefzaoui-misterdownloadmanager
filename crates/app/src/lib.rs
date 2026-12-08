@@ -7,6 +7,7 @@ mod browsericons;
 mod categories;
 mod checksum;
 mod chrome;
+mod chromespec;
 mod clipbatch;
 mod clipboard;
 mod clock;
@@ -61,6 +62,7 @@ mod palette;
 mod phonefiletree;
 mod phonekit;
 mod phonesel;
+mod pixels;
 mod playlistdlg;
 mod preview;
 mod progress;
@@ -216,6 +218,21 @@ pub fn test_active() -> bool {
     *ON.get_or_init(|| std::env::var_os("MDM_TEST_ACTIVE").is_some())
 }
 
+/// Pictures (MDM_TEST_CAPTION_STATE, e.g. `hover:close,pressed:maximize`): the drawn title bars'
+/// buttons painted as under the pointer or pressed, though no pointer reaches a window off the
+/// screens (the theme matrix's hover and pressed rows). Painting only: nothing is clicked. The
+/// buttons: `close`, `maximize`, `minimize`, `tray`; read once.
+pub fn test_caption_state() -> &'static [(String, String)] {
+    static SET: std::sync::OnceLock<Vec<(String, String)>> = std::sync::OnceLock::new();
+    SET.get_or_init(|| {
+        let v = std::env::var("MDM_TEST_CAPTION_STATE").unwrap_or_default();
+        v.split(',')
+            .filter_map(|s| s.trim().split_once(':'))
+            .map(|(state, button)| (state.trim().to_owned(), button.trim().to_owned()))
+            .collect()
+    })
+}
+
 /// The clipboard's text, if any. Never read in an off-screen run ([`offscreen`]): its windows
 /// open from scripts, and the clipboard belongs to the person at the computer (Add URL's
 /// address came from it, and was fetched). It may wait for the clipboard's owner for ever:
@@ -250,6 +267,9 @@ pub fn clipboard_text() -> clipboard::Read {
 /// doesn't answer in time as having no text: the two can't be told apart there.
 #[cfg(not(target_os = "android"))]
 fn system_clipboard_text() -> clipboard::Read {
+    #[cfg(target_os = "linux")]
+    let got = linux_clipboard_text();
+    #[cfg(not(target_os = "linux"))]
     let got = arboard::Clipboard::new().and_then(|mut c| c.get_text());
     match got {
         Ok(text) => clipboard::Read::Text(text),
@@ -262,6 +282,37 @@ fn system_clipboard_text() -> clipboard::Read {
             clipboard::Read::Failed
         }
     }
+}
+
+/// Linux: the clipboard's text through one arboard clipboard, kept by the thread that reads
+/// ([`system_clipboard_text`]'s, the watch's), made again only after a read that failed. Made
+/// anew for each look, in a Wayland session whose compositor has no clipboard protocol for
+/// programs in the background (GNOME's) arboard connected to it, failed, fell back to X11's and
+/// logged a warning every 2 s that buried the rest of the log (#2444). On X11 nothing changes:
+/// arboard shares one connection for the whole program and opens one more for each read either
+/// way.
+#[cfg(target_os = "linux")]
+fn linux_clipboard_text() -> Result<String, arboard::Error> {
+    thread_local! {
+        static KEPT: std::cell::RefCell<Option<arboard::Clipboard>> =
+            const { std::cell::RefCell::new(None) };
+    }
+    KEPT.with_borrow_mut(|kept| {
+        let clipboard = match kept {
+            Some(c) => c,
+            None => kept.insert(arboard::Clipboard::new()?),
+        };
+        let got = clipboard.get_text();
+        if let Err(e) = &got
+            && !matches!(
+                e,
+                arboard::Error::ContentNotAvailable | arboard::Error::ConversionFailure
+            )
+        {
+            *kept = None;
+        }
+        got
+    })
 }
 
 /// Android: arboard has no clipboard there; only the app in front may read it, through Java
@@ -518,7 +569,8 @@ pub fn main() -> std::process::ExitCode {
     clock::start();
     // A server (#157): the app without a window.
     let all: Vec<String> = std::env::args().skip(1).collect();
-    let code = if headless::asked(&all) {
+    let headless = headless::asked(&all);
+    let code = if headless {
         headless::main(all)
     } else {
         match app() {
@@ -532,6 +584,17 @@ pub fn main() -> std::process::ExitCode {
     };
     // The log's last lines, still on their way to the file (its own thread, #513).
     mdm_crash::logs::flush(LOG_AT_THE_END);
+    // Linux: the window's work is done (the list saved, the crash monitor told it's a clean end):
+    // the process ends without the libraries' exit handlers, as a session's end does. Left to
+    // them, the window system's event loop, kept by eframe for the main thread, is dropped by the
+    // C library's exit, and its keyboard library (libxkbcommon) crashed doing so on some systems
+    // (CachyOS, Exit from the tray: a crash report after a normal Exit, #2526).
+    #[cfg(target_os = "linux")]
+    if !headless {
+        use std::io::Write;
+        let _ = std::io::stdout().flush();
+        unix::exit_now(i32::from(code != std::process::ExitCode::SUCCESS));
+    }
     code
 }
 

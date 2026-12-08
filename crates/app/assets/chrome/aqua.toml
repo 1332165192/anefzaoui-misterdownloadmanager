@@ -1,0 +1,20 @@
+# Mac OS X: no icon, the title centred, round 15-point gel buttons. Their colours are still
+# painted by code until this look's faces move here.
+
+[caption]
+align = "centre"
+icon = false
+bold = false
+
+[buttons]
+place = "centred"
+shape = "circle"
+width = 23
+close-width = 23
+end = 8
+face-width = 15
+face-height = 15
+glyph-width = 1.4
+
+[frame]
+clear-system-border = false

@@ -309,11 +309,12 @@ msgstr[1] "{n} λήψεις"
 #. count in android.rs
 #. a notification's title over several downloads that completed at once; {n} = how many
 #. {n} = a number (keep the braces as they are)
+#, fuzzy
 msgctxt "@plural"
 msgid "{n} download complete"
 msgid_plural "{n} downloads complete"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Ολοκληρώθηκε {n} λήψη"
+msgstr[1] "Ολοκληρώθηκαν {n} λήψεις"
 
 #. count in a dialog box
 #. the summary of downloads added together (the Downloads complete window; the tip of the tray icon): {n} of them finished
@@ -622,11 +623,12 @@ msgstr[1] "{n} σε αναμονή"
 #. count in phone.rs
 #. the phone's Home page: downloads that wait in a queue for their turn
 #. {n} = a number (keep the braces as they are)
+#, fuzzy
 msgctxt "@plural"
 msgid "{n} waiting in a queue"
 msgid_plural "{n} waiting in a queue"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{n} σε αναμονή στην ουρά"
+msgstr[1] "{n} σε αναμονή στην ουρά"
 
 #. count in the main window
 #. the tip of MDM's notification area (tray) icon: {n} windows of MDM (Download complete...) wait while a full-screen game, app or presentation is on, and show when the user is back
@@ -719,8 +721,9 @@ msgstr "Εφαρ&μογή"
 #. text in the Link grabber window
 #. Link grabber, right-click menu of the highlighted rows: tick them (their links will be downloaded)
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+#, fuzzy
 msgid "&Check"
-msgstr ""
+msgstr "&Επιλογή"
 
 #. text in the Scheduler window; button in standard windows
 #. verb: close the window
@@ -770,8 +773,9 @@ msgstr "&Εκπαιδευτικά βίντεο"
 #. text in the Link grabber window
 #. Link grabber, right-click menu of the highlighted rows: untick them (their links will be left out)
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+#, fuzzy
 msgid "&Uncheck"
-msgstr ""
+msgstr "&Κατάργηση επιλογής"
 
 #. text in phonesystem.rs
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
@@ -936,8 +940,9 @@ msgstr "Υπάρχει ήδη ένα αρχείο με αυτό το όνομα:
 
 #. text in netcheck.rs
 #. added to a download's error (#2545): the system itself refused MDM's connection
+#, fuzzy
 msgid "a firewall or security program blocks MDM"
-msgstr ""
+msgstr "ένα τείχος προστασίας ή πρόγραμμα ασφαλείας αποκλείει το MDM"
 
 #. message or event log entry in the main window
 #. Link grabber added a magnet link whose torrent could not be found; {error} says why
@@ -972,8 +977,9 @@ msgstr "Τα βίντεο μιας λίστας αναπαραγωγής λαμ�
 
 #. text in crashui.rs
 #. crash report window: this copy is a test build made between releases, whose symbols (names for the report's lines) are not published
+#, fuzzy
 msgid "A pre-release build: its symbols aren't published, so some lines of the report show addresses instead of names (the developers can still read them)."
-msgstr ""
+msgstr "Έκδοση προεπισκόπησης: τα σύμβολά της δεν έχουν δημοσιευτεί, επομένως ορισμένες γραμμές της αναφοράς εμφανίζουν διευθύνσεις αντί για ονόματα (οι προγραμματιστές εξακολουθούν να μπορούν να τα διαβάσουν)."
 
 #. message or event log entry in the main window
 #, fuzzy
@@ -999,8 +1005,9 @@ msgstr "Αυτή η λήψη γίνεται μέσω διακομιστή μεσ
 
 #. text in netcheck.rs
 #. added to a download's error (#2545): a proxy that reads secure (HTTPS) connections
+#, fuzzy
 msgid "a proxy may be reading HTTPS"
-msgstr ""
+msgstr "ένας διακομιστής μεσολάβησης ίσως διαβάζει συνδέσεις HTTPS"
 
 #. text in phonesystem.rs
 #. the phone's Queues tab, under the queues: what a queue is and how a download gets into one
@@ -1119,13 +1126,15 @@ msgstr "Ένα αρχείο WebM δεν μπορεί να περιέχει εξ�
 
 #. text in netcheck.rs
 #. added to a download's error (#2545): a Windows Firewall rule stops MDM's connections
+#, fuzzy
 msgid "a Windows Firewall rule blocks MDM"
-msgstr ""
+msgstr "ένας κανόνας του Τείχους προστασίας των Windows αποκλείει το MDM"
 
 #. text in netcheck.rs
 #. the network notice's headline (#2545): Windows Firewall rules ({rules}: their names) block MDM's outgoing connections
+#, fuzzy
 msgid "A Windows Firewall rule blocks MDM's connections ({rules})."
-msgstr ""
+msgstr "Ένας κανόνας του Τείχους προστασίας των Windows αποκλείει τις συνδέσεις του MDM ({rules})."
 
 #. text in phonesettings.rs
 #. the phone's Settings: the page of the app's version, its policy and its links
@@ -1233,8 +1242,9 @@ msgstr "Προσθήκη συνδέσμου"
 
 #. text in phone.rs
 #. the phone's Home page, under "Everything is downloaded"
+#, fuzzy
 msgid "Add a link to start another download."
-msgstr ""
+msgstr "Προσθέστε έναν σύνδεσμο για να ξεκινήσετε μια άλλη λήψη."
 
 #. text in phoneoptions.rs
 #, fuzzy
@@ -1448,8 +1458,9 @@ msgstr "Προσθήκη ιχνηλατών"
 
 #. text in the Add torrent window
 #. Add torrent: under "Already in the download list"; "Add trackers" is the button: use its translation
+#, fuzzy
 msgid "Add trackers gives the torrent in the list the new trackers."
-msgstr ""
+msgstr "Η επιλογή «Προσθήκη ιχνηλατών» προσθέτει τους νέους ιχνηλάτες στο torrent της λίστας."
 
 #. text in the Add torrent window
 #. the trailing ... means it is still going on: keep it
@@ -1705,18 +1716,21 @@ msgstr "Αποδοχή"
 
 #. text in phonesystem.rs
 #. the phone's queue page: a row under the start time when Android's "Alarms & reminders" doesn't allow MDM's alarms; a tap opens that setting
+#, fuzzy
 msgid "Allow alarms to start while closed"
-msgstr ""
+msgstr "Να επιτρέπεται η εκκίνηση ειδοποιήσεων όταν είναι κλειστή"
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) when no security program is known: {windows} = the steps for Windows' own firewall; {program} = MDM's program file
+#, fuzzy
 msgid "Allow MDM ({program}) in your security program's firewall (its application rules or exceptions). {windows}"
-msgstr ""
+msgstr "Να επιτρέπεται το MDM ({program}) στο τείχος προστασίας του προγράμματος ασφαλείας σας (στους κανόνες εφαρμογών ή στις εξαιρέσεις). {windows}"
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) on Linux and macOS when the firewall isn't known; {program} = MDM's program file
+#, fuzzy
 msgid "Allow MDM's outgoing connections ({program}) in this computer's firewall, or ask whoever set it up."
-msgstr ""
+msgstr "Επιτρέψτε τις εξερχόμενες συνδέσεις του MDM ({program}) στο τείχος προστασίας αυτού του υπολογιστή ή απευθυνθείτε σε αυτόν που το ρύθμισε."
 
 #. text in settingsnames.rs
 #. Import settings: Options → Connection: the number of connections may go above 32
@@ -1756,8 +1770,9 @@ msgstr "γίνεται ήδη λήψη: {path}"
 
 #. text in the Add torrent window
 #. Add torrent: the title in the empty list of files when the torrent is already in the download list
+#, fuzzy
 msgid "Already in the download list"
-msgstr ""
+msgstr "Υπάρχει ήδη στη λίστα λήψεων"
 
 #. text in the Link grabber window
 #. Link grabber: the package of links the download list has already
@@ -1796,8 +1811,9 @@ msgstr "Επίσης από το τοπικό δίκτυο (Ακρόαση σε 
 
 #. checkbox in helpers.rs
 #. Helpers: checkbox under "Keep MDM's helpers up to date automatically": also check and update on a connection the system marks as metered (a phone's hotspot, a capped data plan)
+#, fuzzy
 msgid "Also on a metered connection"
-msgstr ""
+msgstr "Και σε σύνδεση βάσει χρέωσης χρήσης"
 
 #. checkbox in the Options window; text in settingsnames.rs
 #, fuzzy
@@ -2049,8 +2065,9 @@ msgstr "Αργεντινή"
 
 #. window title in the Options window
 #. window title: Options → Remote → aria2 RPC... (aria2 is a program's name: keep it)
+#, fuzzy
 msgid "aria2 RPC"
-msgstr ""
+msgstr "aria2 RPC"
 
 #. text in settingsnames.rs
 #. Import settings: Options → Remote → aria2 RPC: its port
@@ -2067,8 +2084,9 @@ msgstr "Μυστικός κωδικός aria2 RPC"
 #. button in the Options window
 #. Options → Remote button: opens the settings of the aria2-compatible RPC server (AriaNg, browser add-ons made for aria2)
 #. the trailing ... means it opens a window: keep it
+#, fuzzy
 msgid "aria2 RPC..."
-msgstr ""
+msgstr "aria2 RPC..."
 
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -2101,8 +2119,9 @@ msgstr "Όπως τα γράφει η περιοχή του συστήματος
 #. text in phonebrowser.rs
 #. the phone's browser, the certificate chain's page: its first line; {host} the site's name
 #. {host} = a server name such as "example.com" (keep the braces as they are)
+#, fuzzy
 msgid "As {host} sent it just now, the site's own certificate first."
-msgstr ""
+msgstr "Όπως στάλθηκε μόλις τώρα από το {host}, πρώτα το πιστοποιητικό της ίδιας της τοποθεσίας."
 
 #. text in phonesettings.rs
 #. the phone's Settings → General: a switch; on, each new download (shared, caught in the browser, from a link) opens a sheet with its name, size and folder before it starts
@@ -2652,8 +2671,9 @@ msgstr "Κεντροαφρικανική Δημοκρατία"
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: the heading over the site's certificate's details
+#, fuzzy
 msgid "Certificate"
-msgstr ""
+msgstr "Πιστοποιητικό"
 
 #. text in the Options window
 #. column title: SHA-256 certificate fingerprint
@@ -2670,8 +2690,9 @@ msgstr "Πιστοποιητικό (SHA-256): {fingerprint}"
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: a row (and the page it opens) with every certificate from the site's to its authority's
+#, fuzzy
 msgid "Certificate chain"
-msgstr ""
+msgstr "Αλυσίδα πιστοποιητικών"
 
 #. text in the Options window
 #. Options → DNS over TLS: label before the name the server's certificate shows
@@ -2689,8 +2710,9 @@ msgstr "Πιστοποιητικά..."
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: how many certificates the chain has; {n} a number
 #. {n} = a number (keep the braces as they are)
+#, fuzzy
 msgid "Certificates: {n}"
-msgstr ""
+msgstr "Πιστοποιητικά: {n}"
 
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -2772,8 +2794,9 @@ msgstr "Έλεγχος για ενημερώσεις..."
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) when no server's name is found
+#, fuzzy
 msgid "Check the internet connection. A VPN, a proxy or a security program's web filter can also stop names from being found: turn it off once and try again."
-msgstr ""
+msgstr "Ελέγξτε τη σύνδεση στο Internet. Ένα VPN, ένας διακομιστής μεσολάβησης ή το φίλτρο web ενός προγράμματος ασφαλείας μπορεί επίσης να εμποδίζει την εύρεση ονομάτων: απενεργοποιήστε το μία φορά και δοκιμάστε ξανά."
 
 #. text in errors.rs
 #. what to do when the proxy set in Options didn't let a helper's download connect; {proxy} = the Options tab Proxy / Socks; {name} = yt-dlp, ffmpeg or gallery-dl; {helpers} and {other} = the buttons Helpers and Use another program
@@ -2861,8 +2884,9 @@ msgstr "Γίνεται έλεγχος του αρχείου..."
 #. status in the Refresh download address window while checking a caught link; {host} = the server name
 #. {host} = a server name such as "example.com" (keep the braces as they are)
 #. the trailing ... means it is still going on: keep it
+#, fuzzy
 msgid "Checking the new address ({host})..."
-msgstr ""
+msgstr "Γίνεται έλεγχος της νέας διεύθυνσης ({host})..."
 
 #. text in helpers.rs
 #. Video helpers: a program just chosen is being checked
@@ -2887,8 +2911,9 @@ msgstr "Γίνεται έλεγχος..."
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: a value still being asked from the site
+#, fuzzy
 msgid "Checking…"
-msgstr ""
+msgstr "Γίνεται έλεγχος…"
 
 #. text in the download list (sizes, speeds, status)
 #. a download's status: it finished, but the checksum its server announced didn't match its file (the file is kept). Short: the list's Status column is narrow
@@ -2963,8 +2988,9 @@ msgstr "Επιλέξτε τον φάκελο του προφίλ"
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for the DNS chosen in MDM's Options that doesn't answer; Connection and DNS are names in MDM's Options
+#, fuzzy
 msgid "Choose the system's DNS, or another one, in Options → Connection → DNS."
-msgstr ""
+msgstr "Επιλέξτε το DNS του συστήματος ή κάποιο άλλο στις Επιλογές → Σύνδεση → DNS."
 
 #. text in helpers.rs; text in the Options window
 #. file picker title; {name} = yt-dlp or ffmpeg
@@ -3018,14 +3044,16 @@ msgstr "Εκκαθαρίστηκε"
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for LuLu (macOS); Rules, Show..., Edit Rule, Allow are LuLu's own names
+#, fuzzy
 msgid "Click LuLu's icon in the menu bar → Rules → Show..., find Mister Download Manager, and edit its rule (Edit Rule) to Allow."
-msgstr ""
+msgstr "Κάντε κλικ στο εικονίδιο του LuLu στη γραμμή μενού → Rules → Show..., βρείτε το Mister Download Manager και τροποποιήστε τον κανόνα του (Edit Rule) σε Allow."
 
 #. message or event log entry in the main window; window title in cnl.rs
 #. title of the notice when Click'n'Load couldn't start
 #. window title: a web page used Click'n'Load (a link site's button that sends its links to this program)
+#, fuzzy
 msgid "Click'n'Load"
-msgstr ""
+msgstr "Click'n'Load"
 
 #. text in cnl.rs
 #. notice: Click'n'Load couldn't start; {port} is 9666; JDownloader is another download manager that uses the same port
@@ -3231,8 +3259,9 @@ msgstr "Συνδεδεμένο: οι λήψεις από το πρόγραμμα
 #. a connection's state: connecting to one of the download's mirrors (another server with the same file); {host} is its name
 #. {host} = a server name such as "example.com" (keep the braces as they are)
 #. the trailing ... means it is still going on: keep it
+#, fuzzy
 msgid "Connecting to mirror {host}..."
-msgstr ""
+msgstr "Γίνεται σύνδεση στον καθρέφτη {host}..."
 
 #. text in phonekit.rs; text in a download's progress window
 #. the trailing ... means it is still going on: keep it
@@ -3442,8 +3471,9 @@ msgstr "Δεν ήταν δυνατή η ανάγνωση: {error}"
 #. text in the Refresh download address window
 #. error in the Refresh download address window when checking a candidate link failed; {error} = the reason
 #. {error} = an error message (keep the braces as they are)
+#, fuzzy
 msgid "Could not check that address: {error}"
-msgstr ""
+msgstr "Δεν ήταν δυνατός ο έλεγχος αυτής της διεύθυνσης: {error}"
 
 #. text in errors.rs
 #. a helper (yt-dlp, ffmpeg) couldn't be downloaded: the proxy set in Options ({proxy}, its address) didn't let MDM connect
@@ -3816,8 +3846,9 @@ msgstr "Το DHT είναι απενεργοποιημένο"
 
 #. text in the Refresh download address window
 #. error in the Refresh download address window when the new link's file size differs; {got} = the new link's size, {expected} = this download's size
+#, fuzzy
 msgid "Different file: size is {got}, expected {expected}."
-msgstr ""
+msgstr "Διαφορετικό αρχείο: το μέγεθος είναι {got}, αναμενόταν {expected}."
 
 #. text in batchphone.rs
 #. the phone's Batch download: how many digits each number has, zeros in front (001 has 3)
@@ -3827,8 +3858,9 @@ msgstr "Ψηφία (το 001 έχει 3)"
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) when a VPN may be in the way; split tunneling = a VPN's setting for which programs go through it
+#, fuzzy
 msgid "Disconnect the VPN once and try again. If MDM connects then, let MDM through in the VPN's settings (its split tunneling or allowed apps)."
-msgstr ""
+msgstr "Αποσυνδέστε το VPN μία φορά και δοκιμάστε ξανά. Εάν το MDM συνδεθεί τότε, επιτρέψτε το MDM στις ρυθμίσεις του VPN (στη διαίρεση σήραγγας ή στις επιτρεπόμενες εφαρμογές)."
 
 #. text in errors.rs
 #. {error} = an error message (keep the braces as they are)
@@ -4600,13 +4632,15 @@ msgstr "Εισαγάγετε ένα όνομα για τη νέα ουρά πο�
 
 #. text in sharelimits.rs
 #. Share limits: a minutes box holds no whole number above 0
+#, fuzzy
 msgid "Enter a number of minutes above 0"
-msgstr ""
+msgstr "Εισαγάγετε έναν αριθμό λεπτών μεγαλύτερο από 0"
 
 #. text in sharelimits.rs
 #. Share limits: the share ratio box holds no number above 0
+#, fuzzy
 msgid "Enter a share ratio above 0, such as 1.50"
-msgstr ""
+msgstr "Εισαγάγετε μια αναλογία κοινής χρήσης μεγαλύτερη από 0, όπως 1.50"
 
 #. text in the Add torrent window
 #. Add trackers: OK with an empty box
@@ -4717,8 +4751,9 @@ msgstr "Όλα στο κανονικό τους μέγεθος (100%)"
 
 #. text in phone.rs
 #. the phone's Home page, once nothing is left to download
+#, fuzzy
 msgid "Everything is downloaded"
-msgstr ""
+msgstr "Όλα έχουν ληφθεί"
 
 #. text in the Download video window; text in videophone.rs
 #. choice in Download video's Part: the part is encoded again so it starts and ends exactly at From and To (slower)
@@ -5189,8 +5224,9 @@ msgstr "Φινλανδία"
 
 #. text in netcheck.rs
 #. the network notice's button (#2545): opens Windows' "Allow an app through Windows Firewall" page
+#, fuzzy
 msgid "Firewall settings"
-msgstr ""
+msgstr "Ρυθμίσεις τείχους προστασίας"
 
 #. text in the Options window; text in phoneoptions.rs; text in settingsnames.rs
 #, fuzzy
@@ -5345,8 +5381,9 @@ msgstr "δωρεάν λογαριασμός: οι σύνδεσμοι απαιτ�
 
 #. text in phone.rs
 #. the phone's Home page: the storage the downloads folder has left
+#, fuzzy
 msgid "Free space"
-msgstr ""
+msgstr "Ελεύθερος χώρος"
 
 #. text in helpers.rs
 #. a promise in the helpers window: the helpers are free, official and checked
@@ -5363,8 +5400,9 @@ msgstr "Δωρεάν, ανοιχτού κώδικα και ελεγμένα"
 #. text in a dialog box
 #. Download File Info, under the file's size: the free space in the folder it is saved to; {size} a size ("12.3 GB")
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
+#, fuzzy
 msgid "Free: {size}"
-msgstr ""
+msgstr "Ελεύθερος χώρος: {size}"
 
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -5847,8 +5885,9 @@ msgstr "Απόκρυψη καρτέλας"
 
 #. text in the Options window; text in settingsnames.rs
 #. General checkbox on macOS: closing the main window also hides its Dock icon; downloads continue in the menu bar
+#, fuzzy
 msgid "Hide the Dock icon when closing the main window"
-msgstr ""
+msgstr "Απόκρυψη του εικονιδίου Dock κατά το κλείσιμο του κύριου παραθύρου"
 
 #. text in a download's progress window; text in standard windows
 #. tooltip of a button in a download's progress window: hides the window to the notification area (system tray); the download goes on
@@ -6058,13 +6097,15 @@ msgstr "Σε κάθε"
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for Little Snitch (macOS); Network Monitor and Allow are its own names
+#, fuzzy
 msgid "In Little Snitch, allow Mister Download Manager: choose Allow for its connections in Network Monitor, or add a rule (+) for it with Allow."
-msgstr ""
+msgstr "Στο Little Snitch, επιτρέψτε το Mister Download Manager: επιλέξτε Allow για τις συνδέσεις του στο Network Monitor ή προσθέστε έναν κανόνα (+) για αυτό με Allow."
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for OpenSnitch (Linux); {program} = MDM's program file
+#, fuzzy
 msgid "In OpenSnitch, allow {program}: answer Allow when it asks, or change its rule for this program to allow."
-msgstr ""
+msgstr "Στο OpenSnitch, επιτρέψτε το {program}: επιλέξτε «Allow» όταν ερωτηθείτε ή αλλάξτε τον κανόνα για αυτό το πρόγραμμα ώστε να επιτρέπεται."
 
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, fuzzy
@@ -6107,13 +6148,15 @@ msgstr "Σε αυτήν την ουρά ({n})"
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for Windows' own firewall; Windows Security, Firewall & network protection, Allow an app through firewall, Change settings, Allow another app, Browse, Add, Private, Public are Windows' own names (use Windows' own translations); {program} = MDM's program file
+#, fuzzy
 msgid "In Windows Security, open Firewall & network protection → Allow an app through firewall → Change settings → Allow another app... → Browse, choose {program}, then Add, tick Private and Public, and OK."
-msgstr ""
+msgstr "Στην ενότητα «Ασφάλεια των Windows», ανοίξτε: Τείχος προστασίας και προστασία δικτύου → Να επιτρέπεται μια εφαρμογή μέσω του τείχους προστασίας → Αλλαγή ρυθμίσεων → Να επιτρέπεται άλλη εφαρμογή... → Αναζήτηση, επιλέξτε το {program}, έπειτα «Προσθήκη», επιλέξτε «Ιδιωτικό» και «Δημόσιο» και τέλος «OK»."
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) when an antivirus's HTTPS scanning may break MDM's secure connections; {program} = the antivirus
+#, fuzzy
 msgid "In {program}, add MDM ({program_file}) to the exceptions of its web or HTTPS scanning."
-msgstr ""
+msgstr "Στο {program}, προσθέστε το MDM ({program_file}) στις εξαιρέσεις της σάρωσης web ή HTTPS."
 
 #. text in settingsnames.rs
 #. Import settings: Torrent settings: accept connections from other peers
@@ -6304,13 +6347,15 @@ msgstr "Ισραήλ"
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: who issued the certificate (its authority)
+#, fuzzy
 msgid "Issued by"
-msgstr ""
+msgstr "Εκδόθηκε από"
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: who the certificate was issued to (the site)
+#, fuzzy
 msgid "Issued to"
-msgstr ""
+msgstr "Εκδόθηκε σε"
 
 #. text in a dialog box
 #. Certificate warning: the certificate's issuer (CA or signer)
@@ -6530,8 +6575,9 @@ msgstr "ο φάκελος {folder} δεν είναι προσβάσιμος"
 
 #. text in sharelimits.rs
 #. Share limits: a choice: this torrent's own limits, set below
+#, fuzzy
 msgid "Its own limits:"
-msgstr ""
+msgstr "Προσαρμοσμένα όρια:"
 
 #. text in the download list (sizes, speeds, status)
 #. why a video download failed: ffmpeg couldn't join its picture and sound into one file; {error} = ffmpeg's reason, in English
@@ -7026,8 +7072,9 @@ msgstr "Φορτώθηκαν, {n} κανόνες"
 
 #. text in torrentfiles.rs
 #. the trailing ... means it is still going on: keep it
+#, fuzzy
 msgid "Loading torrent files..."
-msgstr ""
+msgstr "Γίνεται φόρτωση αρχείων torrent..."
 
 #. text in the Add torrent window
 #. where a magnet's peers came from: computers on your own network; {peers} = "3 peers"
@@ -7325,8 +7372,9 @@ msgstr "Το MDM δεν είναι προσβάσιμο στο δίκτυο τώ
 
 #. text in netcheck.rs
 #. the network notice's headline (#2545): servers' names (such as github.com) can't be turned into addresses
+#, fuzzy
 msgid "MDM can't find servers' addresses."
-msgstr ""
+msgstr "Το MDM δεν μπορεί να βρει τις διευθύνσεις των διακομιστών."
 
 #. text in startcheck.rs
 #. the helpers' folder window, at a start where MDM can't make or write its helpers' folder; {folder} = the folder's path
@@ -7350,8 +7398,9 @@ msgstr "Το MDM δεν μπορεί να γράψει στον φάκελο τ�
 #. text in the Add torrent window
 #. Add torrent: the chosen folder can't be written (read-only, no permission); {error} is the system's reason
 #. {error} = an error message (keep the braces as they are)
+#, fuzzy
 msgid "MDM can't write to this folder ({error}). Choose another folder."
-msgstr ""
+msgstr "Το MDM δεν μπορεί να γράψει σε αυτόν τον φάκελο ({error}). Επιλέξτε άλλον φάκελο."
 
 #. text in remote.rs
 #. remote control page (on a phone): the address typed isn't one MDM downloads (not http, https, ftp or magnet)
@@ -7410,13 +7459,15 @@ msgstr "Το MDM δεν βρήκε φάκελο για τα δεδομένα τ�
 
 #. text in netcheck.rs
 #. the network notice's headline (#2545): {vpn} = a VPN's network adapter that is connected
+#, fuzzy
 msgid "MDM gets no answer from servers while the VPN {vpn} is connected."
-msgstr ""
+msgstr "Το MDM δεν λαμβάνει απάντηση από διακομιστές ενώ το VPN {vpn} είναι συνδεδεμένο."
 
 #. text in netcheck.rs
 #. the network notice's headline (#2545): servers don't answer MDM, and {program} (a security program installed here) is the likely reason
+#, fuzzy
 msgid "MDM gets no answer from servers, and {program} may be blocking it."
-msgstr ""
+msgstr "Το MDM δεν λαμβάνει απάντηση από διακομιστές και πιθανώς το εμποδίζει το {program}."
 
 #. text in helpers.rs
 #. Video helpers: MDM can't download this helper on this Windows (ffmpeg on 32-bit Windows); "Use another program" is the button below
@@ -7450,13 +7501,15 @@ msgstr "Το πρόγραμμα περιήγησης του MDM δεν είνα�
 
 #. text in netcheck.rs
 #. the network notice's headline (#2545): {proxy} = the proxy set in MDM's Options (host:port)
+#, fuzzy
 msgid "MDM's connections go through the proxy {proxy} set in Options, which doesn't answer."
-msgstr ""
+msgstr "Οι συνδέσεις του MDM περνούν από τον διακομιστή μεσολάβησης {proxy} που ορίστηκε στις Επιλογές, ο οποίος δεν απαντά."
 
 #. text in netcheck.rs
 #. the network notice's headline (#2545): {proxy} = the system's proxy (host:port) that every connection goes through
+#, fuzzy
 msgid "MDM's connections go through the system's proxy {proxy}, which doesn't answer."
-msgstr ""
+msgstr "Οι συνδέσεις του MDM περνούν από τον διακομιστή μεσολάβησης του συστήματος {proxy}, ο οποίος δεν απαντά."
 
 #. text in settingsnames.rs
 #. Import settings: the public trackers' list MDM uses when none is typed
@@ -7675,13 +7728,15 @@ msgstr "λεπτά"
 
 #. text in a download's Properties window
 #. a download's Connection settings on a phone: the row of its mirrors, other addresses of the same file that parts of it come from
+#, fuzzy
 msgid "Mirrors"
-msgstr ""
+msgstr "Εναλλακτικές τοποθεσίες (mirrors)"
 
 #. text in requestedit.rs
 #. a download's Connection settings: label above the box of its mirrors, other addresses of the same file that parts of it may come from, one a line
+#, fuzzy
 msgid "Mirrors, other addresses of the same file, one a line:"
-msgstr ""
+msgstr "Εναλλακτικές τοποθεσίες (mirrors) του ίδιου αρχείου, μία ανά γραμμή:"
 
 #. text in a download's progress window
 #. legend: pieces not downloaded yet
@@ -7703,21 +7758,24 @@ msgstr "Το Mister Download Manager δεν μπορεί να ανοίξει τ�
 #. text in lib.rs
 #. Windows 10 and 11: a message box when Mister Download Manager can't draw its windows at all: none of the ways it draws them (Direct3D 12, Windows' software renderer for it, OpenGL) started on this computer; {details} = the system's error, in English
 #. \\n starts a new line: break lines where they fit the translation
+#, fuzzy
 msgid "Mister Download Manager can't open its windows: none of the ways it draws them worked on this computer. Install or update your graphics card's driver (from its maker or Windows Update), then start Mister Download Manager again.\n\n{details}"
-msgstr ""
+msgstr "Το Mister Download Manager δεν μπορεί να ανοίξει τα παράθυρά του: καμία από τις μεθόδους σχεδίασης δεν λειτούργησε σε αυτόν τον υπολογιστή. Εγκαταστήστε ή ενημερώστε το πρόγραμμα οδήγησης της κάρτας γραφικών σας (από τον κατασκευαστή της ή μέσω του Windows Update) και εκκινήστε ξανά το Mister Download Manager.\n\n{details}"
 
 #. text in softgl.rs
 #. Windows 7: a system message box (Yes / No) when Mister Download Manager can't draw its windows because this computer's graphics driver has no OpenGL 2.1 (a PC without its graphics card's driver, a virtual machine, Remote Desktop); Mesa's software renderer (llvmpipe, keep the name) can draw them instead; {size} = its download's size (e.g. 66.3 MB); {details} = the system's error, in English
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #. \\n starts a new line: break lines where they fit the translation
+#, fuzzy
 msgid "Mister Download Manager can't open its windows: on Windows 7 it needs a graphics driver with OpenGL 2.1 or later, and this computer's has none.\n\nMesa's software renderer (llvmpipe) can draw them without one. Download it now ({size}, from Mesa's builds on GitHub)? Mister Download Manager then starts again and draws with it.\n\nOr choose No, install your graphics card's driver (from its maker or Windows Update), and start Mister Download Manager again.\n\n{details}"
-msgstr ""
+msgstr "Το Mister Download Manager δεν μπορεί να ανοίξει τα παράθυρά του: στα Windows 7 απαιτείται πρόγραμμα οδήγησης γραφικών με OpenGL 2.1 ή νεότερο, και αυτός ο υπολογιστής δεν διαθέτει κανένα.\n\nΤο λογισμικό σχεδίασης της Mesa (llvmpipe) μπορεί να τα σχεδιάσει χωρίς αυτό. Λήψη τώρα ({size}, από εκδόσεις της Mesa στο GitHub); Στη συνέχεια, το Mister Download Manager θα επανεκκινηθεί και θα σχεδιάζει μέσω αυτού.\n\nΕναλλακτικά, επιλέξτε «Όχι», εγκαταστήστε το πρόγραμμα οδήγησης της κάρτας γραφικών σας (από τον κατασκευαστή της ή μέσω του Windows Update) και εκκινήστε ξανά το Mister Download Manager.\n\n{details}"
 
 #. text in lib.rs
 #. Windows 7: a message box when Mister Download Manager can't draw its windows at all: Windows 7 has only OpenGL for it, and this computer's graphics driver has no OpenGL 2.1 or later (a PC without its graphics card's driver, a virtual machine, Remote Desktop); {details} = the system's error, in English
 #. \\n starts a new line: break lines where they fit the translation
+#, fuzzy
 msgid "Mister Download Manager can't open its windows: on Windows 7 it needs a graphics driver with OpenGL 2.1 or later, and this computer's has none. Install your graphics card's driver (from its maker or Windows Update), then start Mister Download Manager again.\n\n{details}"
-msgstr ""
+msgstr "Το Mister Download Manager δεν μπορεί να ανοίξει τα παράθυρά του: στα Windows 7 υποστηρίζεται μόνο OpenGL και το πρόγραμμα οδήγησης γραφικών αυτού του υπολογιστή δεν διαθέτει OpenGL 2.1 ή νεότερο. Εγκαταστήστε το πρόγραμμα οδήγησης της κάρτας γραφικών σας (από τον κατασκευαστή της ή μέσω του Windows Update) και εκκινήστε ξανά το Mister Download Manager.\n\n{details}"
 
 #. text in crashui.rs
 #. crash report window heading: MDM crashed and is gone
@@ -7811,8 +7869,9 @@ msgstr "ΔΕ"
 
 #. text in phone.rs
 #. the phone's Home page: the phone is on its carrier's data, counted by the plan
+#, fuzzy
 msgid "Mobile data"
-msgstr ""
+msgstr "Δεδομένα κινητής τηλεφωνίας"
 
 #. text in a download's progress window
 #. Zip preview's column: when the file was last changed, as the ZIP says
@@ -8078,8 +8137,9 @@ msgstr "Όνομα (Ω έως Α)"
 
 #. text in filematch.rs
 #. the hint in the search box over a torrent's files: type part of a name, a pattern such as *.srt, or a regular expression between slashes; keep "*.srt" and "/regex/" as they are
+#, fuzzy
 msgid "Name, *.srt or /regex/"
-msgstr ""
+msgstr "Όνομα, *.srt ή /regex/"
 
 #. text in categories.rs; text in the Link grabber window; text in rssdlg.rs
 #. Link grabber: the package's name (a label before its box)
@@ -8210,8 +8270,9 @@ msgstr "Νέα διεύθυνση από το πρόγραμμα περιήγη�
 #. message or event log entry in the main window
 #. event log: a link copied to the clipboard gave a download that waited for a new address its address, and it goes on from there; {host} = the new address's server
 #. {host} = a server name such as "example.com" (keep the braces as they are)
+#, fuzzy
 msgid "New address from the clipboard ({host}): going on from it"
-msgstr ""
+msgstr "Νέα διεύθυνση από το πρόχειρο ({host}): συνέχιση από αυτήν"
 
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -8298,8 +8359,9 @@ msgstr "Επόμενο"
 
 #. text in phone.rs
 #. the phone's Home page: when the next scheduled queue starts
+#, fuzzy
 msgid "Next run"
-msgstr ""
+msgstr "Επόμενη εκτέλεση"
 
 #. text in settingsnames.rs
 #. Import settings: Options → Connection → DNS settings: the NextDNS configuration's ID
@@ -8397,8 +8459,9 @@ msgstr "Δεν υπάρχει φάκελος δεδομένων για torrent"
 #. message or event log entry in the main window
 #. event log entry: a torrent got no data for {n} minutes (no peers, or none sending); it keeps looking, and its queue may start the next download meanwhile
 #. {n} = a number (keep the braces as they are)
+#, fuzzy
 msgid "No data for {n} minute: it keeps looking for peers, and its queue may start the next download meanwhile"
-msgstr ""
+msgstr "Δεν έχουν ληφθεί δεδομένα για {n} λεπτά. Η αναζήτηση ομότιμων συνεχίζεται και η ουρά λήψεων μπορεί στο μεταξύ να ξεκινήσει την επόμενη λήψη."
 
 #. text in phonesystem.rs
 #. the phone's queue: no day is chosen, so the schedule never starts it
@@ -8549,8 +8612,9 @@ msgstr "Δεν υπάρχει τοπικό δίκτυο τώρα: θα ξεκι�
 
 #. message or event log entry in the main window
 #. event log entry: a finished torrent's Files tab got more files ticked; it waits, paused, and Resume downloads them
+#, fuzzy
 msgid "No longer complete: Resume downloads the files ticked now"
-msgstr ""
+msgstr "Δεν είναι πλέον ολοκληρωμένο: με τη Συνέχιση γίνεται λήψη των αρχείων που επιλέχθηκαν τώρα"
 
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #. Tell a friend: Email found no mail program
@@ -8624,8 +8688,9 @@ msgstr "Χωρίς διακομιστή μεσολάβησης/SOCKS"
 
 #. text in netcheck.rs
 #. added to a download's error (#2545): no server name is found (no connection, or the DNS)
+#, fuzzy
 msgid "no server's name is found"
-msgstr ""
+msgstr "δεν βρέθηκε όνομα διακομιστή"
 
 #. text in phonesettings.rs
 #, fuzzy
@@ -8670,8 +8735,9 @@ msgstr "Δεν υπάρχουν ιχνηλάτες"
 
 #. text in the Download video window
 #. the phone's Download video page: yt-dlp found no video on the page; "Video found" is the name of the button MDM's browser shows over a page that plays a video
+#, fuzzy
 msgid "No video found on this page. Open it in MDM's browser, play the video, then tap Video found."
-msgstr ""
+msgstr "Δεν βρέθηκε βίντεο σε αυτήν τη σελίδα. Ανοίξτε την στο πρόγραμμα περιήγησης του MDM, κάντε αναπαραγωγή του βίντεο και πατήστε «Εντοπίστηκε βίντεο»."
 
 #. text in the Download video window
 #. the Download video window: yt-dlp found no video on the page
@@ -8777,13 +8843,15 @@ msgstr "Δεν είναι διεύθυνση ιχνηλάτη: {line}"
 
 #. text in filematch.rs
 #. under the search box over a torrent's files: what was typed between slashes is not a valid regular expression, so the list shows every file
+#, fuzzy
 msgid "Not a valid regular expression: every file is shown"
-msgstr ""
+msgstr "Μη έγκυρη κανονική έκφραση: εμφανίζονται όλα τα αρχεία"
 
 #. text in requestedit.rs
 #. a download's Connection settings: a line of the Mirrors box isn't a web address; {address} is what was typed; keep https:// as it is
+#, fuzzy
 msgid "Not a web address: {address} (type each mirror whole, from https://)"
-msgstr ""
+msgstr "Μη έγκυρη διεύθυνση web: {address} (πληκτρολογήστε ολόκληρη τη διεύθυνση, ξεκινώντας από https://)"
 
 #. text in android.rs
 #. why a web page couldn't be opened on the phone: the address isn't a web page
@@ -8892,8 +8960,9 @@ msgstr "Χωρίς προγραμματισμό"
 #. text in phonetorrent.rs; text in torrent downloads
 #. the phone's torrent page: a finished torrent isn't shared with other people now
 #. a finished torrent's sharing in its progress window: it isn't shared now
+#, fuzzy
 msgid "Not sharing"
-msgstr ""
+msgstr "Χωρίς κοινή χρήση"
 
 #. text in debrid.rs
 #. Options → Accounts: the service doesn't take this file host (shouldn't happen when signing in)
@@ -9093,8 +9162,9 @@ msgstr "Προσφορά λήψης συνδέσεων που αντιγράφη
 
 #. text in phone.rs
 #. the phone's Home page: the phone has no network that reaches the internet
+#, fuzzy
 msgid "Offline"
-msgstr ""
+msgstr "Εκτός σύνδεσης"
 
 #. text in the Link grabber window
 #. Link grabber, a link's status: the server hasn't the file; {status} is the HTTP code (404)
@@ -9276,8 +9346,9 @@ msgstr "Μόνο οι συζευγμένες συσκευές βλέπουν ή 
 
 #. text in the Add torrent window
 #. Torrent settings: the hover text of "Save .torrent links as a normal download"
+#, fuzzy
 msgid "Only the .torrent file is downloaded, like any file. Magnet links and .torrent files on this computer are not affected."
-msgstr ""
+msgstr "Γίνεται λήψη μόνο του αρχείου .torrent, όπως κάθε άλλο αρχείο. Οι σύνδεσμοι magnet και τα αρχεία .torrent σε αυτόν τον υπολογιστή δεν επηρεάζονται."
 
 #. text in playlistdlg.rs; text in playlistphone.rs
 #. in Download video, a list longer than MDM lists: only its first {n} videos are shown
@@ -9325,23 +9396,27 @@ msgstr "Άνοιγμα αρχείου torrent"
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for Avast; Protection, Firewall, Settings, View Firewall rules, Application rules, Apps, Blocked, Unblock are Avast's own names
+#, fuzzy
 msgid "Open Avast → Protection → Firewall → Settings → View Firewall rules → Application rules, and let Mister Download Manager connect. If it is listed under Firewall → Apps → Blocked, choose Unblock."
-msgstr ""
+msgstr "Ανοίξτε το Avast → Protection → Firewall → Settings → View Firewall rules → Application rules και επιτρέψτε τη σύνδεση του Mister Download Manager. Εάν εμφανίζεται στην ενότητα Firewall → Apps → Blocked, επιλέξτε Unblock."
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for AVG; Menu, Settings, Basic Protection, Enhanced Firewall, View Firewall Rules, Application Rules, More, Allow new app are AVG's own names; {program} = MDM's program file
+#, fuzzy
 msgid "Open AVG → Menu → Settings → Basic Protection → Enhanced Firewall → View Firewall Rules → Application Rules → More → Allow new app, and choose {program}."
-msgstr ""
+msgstr "Ανοίξτε το AVG → Menu → Settings → Basic Protection → Enhanced Firewall → View Firewall Rules → Application Rules → More → Allow new app και επιλέξτε {program}."
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for Bitdefender; Protection, Firewall, Settings, Rules, Add rule, Browse, Allow, Outbound, Save are Bitdefender's own names; {program} = MDM's program file
+#, fuzzy
 msgid "Open Bitdefender → Protection → Firewall → Settings → Rules → Add rule: Browse to {program}, Permission Allow, direction Outbound, then Save."
-msgstr ""
+msgstr "Ανοίξτε το Bitdefender → Protection → Firewall → Settings → Rules → Add rule: επιλέξτε «Browse» και βρείτε το {program}, ορίστε το Permission σε Allow, την κατεύθυνση σε Outbound και επιλέξτε Save."
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for ESET; Advanced setup, Protections, Network access protection, Firewall, Rules, Edit, Add, Allow, Out, Application are ESET's own names; {program} = MDM's program file
+#, fuzzy
 msgid "Open ESET and press F5 (Advanced setup) → Protections → Network access protection → Firewall → Rules → Edit → Add: Action Allow, Direction Out, Application {program}, then OK."
-msgstr ""
+msgstr "Ανοίξτε το ESET και πατήστε F5 (Advanced setup) → Protections → Network access protection → Firewall → Rules → Edit → Add: Action Allow, Direction Out, Application {program}, και έπειτα OK."
 
 #. text in crashui.rs; button in a dialog box; text in a dialog box; text in moved.rs; text in phonedl.rs; text in a download's progress window; text in startcheck.rs; button in torrentfiles.rs; text in torrentfiles.rs
 #. crash report window button: show the report's file in its folder
@@ -9385,8 +9460,9 @@ msgstr "Ανοίξτε τη σελίδα του στην καρτέλα Πρόγ
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for Kaspersky; Settings, Security settings, Firewall, Application rules, Details and rules, Allow are Kaspersky's own names
+#, fuzzy
 msgid "Open Kaspersky → Settings → Security settings → Firewall → Application rules, find Mister Download Manager, open Details and rules, and set its network rules to Allow."
-msgstr ""
+msgstr "Ανοίξτε το Kaspersky → Settings → Security settings → Firewall → Application rules, βρείτε το Mister Download Manager, ανοίξτε το «Details and rules» και ορίστε τους κανόνες δικτύου του σε Allow."
 
 #. text in phonesystem.rs
 #. the phone's first start: a row that opens Android's "Open by default" settings of MDM
@@ -9401,8 +9477,9 @@ msgstr "Άνοιγμα συνδέσμων magnet και αρχείων .torrent 
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for McAfee; Firewall, Settings, Internet Connections for Programs, Add are McAfee's own names; {program} = MDM's program file
+#, fuzzy
 msgid "Open McAfee → Firewall → Settings → Internet Connections for Programs, and give Mister Download Manager full access (or Add {program})."
-msgstr ""
+msgstr "Ανοίξτε το McAfee → Firewall → Settings → Internet Connections for Programs και παραχωρήστε πλήρη πρόσβαση στο Mister Download Manager (ή επιλέξτε Add {program})."
 
 #. text in the tray icon's menu; text in traypanel.rs
 #. the notification-area icon's panel (#1365): its button that opens the main window (also the tray menu's first item)
@@ -9412,13 +9489,15 @@ msgstr "Άνοιγμα του Mister Download Manager"
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for Norton; Security, Advanced Security, Network, Smart Firewall, Program Control, Allow are Norton's own names
+#, fuzzy
 msgid "Open Norton → Security → Advanced Security → Network → Smart Firewall → Program Control, choose Mister Download Manager and set its access to Allow."
-msgstr ""
+msgstr "Ανοίξτε το Norton → Security → Advanced Security → Network → Smart Firewall → Program Control, επιλέξτε το Mister Download Manager και ορίστε την πρόσβασή του σε Allow."
 
 #. button in the Refresh download address window
 #. verb: open the download's web page in the browser
+#, fuzzy
 msgid "Open page"
-msgstr ""
+msgstr "Άνοιγμα σελίδας"
 
 #. text in extension.rs
 #. step 2 of turning on the Safari extension; Cmd is the Command key
@@ -9434,8 +9513,9 @@ msgstr "Ανοίξτε το Safari."
 
 #. text in phonesystem.rs
 #. the phone's dialog's button: opens Android's "Alarms & reminders" setting for MDM
+#, fuzzy
 msgid "Open settings"
-msgstr ""
+msgstr "Άνοιγμα ρυθμίσεων"
 
 #. text in phone.rs
 #. the phone's empty list: a button that opens the app's browser
@@ -9474,8 +9554,9 @@ msgstr "Άνοιγμα της σελίδας"
 
 #. text in the Refresh download address window
 #. instruction in the Refresh download address window while waiting for a fresh link
+#, fuzzy
 msgid "Open the page you downloaded it from and click the download again, or copy the new link."
-msgstr ""
+msgstr "Ανοίξτε τη σελίδα από την οποία κατεβάσατε το αρχείο και κάντε ξανά κλικ στο κουμπί λήψης ή αντιγράψτε τον νέο σύνδεσμο."
 
 #. text in crashui.rs
 #. crash report window button: open the GitHub issue already filed (and copy the report to add it there)
@@ -9519,8 +9600,9 @@ msgstr "Άνοιγμα με..."
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for a security program MDM has no steps for; {name} = its name; {program} = MDM's program file
 #. {name} = a file name (keep the braces as they are)
+#, fuzzy
 msgid "Open {name} and allow MDM ({program}) in its firewall's application rules (or exceptions)."
-msgstr ""
+msgstr "Ανοίξτε το {name} και επιτρέψτε το MDM ({program}) στους κανόνες εφαρμογών (ή στις εξαιρέσεις) του τείχους προστασίας του."
 
 #. text in a dialog box
 #. the phone's duplicate-link sheet: under "Use the one in the list"
@@ -9578,8 +9660,9 @@ msgstr "Άλλο"
 
 #. text in a download's Properties window
 #. a download's Connection settings on a phone: the label of the box of its mirrors, other addresses of the same file
+#, fuzzy
 msgid "Other addresses of the same file, separated by spaces"
-msgstr ""
+msgstr "Άλλες διευθύνσεις του ίδιου αρχείου, διαχωρισμένες με κενά"
 
 #. text in settingsio.rs
 #. Import settings: heading over the rest of the changes
@@ -9712,8 +9795,9 @@ msgstr "Τμήμα"
 
 #. text in filematch.rs
 #. tooltip of the search box over a torrent's files; keep the examples (*.srt, *.mkv *.mp4, Season 1/*.srt, !*sample*, /e0[1-5]/) exactly as they are
+#, fuzzy
 msgid "Part of a name or folder; patterns: *.srt, *.mkv *.mp4 (any of them), Season 1/*.srt (in that folder); !*sample* leaves out; /e0[1-5]/ is a regular expression."
-msgstr ""
+msgstr "Μέρος ονόματος ή φακέλου. Μοτίβα: *.srt, *.mkv *.mp4 (οποιοδήποτε), Season 1/*.srt (σε αυτόν τον φάκελο), !*sample* εξαιρεί, /e0[1-5]/ κανονική έκφραση."
 
 #. text in the Batch download window; text in batchphone.rs; text in a dialog box; label in the Options window; text in the Options window; text in phonedl.rs; text in phoneoptions.rs; text in a download's Properties window
 #, fuzzy
@@ -9742,8 +9826,9 @@ msgstr "Επικολλήστε έναν σύνδεσμο magnet ή επιλέξ�
 
 #. button in the Refresh download address window
 #. verb: check the download link currently on the clipboard
+#, fuzzy
 msgid "Paste link"
-msgstr ""
+msgstr "Επικόλληση συνδέσμου"
 
 #. text in grabberphone.rs
 #. the phone's Link grabber: takes the links copied to the clipboard
@@ -9847,8 +9932,9 @@ msgstr "Σε παύση λόγω σύνδεσης ογκοχρέωσης"
 
 #. message or event log entry in the main window
 #. the phone's empty Unfinished filter: under its title
+#, fuzzy
 msgid "Paused, waiting and failed downloads show here."
-msgstr ""
+msgstr "Εδώ εμφανίζονται οι λήψεις σε παύση, σε αναμονή και όσες απέτυχαν."
 
 #. text in phonetorrent.rs; text in a download's progress window
 #. tab title: the other computers sharing the torrent
@@ -10079,8 +10165,9 @@ msgstr "Ιδιότητες της επιλεγμένης λήψης"
 #. button in the Refresh download address window
 #. verb: open the download's File Properties window to enter the address by hand
 #. the trailing ... means it opens a window: keep it
+#, fuzzy
 msgid "Properties..."
-msgstr ""
+msgstr "Ιδιότητες..."
 
 #. text in a download's progress window
 #, fuzzy
@@ -10362,8 +10449,9 @@ msgstr "Ελήφθη από {device}"
 #. a connection's state: receiving data from one of the download's mirrors (another server with the same file); {host} is its name
 #. {host} = a server name such as "example.com" (keep the braces as they are)
 #. the trailing ... means it is still going on: keep it
+#, fuzzy
 msgid "Receiving data from mirror {host}..."
-msgstr ""
+msgstr "Γίνεται λήψη δεδομένων από τον διακομιστή αντιγράφου {host}..."
 
 #. text in a download's progress window
 #. the trailing ... means it is still going on: keep it
@@ -10415,8 +10503,9 @@ msgid "Refresh"
 msgstr "Ανανέωση"
 
 #. window title in the Refresh download address window
+#, fuzzy
 msgid "Refresh download address"
-msgstr ""
+msgstr "Ανανέωση διεύθυνσης λήψης"
 
 #. text in the Link grabber window; text in phonedl.rs
 #. Link grabber, a link's status: the remedy from the failure's sentence, for a download link that expired. The sentence is the cell's hover tip
@@ -10518,13 +10607,15 @@ msgstr "Αφαίρεση από την ουρά"
 #. text in sharelimits.rs
 #. Share limits, what happens once a limit is reached: the torrent goes from the list and the files MDM made for it are deleted
 #. the question's window title before a torrent is set to be deleted with its files once it reaches a share limit
+#, fuzzy
 msgid "Remove it and its files"
-msgstr ""
+msgstr "Κατάργηση αυτού και των αρχείων του"
 
 #. text in sharelimits.rs
 #. Share limits, what happens once a limit is reached: the torrent goes from the download list; its files stay
+#, fuzzy
 msgid "Remove it from the list"
-msgstr ""
+msgstr "Κατάργηση από τη λίστα"
 
 #. text in a dialog box
 #. choice in Delete category: its downloads leave the list (not their files; running ones move to General)
@@ -10852,13 +10943,15 @@ msgstr "Αποθήκευση"
 
 #. message or event log entry in the main window
 #. a message's window title: saving a torrent's .torrent file failed
+#, fuzzy
 msgid "Save .torrent file"
-msgstr ""
+msgstr "Αποθήκευση αρχείου .torrent"
 
 #. text in settingsnames.rs; checkbox in the Add torrent window
 #. Torrent settings: download http/https .torrent links as normal files instead of opening Add torrent (#1958)
+#, fuzzy
 msgid "Save .torrent links as a normal download"
-msgstr ""
+msgstr "Αποθήκευση συνδέσμων .torrent ως κανονική λήψη"
 
 #. text in a dialog box
 #, fuzzy
@@ -10880,8 +10973,9 @@ msgstr "Αποθήκευση κάθε λήψης στον φάκελο της κ
 
 #. text in phonedl.rs
 #. the phone's selection menu: save a copy of the torrent's .torrent file in a folder
+#, fuzzy
 msgid "Save the .torrent file"
-msgstr ""
+msgstr "Αποθήκευση του αρχείου .torrent"
 
 #. text in batchphone.rs; text in a dialog box; text in gallerydlg.rs; text in galleryphone.rs; text in grabberphone.rs; text in the Options window; text in phonesettings.rs; text in a download's Properties window; text in the Add torrent window; text in torrentphone.rs; text in the Download video window; text in videophone.rs
 #. the phone's Add a link sheet: where the file is saved
@@ -11000,13 +11094,15 @@ msgstr "Μυστικός κωδικός:"
 
 #. text in netcheck.rs
 #. the network notice's headline (#2545): secure (HTTPS) connections fail through the proxy in use
+#, fuzzy
 msgid "Secure connections fail: the proxy in use may be reading them."
-msgstr ""
+msgstr "Αποτυχία ασφαλών συνδέσεων: ο διακομιστής μεσολάβησης σε χρήση ίσως τις διαβάζει."
 
 #. text in netcheck.rs
 #. the network notice's headline (#2545): secure (HTTPS) connections fail; {program} = an antivirus installed here, whose web or HTTPS scanning may cause it
+#, fuzzy
 msgid "Secure connections fail: {program}'s HTTPS scanning may be reading them."
-msgstr ""
+msgstr "Αποτυχία ασφαλών συνδέσεων: η σάρωση HTTPS του {program} ίσως τις διαβάζει."
 
 #. text in a dialog box
 #. window title when a server's HTTPS certificate is refused
@@ -11305,8 +11401,9 @@ msgstr "Σεϋχέλλες"
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: the certificate's SHA-256 fingerprint (a technical term, keep "SHA-256")
+#, fuzzy
 msgid "SHA-256 fingerprint"
-msgstr ""
+msgstr "Αποτύπωμα SHA-256"
 
 #. text in a dialog box; text in phonebrowser.rs; text in phonedl.rs; text in phonesel.rs
 #. the phone's message when no app opens a file: send it to another app instead
@@ -11332,18 +11429,21 @@ msgstr "Κοινοποιήστε έναν σύνδεσμο στο Mister Downloa
 #. text in phonedl.rs; window title in sharelimits.rs; text in sharelimits.rs
 #. the phone's selection menu: the torrent's own share limits
 #. Share limits window title (a torrent's own limits for sharing it once finished)
+#, fuzzy
 msgid "Share limits"
-msgstr ""
+msgstr "Όρια κοινής χρήσης"
 
 #. message or event log entry in the main window
 #. event log entry: the torrent got share limits of its own (Share limits...)
+#, fuzzy
 msgid "Share limits: its own"
-msgstr ""
+msgstr "Όρια κοινής χρήσης: δικά του"
 
 #. message or event log entry in the main window
 #. event log entry: the torrent's share limits are Torrent settings' for all torrents again
+#, fuzzy
 msgid "Share limits: those in Torrent settings"
-msgstr ""
+msgstr "Όρια κοινής χρήσης: εκείνα στις Ρυθμίσεις torrent"
 
 #. text in phonebrowser.rs
 #. the phone's browser: a link's long-press sheet: share its address
@@ -11385,8 +11485,9 @@ msgstr "Κοινή χρήση"
 
 #. text in phonetorrent.rs
 #. the phone's torrent page: a finished torrent is being shared with other people now
+#, fuzzy
 msgid "Sharing now"
-msgstr ""
+msgstr "Σε κοινή χρήση τώρα"
 
 #. message or event log entry in the main window
 #. "Keep sharing?" window: what sharing a finished torrent means, for someone who never used torrents
@@ -11403,8 +11504,9 @@ msgstr "Η κοινή χρήση διακόπηκε."
 #. message or event log entry in the main window
 #. event log entry, past tense: a finished torrent stopped being shared after sending nothing to anyone for the time set in its Share limits; {time} = e.g. 30 min
 #. {time} = a time of day (keep the braces as they are)
+#, fuzzy
 msgid "Sharing stopped after sending nothing for {time}"
-msgstr ""
+msgstr "Η κοινή χρήση διακόπηκε μετά από αδράνεια αποστολής για {time}"
 
 #. message or event log entry in the main window
 #. event log entry, past tense: a finished torrent stopped being shared to others after the time set in Torrent settings; {time} = e.g. 1 hour(s) 15 min
@@ -12163,18 +12265,21 @@ msgstr "Θέσεις έναρξης και πρόοδος λήψης ανά σύ
 
 #. text in phonetorrent.rs
 #. the phone's torrent page: a button: share a finished torrent with other people again
+#, fuzzy
 msgid "Start sharing"
-msgstr ""
+msgstr "Έναρξη κοινής χρήσης"
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for the proxy set in MDM's Options that doesn't answer
+#, fuzzy
 msgid "Start the proxy's program again, or change the proxy in Options → Proxy / Socks."
-msgstr ""
+msgstr "Εκκινήστε ξανά το πρόγραμμα του διακομιστή μεσολάβησης ή αλλάξτε τον στις Επιλογές → Διακομιστής μεσολάβησης / Socks."
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for the system's proxy that doesn't answer; Proxy / Socks is the tab of MDM's Options, "No proxy/socks" its choice
+#, fuzzy
 msgid "Start the proxy's program again, or turn the proxy off in the system's settings. Or choose \"No proxy/socks\" in Options → Proxy / Socks."
-msgstr ""
+msgstr "Εκκινήστε ξανά το πρόγραμμα του διακομιστή μεσολάβησης ή απενεργοποιήστε τον στις ρυθμίσεις συστήματος. Ή επιλέξτε «Χωρίς διακομιστή μεσολάβησης/socks» στις Επιλογές → Διακομιστής μεσολάβησης / Socks."
 
 #. checkbox in a dialog box; text in a dialog box
 #, fuzzy
@@ -12183,8 +12288,9 @@ msgstr "Έναρξη της ουράς τώρα"
 
 #. text in phonesystem.rs
 #. the phone's dialog after a queue's start time is set: title
+#, fuzzy
 msgid "Start the queue on time?"
-msgstr ""
+msgstr "Θέλετε να ξεκινήσει η ουρά στην ώρα της;"
 
 #. text in phonesettings.rs
 #. the phone's Settings → General: what "Add new downloads without starting them" does
@@ -12244,8 +12350,9 @@ msgstr "Ξεκίνησε με yt-dlp {version} ({format})"
 #. text in android.rs
 #. the phone's notification while Mister Download Manager, closed, waits a moment for a queue's start time to start it; {queue} = the queue's name
 #. {queue} = a queue name such as "Main queue" (keep the braces as they are)
+#, fuzzy
 msgid "Starting the queue \"{queue}\" at its start time"
-msgstr ""
+msgstr "Έναρξη της ουράς «{queue}» στην ώρα έναρξής της"
 
 #. text in helpers.rs
 #. the first start's video helpers: a helper's download has started, its size not known yet
@@ -12321,18 +12428,21 @@ msgstr "Διακοπή μετά από χρόνο κοινής χρήσης"
 
 #. text in sharelimits.rs
 #. the phone's Share limits page: a switch; the time without uploading is under it
+#, fuzzy
 msgid "Stop after a time without uploading"
-msgstr ""
+msgstr "Διακοπή μετά από ένα διάστημα χωρίς αποστολή"
 
 #. checkbox in sharelimits.rs
 #. Share limits: stop once nothing was sent to anyone for the number of minutes in the box after it
+#, fuzzy
 msgid "Stop after sending nothing for"
-msgstr ""
+msgstr "Διακοπή μετά από αδράνεια αποστολής για"
 
 #. checkbox in sharelimits.rs
 #. Share limits: stop after sharing it for the number of minutes in the box after it
+#, fuzzy
 msgid "Stop after sharing for"
-msgstr ""
+msgstr "Διακοπή μετά από κοινή χρήση για"
 
 #. text in a download's progress window
 #. button in the progress window of a download that never ends by itself (an internet radio, a camera feed: no size, can't be resumed): stop it and keep what has arrived as the finished file
@@ -12360,8 +12470,9 @@ msgstr "Διακοπή σε αναλογία κοινής χρήσης"
 
 #. checkbox in sharelimits.rs
 #. Share limits: stop once its share ratio (sent ÷ what it has) reaches the number in the box after it
+#, fuzzy
 msgid "Stop at a share ratio of"
-msgstr ""
+msgstr "Διακοπή σε αναλογία κοινής χρήσης"
 
 #. text in the Scheduler window; checkbox in the Scheduler window
 #, fuzzy
@@ -12382,8 +12493,9 @@ msgstr "Διακοπή κύριας ουράς λήψης"
 #. text in phonetorrent.rs; text in sharelimits.rs
 #. the phone's torrent page: a button: stop sharing a finished torrent with other people
 #. Share limits, what happens once a limit is reached: the torrent stops being shared and stays in the list
+#, fuzzy
 msgid "Stop sharing"
-msgstr ""
+msgstr "Διακοπή κοινής χρήσης"
 
 #. text in the Add torrent window
 #. Torrent settings, under "Keep sharing": or stop sharing a finished torrent after sharing it for the number of minutes in the box after it
@@ -12479,8 +12591,9 @@ msgstr "Επίπεδα ανάγνωσης υποφακέλων"
 #. text in videolookup.rs
 #. fallback label in the video subtitle list when a captured track has no name or language ({n} = 1, 2…, {ext} = VTT, SRT…)
 #. {n} = a number (keep the braces as they are)
+#, fuzzy
 msgid "Subtitle {n} ({ext})"
-msgstr ""
+msgstr "Υπότιτλος {n} ({ext})"
 
 #. text in settingsnames.rs; text in the Download video window; text in videophone.rs
 #. label before the list of a video's subtitle languages
@@ -12543,8 +12656,9 @@ msgstr "Σουηδία"
 
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #. button: replace MDM's Windows 7 copy with the regular one (the list and settings stay), then restart
+#, fuzzy
 msgid "Switch now"
-msgstr ""
+msgstr "Μετάβαση τώρα"
 
 #. text in extension.rs
 #. step 3 of turning on the Safari extension; the quoted tab name is what Safari's settings show in this language: use Apple's own word for it, or keep the English name when unsure
@@ -12567,8 +12681,9 @@ msgstr "Μεταβείτε στην καρτέλα «Επεκτάσεις» (τ�
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #. Check for updates, under the line saying this copy is made for Windows 7: the offer; {version} = the regular copy's version, like 0.6.0
 #. {version} = a version number (keep the braces as they are)
+#, fuzzy
 msgid "Switch to the regular copy ({version})? Your list and settings stay."
-msgstr ""
+msgstr "Θέλετε να μεταβείτε στην κανονική έκδοση ({version}); Η λίστα και οι ρυθμίσεις σας διατηρούνται."
 
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -12649,8 +12764,9 @@ msgstr "Πατήστε για άνοιγμα και δοκιμάστε ξανά"
 
 #. text in android.rs
 #. the phone's notice at a queue's start time, under "The queue … is due to start": a tap opens Mister Download Manager and starts the queue
+#, fuzzy
 msgid "Tap to start it now"
-msgstr ""
+msgstr "Πατήστε για έναρξη τώρα"
 
 #. text in phoneoptions.rs
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
@@ -12753,8 +12869,9 @@ msgstr "Είναι περισσότερα από 100.000 αρχεία: μικρ�
 
 #. text in the Refresh download address window
 #. error in the Refresh download address window when the copied link is the expired one
+#, fuzzy
 msgid "That is the same address. Get a fresh link from the page."
-msgstr ""
+msgstr "Αυτή είναι η ίδια διεύθυνση. Λάβετε έναν νέο σύνδεσμο από τη σελίδα."
 
 #. text in the Options window
 #. Options → Archives, in red: the program chosen with "Use another program..." isn't 7-Zip's command line program (an archiver's window was picked instead); 7z.exe is that program's file name
@@ -12764,8 +12881,9 @@ msgstr "Αυτό δεν είναι το πρόγραμμα γραμμής εντ
 
 #. text in the Refresh download address window
 #. error in the Refresh download address window when the new link leads to an HTML page
+#, fuzzy
 msgid "That link leads to a web page, not the file."
-msgstr ""
+msgstr "Αυτός ο σύνδεσμος οδηγεί σε ιστοσελίδα, όχι στο αρχείο."
 
 #. text in the Download video window
 #. why Download Now is greyed in Download video: Part's times are the whole video's (untick Only a part to download it whole)
@@ -12776,8 +12894,9 @@ msgstr "Αυτό είναι ολόκληρο το βίντεο: αλλάξτε �
 #. message or event log entry in the main window
 #. a message: the torrent's .torrent file could not be written where the user chose; {error} is the system's reason
 #. {error} = an error message (keep the braces as they are)
+#, fuzzy
 msgid "The .torrent file could not be saved: {error}"
-msgstr ""
+msgstr "Δεν ήταν δυνατή η αποθήκευση του αρχείου .torrent: {error}"
 
 #. text in torrent downloads
 #. an error: the copy of the .torrent file the app keeps is missing
@@ -12898,38 +13017,45 @@ msgstr "Τα προγράμματα περιήγησης διαβάζουν αυ
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: why a site's certificate isn't valid
+#, fuzzy
 msgid "The certificate has expired."
-msgstr ""
+msgstr "Το πιστοποιητικό έχει λήξει."
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: why a site's certificate isn't valid (it names another site)
+#, fuzzy
 msgid "The certificate is for another site."
-msgstr ""
+msgstr "Το πιστοποιητικό προορίζεται για άλλον ιστότοπο."
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: why a site's certificate isn't valid (an unknown certificate authority)
+#, fuzzy
 msgid "The certificate isn't from an authority this phone trusts."
-msgstr ""
+msgstr "Το πιστοποιητικό δεν προέρχεται από αρχή πιστοποίησης που εμπιστεύεται αυτό το τηλέφωνο."
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: why a site's certificate isn't valid (its start date is still to come)
+#, fuzzy
 msgid "The certificate isn't valid yet."
-msgstr ""
+msgstr "Το πιστοποιητικό δεν είναι έγκυρο ακόμα."
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: why a site's certificate isn't valid (any other reason)
+#, fuzzy
 msgid "The certificate isn't valid."
-msgstr ""
+msgstr "Το πιστοποιητικό δεν είναι έγκυρο."
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: why a site's certificate isn't valid
+#, fuzzy
 msgid "The certificate's dates aren't valid."
-msgstr ""
+msgstr "Οι ημερομηνίες του πιστοποιητικού δεν είναι έγκυρες."
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: the site didn't answer the check for its certificate chain
+#, fuzzy
 msgid "The chain couldn't be read."
-msgstr ""
+msgstr "Δεν ήταν δυνατή η ανάγνωση της αλυσίδας."
 
 #. text in the Options window
 #. Options → Remote → Status: the settings were changed; they apply on OK
@@ -12939,13 +13065,15 @@ msgstr "Οι αλλαγές εφαρμόζονται όταν κάνετε κλ�
 
 #. text in the Refresh download address window
 #. error in the Refresh download address window when the clipboard holds no supported download link
+#, fuzzy
 msgid "The clipboard does not hold a valid download link."
-msgstr ""
+msgstr "Το πρόχειρο δεν περιέχει έγκυρο σύνδεσμο λήψης."
 
 #. text in the Refresh download address window
 #. error in the Refresh download address window when the clipboard is empty
+#, fuzzy
 msgid "The clipboard holds no text."
-msgstr ""
+msgstr "Το πρόχειρο δεν περιέχει κείμενο."
 
 #. message or event log entry in the main window
 #, fuzzy
@@ -13079,13 +13207,15 @@ msgstr "ο δίσκος είναι πλήρης"
 
 #. text in netcheck.rs
 #. added to a download's error (#2545): {dns} = the DNS chosen in Options (Cloudflare (DNS over HTTPS)...)
+#, fuzzy
 msgid "the DNS chosen in Options ({dns}) doesn't answer"
-msgstr ""
+msgstr "ο διακομιστής DNS που επιλέχθηκε στις Επιλογές ({dns}) δεν αποκρίνεται"
 
 #. text in netcheck.rs
 #. the network notice's headline (#2545): {dns} = the DNS chosen in MDM's Options; the system's own DNS finds the server
+#, fuzzy
 msgid "The DNS chosen in Options ({dns}) doesn't answer, while the system's does."
-msgstr ""
+msgstr "Ο διακομιστής DNS που επιλέχθηκε στις Επιλογές ({dns}) δεν αποκρίνεται, ενώ ο διακομιστής του συστήματος αποκρίνεται."
 
 #. text in errors.rs
 #. a helper (yt-dlp, ffmpeg) couldn't be downloaded: the connection to its server ({host}) closed before all of it came
@@ -13181,8 +13311,9 @@ msgstr "το αρχείο έφτασε κατεστραμμένο. Στείλτ�
 
 #. text in the Refresh download address window
 #. error in the Refresh download address window when the file on the server changed (different ETag, date, or digest)
+#, fuzzy
 msgid "The file at that address has changed on the server."
-msgstr ""
+msgstr "Το αρχείο σε αυτήν τη διεύθυνση έχει αλλάξει στον διακομιστή."
 
 #. text in errors.rs
 #, fuzzy
@@ -13233,14 +13364,16 @@ msgstr "Το αρχείο ταιριάζει ({algorithm})"
 
 #. text in a dialog box
 #. why Start Download is greyed in Download File Info (and Save As is red): the name typed, with the temporary files saved beside it while it downloads, is longer than the system allows in that folder
+#, fuzzy
 msgid "The file name is too long for this folder: shorten it"
-msgstr ""
+msgstr "Το όνομα αρχείου είναι πολύ μεγάλο για αυτόν τον φάκελο: συντομεύστε το"
 
 #. text in the Download video window
 #. why Download Now is greyed in Download video (and the File name box is red): the name, with the temporary files saved beside it while it downloads, is longer than the system allows in this folder; {count} = how many characters to remove
 #. {count} = a number (keep the braces as they are)
+#, fuzzy
 msgid "The file name is too long for this folder: shorten it by {count} characters"
-msgstr ""
+msgstr "Το όνομα αρχείου είναι πολύ μεγάλο για αυτόν τον φάκελο: συντομεύστε το κατά {count} χαρακτήρες"
 
 #. text in errors.rs
 #. why a download failed on Linux or macOS (#1102): the file name is longer than the system allows ({limit} bytes, 255; a letter can take several bytes), counting the temporary files saved beside the file while it downloads. {path} = the path
@@ -13342,8 +13475,9 @@ msgstr "το τοπικό δίκτυο"
 
 #. text in moving downloads to another folder
 #. why a download could not be moved (after "The file could not be moved: "): MDM's own thread for moves failed; the user can try the move again
+#, fuzzy
 msgid "the move stopped unexpectedly, try again"
-msgstr ""
+msgstr "η μετακίνηση διακόπηκε απροσδόκητα, δοκιμάστε ξανά"
 
 #. text in a download's progress window
 #. reason shown on the Rename box when the entered name exceeds the length limit
@@ -13353,8 +13487,9 @@ msgstr "Το όνομα είναι πολύ μεγάλο"
 
 #. text in a download's progress window
 #. reason shown on the Rename box when the entered name is too long for the download's folder (the system's limit, counting the temporary files saved beside the file while it downloads)
+#, fuzzy
 msgid "The name is too long for this folder"
-msgstr ""
+msgstr "Το όνομα είναι πολύ μεγάλο για αυτόν τον φάκελο"
 
 #. text in errors.rs; text in torrent downloads
 #. an error: the network adapter chosen in Options (a VPN's, usually) is off or gone; {adapter} its name
@@ -13400,8 +13535,9 @@ msgstr "η διαδρομή είναι πολύ μεγάλη για Windows: τ�
 
 #. text in netcheck.rs
 #. added to a download's error (#2545): {proxy} = the proxy's address (host:port)
+#, fuzzy
 msgid "the proxy {proxy} doesn't answer"
-msgstr ""
+msgstr "ο διακομιστής μεσολάβησης {proxy} δεν αποκρίνεται"
 
 #. text in requestedit.rs
 #. Site rule: the proxy's user name or password holds a control character (a line break, a tab)
@@ -13412,8 +13548,9 @@ msgstr "Το όνομα χρήστη και ο κωδικός πρόσβασης
 #. text in android.rs
 #. the phone's notice at a queue's start time when Android doesn't let Mister Download Manager start it while it is closed; {queue} = the queue's name
 #. {queue} = a queue name such as "Main queue" (keep the braces as they are)
+#, fuzzy
 msgid "The queue \"{queue}\" is due to start"
-msgstr ""
+msgstr "Η ουρά «{queue}» είναι προγραμματισμένη να ξεκινήσει"
 
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #. why updates could not be checked: the newest release on the site has no number
@@ -13452,18 +13589,21 @@ msgstr "Η αναφορά βρίσκεται στο πρόχειρό σας: ε�
 
 #. text in netcheck.rs
 #. the network notice (#2545) once the Windows Firewall rule that blocked MDM is off
+#, fuzzy
 msgid "The rule is off: MDM can connect again."
-msgstr ""
+msgstr "Ο κανόνας απενεργοποιήθηκε: το MDM μπορεί να συνδεθεί ξανά."
 
 #. text in netcheck.rs
 #. the network notice (#2545): the firewall rule couldn't be turned off; {reason} = why (the system's words, or the rules still on)
+#, fuzzy
 msgid "The rule wasn't changed ({reason})."
-msgstr ""
+msgstr "Ο κανόνας δεν άλλαξε ({reason})."
 
 #. text in netcheck.rs
 #. the network notice (#2545): the user answered No to Windows' permission prompt
+#, fuzzy
 msgid "The rule wasn't changed: Windows' permission was not given."
-msgstr ""
+msgstr "Ο κανόνας δεν άλλαξε: δεν δόθηκε άδεια από τα Windows."
 
 #. text in torrent downloads
 #. error when deleting a torrent: the .torrent file MDM kept is another torrent's
@@ -13576,8 +13716,9 @@ msgstr "ο διακομιστής έστειλε μόνο {sent} ενώ το α�
 
 #. text in errors.rs
 #. why a download failed (#2643): the server sent the file compressed for the way ({coding} is the compression's name, such as gzip, left as is) and what arrived doesn't uncompress: it was damaged or cut short on the way
+#, fuzzy
 msgid "the server sent the file compressed ({coding}) and it doesn't uncompress: it arrived damaged (download it again)"
-msgstr ""
+msgstr "ο διακομιστής έστειλε το αρχείο συμπιεσμένο ({coding}) και δεν αποσυμπιέζεται: ελήφθη κατεστραμμένο (πραγματοποιήστε λήψη ξανά)"
 
 #. text in debrid.rs
 #. Options → Accounts: the service doesn't say whether the account is premium (Mega-Debrid, signed in with an API key); a free account's links are refused when downloading
@@ -13594,8 +13735,9 @@ msgstr "Δεν ήταν δυνατή η αποθήκευση των ρυθμίσ
 
 #. text in phonebrowser.rs
 #. the phone's browser, the certificate chain's page: the chain read for this page starts with another certificate than the page's (a site with several certificates)
+#, fuzzy
 msgid "The site answered this check with another certificate than the page's: sites with several certificates do."
-msgstr ""
+msgstr "Ο ιστότοπος αποκρίθηκε σε αυτόν τον έλεγχο με διαφορετικό πιστοποιητικό από αυτό της σελίδας: αυτό συμβαίνει σε ιστότοπους με πολλά πιστοποιητικά."
 
 #. text in the Download video window
 #. the phone's Download video page: the site's name couldn't be looked up (no internet, or a mistyped address)
@@ -13820,8 +13962,9 @@ msgstr "Το User-Agent έχει έναν χαρακτήρα που δεν μπ�
 
 #. text in netcheck.rs
 #. added to a download's error (#2545): {vpn} = a VPN's network adapter (ProtonVPN, wg0...)
+#, fuzzy
 msgid "the VPN {vpn} may be in the way"
-msgstr ""
+msgstr "το VPN {vpn} ενδέχεται να εμποδίζει τη σύνδεση"
 
 #. text in a download's Properties window
 #, fuzzy
@@ -13865,8 +14008,9 @@ msgstr "Στη συνέχεια, μετακινήστε τα αρχεία στο
 
 #. text in netcheck.rs
 #. the network notice's last line (#2545): the downloads that failed can be resumed once the cause is fixed
+#, fuzzy
 msgid "Then resume the downloads that failed."
-msgstr ""
+msgstr "Στη συνέχεια, συνεχίστε τις λήψεις που απέτυχαν."
 
 #. text in categories.rs
 #, fuzzy
@@ -13905,8 +14049,9 @@ msgstr "δεν υπάρχει αρκετός ελεύθερος χώρος εκ�
 
 #. text in a dialog box
 #. Download File Info's notice as Start Download is pressed, when the file won't fit in the folder it is saved to; {needed} the space the download needs there (the file and some room kept free) and {free} the free space there, sizes ("1.2 GB"). OK goes back to the dialog
+#, fuzzy
 msgid "There isn't enough free space there: {needed} needed, {free} free. Choose another folder, or use Download Later and start it once there is room."
-msgstr ""
+msgstr "Δεν υπάρχει αρκετός ελεύθερος χώρος: απαιτούνται {needed}, ελεύθερα {free}. Επιλέξτε άλλον φάκελο ή χρησιμοποιήστε τη «Λήψη αργότερα» και ξεκινήστε την όταν υπάρξει χώρος."
 
 #. text in settingsio.rs
 #, fuzzy
@@ -13994,13 +14139,15 @@ msgstr "Μόνο αυτός ο υπολογιστής (127.0.0.1)"
 
 #. text in netcheck.rs
 #. the network notice's headline (#2545) on Linux and macOS: the system itself refused MDM's connection, as a firewall's block does
+#, fuzzy
 msgid "This computer refused MDM's connection: a firewall is blocking MDM."
-msgstr ""
+msgstr "Αυτός ο υπολογιστής απέρριψε τη σύνδεση του MDM: ένα τείχος προστασίας αποκλείει το MDM."
 
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #. Check for updates, offered once by the copy of MDM made for Windows 7 when it runs on Windows 10 or 11: what it is
+#, fuzzy
 msgid "This copy of Mister Download Manager is made for Windows 7, and this PC runs a newer Windows."
-msgstr ""
+msgstr "Αυτό το αντίγραφο του Mister Download Manager έχει δημιουργηθεί για τα Windows 7 και αυτός ο υπολογιστής εκτελεί νεότερη έκδοση των Windows."
 
 #. text in extension.rs
 #. a check of Test browser integration: MDM was started from inside a zip (or from the temporary folder), which is deleted after it quits, so it can't be connected to the browsers
@@ -14276,8 +14423,9 @@ msgstr "Αυτό το torrent υπάρχει ήδη στη λίστα λήψεω
 #. text in the Add torrent window
 #. Add torrent, a question: the torrent added is already in the download list, and the new .torrent or magnet link has {n} trackers the list's copy doesn't; answered with the Add trackers button
 #. {n} = a number (keep the braces as they are)
+#, fuzzy
 msgid "This torrent is already in the download list. Add its {n} new tracker to it?"
-msgstr ""
+msgstr "Αυτό το torrent υπάρχει ήδη στη λίστα λήψεων. Θέλετε να προσθέσετε σε αυτό τους {n} νέους ιχνηλάτες;"
 
 #. message or event log entry in the main window
 #. said when a torrent is added again while an action on the same torrent is still running
@@ -14353,8 +14501,9 @@ msgstr "η λίστα αρχείων αυτού του ZIP είναι πολύ �
 #. text in errors.rs
 #. a download's error: a file-sending site's link leads to nothing any more (the transfer expired or its sender deleted it); {site} = the site's name (WeTransfer)
 #. {site} = a web site's name such as "example.com" (keep the braces as they are)
+#, fuzzy
 msgid "this {site} link has expired or was deleted: ask whoever sent it for a new one"
-msgstr ""
+msgstr "Ο σύνδεσμος του {site} έχει λήξει ή έχει διαγραφεί: ζητήστε νέο από αυτόν που τον έστειλε"
 
 #. text in errors.rs
 #. a download's error: the address is a site's web page that needs a browser, not the file; {site} = the site's name (gofile)
@@ -14417,8 +14566,9 @@ msgstr "Χρόνος που απομένει"
 
 #. text in sharelimits.rs
 #. the phone's Share limits page: how long a finished torrent may share without sending anything to anyone
+#, fuzzy
 msgid "Time without uploading"
-msgstr ""
+msgstr "Χρόνος χωρίς αποστολή"
 
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -14452,8 +14602,9 @@ msgstr "Η τιμή Έως πρέπει να είναι μετά την τιμή
 
 #. text in phonesystem.rs
 #. the phone's dialog after a queue's start time is set, when Android's "Alarms & reminders" doesn't allow MDM's alarms; "Alarms & reminders" is the name of Android's setting
+#, fuzzy
 msgid "To start the queue at its start time while Mister Download Manager is closed, Android needs it allowed in Alarms & reminders. Without it, the queue starts by itself only while the app is open; otherwise a notice around the start time lets you start it."
-msgstr ""
+msgstr "Για να ξεκινήσει η ουρά στην ώρα έναρξής της ενώ το Mister Download Manager είναι κλειστό, το Android απαιτεί να επιτρέπονται οι ειδοποιήσεις της εφαρμογής στην ενότητα «Ξυπνητήρια και υπενθυμίσεις». Χωρίς αυτήν την άδεια, η ουρά ξεκινά αυτόματα μόνο όσο η εφαρμογή είναι ανοιχτή. Διαφορετικά, μια ειδοποίηση κοντά στην ώρα έναρξης σάς επιτρέπει να την ξεκινήσετε."
 
 #. text in the Batch download window; text in batchphone.rs
 #, fuzzy
@@ -14488,8 +14639,9 @@ msgstr "Τοκελάου"
 #. text in phone.rs
 #. the phone's Home page: when the next scheduled queue starts, tomorrow; {time} = 08:00 or 8:00 AM
 #. {time} = a time of day (keep the braces as they are)
+#, fuzzy
 msgid "Tomorrow {time}"
-msgstr ""
+msgstr "Αύριο στις {time}"
 
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -14533,8 +14685,9 @@ msgid "Torrent downloads (magnet links and .torrent files)"
 msgstr "Λήψεις Torrent (σύνδεσμοι magnet και αρχεία .torrent)"
 
 #. text in torrentphone.rs
+#, fuzzy
 msgid "Torrent file"
-msgstr ""
+msgstr "Αρχείο torrent"
 
 #. message or event log entry in the main window; text in phonedl.rs; text in a download's Properties window; text in the Add torrent window; window title in torrentfiles.rs; text in torrentfiles.rs; text in torrentphone.rs
 #. the kind of file the Open dialog lists
@@ -14544,8 +14697,9 @@ msgid "Torrent files"
 msgstr "Αρχεία Torrent"
 
 #. text in torrentfiles.rs
+#, fuzzy
 msgid "Torrent files could not be read."
-msgstr ""
+msgstr "Δεν ήταν δυνατή η ανάγνωση των αρχείων torrent."
 
 #. text in settingsnames.rs
 #. Import settings: Torrent settings: the port torrents listen on
@@ -14758,8 +14912,9 @@ msgstr "Ενεργοποιήστε πρώτα τον απομακρυσμένο 
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) when the proxy may break MDM's secure connections
+#, fuzzy
 msgid "Turn the proxy off once and try again, or ask whoever runs it to let MDM through."
-msgstr ""
+msgstr "Απενεργοποιήστε προσωρινά τον διακομιστή μεσολάβησης και δοκιμάστε ξανά, ή ζητήστε από τον διαχειριστή του να επιτρέψει το MDM."
 
 #. text in the Add torrent window
 #. Torrent settings, under the public tracker list's address: turning the switch off doesn't take away the trackers it added to torrents
@@ -14899,8 +15054,9 @@ msgstr "Τουρκία"
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for ufw (Linux), whose default blocks outgoing connections; the commands stay as they are
+#, fuzzy
 msgid "ufw blocks outgoing connections here. In a terminal: sudo ufw allow out proto tcp to any port 80,443 (or sudo ufw default allow outgoing)."
-msgstr ""
+msgstr "Το ufw αποκλείει τις εξερχόμενες συνδέσεις εδώ. Σε ένα τερματικό: sudo ufw allow out proto tcp to any port 80,443 (ή sudo ufw default allow outgoing)."
 
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -14916,13 +15072,15 @@ msgstr "Ουκρανία"
 
 #. text in netcheck.rs
 #. the network notice's button (#2545): turns off the Windows Firewall rule that blocks MDM (Windows asks for permission)
+#, fuzzy
 msgid "Unblock"
-msgstr ""
+msgstr "Κατάργηση αποκλεισμού"
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for a Windows Firewall rule that blocks MDM; Unblock is the notice's button; Windows Defender Firewall → Advanced settings → Outbound Rules are Windows' own names
+#, fuzzy
 msgid "Unblock turns off just that rule (Windows asks for permission). Or turn it off yourself: Windows Defender Firewall → Advanced settings → Outbound Rules."
-msgstr ""
+msgstr "Η επιλογή «Κατάργηση αποκλεισμού» απενεργοποιεί μόνο αυτόν τον κανόνα (τα Windows ζητούν άδεια). Εναλλακτικά, απενεργοποιήστε τον μόνοι σας: Τείχος προστασίας του Windows Defender → Ρυθμίσεις για προχωρημένους → Κανόνες εξερχομένων."
 
 #. text in the Link grabber window
 #. Link grabber button (IDM's): untick every link
@@ -15092,8 +15250,9 @@ msgstr "Γίνεται ενημέρωση…"
 
 #. text in phone.rs
 #. the phone's Home page: the speed the torrents upload at
+#, fuzzy
 msgid "Upload"
-msgstr ""
+msgstr "Αποστολή"
 
 #. text in phonesettings.rs; text in settingsnames.rs
 #. the phone's Settings → Torrents: the speed all torrents upload at, at most
@@ -15238,8 +15397,9 @@ msgstr "Χρήση του διακομιστή μεσολάβησης του π�
 
 #. text in sharelimits.rs
 #. Share limits: a choice: the limits of Torrent settings, for all torrents
+#, fuzzy
 msgid "Use the limits in Torrent settings"
-msgstr ""
+msgstr "Χρήση των ορίων στις ρυθμίσεις του Torrent"
 
 #. text in a dialog box
 #. the phone's duplicate-link sheet: use the download already in the list
@@ -15311,8 +15471,9 @@ msgstr "Ονόματα χρηστών και κωδικοί πρόσβασης �
 
 #. text in the Options window; text in settingsnames.rs
 #. Site rules: column title: the User-Agent the rule sends (the name a browser or program gives itself to sites)
+#, fuzzy
 msgid "User-Agent"
-msgstr ""
+msgstr "Πρόγραμμα-πελάτης χρήστη (User-Agent)"
 
 #. text in the Options window; text in phoneoptions.rs; text in settingsnames.rs
 #, fuzzy
@@ -15321,8 +15482,9 @@ msgstr "User-Agent για μη αυτόματα προστιθέμενες λή�
 
 #. text in a download's Properties window; text in requestedit.rs
 #. Site rule / a download's Connection settings: label before the User-Agent box (the name the browser or program gives itself to sites)
+#, fuzzy
 msgid "User-Agent:"
-msgstr ""
+msgstr "Πρόγραμμα-πελάτης χρήστη (User-Agent):"
 
 #. text in the Options window
 #, fuzzy
@@ -15348,13 +15510,15 @@ msgstr "Ουζμπεκιστάν"
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: the first day the certificate is valid
+#, fuzzy
 msgid "Valid from"
-msgstr ""
+msgstr "Ισχύει από"
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: the last day the certificate is valid
+#, fuzzy
 msgid "Valid until"
-msgstr ""
+msgstr "Ισχύει έως"
 
 #. text in a dialog box
 #. Certificate warning: certificate start date when end date is unavailable; {from} is YYYY-MM-DD
@@ -15588,8 +15752,9 @@ msgstr "Αναμονή για νέα διεύθυνση από το πρόγρα
 #. text in the Refresh download address window
 #. status in the Refresh download address window while listening for a link
 #. the trailing ... means it is still going on: keep it
+#, fuzzy
 msgid "Waiting for a new address from the browser or clipboard..."
-msgstr ""
+msgstr "Αναμονή για νέα διεύθυνση από το πρόγραμμα περιήγησης ή το πρόχειρο..."
 
 #. text in phonesystem.rs
 #. the phone's queue page: a download that waits for its turn in the queue
@@ -15620,8 +15785,9 @@ msgstr "Αναμονή για την ουρά..."
 #. text in netcheck.rs
 #. the network notice (#2545) while Windows asks for permission to turn off the firewall rule that blocks MDM
 #. the trailing ... means it is still going on: keep it
+#, fuzzy
 msgid "Waiting for Windows' permission..."
-msgstr ""
+msgstr "Αναμονή για άδεια από τα Windows..."
 
 #. text in torrent downloads
 #. a finished torrent's sharing in its progress window: it waits for the answer to "Keep sharing?"
@@ -15732,13 +15898,15 @@ msgstr "Τι κάνατε; (προαιρετικό)"
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: under "Connection is not secure" (a page over plain HTTP)
+#, fuzzy
 msgid "What you send and see here can be read or changed on its way: don't type a password or a card number on this site."
-msgstr ""
+msgstr "Όσα στέλνετε και βλέπετε εδώ μπορούν να διαβαστούν ή να τροποποιηθούν κατά τη μεταφορά: μην πληκτρολογείτε κωδικούς πρόσβασης ή αριθμούς καρτών σε αυτήν την τοποθεσία."
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: under "Connection is secure"
+#, fuzzy
 msgid "What you send and see here is encrypted on its way to and from this site."
-msgstr ""
+msgstr "Όσα στέλνετε και βλέπετε εδώ είναι κρυπτογραφημένα κατά τη μεταφορά προς και από αυτήν την τοποθεσία."
 
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, fuzzy
@@ -15759,8 +15927,9 @@ msgstr "Όταν η επιλογή «Ερώτηση πριν από κάθε λ�
 
 #. text in sharelimits.rs
 #. Share limits: before the list of what happens once a limit is reached
+#, fuzzy
 msgid "When a limit is reached:"
-msgstr ""
+msgstr "Όταν επιτευχθεί ένα όριο:"
 
 #. text in phonesettings.rs
 #. the phone's Settings → General: a row; what happens when a link added is one already in the downloads list
@@ -15782,14 +15951,16 @@ msgstr "Όταν ολοκληρωθεί η ουρά"
 #. text in sharelimits.rs
 #. asked once, when "Remove it and its files" is chosen in Share limits; {name} is the torrent's name
 #. {name} = a file name (keep the braces as they are)
+#, fuzzy
 msgid "When {name} reaches a share limit, it will be taken off the list and the files MDM made for it deleted from the disk. Files that were already there stay. Do that?"
-msgstr ""
+msgstr "Όταν το {name} φτάσει σε ένα όριο κοινής χρήσης, θα καταργηθεί από τη λίστα και τα αρχεία που δημιούργησε το MDM για αυτό θα διαγραφούν από τον δίσκο. Τα αρχεία που υπήρχαν ήδη θα παραμείνουν. Θέλετε να συνεχίσετε;"
 
 #. text in sharelimits.rs
 #. Share limits: the first line; {name} is the torrent's name
 #. {name} = a file name (keep the braces as they are)
+#, fuzzy
 msgid "When {name} stops being shared once finished:"
-msgstr ""
+msgstr "Όταν διακοπεί η κοινή χρήση του {name} μετά την ολοκλήρωση:"
 
 #. text in settingsio.rs
 #. Import settings: what a changed setting does (the categories' folders)
@@ -15829,13 +16000,15 @@ msgstr "Γιατί σταμάτησε μια λήψη;"
 
 #. message or event log entry in the main window; text in netcheck.rs
 #. the window's title (#2545): why MDM can't connect to servers, and what to do
+#, fuzzy
 msgid "Why MDM can't connect"
-msgstr ""
+msgstr "Γιατί το MDM δεν μπορεί να συνδεθεί"
 
 #. text in phone.rs
 #. the phone's Home page: the phone is on a Wi-Fi network
+#, fuzzy
 msgid "Wi-Fi"
-msgstr ""
+msgstr "Wi-Fi"
 
 #. text in the Batch download window
 #, fuzzy
@@ -15880,8 +16053,9 @@ msgstr "Τα Windows αρνήθηκαν"
 
 #. text in netcheck.rs
 #. the network notice's headline (#2545): Windows itself refused MDM's connection (error 10013), as a security program's or a firewall's block does
+#, fuzzy
 msgid "Windows refused MDM's connection: a security program or a firewall is blocking MDM."
-msgstr ""
+msgstr "Τα Windows απέρριψαν τη σύνδεση του MDM: ένα πρόγραμμα ασφαλείας ή ένα τείχος προστασίας αποκλείει το MDM."
 
 #. text in winupdate.rs
 #. Windows 7: Windows' installer says the update doesn't apply to this computer
@@ -15920,8 +16094,9 @@ msgstr "Με τις λίστες EasyList και EasyPrivacy. Η ασπίδα κ
 
 #. text in phonesystem.rs
 #. the phone's queue page: under "Allow alarms to start while closed"
+#, fuzzy
 msgid "Without Alarms & reminders, the queue starts by itself only while the app is open; otherwise a notice around the start time lets you start it."
-msgstr ""
+msgstr "Χωρίς τις «Ειδοποιήσεις και υπενθυμίσεις», η ουρά ξεκινά αυτόματα μόνο όταν η εφαρμογή είναι ανοιχτή. Διαφορετικά, μια ειδοποίηση κοντά στην ώρα έναρξης σας επιτρέπει να την ξεκινήσετε."
 
 #. text in rssdlg.rs
 #. RSS feeds window, Download rules: under the boxes; | separates alternatives, * and ? are wildcards, 1x2 is season 1 episode 2
@@ -16316,8 +16491,9 @@ msgstr "Το {column} περιέχει"
 #. text in phone.rs
 #. a count on the phone's Home page, and what is counted: "3 downloading"
 #. {count} = a number (keep the braces as they are)
+#, fuzzy
 msgid "{count} {label}"
-msgstr ""
+msgstr "{count} {label}"
 
 #. text in android/notices.rs; message or event log entry in the main window
 #. {count} = "2 downloading"; {speed} = all of them together, like "1.25 MB/sec"
@@ -16367,8 +16543,9 @@ msgstr "Αρχείο {ext}"
 
 #. text in a dialog box
 #. Preview of an unfinished download on a drive (FAT32, exFAT) where it can't be opened under its own name
+#, fuzzy
 msgid "{file} can't be previewed on this drive."
-msgstr ""
+msgstr "Δεν είναι δυνατή η προεπισκόπηση του αρχείου {file} σε αυτήν τη μονάδα δίσκου."
 
 #. text in the main window's messages (deleting downloads' files); text in torrent downloads
 #. a message: a deleted download's file stayed on the disk; {file} = its name
@@ -16415,8 +16592,9 @@ msgstr "Το {file} είναι πολύ μεγάλο για να είναι λί
 
 #. text in a dialog box
 #. Preview of a download with no data on the disk yet (or already finished)
+#, fuzzy
 msgid "{file} isn't there: nothing of it is on the disk yet."
-msgstr ""
+msgstr "Το αρχείο {file} δεν υπάρχει: δεν υπάρχουν ακόμη δεδομένα στον δίσκο."
 
 #. text in phonesystem.rs
 #. the phone's dialog: {file} leaves the queue but stays in the downloads
@@ -16463,8 +16641,9 @@ msgstr "{folder}: μόνο τα πρώτα {n} αρχεία του"
 
 #. text in the Download video window
 #. frames a second of a video's choice, "24 fps"
+#, fuzzy
 msgid "{fps} fps"
-msgstr ""
+msgstr "{fps} fps"
 
 #. text in videophone.rs
 #. the phone's Download video page while a helper downloads: how much of it came; {got} and {total} are sizes ("4.2 MB")
@@ -16530,8 +16709,9 @@ msgstr "Το {host} αρνήθηκε το αίτημα ({status}): πάρα πο
 #. text in the download list (sizes, speeds, status)
 #. the phone's short time: hours and minutes, as "1 h 6 min" (a time left); {h} = hours, {m} = minutes
 #. {h} = hours; {m} = minutes (keep the braces as they are)
+#, fuzzy
 msgid "{h} h {m} min"
-msgstr ""
+msgstr "{h} ώ {m} λεπ"
 
 #. text in the download list (sizes, speeds, status)
 #. {h} = hours; {m} = minutes (keep the braces as they are)
@@ -16610,8 +16790,9 @@ msgstr "{month} {year}"
 #. text in the download list (sizes, speeds, status)
 #. the phone's short time: minutes, as "52 min" (a time left); {m} = minutes
 #. {m} = minutes (keep the braces as they are)
+#, fuzzy
 msgid "{m} min"
-msgstr ""
+msgstr "{m} λεπ"
 
 #. text in the download list (sizes, speeds, status)
 #. {m} = minutes; {s} = seconds (keep the braces as they are)
@@ -16838,28 +17019,33 @@ msgstr "{problem}. {advice}"
 
 #. text in netcheck.rs
 #. a download's error ({problem}, such as "cannot connect to the server") and its likely cause on this computer ({cause}, such as "Avast may be blocking MDM"), #2545
+#, fuzzy
 msgid "{problem}: {cause}"
-msgstr ""
+msgstr "{problem}: {cause}"
 
 #. text in netcheck.rs
 #. added to a download's error (#2545): {program} = a security program (Avast, Kaspersky...) that stops MDM's connections
+#, fuzzy
 msgid "{program} blocks MDM"
-msgstr ""
+msgstr "Το {program} αποκλείει το MDM"
 
 #. text in netcheck.rs
 #. the network notice's headline (#2545): {program} = the security program (Avast Premium Security...) that stops MDM's connections; the browser still connects
+#, fuzzy
 msgid "{program} is blocking MDM's connections to the internet."
-msgstr ""
+msgstr "Το {program} αποκλείει τις συνδέσεις του MDM στο Internet."
 
 #. text in netcheck.rs
 #. added to a download's error (#2545): {program} = a security program installed here (Avast, Kaspersky...) that is the likely reason
+#, fuzzy
 msgid "{program} may be blocking MDM"
-msgstr ""
+msgstr "Το {program} ίσως αποκλείει το MDM"
 
 #. text in netcheck.rs
 #. added to a download's error (#2545): {program} = an antivirus that may read secure (HTTPS) connections
+#, fuzzy
 msgid "{program}'s HTTPS scanning may be in the way"
-msgstr ""
+msgstr "Ο έλεγχος HTTPS του προγράμματος {program} ενδέχεται να προκαλεί πρόβλημα"
 
 #. text in phonedl.rs
 #. the phone's Add to queue list: a queue a finished download can't join; {queue} = its name
@@ -17091,8 +17277,9 @@ msgstr "το {size} είναι πολύ μεγάλο για αυτήν τη μο
 #. text in the download list (sizes, speeds, status)
 #. the phone's short time: seconds, as "45 s" (a time left); {s} = seconds
 #. {s} = seconds (keep the braces as they are)
+#, fuzzy
 msgid "{s} s"
-msgstr ""
+msgstr "{s} δευτ"
 
 #. text in the download list (sizes, speeds, status)
 #. {s} = seconds (keep the braces as they are)
@@ -19278,9 +19465,10 @@ msgstr "&Λήψεις βίντεο"
 #. menu command in the main window
 #. View → Window system: Wayland's own windows (the name of a Linux display system, usually kept as is)
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+#, fuzzy
 msgctxt "menu"
 msgid "&Wayland"
-msgstr ""
+msgstr "&Wayland"
 
 #. menu command in the main window
 #. View menu: submenu choosing the window system MDM's windows use on Linux (X11 through XWayland, or Wayland)
@@ -19293,9 +19481,10 @@ msgstr "Σύστημα &παραθύρων"
 #. menu command in the main window
 #. View → Window system: X11's windows, through XWayland in a Wayland session (names of Linux display systems, usually kept as is)
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+#, fuzzy
 msgctxt "menu"
 msgid "&X11 (XWayland)"
-msgstr ""
+msgstr "&X11 (XWayland)"
 
 #. menu command in the main window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
@@ -19575,9 +19764,10 @@ msgstr "Αφαίρεση λήψεων με αρχεία που λείπουν"
 #. menu command in the main window
 #. right-click → Torrent submenu: open the selected torrent's own window (its files, peers, trackers, pieces and sharing), also once it has finished
 #. the trailing ... means it opens a window: keep it
+#, fuzzy
 msgctxt "menu"
 msgid "Details..."
-msgstr ""
+msgstr "Λεπτομέρειες..."
 
 #. menu command in the main window
 #. View → Draw with: a graphics system's name (Microsoft's), usually kept as is
@@ -19656,7 +19846,7 @@ msgstr "Επεξεργασία ουράς"
 #, fuzzy
 msgctxt "menu"
 msgid "Emerald"
-msgstr "Σμαραγδί"
+msgstr "Emerald"
 
 #. menu command in the main window
 #. verb: unpack the downloaded archive (zip, 7z, rar) into its folder
@@ -19802,7 +19992,7 @@ msgstr "Το Metal σχεδιάζει με ένα λογισμικό απόδο�
 #, fuzzy
 msgctxt "menu"
 msgid "Metro"
-msgstr "Μέτρο"
+msgstr "Metro"
 
 #. menu command in the main window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
@@ -19932,9 +20122,10 @@ msgstr "Σύζευξη συσκευής..."
 
 #. menu command in the main window
 #. verb: plays a file that is still downloading (it then downloads in order)
+#, fuzzy
 msgctxt "menu"
 msgid "Preview"
-msgstr ""
+msgstr "Προεπισκόπηση"
 
 #. menu command in the main window; menu command in phonedl.rs; menu command in a download's progress window
 #. what double-clicking a download does — noun: show its properties
@@ -20040,9 +20231,10 @@ msgstr "Διακοπή &ουράς"
 #. menu command in the main window
 #. right-click → Torrent: save a copy of the torrent's .torrent file (its list of files and pieces) where the user chooses
 #. the trailing ... means it opens a window: keep it
+#, fuzzy
 msgctxt "menu"
 msgid "Save .torrent file as..."
-msgstr ""
+msgstr "Αποθήκευση αρχείου .torrent ως..."
 
 #. menu command in the main window
 #. command: opens this queue's schedule (when it starts and stops)
@@ -20068,9 +20260,10 @@ msgstr "Αποστολή σε"
 #. menu command in the main window
 #. right-click → Torrent: a window for the torrent's own share limits (share ratio, time shared) and what happens when one is reached
 #. the trailing ... means it opens a window: keep it
+#, fuzzy
 msgctxt "menu"
 msgid "Share limits..."
-msgstr ""
+msgstr "Όρια κοινής χρήσης..."
 
 #. menu command in the main window
 #. verb: sends the downloaded file to another app (Android's share sheet)
@@ -20184,9 +20377,10 @@ msgid "The graphics card was lost twice in 10 minutes"
 msgstr "Η κάρτα γραφικών χάθηκε δύο φορές μέσα σε 10 λεπτά"
 
 #. menu command in the main window
+#, fuzzy
 msgctxt "menu"
 msgid "The window froze inside the graphics driver with it"
-msgstr ""
+msgstr "Το παράθυρο πάγωσε μαζί του μέσα στο πρόγραμμα οδήγησης γραφικών"
 
 #. menu command in the main window
 #. View menu: submenu choosing MDM's look (colours, sizes, icons): Classic, Native…
@@ -20319,9 +20513,10 @@ msgstr "Προεπισκόπηση"
 
 #. text in phonesel.rs
 #. the phone's text selection toolbar: take the selected text out to the clipboard
+#, fuzzy
 msgctxt "text selection"
 msgid "Cut"
-msgstr ""
+msgstr "Αποκοπή"
 
 #. toolbar button in the main window
 #, fuzzy

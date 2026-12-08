@@ -1,0 +1,3 @@
+### Added
+
+- **Translate MDM in your browser on Weblate**: the interface's translations can be fixed on [Hosted Weblate](https://hosted.weblate.org/projects/mister-download-manager/), string by string, with the notes on where each text appears and Weblate's checks for the `{placeholders}` and the `&` shortcut letter. Machine translations show as *Needs editing*; saving one as translated marks it reviewed, and a reviewed translation is never handed back to machine translation. Weblate's work comes back into the app's catalogs by itself, and editing the catalogs in a pull request still works. See [Contributing](CONTRIBUTING.md#translations).
