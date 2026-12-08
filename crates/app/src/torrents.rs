@@ -74,6 +74,12 @@ pub struct TorrentSpec {
     /// (in all its runs): for [`OwnShare::idle_minutes`].
     #[serde(default)]
     pub idle_secs: u64,
+    /// Its chosen files' priorities (#2738): each file's level by its index in the torrent
+    /// (`mdm_torrent::FilePriority::level`: 0 Normal, 1 High, 2 Maximum), trailing Normal ones
+    /// left out; empty: all Normal. A file not chosen ([`files`](Self::files)) is Skip,
+    /// whatever this says.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub priorities: Vec<u8>,
 }
 
 /// A torrent's own share limits (#2738), in place of Torrent settings' for all torrents: each
@@ -1062,6 +1068,8 @@ impl Host {
                     None => None,
                 };
                 if let Some(t) = running {
+                    // The files' priorities go with the files chosen (#2738).
+                    t.set_priorities(hash, spec.priorities.clone());
                     if !t.has(hash) {
                         let bytes = read_kept(hash).await?;
                         // Its ticked files are made (or checked) and handed over as at Start,
@@ -1996,6 +2004,9 @@ pub struct Run {
     /// The order its pieces are downloaded in (`TorrentSpec::order`): set once it is in the
     /// session, and again on each change.
     order: Arc<Mutex<mdm_torrent::PieceOrder>>,
+    /// Its files' priorities (`TorrentSpec::priorities`, #2738): handed to the session before
+    /// it is added or resumed, and again on each change.
+    priorities: Arc<Mutex<Vec<u8>>>,
     /// The torrents an action is busy with (`Host::act`): while this one is, it shows as
     /// checking, with the bytes last seen (`last`: done, total), not as gone or stopped.
     busy: Arc<Mutex<HashSet<String>>>,
@@ -2051,6 +2062,8 @@ impl Run {
         let state = Arc::new(Mutex::new(RunState::Starting));
         let own = Arc::new(Mutex::new((limit, spec.upload_limit)));
         let order = Arc::new(Mutex::new(spec.order()));
+        let priorities = Arc::new(Mutex::new(spec.priorities.clone()));
+        let priorities2 = priorities.clone();
         let busy = host.busy.clone();
         let waiting = host.waiting.clone();
         let (out, host, spec2, own2) = (state.clone(), host.clone(), spec.clone(), own.clone());
@@ -2059,6 +2072,9 @@ impl Run {
             let res = async {
                 let swapped = prepare_storage(&host, &spec2, &dest, protected).await?;
                 let t = host.session(known).await?;
+                // Its files' priorities before it asks any peer for a piece: the add below
+                // hands them to the engine, a resume finds them set.
+                t.set_priorities(&spec2.hash, priorities2.lock().unwrap().clone());
                 if swapped {
                     if t.has(&spec2.hash) {
                         // A file was replaced while it was stopped: the engine still writes to
@@ -2123,6 +2139,7 @@ impl Run {
             marked: Arc::new(std::sync::atomic::AtomicU8::new(0)),
             limit: own,
             order,
+            priorities,
             busy,
             last: Mutex::new((0, None)),
             releasing: Arc::new(std::sync::atomic::AtomicBool::new(false)),
@@ -2307,6 +2324,15 @@ impl Run {
         *own = order;
         if let Some(t) = self.session() {
             let _ = t.set_order(&self.hash, order);
+        }
+    }
+
+    /// Its files' priorities (#2738): now if it is in the session, else once it is.
+    pub fn set_priorities(&self, levels: Vec<u8>) {
+        let mut own = self.priorities.lock().unwrap();
+        own.clone_from(&levels);
+        if let Some(t) = self.session() {
+            t.set_priorities(&self.hash, levels);
         }
     }
 
@@ -2750,6 +2776,7 @@ mod tests {
             public_list: 0,
             share: None,
             idle_secs: 0,
+            priorities: Vec::new(),
         }
     }
 
@@ -3340,6 +3367,7 @@ mod tests {
             public_list: 0,
             share: None,
             idle_secs: 0,
+            priorities: Vec::new(),
         };
         let off = SharingLimits::default();
         let ratio2 = SharingLimits {

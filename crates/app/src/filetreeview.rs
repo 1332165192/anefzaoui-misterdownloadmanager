@@ -11,12 +11,20 @@
 //!   only when a folder opens or closes or the search changes; only those on screen are drawn.
 //! - [`FileTreeView::buttons`]: Select all / Select none, or, while filtering, Select these /
 //!   Leave these out (what the search shows).
+//! - Several rows picked at once (Ctrl-click, Shift-click, Shift with the arrows, Ctrl+A, as
+//!   in the download list): Space ticks or unticks them all; with the Priority column on
+//!   ([`FileTreeView::priorities`], #2738) the right-click menu (or the Menu key, Shift+F10)
+//!   gives them Maximum, High, Normal or Skip, a folder every file in it.
 //!
-//! Changes to what is chosen are the model's ([`FileTree::take_changed`]).
+//! Changes to what is chosen, and to priorities, are the model's ([`FileTree::take_changed`],
+//! [`FileTree::take_priorities_changed`]).
 
-use egui::{Rect, Ui, pos2, vec2};
+use std::collections::HashSet;
 
-use crate::phonefiletree::{FileTree, Tri};
+use egui::{Pos2, Rect, Ui, pos2, vec2};
+
+use crate::chrome::{MenuEntry, MenuKind, PopupResult};
+use crate::phonefiletree::{FilePriority, FileTree, Tri, priority_label};
 use crate::winui::{self, ButtonKind, fill_l as fill, r, text};
 
 const ROW: f32 = 17.0;
@@ -45,6 +53,14 @@ pub struct FileTreeView {
     /// A double click on a file opens it (Torrent → Files... of a finished torrent); otherwise
     /// it ticks it.
     pub double_click_opens: bool,
+    /// The Priority column and the right-click menu that sets it (#2738).
+    pub priorities: bool,
+    /// The picked rows (nodes), each kept while it shows; none: the focused row.
+    marked: HashSet<u32>,
+    /// Where a Shift-click's run starts.
+    anchor: Option<u32>,
+    /// The right-click menu, open at this point (on screen).
+    menu: Option<Pos2>,
 }
 
 impl FileTreeView {
@@ -54,6 +70,10 @@ impl FileTreeView {
             rows: Default::default(),
             id: id.into(),
             double_click_opens: false,
+            priorities: false,
+            marked: HashSet::new(),
+            anchor: None,
+            menu: None,
         }
     }
 
@@ -63,6 +83,9 @@ impl FileTreeView {
         tree.apply_query();
         self.tree = tree;
         self.rows = Default::default();
+        self.marked.clear();
+        self.anchor = None;
+        self.menu = None;
     }
 
     /// The search row at English (`x`, `y`), `w` wide, 21 high, in a window whose origin is `o`.
@@ -126,6 +149,7 @@ impl FileTreeView {
             // The rows are others now: from the top, nothing selected.
             self.rows.first = 0;
             self.rows.selected = None;
+            self.marked.clear();
         }
         if !status.is_empty() {
             let (rect, cut) = winui::text_fit(
@@ -189,9 +213,10 @@ impl FileTreeView {
         b.0 + b.1
     }
 
-    /// The list's frame and column titles in `list` (on screen); the rect under the titles
-    /// (on screen), for the rows or a window's own state (a spinner, an empty list).
-    pub fn frame(ui: &Ui, list: Rect, extra: Option<&Column>) -> Rect {
+    /// The list's frame and column titles in `list` (on screen), Priority last when
+    /// `priorities`; the rect under the titles (on screen), for the rows or a window's own
+    /// state (a spinner, an empty list).
+    pub fn frame(ui: &Ui, list: Rect, extra: Option<&Column>, priorities: bool) -> Rect {
         let p = ui.painter().clone();
         winui::solid(&p, list, winui::FIELD_EDGE());
         // Laid out in English (`list` comes on screen); each part made where it is on screen.
@@ -217,6 +242,17 @@ impl FileTreeView {
             winui::TEXT(),
         );
         let mut right = head.right() - 24.0;
+        if priorities {
+            winui::text_right(
+                &p,
+                right,
+                head.top() + 14.0,
+                // i18n: column title in a torrent's files: each file's download priority (Maximum, High, Normal, Skip)
+                crate::i18n::t("Priority"),
+                winui::TEXT(),
+            );
+            right -= priority_width(&p);
+        }
         if let Some(c) = extra {
             winui::text_right(&p, right, head.top() + 14.0, c.title, winui::TEXT());
             right -= c.width;
@@ -239,6 +275,27 @@ impl FileTreeView {
     /// [`FileTreeView::double_click_opens`]: its index in the torrent.
     pub fn list(&mut self, ui: &mut Ui, body: Rect, extra: Option<&Column>) -> Option<usize> {
         self.tree.rows();
+        // The picked rows that still show (a folder closed: those in it go); none, the
+        // focused row.
+        {
+            let rows = self.tree.last_rows();
+            if !self.marked.is_empty() {
+                let here: HashSet<u32> = rows.iter().copied().collect();
+                self.marked.retain(|m| here.contains(m));
+            }
+            if self.marked.is_empty()
+                && let Some(s) = self.rows.selected.filter(|s| *s < rows.len())
+            {
+                self.marked.insert(rows[s]);
+            }
+        }
+        let prio_w = if self.priorities {
+            priority_width(ui.painter())
+        } else {
+            0.0
+        };
+        let show_priorities = self.priorities;
+        let marked = &self.marked;
         let tree = &self.tree;
         let rows = tree.last_rows();
         // What a screen reader calls the tree (its rows carry each file's name).
@@ -259,6 +316,18 @@ impl FileTreeView {
             |ui, clip, k, row, look| {
                 let m = rows[k];
                 let top = row.top();
+                // Painted as selected exactly when picked: Ctrl / Shift picks too, and not the
+                // focused row a Ctrl-click dropped.
+                let picked = marked.contains(&m);
+                if picked && !look.selected {
+                    clip.rect_filled(winui::rect(row), 0.0, winui::ROW_SELECTED());
+                    look.ink = winui::SELECTION_TEXT();
+                    look.selected = true;
+                } else if look.selected && !picked {
+                    clip.rect_filled(winui::rect(row), 0.0, winui::FIELD());
+                    look.ink = winui::TEXT();
+                    look.selected = false;
+                }
                 let x = row.left() + 6.0 + 16.0 * f32::from(tree.depth(m));
                 let file = tree.file(m);
                 let name = tree.name(m);
@@ -279,7 +348,11 @@ impl FileTreeView {
                 let mut on = state == Tri::All;
                 let (_, bytes, _, _) = tree.counts(m);
                 let size = crate::dialogs::dialog_size(bytes);
-                look.name = format!("{name}, {size}");
+                look.name = if show_priorities {
+                    format!("{name}, {size}, {}", priority_label(tree.priority(m)))
+                } else {
+                    format!("{name}, {size}")
+                };
                 if winui::row_check(ui, clip, glyph, &mut on, name, ("file-tree-node", id, m)) {
                     toggle = Some(m);
                 }
@@ -287,6 +360,16 @@ impl FileTreeView {
                     winui::row_check_mixed(clip, glyph);
                 }
                 let mut right = row.right() - 8.0;
+                if show_priorities {
+                    let prio = tree.priority(m);
+                    let ink = if prio == Some(FilePriority::Skip) && !look.selected {
+                        winui::MUTED()
+                    } else {
+                        look.ink
+                    };
+                    winui::text_right(clip, right, top + 12.0, priority_label(prio), ink);
+                    right -= prio_w;
+                }
                 if let Some(c) = extra {
                     if let Some(i) = file {
                         let s = (c.cell)(i, state == Tri::All);
@@ -329,6 +412,89 @@ impl FileTreeView {
                 winui::text_right(clip, right, top + 12.0, &size, size_color);
             },
         );
+        let rows = rows.to_vec();
+        // Ctrl-click adds or drops a row, Shift-click (and Shift with the arrows) picks a run,
+        // Ctrl+A picks them all, as in the download list; as the click had them, even in a slow
+        // frame (#1734).
+        let mods = crate::list::click_modifiers(ui);
+        if let Some(k) = ev.clicked.or(ev.picked.filter(|_| ev.context.is_none())) {
+            let at = rows[k];
+            if mods.shift {
+                let a = self
+                    .anchor
+                    .and_then(|a| rows.iter().position(|r| *r == a))
+                    .unwrap_or(k);
+                self.marked = rows[a.min(k)..=a.max(k)].iter().copied().collect();
+            } else if mods.command && ev.clicked.is_some() {
+                if !self.marked.remove(&at) {
+                    self.marked.insert(at);
+                }
+                self.anchor = Some(at);
+            } else {
+                self.marked = [at].into();
+                self.anchor = Some(at);
+            }
+        }
+        if ev.focused && ui.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::A)) {
+            self.marked = rows.iter().copied().collect();
+        }
+        if self.priorities {
+            // A right-click on a row that isn't picked picks it alone; the menu acts on the
+            // picked.
+            if let Some((k, at)) = ev.context {
+                if !self.marked.contains(&rows[k]) {
+                    self.marked = [rows[k]].into();
+                    self.anchor = Some(rows[k]);
+                }
+                self.menu = Some(at);
+            }
+            // The same menu from the keys (the Menu key, Shift+F10), under the focused row.
+            if ev.focused
+                && self.menu.is_none()
+                && let Some(s) = self.rows.selected.filter(|s| *s < rows.len())
+                && ui.input_mut(|i| {
+                    i.consume_key(egui::Modifiers::SHIFT, egui::Key::F10)
+                        || i.consume_key(egui::Modifiers::NONE, egui::Key::Menu)
+                })
+            {
+                let body = winui::rect(body);
+                let top = body.top() + s.saturating_sub(self.rows.first) as f32 * ROW;
+                let under = winui::rect(Rect::from_min_size(
+                    pos2(body.left() + 40.0, top),
+                    vec2(1.0, ROW),
+                ));
+                self.menu = Some(if winui::rtl() {
+                    under.right_bottom()
+                } else {
+                    under.left_bottom()
+                });
+            }
+        }
+        let picked = self.picked(&rows);
+        if let Some(at) = self.menu {
+            let current = self.tree.priority_of(&picked);
+            let any = !picked.is_empty();
+            let entries: Vec<MenuEntry<FilePriority>> = FilePriority::ALL
+                .iter()
+                .map(|&p| MenuEntry::Radio(menu_label(p), p, any, current == Some(p)))
+                .collect();
+            match crate::chrome::popup(
+                ui.ctx(),
+                MenuKind::Context,
+                "file-tree-menu",
+                at,
+                &entries,
+                &|_| None,
+            ) {
+                PopupResult::Open | PopupResult::Neighbor(_) => {}
+                PopupResult::Chosen(p) => {
+                    self.tree.set_priority(&picked, p);
+                    self.menu = None;
+                }
+                PopupResult::Dismissed => self.menu = None,
+            }
+        }
+        let tree = &self.tree;
         let mut open_file = None;
         if let Some(k) = ev.double_clicked {
             let m = rows[k];
@@ -338,9 +504,16 @@ impl FileTreeView {
                 Some(_) => toggle = Some(m),
             }
         }
-        if let Some(k) = ev.space {
+        // Space on one of several picked rows ticks (or unticks) them all.
+        let space_on_picked = ev
+            .space
+            .is_some_and(|k| picked.len() > 1 && picked.contains(&rows[k]));
+        if space_on_picked {
+            self.tree.toggle_picked(&picked);
+        } else if let Some(k) = ev.space {
             toggle = Some(rows[k]);
         }
+        let tree = &self.tree;
         if ev.focused {
             self.rows
                 .type_to(ui, &self.id, rows.len(), |k| tree.name(rows[k]).to_owned());
@@ -366,4 +539,43 @@ impl FileTreeView {
         }
         open_file
     }
+
+    /// The picked rows in the list's order.
+    fn picked(&self, rows: &[u32]) -> Vec<u32> {
+        rows.iter()
+            .copied()
+            .filter(|m| self.marked.contains(m))
+            .collect()
+    }
+}
+
+/// A priority in the right-click menu, its mnemonic marked.
+fn menu_label(p: FilePriority) -> &'static str {
+    match p {
+        // i18n: a torrent's files, right-click menu: give the highlighted files (and folders) the highest download priority
+        FilePriority::Maximum => crate::i18n::mark("Ma&ximum"),
+        // i18n: a torrent's files, right-click menu: give the highlighted files (and folders) a high download priority
+        FilePriority::High => crate::i18n::mark("&High"),
+        // i18n: a torrent's files, right-click menu: give the highlighted files (and folders) the usual download priority
+        FilePriority::Normal => crate::i18n::mark("&Normal"),
+        // i18n: a torrent's files, right-click menu: don't download the highlighted files (untick them)
+        FilePriority::Skip => crate::i18n::mark("&Skip"),
+    }
+}
+
+/// The Priority column's width: its widest value in this language (and the title), spaced.
+fn priority_width(p: &egui::Painter) -> f32 {
+    let values = [
+        Some(FilePriority::Maximum),
+        Some(FilePriority::High),
+        Some(FilePriority::Normal),
+        Some(FilePriority::Skip),
+        None,
+    ];
+    let widest = values
+        .into_iter()
+        .map(|v| winui::text_width(p, priority_label(v)))
+        .chain([winui::text_width(p, crate::i18n::t("Priority"))])
+        .fold(0.0, f32::max);
+    widest + 14.0
 }

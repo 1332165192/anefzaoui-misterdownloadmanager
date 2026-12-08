@@ -764,16 +764,34 @@ msgstr "&Удалить"
 msgid "&Help"
 msgstr "&Справка"
 
+#. text in filetreeview.rs
+#. a torrent's files, right-click menu: give the highlighted files (and folders) a high download priority
+#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+msgid "&High"
+msgstr ""
+
 #. button in the Scheduler window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 msgid "&New queue"
 msgstr "&Новая очередь"
+
+#. text in filetreeview.rs
+#. a torrent's files, right-click menu: give the highlighted files (and folders) the usual download priority
+#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+msgid "&Normal"
+msgstr ""
 
 #. text in phonesystem.rs
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #, fuzzy
 msgid "&Scheduler and queues"
 msgstr "&Планировщик и очереди"
+
+#. text in filetreeview.rs
+#. a torrent's files, right-click menu: don't download the highlighted files (untick them)
+#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+msgid "&Skip"
+msgstr ""
 
 #. text in the Scheduler window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
@@ -5309,6 +5327,11 @@ msgstr "Скрыть в область уведомлений"
 msgid "Hide web pages"
 msgstr "Скрыть веб-страницы"
 
+#. text in phonefiletree.rs
+#. a torrent file's download priority: before the Normal ones
+msgid "High"
+msgstr ""
+
 #. text in phonebrowser.rs
 #. the phone's browser's menu: the pages seen
 #, fuzzy
@@ -6439,6 +6462,12 @@ msgstr "Поиск..."
 msgid "Luxembourg"
 msgstr "Люксембург"
 
+#. text in filetreeview.rs
+#. a torrent's files, right-click menu: give the highlighted files (and folders) the highest download priority
+#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+msgid "Ma&ximum"
+msgstr ""
+
 #. text in countries.rs
 #. a country's name (where a download's server is)
 msgid "Macau"
@@ -6569,6 +6598,11 @@ msgstr "Максимальное число подключений"
 #. a window's title-bar button: makes the window fill the screen
 msgid "Maximize"
 msgstr "Развернуть"
+
+#. text in phonefiletree.rs
+#. a torrent file's download priority: its pieces are downloaded before all others
+msgid "Maximum"
+msgstr ""
 
 #. text in a dialog box
 #. {kb} is an input box (kilobytes per second), drawn where it stands in the translation
@@ -7045,6 +7079,11 @@ msgstr "Собственная копия Mister Download Manager, версия 
 #. Linux, at start, on the terminal: the libraries an X11 window needs aren't installed, so the window opens through Wayland instead, where menus can't be placed under what was clicked; {libraries} = their file names, left as they are
 msgid "Mister Download Manager's X11 window needs {libraries}, which this system lacks: it opens on Wayland instead, where its menus may open away from their titles."
 msgstr "Окну Mister Download Manager для X11 требуются библиотеки {libraries}, которых нет в этой системе. Оно будет открыто в Wayland, где меню могут отображаться не рядом с заголовками."
+
+#. text in phonefiletree.rs
+#. a torrent folder's download priority when its files have different ones
+msgid "Mixed"
+msgstr ""
 
 #. text in the Scheduler window
 #. Monday, as short as a calendar's column head (two letters in English)
@@ -7886,6 +7925,11 @@ msgstr "Нет: пиры поступают из DHT и от других пир
 #, fuzzy
 msgid "Norfolk Island"
 msgstr "Остров Норфолк"
+
+#. text in phonefiletree.rs
+#. a torrent file's download priority: the usual one
+msgid "Normal"
+msgstr ""
 
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -9164,6 +9208,16 @@ msgstr "Область предварительного просмотра"
 #, fuzzy
 msgid "Previous"
 msgstr "Предыдущий"
+
+#. text in filetreeview.rs
+#. column title in a torrent's files: each file's download priority (Maximum, High, Normal, Skip)
+msgid "Priority"
+msgstr ""
+
+#. text in phonefiletree.rs
+#. the phone's torrent files: what a screen reader says for the button that sets a file's (or folder's) download priority; {priority} is its priority now
+msgid "Priority: {priority}"
+msgstr ""
 
 #. link (opens a web page) in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phoneoptions.rs
 #, fuzzy
@@ -11006,6 +11060,11 @@ msgstr "размер неизвестен"
 #, fuzzy
 msgid "Size:"
 msgstr "Размер:"
+
+#. text in phonefiletree.rs
+#. a torrent file's download priority: not downloaded at all (as its checkbox unticked)
+msgid "Skip"
+msgstr ""
 
 #. text in a download's progress window; text in torrentfiles.rs
 #. a torrent file the user chose not to download

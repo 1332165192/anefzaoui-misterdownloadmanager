@@ -743,17 +743,35 @@ msgstr "&حذف کریں"
 msgid "&Help"
 msgstr "&مدد"
 
+#. text in filetreeview.rs
+#. a torrent's files, right-click menu: give the highlighted files (and folders) a high download priority
+#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+msgid "&High"
+msgstr ""
+
 #. button in the Scheduler window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #, fuzzy
 msgid "&New queue"
 msgstr "نئی قطا&ر"
 
+#. text in filetreeview.rs
+#. a torrent's files, right-click menu: give the highlighted files (and folders) the usual download priority
+#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+msgid "&Normal"
+msgstr ""
+
 #. text in phonesystem.rs
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #, fuzzy
 msgid "&Scheduler and queues"
 msgstr "&شیڈولر اور قطاریں"
+
+#. text in filetreeview.rs
+#. a torrent's files, right-click menu: don't download the highlighted files (untick them)
+#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+msgid "&Skip"
+msgstr ""
 
 #. text in the Scheduler window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
@@ -5863,6 +5881,11 @@ msgstr "اطلاع کے علاقے میں چھپائیں"
 msgid "Hide web pages"
 msgstr "ویب صفحات چھپائیں"
 
+#. text in phonefiletree.rs
+#. a torrent file's download priority: before the Normal ones
+msgid "High"
+msgstr ""
+
 #. text in phonebrowser.rs
 #. the phone's browser's menu: the pages seen
 #, fuzzy
@@ -7130,6 +7153,12 @@ msgstr "تلاش ہو رہی ہے..."
 msgid "Luxembourg"
 msgstr "لکسمبرگ"
 
+#. text in filetreeview.rs
+#. a torrent's files, right-click menu: give the highlighted files (and folders) the highest download priority
+#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+msgid "Ma&ximum"
+msgstr ""
+
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, fuzzy
@@ -7288,6 +7317,11 @@ msgstr "زیادہ سے زیادہ کنکشنز کی تعداد"
 #, fuzzy
 msgid "Maximize"
 msgstr "بڑا کریں"
+
+#. text in phonefiletree.rs
+#. a torrent file's download priority: its pieces are downloaded before all others
+msgid "Maximum"
+msgstr ""
 
 #. text in a dialog box
 #. {kb} is an input box (kilobytes per second), drawn where it stands in the translation
@@ -7803,6 +7837,11 @@ msgstr "Mister Download Manager کی اپنی کاپی، ورژن {version}"
 #, fuzzy
 msgid "Mister Download Manager's X11 window needs {libraries}, which this system lacks: it opens on Wayland instead, where its menus may open away from their titles."
 msgstr "Mister Download Manager کی X11 ونڈو کو {libraries} کی ضرورت ہے، جو اس سسٹم میں موجود نہیں ہیں: اس کے بجائے یہ Wayland پر کھلتی ہے، جہاں اس کے مینیو اپنے عنوانات سے دور کھل سکتے ہیں۔"
+
+#. text in phonefiletree.rs
+#. a torrent folder's download priority when its files have different ones
+msgid "Mixed"
+msgstr ""
 
 #. text in the Scheduler window
 #. Monday, as short as a calendar's column head (two letters in English)
@@ -8733,6 +8772,11 @@ msgstr "کوئی نہیں: ہم مرتبہ DHT اور دیگر ہم مرتبہ �
 #, fuzzy
 msgid "Norfolk Island"
 msgstr "نورفولک جزیرہ"
+
+#. text in phonefiletree.rs
+#. a torrent file's download priority: the usual one
+msgid "Normal"
+msgstr ""
 
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -10012,6 +10056,16 @@ msgstr "پیش منظر پین"
 #, fuzzy
 msgid "Previous"
 msgstr "پچھلا"
+
+#. text in filetreeview.rs
+#. column title in a torrent's files: each file's download priority (Maximum, High, Normal, Skip)
+msgid "Priority"
+msgstr ""
+
+#. text in phonefiletree.rs
+#. the phone's torrent files: what a screen reader says for the button that sets a file's (or folder's) download priority; {priority} is its priority now
+msgid "Priority: {priority}"
+msgstr ""
 
 #. link (opens a web page) in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phoneoptions.rs
 #, fuzzy
@@ -11860,6 +11914,11 @@ msgstr "سائز نامعلوم"
 #, fuzzy
 msgid "Size:"
 msgstr "سائز:"
+
+#. text in phonefiletree.rs
+#. a torrent file's download priority: not downloaded at all (as its checkbox unticked)
+msgid "Skip"
+msgstr ""
 
 #. text in a download's progress window; text in torrentfiles.rs
 #. a torrent file the user chose not to download

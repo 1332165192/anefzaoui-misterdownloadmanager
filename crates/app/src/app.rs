@@ -9987,6 +9987,7 @@ impl App {
                 public_list,
                 share: None,
                 idle_secs: 0,
+                priorities: add.priorities.clone(),
             });
         }
         if let Some(item) = self.items.iter().find(|i| i.id == id)
@@ -10294,6 +10295,7 @@ impl App {
             create_subfolder: true,
             // RSS rules download as torrents usually do: the rarest pieces first.
             in_order: false,
+            priorities: Vec::new(),
             queue: None,
             quiet: false,
         });
@@ -10387,6 +10389,24 @@ impl App {
         let protected = self.claimed_paths(Some(id));
         self.torrent_host
             .act(&self.rt, known, &spec, dest, protected, act);
+    }
+
+    /// Priorities set in a torrent's Files tab (#2738): each file's level by its index
+    /// (`TorrentSpec::priorities`), kept with it; the session follows now if it runs (the next
+    /// piece each peer is asked for), else when it starts.
+    fn set_file_priorities(&mut self, id: u64, levels: Vec<u8>) {
+        let Some(item) = self.item(id) else { return };
+        let Some(spec) = item.torrent.as_mut() else {
+            return;
+        };
+        if spec.priorities == levels {
+            return;
+        }
+        spec.priorities.clone_from(&levels);
+        if let Some(model::Job::Torrent(run)) = item.live.as_ref().map(|l| &*l.dl) {
+            run.set_priorities(levels);
+        }
+        self.dirty = true;
     }
 
     /// Files ticked or unticked in a torrent's Files tab (#39): the torrent downloads `files`
@@ -11473,6 +11493,7 @@ impl App {
                 from_magnet,
                 create_subfolder: true,
                 in_order: false,
+                priorities: Vec::new(),
                 queue: if paused { Some(0) } else { queue },
                 quiet: true,
             });
@@ -18178,8 +18199,14 @@ impl App {
                 Outcome::Done(_) => self.torrent_files = None,
             }
         }
-        if let Some((id, (files, all, size))) = torrent_files_selection {
-            self.choose_files(id, files, all, size);
+        if let Some((id, change)) = torrent_files_selection {
+            // The priorities first: a file chosen now goes to the session with its own.
+            if let Some(levels) = change.priorities {
+                self.set_file_priorities(id, levels);
+            }
+            if let Some((files, all, size)) = change.chosen {
+                self.choose_files(id, files, all, size);
+            }
         }
         // The next torrent handed over while Add torrent was open (#507), a frame after it
         // closed: that frame without it closes its window, and the next one opens as a window
@@ -21855,6 +21882,7 @@ mod deferred_rename_guard_tests {
             public_list: 0,
             share: None,
             idle_secs: 0,
+            priorities: Vec::new(),
         });
         assert!(
             !can_move(&item),
@@ -21915,6 +21943,7 @@ mod deferred_rename_guard_tests {
             public_list: 0,
             share: None,
             idle_secs: 0,
+            priorities: Vec::new(),
         });
 
         let pack_dir = downloads.join("PackFolder");
@@ -21936,6 +21965,7 @@ mod deferred_rename_guard_tests {
             public_list: 0,
             share: None,
             idle_secs: 0,
+            priorities: Vec::new(),
         });
 
         let items = vec![part1, standalone_rar, single_torrent, folder_torrent];
@@ -25666,6 +25696,7 @@ mod move_unfinished_tests {
             public_list: 0,
             share: None,
             idle_secs: 0,
+            priorities: Vec::new(),
         });
         assert!(torrent.move_refused().unwrap().starts_with("A torrent"));
         let file = stopped(3, &dir.path().join("f.bin"));
@@ -26248,6 +26279,7 @@ mod duration_column_tests {
             public_list: 0,
             share: None,
             idle_secs: 0,
+            priorities: Vec::new(),
         });
         let mut app = app_with(rt, vec![item]);
         let ctx = egui::Context::default();
@@ -26932,6 +26964,7 @@ mod finished_torrent_files_tests {
             public_list: 0,
             share: None,
             idle_secs: 0,
+            priorities: Vec::new(),
         });
         item
     }

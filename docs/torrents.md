@@ -59,13 +59,23 @@ While a search shows only some files, **Select all** and **Select none** become 
 
 **Torrent → Files...** shows a torrent's files as the same tree, with how much of each file is here (**Done**), for a torrent that is running, stopped or finished; a double-click on a finished file opens it.
 
+### File priorities
+
+Each file of a torrent has a priority: **Maximum**, **High**, **Normal** (the usual one) or **Skip**. MDM asks peers for the pieces of the files with the highest priority first: a **Maximum** file's pieces come before any **High** file's, and those before the **Normal** files'. A peer that has none of the highest ones is asked for the next ones it has, so no peer sits idle. **Skip** is a file left out, the same as its check box unticked: tick it again and it is **Normal**.
+
+**Add torrent** and **Torrent → Files...** show each file's priority in the **Priority** column; a folder shows its files' priority, or **Mixed** when they differ. To change it, pick one or more rows (Ctrl-click adds or drops a row, Shift-click picks a run, Ctrl+A all of them), right-click them (or press the Menu key or Shift+F10) and choose **Maximum**, **High**, **Normal** or **Skip**. A folder's priority applies to every file in it; while a search shows only some files, to the files it shows. **Space** ticks or unticks every picked row at once.
+
+Change a priority any time: while the torrent downloads (the next pieces asked for follow it), while it is stopped, or once it has finished (giving a skipped file a priority downloads it, as ticking it does). MDM keeps each torrent's priorities with it, through restarts and when it is added again (**Add trackers**, **Recheck**).
+
+On a phone, each row of a torrent's files (in **Add torrent**'s **Choose files** and on **Torrent files**) has a **⋮** button that opens its priorities; a folder's sets every file in it. A file's or folder's line says its priority when it isn't **Normal**.
+
 ### Choosing files on a phone
 
 On a phone, **Add torrent** shows what the torrent holds; for a torrent of several files, **Choose files** says how many are chosen and opens them on a page of their own. A torrent's **Torrent files** page (in its **Properties**, or in the menu of a download you picked with a long press) shows the same list, with **Open folder** above it.
 
 - The files are shown as folders, closed at first. When all of a torrent's files are in one folder, that folder starts open.
 - Each folder's check box is ticked when all its files are chosen, empty when none are, and half ticked when only some are. Under its name it says how many of its files are chosen and its size, for example "312 of 2,000 files · 4.1 GB". Tap the box to take or leave the whole folder; tap the rest of the row to open or close it.
-- A file's row is its check box: tap it to take or leave the file. Under its name: its size and, on **Torrent files**, how much of it is here, or **Skipped**.
+- A file's row is its check box: tap it to take or leave the file. Under its name: its size and, on **Torrent files**, how much of it is here, or **Skipped**; and its priority when it isn't **Normal**. Its **⋮** button sets its priority (see [File priorities](#file-priorities)).
 - The search box finds files by their name or their folder's name, or by a pattern such as `*.srt` or a `/regular expression/` (see [Finding files](#finding-files)); what it finds stays in its folders. The chips under it (**Audio**, **Video**, **Pictures**, **Archives**, **Other**, those the torrent has) show only files of that kind. While a search or a chip filters the list, **Select these** chooses every file it shows and **Leave these out** leaves them all out.
 - **Select all**, **Select none** and **Invert** act on every file.
 - The bar at the bottom says what is chosen, for example "312 files · 4.2 GB of 38 GB chosen".

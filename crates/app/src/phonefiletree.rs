@@ -20,6 +20,11 @@
 //!
 //! Where the torrent needs one file at least (one already added: Torrent files), an action
 //! that would leave none keeps the first file it would have left out and says which.
+//!
+//! Each chosen file has a priority (#2738): Normal, High or Maximum; Skip is a file left out,
+//! the same as its check off, and a file chosen again is Normal. A folder's is its files' when
+//! they all have the same one (while filtering, the files it shows), else it is mixed; setting
+//! a folder's sets every file in it ([`FileTree::set_priority`]).
 
 use std::collections::HashMap;
 
@@ -27,6 +32,7 @@ use egui::{Id, Rect, Sense, Ui, pos2, vec2};
 
 use crate::app::phone::Ico;
 use crate::phonekit::{self as kit, Type, dp};
+pub use mdm_torrent::FilePriority;
 
 /// What a file holds, by its extension, for the quick filters.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -91,6 +97,8 @@ pub struct Entry {
     pub path: String,
     pub size: u64,
     pub chosen: bool,
+    /// Its priority level when chosen ([`FilePriority::level`]: 0 Normal, 1 High, 2 Maximum).
+    pub level: u8,
     /// A padding file (BEP 47): never shown.
     pub padding: bool,
 }
@@ -102,6 +110,8 @@ struct Shown {
     bytes: u64,
     on_files: u32,
     on_bytes: u64,
+    high: u32,
+    max: u32,
 }
 
 /// No parent: a node at the top.
@@ -123,6 +133,10 @@ struct Node {
     bytes: u64,
     on_files: u32,
     on_bytes: u64,
+    /// How many of its chosen files are High, and how many Maximum (a file: 0 or 1; the rest
+    /// of its chosen files are Normal). A file left out has neither.
+    high: u32,
+    max: u32,
     open: bool,
 }
 
@@ -148,9 +162,13 @@ pub struct FileTree {
     rows: Vec<u32>,
     rows_stale: bool,
     changed: bool,
+    /// The files' priorities changed since [`FileTree::take_priorities_changed`].
+    priorities_changed: bool,
     note: Option<String>,
     /// The kinds of file the torrent has.
     kinds: Vec<Kind>,
+    /// On a phone: the node whose priority sheet is open ([`list`]).
+    sheet: Option<u32>,
     /// How often the rows were flattened, and how many were drawn last frame (tests).
     pub(crate) flattened: u64,
     pub(crate) drawn: usize,
@@ -208,7 +226,7 @@ impl FileTree {
         // A trie first, then laid out depth first.
         struct T {
             name: String,
-            file: Option<(usize, u64, bool)>,
+            file: Option<(usize, u64, bool, u8)>,
             path: String,
             kids: Vec<usize>,
             dirs: HashMap<String, usize>,
@@ -252,7 +270,7 @@ impl FileTree {
             };
             trie.push(T {
                 name,
-                file: Some((e.index, e.size, e.chosen)),
+                file: Some((e.index, e.size, e.chosen, e.level)),
                 path,
                 kids: Vec::new(),
                 dirs: HashMap::new(),
@@ -280,9 +298,9 @@ impl FileTree {
         while let Some((t, parent, depth)) = stack.pop() {
             let id = nodes.len() as u32;
             let n = &trie[t];
-            let (file, files, bytes, on) = match n.file {
-                Some((i, size, on)) => (Some(i), 1, size, on),
-                None => (None, 0, 0, false),
+            let (file, files, bytes, on, level) = match n.file {
+                Some((i, size, on, level)) => (Some(i), 1, size, on, level),
+                None => (None, 0, 0, false, 0),
             };
             nodes.push(Node {
                 path: n.path.clone(),
@@ -300,6 +318,8 @@ impl FileTree {
                 bytes,
                 on_files: if on { 1 } else { 0 },
                 on_bytes: if on { bytes } else { 0 },
+                high: u32::from(on && level == FilePriority::High.level()),
+                max: u32::from(on && level >= FilePriority::Maximum.level()),
                 open: false,
             });
             stack.extend(n.kids.iter().rev().map(|&k| (k, id, depth + 1)));
@@ -308,9 +328,11 @@ impl FileTree {
         for m in (0..nodes.len()).rev() {
             let p = nodes[m].parent;
             if p != TOP {
-                let (end, files, bytes, on_files, on_bytes) = {
+                let (end, files, bytes, on_files, on_bytes, high, max) = {
                     let n = &nodes[m];
-                    (n.end, n.files, n.bytes, n.on_files, n.on_bytes)
+                    (
+                        n.end, n.files, n.bytes, n.on_files, n.on_bytes, n.high, n.max,
+                    )
                 };
                 let pn = &mut nodes[p as usize];
                 pn.end = pn.end.max(end);
@@ -318,6 +340,8 @@ impl FileTree {
                 pn.bytes += bytes;
                 pn.on_files += on_files;
                 pn.on_bytes += on_bytes;
+                pn.high += high;
+                pn.max += max;
             }
         }
         let tops: Vec<u32> = top_level(&nodes).collect();
@@ -348,8 +372,10 @@ impl FileTree {
             rows: Vec::new(),
             rows_stale: true,
             changed: false,
+            priorities_changed: false,
             note: None,
             kinds,
+            sheet: None,
             flattened: 0,
             drawn: 0,
         };
@@ -451,6 +477,134 @@ impl FileTree {
         std::mem::take(&mut self.changed)
     }
 
+    /// Whether the files' priorities changed since the last call ([`FileTree::priorities`]).
+    pub fn take_priorities_changed(&mut self) -> bool {
+        std::mem::take(&mut self.priorities_changed)
+    }
+
+    /// Node `m`'s priority: a file's, or a folder's when all its files (while filtering, those
+    /// it shows) have the same one; None when they differ (mixed).
+    pub fn priority(&self, m: u32) -> Option<FilePriority> {
+        let (files, _, on, _) = self.counts(m);
+        let (high, max) = match self.shown.get(m as usize) {
+            Some(s) => (s.high, s.max),
+            None => {
+                let n = &self.nodes[m as usize];
+                (n.high, n.max)
+            }
+        };
+        let normal = on - high - max;
+        match (on, normal, high, max) {
+            (0, ..) => Some(FilePriority::Skip),
+            _ if on < files => None,
+            (_, _, 0, 0) => Some(FilePriority::Normal),
+            (_, 0, _, 0) => Some(FilePriority::High),
+            (_, 0, 0, _) => Some(FilePriority::Maximum),
+            _ => None,
+        }
+    }
+
+    /// The priority the picked rows `nodes` share (a folder counting as its files), None when
+    /// they differ: what a menu over them marks.
+    pub fn priority_of(&self, nodes: &[u32]) -> Option<FilePriority> {
+        let mut all = nodes.iter().map(|&m| self.priority(m));
+        let first = all.next()??;
+        all.all(|p| p == Some(first)).then_some(first)
+    }
+
+    /// Gives the picked rows `nodes` priority `p`: a file, or every file in a folder (while
+    /// filtering, every file it shows). Skip leaves them out (as their checks would; where one
+    /// file must stay, the first of them stays and the note says so); any other chooses them.
+    pub fn set_priority(&mut self, nodes: &[u32], p: FilePriority) {
+        let files = self.picked_files(nodes);
+        let on = p != FilePriority::Skip;
+        let keep = (!on)
+            .then(|| self.first_on(files.iter().copied()))
+            .flatten();
+        let (high, max) = (
+            u32::from(p == FilePriority::High),
+            u32::from(p == FilePriority::Maximum),
+        );
+        let mut changed = false;
+        for m in files {
+            let n = &mut self.nodes[m as usize];
+            if (n.on_files > 0) != on {
+                (n.on_files, n.on_bytes) = if on { (1, n.bytes) } else { (0, 0) };
+                changed = true;
+            }
+            let want = if on { (high, max) } else { (0, 0) };
+            if (n.high, n.max) != want {
+                (n.high, n.max) = want;
+                self.priorities_changed = true;
+            }
+        }
+        self.recount();
+        self.after(changed, keep);
+    }
+
+    /// The files of the picked rows `nodes`: a file, or every file in a folder (while
+    /// filtering, every file it shows); each once, in the tree's order.
+    fn picked_files(&self, nodes: &[u32]) -> Vec<u32> {
+        let filtering = self.filtering();
+        let mut files: Vec<u32> = Vec::new();
+        for &m in nodes {
+            let n = &self.nodes[m as usize];
+            if n.file.is_some() {
+                files.push(m);
+            } else {
+                files.extend((m + 1..n.end).filter(|&x| {
+                    self.nodes[x as usize].file.is_some()
+                        && (!filtering || self.shown[x as usize].files > 0)
+                }));
+            }
+        }
+        files.sort_unstable();
+        files.dedup();
+        files
+    }
+
+    /// Space on several picked rows: all of them chosen, unless they all are, then none (where
+    /// one file must stay, the first stays). The files chosen already keep their priorities.
+    pub fn toggle_picked(&mut self, nodes: &[u32]) {
+        let on = nodes.iter().any(|&m| self.tri(m) != Tri::All);
+        let files = self.picked_files(nodes);
+        let keep = (!on)
+            .then(|| self.first_on(files.iter().copied()))
+            .flatten();
+        let mut changed = false;
+        for m in files {
+            let n = &mut self.nodes[m as usize];
+            if (n.on_files > 0) != on {
+                (n.on_files, n.on_bytes) = if on { (1, n.bytes) } else { (0, 0) };
+                changed = true;
+            }
+        }
+        self.recount();
+        self.after(changed, keep);
+    }
+
+    /// Each file's priority level by its index in the torrent ([`FilePriority::level`]; a file
+    /// left out, and one past the end, is Normal), what the engine takes; trailing Normal ones
+    /// dropped (empty: all Normal).
+    pub fn priorities(&self) -> Vec<u8> {
+        let mut levels = Vec::new();
+        for n in &self.nodes {
+            let Some(i) = n.file else { continue };
+            let level = if n.max > 0 {
+                FilePriority::Maximum.level()
+            } else if n.high > 0 {
+                FilePriority::High.level()
+            } else {
+                continue;
+            };
+            if levels.len() <= i {
+                levels.resize(i + 1, 0);
+            }
+            levels[i] = level;
+        }
+        levels
+    }
+
     /// What the last action had to keep, to say (one file stays chosen).
     pub fn note(&self) -> Option<&str> {
         self.note.as_deref()
@@ -469,8 +623,14 @@ impl FileTree {
             return false;
         }
         let end = n.end as usize;
+        // Left out, its files lose their priorities (chosen again, they are Normal).
+        let (dh, dm) = if on { (0, 0) } else { (n.high, n.max) };
+        self.priorities_changed |= dh + dm > 0;
         for x in &mut self.nodes[m as usize..end] {
             (x.on_files, x.on_bytes) = if on { (x.files, x.bytes) } else { (0, 0) };
+            if !on {
+                (x.high, x.max) = (0, 0);
+            }
         }
         let mut p = self.nodes[m as usize].parent;
         while p != TOP {
@@ -481,25 +641,35 @@ impl FileTree {
             } else {
                 x.on_files -= df;
                 x.on_bytes -= db;
+                x.high -= dh;
+                x.max -= dm;
             }
             p = x.parent;
         }
         true
     }
 
-    /// Counts every folder again from its files (after an action over the whole torrent).
+    /// Counts every folder again from its files (after an action over the whole torrent); a
+    /// file left out loses its priority.
     fn recount(&mut self) {
-        for n in self.nodes.iter_mut().filter(|n| n.file.is_none()) {
-            n.on_files = 0;
-            n.on_bytes = 0;
+        for n in self.nodes.iter_mut() {
+            if n.file.is_none() {
+                (n.on_files, n.on_bytes, n.high, n.max) = (0, 0, 0, 0);
+            } else if n.on_files == 0 && n.high + n.max > 0 {
+                (n.high, n.max) = (0, 0);
+                self.priorities_changed = true;
+            }
         }
         for m in (0..self.nodes.len()).rev() {
             let p = self.nodes[m].parent;
             if p != TOP {
-                let (f, b) = (self.nodes[m].on_files, self.nodes[m].on_bytes);
-                let x = &mut self.nodes[p as usize];
-                x.on_files += f;
-                x.on_bytes += b;
+                let n = &self.nodes[m];
+                let (f, b, h, x) = (n.on_files, n.on_bytes, n.high, n.max);
+                let up = &mut self.nodes[p as usize];
+                up.on_files += f;
+                up.on_bytes += b;
+                up.high += h;
+                up.max += x;
             }
         }
     }
@@ -698,6 +868,8 @@ impl FileTree {
                 s.bytes = if hit { n.bytes } else { 0 };
                 s.on_files = if hit { n.on_files } else { 0 };
                 s.on_bytes = if hit { n.on_bytes } else { 0 };
+                s.high = if hit { n.high } else { 0 };
+                s.max = if hit { n.max } else { 0 };
             } else {
                 *s = Shown::default();
             }
@@ -711,6 +883,8 @@ impl FileTree {
                 x.bytes += s.bytes;
                 x.on_files += s.on_files;
                 x.on_bytes += s.on_bytes;
+                x.high += s.high;
+                x.max += s.max;
             }
         }
     }
@@ -792,6 +966,23 @@ fn top_level(nodes: &[Node]) -> impl Iterator<Item = u32> + '_ {
 /// A row's height: two lines (the name, its summary), Material's 72 dp at least.
 pub fn row_h() -> f32 {
     (Type::BodyLarge.line() + Type::BodyMedium.line() + 24.0).max(dp::ROW_TWO)
+}
+
+/// What a priority is called (None: a folder whose files have different ones), in the desktop's
+/// Priority column and on the phone.
+pub fn priority_label(p: Option<FilePriority>) -> &'static str {
+    match p {
+        // i18n: a torrent file's download priority: its pieces are downloaded before all others
+        Some(FilePriority::Maximum) => crate::i18n::t("Maximum"),
+        // i18n: a torrent file's download priority: before the Normal ones
+        Some(FilePriority::High) => crate::i18n::t("High"),
+        // i18n: a torrent file's download priority: the usual one
+        Some(FilePriority::Normal) => crate::i18n::t("Normal"),
+        // i18n: a torrent file's download priority: not downloaded at all (as its checkbox unticked)
+        Some(FilePriority::Skip) => crate::i18n::t("Skip"),
+        // i18n: a torrent folder's download priority when its files have different ones
+        None => crate::i18n::t("Mixed"),
+    }
 }
 
 /// "312 files · 4.2 GB of 38 GB chosen".
@@ -1012,6 +1203,37 @@ pub fn list(
     ui.add_space(8.0);
     kit::divider(ui, 0.0);
     rows(ui, id, tree, summary, enabled);
+    priority_sheet(ui.ctx(), id, tree);
+}
+
+/// The sheet a row's priority button opens (#2738): Maximum, High, Normal, Skip, the one it has
+/// marked; a folder's sets every file in it (while filtering, those it shows). A tap sets it and
+/// closes the sheet.
+fn priority_sheet(ctx: &egui::Context, id: Id, tree: &mut FileTree) {
+    let Some(m) = tree.sheet.filter(|m| (*m as usize) < tree.nodes.len()) else {
+        tree.sheet = None;
+        return;
+    };
+    let title = crate::i18n::isolate(&tree.nodes[m as usize].name);
+    let now = tree.priority(m);
+    let mut picked = None;
+    let (_, closed) = kit::sheet(ctx, id.with("priority-sheet"), Some(&title), |ui| {
+        ui.spacing_mut().item_spacing.y = 0.0;
+        for p in FilePriority::ALL {
+            let row = kit::Row::new(priority_label(Some(p)))
+                .trailing(kit::Trailing::Radio(now == Some(p)));
+            if kit::row(ui, id.with(("priority-option", p as u8)), &row).clicked() {
+                picked = Some(p);
+            }
+        }
+    });
+    if let Some(p) = picked {
+        kit::haptic();
+        tree.set_priority(&[m], p);
+        tree.sheet = None;
+    } else if closed {
+        tree.sheet = None;
+    }
 }
 
 /// The rows: the whole list's height is allocated, and only the rows inside the scrolled
@@ -1054,6 +1276,7 @@ fn rows(
         match row(ui, id, tree, m, r, summary, enabled) {
             RowTap::Check => toggle = Some(m),
             RowTap::Open => open = Some(m),
+            RowTap::Priority => tree.sheet = Some(m),
             RowTap::None => {}
         }
     }
@@ -1070,6 +1293,8 @@ enum RowTap {
     None,
     Check,
     Open,
+    /// Its priority button: the sheet that sets it.
+    Priority,
 }
 
 /// One row at `r`: the check (a folder's three states), the folder or file icon, the name and
@@ -1101,6 +1326,14 @@ fn row(
     let sub = match n.file {
         Some(i) => summary(i, state == Tri::All),
         None => folder_text(tree, m),
+    };
+    // Its priority after the rest when it isn't the usual one (#2738): High, Maximum, or a
+    // folder's Mixed.
+    let sub = match tree.priority(m) {
+        p @ (Some(FilePriority::High | FilePriority::Maximum) | None) => {
+            format!("{sub} · {}", priority_label(p))
+        }
+        Some(_) => sub,
     };
     let mut tap = RowTap::None;
     if is_dir {
@@ -1166,6 +1399,37 @@ fn row(
             tap = RowTap::Check;
         }
     }
+    // The priority button at the end (before a folder's open sign): over the row, so a tap on
+    // it isn't the row's.
+    let more_c = pos2(
+        kit::end_x(
+            r,
+            if is_dir {
+                dp::MARGIN + 24.0 + 4.0 + dp::TOUCH / 2.0
+            } else {
+                4.0 + dp::TOUCH / 2.0
+            },
+        ),
+        r.center().y,
+    );
+    if enabled {
+        let label = crate::i18n::fmt(
+            // i18n: the phone's torrent files: what a screen reader says for the button that sets a file's (or folder's) download priority; {priority} is its priority now
+            crate::i18n::t("Priority: {priority}"),
+            &[("priority", priority_label(tree.priority(m)))],
+        );
+        let more = kit::icon_button(
+            ui,
+            more_c,
+            id.with(("priority", m)),
+            Ico::More,
+            &label,
+            t.on_surface_variant,
+        );
+        if more.clicked() {
+            tap = RowTap::Priority;
+        }
+    }
     kit::check_box(ui, check_c, state == Tri::All, state == Tri::Some, enabled);
     let icon_x = indent + dp::TOUCH + 12.0;
     crate::app::phone::icon(
@@ -1182,9 +1446,9 @@ fn row(
     );
     let text_x = icon_x + 12.0 + dp::MARGIN;
     let end_room = if is_dir {
-        dp::MARGIN + 24.0 + 8.0
+        dp::MARGIN + 24.0 + 4.0 + dp::TOUCH
     } else {
-        dp::MARGIN
+        4.0 + dp::TOUCH
     };
     let tw = (r.width() - text_x - end_room).max(40.0);
     let ink = |c: egui::Color32| if enabled { c } else { kit::disabled(c) };
@@ -1238,6 +1502,7 @@ mod tests {
             path: path.into(),
             size,
             chosen: true,
+            level: 0,
             padding: false,
         }
     }
@@ -1568,6 +1833,94 @@ mod tests {
         let mut full = FileTree::new(vec![entry(0, "a", 1)], true);
         full.select_all();
         assert!(!full.take_changed());
+    }
+
+    /// #2738: priorities per file and per folder; Skip is the check off, and a file chosen
+    /// again is Normal; a folder shows its files' one or none (mixed); what the engine gets.
+    #[test]
+    fn priorities_per_file_and_folder() {
+        let mut tree = show();
+        let named = |tree: &FileTree, name: &str| {
+            tree.nodes.iter().position(|n| n.name == name).unwrap() as u32
+        };
+        let show_dir = named(&tree, "Show");
+        let season1 = named(&tree, "Season 1");
+        let season2 = named(&tree, "Season 2");
+        assert_eq!(tree.priority(show_dir), Some(FilePriority::Normal));
+        assert!(tree.priorities().is_empty());
+        assert!(!tree.take_priorities_changed());
+        // A whole folder Maximum: every file in it, and the folder above is mixed.
+        tree.set_priority(&[season2], FilePriority::Maximum);
+        assert!(tree.take_priorities_changed());
+        assert!(!tree.take_changed(), "nothing chosen or left out");
+        assert_eq!(tree.priority(season2), Some(FilePriority::Maximum));
+        assert_eq!(tree.priority(show_dir), None);
+        assert_eq!(tree.priorities(), [0, 0, 0, 0, 2, 2, 2]);
+        // One file of it High, another file elsewhere High: several picked rows at once.
+        let e01 = tree.by_file[&4];
+        tree.set_priority(&[e01, tree.by_file[&8]], FilePriority::High);
+        assert_eq!(tree.priority(season2), None);
+        assert_eq!(
+            tree.priority_of(&[e01, tree.by_file[&8]]),
+            Some(FilePriority::High)
+        );
+        assert_eq!(tree.priority_of(&[e01, season2]), None);
+        assert_eq!(tree.priorities(), [0, 0, 0, 0, 1, 2, 2, 0, 1]);
+        // Skip is the check off: left out, its priority gone; chosen again it is Normal.
+        tree.set_priority(&[season1], FilePriority::Skip);
+        assert!(tree.take_changed());
+        assert_eq!(tree.tri(season1), Tri::None);
+        assert_eq!(tree.priority(season1), Some(FilePriority::Skip));
+        assert_eq!(tree.chosen_files(), [4, 5, 6, 7, 8]);
+        tree.toggle(season2);
+        assert_eq!(tree.priority(season2), Some(FilePriority::Skip));
+        assert!(tree.take_priorities_changed());
+        assert_eq!(tree.priorities(), [0, 0, 0, 0, 0, 0, 0, 0, 1]);
+        tree.toggle(season2);
+        assert_eq!(tree.priority(season2), Some(FilePriority::Normal));
+        // A priority chooses what it is given.
+        tree.set_priority(&[season1], FilePriority::High);
+        assert!(tree.take_changed());
+        assert_eq!(tree.tri(season1), Tri::All);
+        assert_eq!(tree.priorities(), [1, 1, 1, 1, 0, 0, 0, 0, 1]);
+        // Invert and Select none drop the priorities of what they leave out.
+        tree.invert();
+        assert!(tree.priorities().is_empty());
+        tree.select_all();
+        assert_eq!(tree.priority(show_dir), Some(FilePriority::Normal));
+        // While filtering, a folder's priority is of the files it shows, and setting it sets
+        // only those.
+        tree.query = "*.srt".into();
+        tree.apply_query();
+        tree.set_priority(&[season1], FilePriority::Maximum);
+        assert_eq!(tree.priority(season1), Some(FilePriority::Maximum));
+        assert_eq!(tree.priorities(), [0, 2, 2]);
+        tree.query.clear();
+        tree.apply_query();
+        assert_eq!(tree.priority(season1), None);
+        // Saved levels come back as the tree is made; a file left out has none.
+        let entries = [(0, "a", true, 2), (1, "b", true, 1), (2, "c", false, 2)];
+        let again = FileTree::new(
+            entries.iter().map(|&(index, path, chosen, level)| Entry {
+                index,
+                path: path.into(),
+                size: 1,
+                chosen,
+                level,
+                padding: false,
+            }),
+            true,
+        );
+        assert_eq!(again.priorities(), [2, 1]);
+        // Skip on everything where one file must stay: the first stays, Normal.
+        let mut keep = FileTree::new(vec![entry(0, "A/x", 1), entry(1, "B/y", 1)], true);
+        let (a, b) = (keep.rows()[0], keep.rows()[1]);
+        keep.set_priority(&[a, b], FilePriority::Maximum);
+        keep.set_priority(&[a, b], FilePriority::Skip);
+        assert_eq!(keep.chosen_files(), [0]);
+        assert!(keep.note().is_some());
+        assert!(keep.priorities().is_empty());
+        assert_eq!(keep.priority(a), Some(FilePriority::Normal));
     }
 
     /// A frame of the list over 10,000 files in 200 open folders, in a phone-sized scrolled

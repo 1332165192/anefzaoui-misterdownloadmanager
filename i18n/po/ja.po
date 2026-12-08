@@ -674,17 +674,35 @@ msgstr "削除(&D)"
 msgid "&Help"
 msgstr "ヘルプ(&H)"
 
+#. text in filetreeview.rs
+#. a torrent's files, right-click menu: give the highlighted files (and folders) a high download priority
+#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+msgid "&High"
+msgstr ""
+
 #. button in the Scheduler window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #, fuzzy
 msgid "&New queue"
 msgstr "新しいキュー(&N)"
 
+#. text in filetreeview.rs
+#. a torrent's files, right-click menu: give the highlighted files (and folders) the usual download priority
+#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+msgid "&Normal"
+msgstr ""
+
 #. text in phonesystem.rs
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #, fuzzy
 msgid "&Scheduler and queues"
 msgstr "スケジューラとキュー(&S)"
+
+#. text in filetreeview.rs
+#. a torrent's files, right-click menu: don't download the highlighted files (untick them)
+#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+msgid "&Skip"
+msgstr ""
 
 #. text in the Scheduler window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
@@ -5793,6 +5811,11 @@ msgstr "通知領域に隠す"
 msgid "Hide web pages"
 msgstr "Web ページを非表示にする"
 
+#. text in phonefiletree.rs
+#. a torrent file's download priority: before the Normal ones
+msgid "High"
+msgstr ""
+
 #. text in phonebrowser.rs
 #. the phone's browser's menu: the pages seen
 #, fuzzy
@@ -7060,6 +7083,12 @@ msgstr "確認しています..."
 msgid "Luxembourg"
 msgstr "ルクセンブルク"
 
+#. text in filetreeview.rs
+#. a torrent's files, right-click menu: give the highlighted files (and folders) the highest download priority
+#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+msgid "Ma&ximum"
+msgstr ""
+
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, fuzzy
@@ -7218,6 +7247,11 @@ msgstr "最大接続数"
 #, fuzzy
 msgid "Maximize"
 msgstr "最大化"
+
+#. text in phonefiletree.rs
+#. a torrent file's download priority: its pieces are downloaded before all others
+msgid "Maximum"
+msgstr ""
 
 #. text in a dialog box
 #. {kb} is an input box (kilobytes per second), drawn where it stands in the translation
@@ -7733,6 +7767,11 @@ msgstr "Mister Download Manager 自身のコピー、バージョン {version}"
 #, fuzzy
 msgid "Mister Download Manager's X11 window needs {libraries}, which this system lacks: it opens on Wayland instead, where its menus may open away from their titles."
 msgstr "Mister Download Manager の X11 ウィンドウには {libraries} が必要ですが、このシステムにはありません。代わりに Wayland で開きます。この場合、メニューがクリックした項目から離れた位置に開くことがあります。"
+
+#. text in phonefiletree.rs
+#. a torrent folder's download priority when its files have different ones
+msgid "Mixed"
+msgstr ""
 
 #. text in the Scheduler window
 #. Monday, as short as a calendar's column head (two letters in English)
@@ -8663,6 +8702,11 @@ msgstr "なし: ピアは DHT および他のピアから取得されます"
 #, fuzzy
 msgid "Norfolk Island"
 msgstr "ノーフォーク島"
+
+#. text in phonefiletree.rs
+#. a torrent file's download priority: the usual one
+msgid "Normal"
+msgstr ""
 
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -9942,6 +9986,16 @@ msgstr "プレビュー ウィンドウ"
 #, fuzzy
 msgid "Previous"
 msgstr "前へ"
+
+#. text in filetreeview.rs
+#. column title in a torrent's files: each file's download priority (Maximum, High, Normal, Skip)
+msgid "Priority"
+msgstr ""
+
+#. text in phonefiletree.rs
+#. the phone's torrent files: what a screen reader says for the button that sets a file's (or folder's) download priority; {priority} is its priority now
+msgid "Priority: {priority}"
+msgstr ""
 
 #. link (opens a web page) in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phoneoptions.rs
 #, fuzzy
@@ -11790,6 +11844,11 @@ msgstr "サイズ不明"
 #, fuzzy
 msgid "Size:"
 msgstr "サイズ:"
+
+#. text in phonefiletree.rs
+#. a torrent file's download priority: not downloaded at all (as its checkbox unticked)
+msgid "Skip"
+msgstr ""
 
 #. text in a download's progress window; text in torrentfiles.rs
 #. a torrent file the user chose not to download

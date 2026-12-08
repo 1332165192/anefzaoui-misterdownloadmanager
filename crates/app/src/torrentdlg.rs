@@ -48,6 +48,8 @@ pub struct TorrentAdd {
     pub from_magnet: bool,
     /// Download in order (#39): the files' start first, to watch while it downloads.
     pub in_order: bool,
+    /// The chosen files' priorities (#2738), as `TorrentSpec::priorities` keeps them.
+    pub priorities: Vec<u8>,
     /// The queue it waits in, chosen already (a paired device's, #141); None: Download Later
     /// asks as it does for any download.
     pub queue: Option<usize>,
@@ -83,6 +85,8 @@ pub struct TorrentDialog {
     progress: Option<Arc<Lookup>>,
     meta: Option<Meta>,
     chosen: Vec<bool>,
+    /// The files' priorities (#2738), as the tree gives them (`FileTree::priorities`).
+    levels: Vec<u8>,
     /// The file tree with its search (built when the list arrives; filetreeview.rs), which
     /// folders are open, its scroll and selection. `chosen` follows its ticks.
     files: Option<crate::filetreeview::FileTreeView>,
@@ -344,6 +348,7 @@ impl TorrentDialog {
             progress: None,
             meta: None,
             chosen: Vec::new(),
+            levels: Vec::new(),
             files: None,
             error: None,
             from_magnet: false,
@@ -501,6 +506,7 @@ impl TorrentDialog {
                 }
                 Ok(Found::Meta(meta)) => {
                     self.chosen = meta.files.iter().map(|f| !f.padding).collect();
+                    self.levels = Vec::new();
                     // The phone's tree is made again from this torrent when next shown.
                     self.phone.tree = None;
                     self.rename.on_meta_loaded(&meta);
@@ -666,6 +672,7 @@ impl TorrentDialog {
                     start_now: self.start_now.unwrap_or(true),
                     from_magnet: self.from_magnet,
                     in_order: self.in_order,
+                    priorities: std::mem::take(&mut self.levels),
                     queue: None,
                     quiet: false,
                 })
@@ -689,11 +696,13 @@ impl TorrentDialog {
             self.files = None;
             return;
         };
-        let tree = file_tree(meta, self.create_subfolder, &self.chosen);
+        let tree = file_tree(meta, self.create_subfolder, &self.chosen, &self.levels);
         match &mut self.files {
             Some(view) => view.replace(tree),
             None => {
-                self.files = Some(crate::filetreeview::FileTreeView::new(tree, "torrent-tree"));
+                let mut view = crate::filetreeview::FileTreeView::new(tree, "torrent-tree");
+                view.priorities = true;
+                self.files = Some(view);
             }
         }
     }
@@ -1116,7 +1125,9 @@ impl TorrentDialog {
     fn file_list(&mut self, ui: &mut Ui, list: Rect) {
         let p = ui.painter().clone();
         // Laid out in English (`list` comes on screen).
-        let body = winui::rect(crate::filetreeview::FileTreeView::frame(ui, list, None));
+        let body = winui::rect(crate::filetreeview::FileTreeView::frame(
+            ui, list, None, true,
+        ));
 
         if self.lookup.is_some() {
             let c = body.center();
@@ -1192,13 +1203,18 @@ impl TorrentDialog {
         }
     }
 
-    /// What the tree's ticks changed, into `chosen` (what Download adds; the phone's tree).
+    /// What the tree's ticks and priorities changed, into `chosen` and `levels` (what Download
+    /// adds; the phone's tree).
     fn take_ticks(&mut self) {
         let Some(view) = &mut self.files else { return };
         if view.tree.take_changed() {
             for (i, c) in self.chosen.iter_mut().enumerate() {
                 *c = view.tree.is_chosen(i);
             }
+            self.phone.tree = None;
+        }
+        if view.tree.take_priorities_changed() {
+            self.levels = view.tree.priorities();
             self.phone.tree = None;
         }
     }
@@ -2376,6 +2392,7 @@ fn file_tree(
     meta: &Meta,
     create_subfolder: bool,
     chosen: &[bool],
+    levels: &[u8],
 ) -> crate::phonefiletree::FileTree {
     let multi = meta.files.iter().filter(|f| !f.padding).count() > 1;
     let top = (multi && create_subfolder).then_some(meta.name.as_str());
@@ -2395,6 +2412,7 @@ fn file_tree(
                 },
                 size: f.size,
                 chosen: chosen.get(i).copied().unwrap_or(!f.padding),
+                level: levels.get(i).copied().unwrap_or(0),
                 padding: f.padding,
             }
         }),
@@ -2738,7 +2756,7 @@ mod tests {
             crate::torrents::dest_for(&m, dir.path(), Some(&[0]), true),
             dir.path().join("Set")
         );
-        let mut tree = file_tree(&m, false, &[true, true]);
+        let mut tree = file_tree(&m, false, &[true, true], &[]);
         assert_eq!(
             shown(&mut tree),
             [
@@ -2764,7 +2782,7 @@ mod tests {
             ("disc 1/a.iso", 10),
             ("disc 1/extras/c.txt", 3),
         ]);
-        let mut t = file_tree(&m, true, &[true; 4]);
+        let mut t = file_tree(&m, true, &[true; 4], &[]);
         // The first two levels open; "extras", deeper, starts closed.
         assert_eq!(
             shown(&mut t),
@@ -2783,7 +2801,7 @@ mod tests {
         assert_eq!(t.counts(set).1, 34);
         assert_eq!(t.counts(disc1).1, 13);
         assert_eq!(t.tri(set), Tri::All);
-        let mut t = file_tree(&m, true, &[true, true, true, false]); // c.txt left out
+        let mut t = file_tree(&m, true, &[true, true, true, false], &[]); // c.txt left out
         assert_eq!(t.tri(disc1), Tri::Some);
         assert_eq!(t.tri(set), Tri::Some);
         // A closed folder hides what is inside.
@@ -2793,7 +2811,7 @@ mod tests {
 
     #[test]
     fn one_file_is_one_row() {
-        let mut t = file_tree(&meta(&[("debian.iso", 5)]), true, &[true]);
+        let mut t = file_tree(&meta(&[("debian.iso", 5)]), true, &[true], &[]);
         assert_eq!(shown(&mut t), [(0, "debian.iso".to_owned())]);
         let first = t.rows()[0];
         assert_eq!(t.file(first), Some(0));

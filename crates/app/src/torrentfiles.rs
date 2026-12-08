@@ -11,6 +11,14 @@ use crate::{
 };
 
 type FileRow = (usize, mdm_torrent::FileEntry, bool, u64);
+
+/// What Torrent → Files... changed, applied once a change: the files chosen (files, all of
+/// them, bytes), and the files' priorities (#2738; `TorrentSpec::priorities`).
+#[derive(Debug, Default, PartialEq)]
+pub struct FilesChange {
+    pub chosen: Option<(Vec<usize>, bool, u64)>,
+    pub priorities: Option<Vec<u8>>,
+}
 type FileSnapshot = (
     Vec<mdm_torrent::FileEntry>,
     Option<Vec<usize>>,
@@ -39,7 +47,9 @@ pub struct TorrentFiles {
     load: FileLoad,
     base: PathBuf,
     complete: bool,
-    pending: Option<(Vec<usize>, bool, u64)>,
+    pending: Option<FilesChange>,
+    /// The files' priorities as saved (`TorrentSpec::priorities`), for the tree when it is made.
+    levels: Vec<u8>,
     /// The torrent's name, and how many files and bytes it holds (the window's first line).
     heading: String,
     /// On a phone: the files as a folder tree (phonefiletree.rs), made once they are read.
@@ -97,6 +107,7 @@ impl TorrentFiles {
             base: root,
             complete,
             pending: None,
+            levels: spec.priorities.clone(),
             tree: None,
             view: None,
         })
@@ -123,11 +134,11 @@ impl TorrentFiles {
         }
     }
 
-    pub fn take_selection(&mut self) -> Option<(Vec<usize>, bool, u64)> {
+    pub fn take_selection(&mut self) -> Option<FilesChange> {
         self.pending.take()
     }
 
-    pub fn show(&mut self, ctx: &egui::Context) -> Outcome<Option<(Vec<usize>, bool, u64)>> {
+    pub fn show(&mut self, ctx: &egui::Context) -> Outcome<Option<FilesChange>> {
         self.poll_load();
         // A phone: a page of rows, a switch each (phone.rs).
         if crate::app::phone::active(ctx) {
@@ -181,10 +192,11 @@ impl TorrentFiles {
                 let id = self.id;
                 let view = self.view.get_or_insert_with(|| {
                     let mut view = crate::filetreeview::FileTreeView::new(
-                        phone_tree(&self.rows),
+                        phone_tree(&self.rows, &self.levels),
                         format!("torrent-files-{id}"),
                     );
                     view.tree.open_to(2);
+                    view.priorities = true;
                     view
                 });
                 view.double_click_opens = self.complete;
@@ -198,7 +210,7 @@ impl TorrentFiles {
                     cell: &cell,
                 };
                 let list = r(o, 18.0, 67.0, 510.0, 293.0);
-                let body = crate::filetreeview::FileTreeView::frame(ui, list, Some(&done));
+                let body = crate::filetreeview::FileTreeView::frame(ui, list, Some(&done), true);
                 let opened = view.list(ui, body, Some(&done));
                 let end = view.buttons(ui, o, 18.0, 368.0, true);
                 // What an action had to keep (one file stays chosen).
@@ -297,9 +309,10 @@ impl TorrentFiles {
     /// The phone's Torrent files: a page with the torrent's name and size, Open folder (and Open
     /// for a finished one-file torrent), then its files as a folder tree (phonefiletree.rs:
     /// a search, kinds, Select all / none / Invert, a check per folder and file, a file's size
-    /// and how far it is, or Skipped), what is chosen in a bar at the bottom. A change applies
-    /// at once, one update an action (one file always stays). Back closes it.
-    fn phone_show(&mut self, ctx: &egui::Context) -> Outcome<Option<(Vec<usize>, bool, u64)>> {
+    /// and how far it is, or Skipped, and each one's priority), what is chosen in a bar at the
+    /// bottom. A change applies at once, one update an action (one file always stays). Back
+    /// closes it.
+    fn phone_show(&mut self, ctx: &egui::Context) -> Outcome<Option<FilesChange>> {
         use crate::app::phone::Ico;
         use crate::phonefiletree as files;
         use crate::phonekit::{self as kit, Row};
@@ -307,7 +320,7 @@ impl TorrentFiles {
         crate::crash::window(&key);
         let rid = |s: &str| egui::Id::unique(("phone-torrent-files", self.id, s));
         if self.tree.is_none() && matches!(self.load, FileLoad::Ready) {
-            self.tree = Some(phone_tree(&self.rows));
+            self.tree = Some(phone_tree(&self.rows, &self.levels));
         }
         let (rows, base, complete) = (&self.rows, &self.base, self.complete);
         let summary = |i: usize, on: bool| file_summary(rows, i, on);
@@ -362,8 +375,9 @@ impl TorrentFiles {
 }
 
 /// The tree of `rows`, the phone's and the desktop's (padding files are left out when the rows
-/// are read); one file always stays chosen.
-fn phone_tree(rows: &[FileRow]) -> crate::phonefiletree::FileTree {
+/// are read), each chosen file with its priority level from `levels`; one file always stays
+/// chosen.
+fn phone_tree(rows: &[FileRow], levels: &[u8]) -> crate::phonefiletree::FileTree {
     crate::phonefiletree::FileTree::new(
         rows.iter()
             .map(|(i, f, on, _)| crate::phonefiletree::Entry {
@@ -371,6 +385,7 @@ fn phone_tree(rows: &[FileRow]) -> crate::phonefiletree::FileTree {
                 path: f.path.to_string_lossy().into_owned(),
                 size: f.size,
                 chosen: *on,
+                level: levels.get(*i).copied().unwrap_or(0),
                 padding: f.padding,
             }),
         true,
@@ -410,23 +425,24 @@ fn file_state(rows: &[FileRow], index: usize, on: bool) -> String {
     }
 }
 
-/// What the tree's last action chose, as the one update it sends (files, all of them, bytes),
-/// with `rows` following it; None when nothing changed. A folder of 2,000 files left out is one
-/// update, not 2,000.
+/// What the tree's last action changed, as the one update it sends: what is chosen (files,
+/// all of them, bytes), with `rows` following it, and the priorities; None when nothing
+/// changed. A folder of 2,000 files left out (or given a priority) is one update, not 2,000.
 fn phone_update(
     tree: &mut crate::phonefiletree::FileTree,
     rows: &mut [FileRow],
-) -> Option<(Vec<usize>, bool, u64)> {
-    if !tree.take_changed() {
-        return None;
-    }
-    for row in rows.iter_mut() {
-        row.2 = tree.is_chosen(row.0);
-    }
-    let files = tree.chosen_files();
-    let all = files.len() == rows.len();
-    let size = tree.chosen().1;
-    Some((files, all, size))
+) -> Option<FilesChange> {
+    let chosen = tree.take_changed().then(|| {
+        for row in rows.iter_mut() {
+            row.2 = tree.is_chosen(row.0);
+        }
+        let files = tree.chosen_files();
+        let all = files.len() == rows.len();
+        let size = tree.chosen().1;
+        (files, all, size)
+    });
+    let priorities = tree.take_priorities_changed().then(|| tree.priorities());
+    (chosen.is_some() || priorities.is_some()).then_some(FilesChange { chosen, priorities })
 }
 
 fn read_snapshot(
@@ -551,12 +567,14 @@ mod tests {
                 (i, file, true, 0)
             })
             .collect();
-        let mut tree = phone_tree(&rows);
+        let mut tree = phone_tree(&rows, &[]);
         assert_eq!(phone_update(&mut tree, &mut rows), None);
         // Album 00: the first of five folders of 2,000.
         let album = tree.rows()[0];
         tree.toggle(album);
-        let (files, all, size) = phone_update(&mut tree, &mut rows).unwrap();
+        let change = phone_update(&mut tree, &mut rows).unwrap();
+        assert_eq!(change.priorities, None);
+        let (files, all, size) = change.chosen.unwrap();
         assert_eq!(files.len(), 8_000);
         assert_eq!(files[0], 2_000);
         assert!(!all);
@@ -569,9 +587,23 @@ mod tests {
         );
         // Select none: one update, and the first file it would have left out stays.
         tree.select_none();
-        let (files, _, _) = phone_update(&mut tree, &mut rows).unwrap();
+        let (files, _, _) = phone_update(&mut tree, &mut rows).unwrap().chosen.unwrap();
         assert_eq!(files, [2_000]);
         assert!(tree.note().is_some());
+        // #2738: a folder of 2,000 given a priority is one update of the priorities alone.
+        tree.select_all();
+        let _ = phone_update(&mut tree, &mut rows);
+        let album = tree.rows()[1];
+        tree.set_priority(&[album], crate::phonefiletree::FilePriority::High);
+        let change = phone_update(&mut tree, &mut rows).unwrap();
+        assert_eq!(change.chosen, None);
+        let levels = change.priorities.unwrap();
+        assert_eq!(levels.len(), 4_000);
+        assert!(levels[2_000..].iter().all(|l| *l == 1) && levels[..2_000].iter().all(|l| *l == 0));
+        assert_eq!(phone_update(&mut tree, &mut rows), None);
+        // Saved priorities come back with the tree.
+        let again = phone_tree(&rows, &levels);
+        assert_eq!(again.priorities(), levels);
     }
 
     /// No map (or one not of this torrent): nothing from it; the window falls back to what is on

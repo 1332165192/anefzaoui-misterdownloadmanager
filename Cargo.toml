@@ -345,18 +345,20 @@ windows-link = { git = "https://github.com/anefzaoui/windows-link.git", rev = "e
 # the choice changes, its late chunks let go unwritten (#2247); and (branch mdm/utp-required)
 # `ListenerOptions::require_utp`: a start whose uTP can't bind fails instead of going on over
 # TCP alone, so MDM picks another port (#1589). Both together: branch mdm/utp-required-and-drop.
+# And, on top (branch mdm/file-priorities), each file's priority (`AddTorrentOptions::file_priorities`,
+# `ManagedTorrent::set_file_priorities`): a higher one's pieces asked for first (#2738).
 # Every crate of that repository from the same commit.
-librqbit = { git = "https://github.com/anefzaoui/rqbit.git", rev = "ce99e75b75a9d03cf4eca2ff58c58f33e7af969f" }
-librqbit-bencode = { git = "https://github.com/anefzaoui/rqbit.git", rev = "ce99e75b75a9d03cf4eca2ff58c58f33e7af969f" }
-librqbit-buffers = { git = "https://github.com/anefzaoui/rqbit.git", rev = "ce99e75b75a9d03cf4eca2ff58c58f33e7af969f" }
-librqbit-clone-to-owned = { git = "https://github.com/anefzaoui/rqbit.git", rev = "ce99e75b75a9d03cf4eca2ff58c58f33e7af969f" }
-librqbit-core = { git = "https://github.com/anefzaoui/rqbit.git", rev = "ce99e75b75a9d03cf4eca2ff58c58f33e7af969f" }
-librqbit-dht = { git = "https://github.com/anefzaoui/rqbit.git", rev = "ce99e75b75a9d03cf4eca2ff58c58f33e7af969f" }
-librqbit-lsd = { git = "https://github.com/anefzaoui/rqbit.git", rev = "ce99e75b75a9d03cf4eca2ff58c58f33e7af969f" }
-librqbit-peer-protocol = { git = "https://github.com/anefzaoui/rqbit.git", rev = "ce99e75b75a9d03cf4eca2ff58c58f33e7af969f" }
-librqbit-sha1-wrapper = { git = "https://github.com/anefzaoui/rqbit.git", rev = "ce99e75b75a9d03cf4eca2ff58c58f33e7af969f" }
-librqbit-tracker-comms = { git = "https://github.com/anefzaoui/rqbit.git", rev = "ce99e75b75a9d03cf4eca2ff58c58f33e7af969f" }
-librqbit-upnp = { git = "https://github.com/anefzaoui/rqbit.git", rev = "ce99e75b75a9d03cf4eca2ff58c58f33e7af969f" }
+librqbit = { git = "https://github.com/anefzaoui/rqbit.git", rev = "f0c851424a7a6b4f5a70fdb6e806efa990554419" }
+librqbit-bencode = { git = "https://github.com/anefzaoui/rqbit.git", rev = "f0c851424a7a6b4f5a70fdb6e806efa990554419" }
+librqbit-buffers = { git = "https://github.com/anefzaoui/rqbit.git", rev = "f0c851424a7a6b4f5a70fdb6e806efa990554419" }
+librqbit-clone-to-owned = { git = "https://github.com/anefzaoui/rqbit.git", rev = "f0c851424a7a6b4f5a70fdb6e806efa990554419" }
+librqbit-core = { git = "https://github.com/anefzaoui/rqbit.git", rev = "f0c851424a7a6b4f5a70fdb6e806efa990554419" }
+librqbit-dht = { git = "https://github.com/anefzaoui/rqbit.git", rev = "f0c851424a7a6b4f5a70fdb6e806efa990554419" }
+librqbit-lsd = { git = "https://github.com/anefzaoui/rqbit.git", rev = "f0c851424a7a6b4f5a70fdb6e806efa990554419" }
+librqbit-peer-protocol = { git = "https://github.com/anefzaoui/rqbit.git", rev = "f0c851424a7a6b4f5a70fdb6e806efa990554419" }
+librqbit-sha1-wrapper = { git = "https://github.com/anefzaoui/rqbit.git", rev = "f0c851424a7a6b4f5a70fdb6e806efa990554419" }
+librqbit-tracker-comms = { git = "https://github.com/anefzaoui/rqbit.git", rev = "f0c851424a7a6b4f5a70fdb6e806efa990554419" }
+librqbit-upnp = { git = "https://github.com/anefzaoui/rqbit.git", rev = "f0c851424a7a6b4f5a70fdb6e806efa990554419" }
 # librqbit's uTP (#1384) as merged upstream after 0.7.0, until a release has it
 # (ikatson/librqbit-utp#3, #4): on Windows, one packet sent to a closed port (or one oversized
 # datagram) no longer stops uTP for the whole session, and ringbuf 0.5.
