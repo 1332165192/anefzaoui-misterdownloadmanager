@@ -210,6 +210,7 @@ kernel32.dll	IsDebuggerPresent	4.0	docs: sdk-api-src/content/debugapi/nf-debugap
 kernel32.dll	IsProcessorFeaturePresent	5.0	docs: sdk-api-src/content/processthreadsapi/nf-processthreadsapi-isprocessorfeaturepresent.md (Windows 2000 Professional [desktop apps | UWP apps])
 kernel32.dll	IsThreadAFiber	6.0	docs: sdk-api-src/content/fibersapi/nf-fibersapi-isthreadafiber.md (Windows Vista [desktop apps | UWP apps])
 kernel32.dll	IsValidCodePage	5.0	docs: sdk-api-src/content/winnls/nf-winnls-isvalidcodepage.md (Windows 2000 Professional [desktop apps | UWP apps])
+kernel32.dll	IsWow64Process	5.1	docs: sdk-api-src/content/wow64apiset/nf-wow64apiset-iswow64process.md (Windows Vista, Windows XP with SP2 [desktop apps | UWP apps])
 kernel32.dll	LCMapStringW	5.0	docs: sdk-api-src/content/winnls/nf-winnls-lcmapstringa.md (Windows 2000 Professional [desktop apps only])
 kernel32.dll	LeaveCriticalSection	5.1	docs: sdk-api-src/content/synchapi/nf-synchapi-leavecriticalsection.md (Windows XP [desktop apps | UWP apps])
 kernel32.dll	LoadLibraryA	5.1	docs: sdk-api-src/content/libloaderapi/nf-libloaderapi-loadlibrarya.md (Windows XP [desktop apps only])

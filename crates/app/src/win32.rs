@@ -9298,6 +9298,34 @@ pub fn graphics_drivers() -> Option<Vec<(String, String, bool)>> {
     }
 }
 
+/// Tests only: the processor time the calling thread has used so far (user and kernel). A test
+/// that bounds how much work something is measures this, not the clock: on a busy computer the
+/// thread waits for a processor, and the clock counts that wait too.
+#[cfg(test)]
+pub fn thread_cpu_time() -> std::time::Duration {
+    use windows_sys::Win32::Foundation::FILETIME;
+    use windows_sys::Win32::System::Threading::{GetCurrentThread, GetThreadTimes};
+    let zero = FILETIME {
+        dwLowDateTime: 0,
+        dwHighDateTime: 0,
+    };
+    let (mut created, mut exited, mut kernel, mut user) = (zero, zero, zero, zero);
+    // SAFETY: the pseudo-handle of the calling thread, never closed; four FILETIMEs to fill.
+    let ok = unsafe {
+        GetThreadTimes(
+            GetCurrentThread(),
+            &mut created,
+            &mut exited,
+            &mut kernel,
+            &mut user,
+        )
+    };
+    assert!(ok != 0, "{}", std::io::Error::last_os_error());
+    let ticks = |t: FILETIME| (u64::from(t.dwHighDateTime) << 32) | u64::from(t.dwLowDateTime);
+    // In units of 100 ns.
+    std::time::Duration::from_nanos((ticks(kernel) + ticks(user)) * 100)
+}
+
 /// Windows' clipboard sequence number: it changes each time the clipboard does, and asking for
 /// it neither opens the clipboard nor waits for its owner (clipboard.rs: the watch for copied
 /// links reads the clipboard only when it changed).
@@ -9314,7 +9342,9 @@ pub fn clipboard_sequence() -> u32 {
 /// reads and writes with the real clipboard functions, arboard's and MDM's own, and the person's
 /// clipboard is neither read nor written. Without a name, Windows makes (or opens) the window
 /// station of the logon session, `Service-0x0-…$`, which shows nothing and whose clipboard no
-/// program of the person's uses; the tests that use it run one at a time.
+/// program of the person's uses (a window station with a name of its own is refused to a
+/// standard user). Every such test process of the session shares it, those of another test run
+/// at the same time (another checkout) too, so they take turns ([`SessionTurn`]).
 ///
 /// [`in_private_clipboard`]: private_clipboard::in_private_clipboard
 #[cfg(test)]
@@ -9475,19 +9505,62 @@ pub mod private_clipboard {
         }
     }
 
+    /// One test process at a time on the logon session's window station, of every test run on
+    /// this computer: its clipboard is the one they all use. Without it two test runs at once (two
+    /// checkouts) opened that clipboard in turn, and arboard gives up after five tries 5 ms
+    /// apart: on a busy computer, where the process that has it open waits seconds for a
+    /// processor, a write failed and the clipboard test with it. A mutex of the session, held
+    /// until dropped (or the process ends: Windows then gives it to the next).
+    struct SessionTurn(windows_sys::Win32::Foundation::HANDLE);
+
+    impl SessionTurn {
+        fn take() -> Self {
+            use windows_sys::Win32::Foundation::{WAIT_ABANDONED, WAIT_OBJECT_0};
+            use windows_sys::Win32::System::Threading::{
+                CreateMutexW, INFINITE, WaitForSingleObject,
+            };
+            let name = wide("Local\\mdm-test-private-clipboard");
+            // SAFETY: a NUL-terminated name, no security attributes, not owned at once; the
+            // handle is checked, and closed on drop.
+            let mutex = unsafe { CreateMutexW(std::ptr::null(), 0, name.as_ptr()) };
+            assert!(
+                !mutex.is_null(),
+                "no mutex: {}",
+                std::io::Error::last_os_error()
+            );
+            // SAFETY: the mutex just opened. Waits for the test before it, however long it
+            // takes: it ends, or its process does.
+            let waited = unsafe { WaitForSingleObject(mutex, INFINITE) };
+            assert!(
+                waited == WAIT_OBJECT_0 || waited == WAIT_ABANDONED,
+                "mutex not taken ({waited}): {}",
+                std::io::Error::last_os_error()
+            );
+            SessionTurn(mutex)
+        }
+    }
+
+    impl Drop for SessionTurn {
+        fn drop(&mut self) {
+            use windows_sys::Win32::Foundation::CloseHandle;
+            use windows_sys::Win32::System::Threading::ReleaseMutex;
+            // SAFETY: the mutex this thread took in `take`, released and closed once.
+            unsafe {
+                ReleaseMutex(self.0);
+                CloseHandle(self.0);
+            }
+        }
+    }
+
     /// Run `body` in a clipboard of its own: the test (`test`, its path in the crate as `cargo
     /// test` names it) runs again in a process of its own, which moves to a new window station
     /// first ([`PrivateClipboard`]), and passes when `body` passed there.
     pub fn in_private_clipboard(test: &str, body: impl FnOnce(&PrivateClipboard)) {
         if std::env::var_os(CHILD).is_some() {
+            let _turn = SessionTurn::take();
             body(&PrivateClipboard::enter());
             return;
         }
-        // One at a time: they share the logon session's window station, and its clipboard.
-        static ONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
-        let _one = ONE
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let exe = std::env::current_exe().expect("the test program");
         let out = std::process::Command::new(exe)
             .args([test, "--exact", "--nocapture", "--test-threads=1"])

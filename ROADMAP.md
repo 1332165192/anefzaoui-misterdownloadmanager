@@ -198,6 +198,9 @@ Everything below ships together, in version 0.5.0.
 - ✅ The Linux test machine also has KDE Plasma, Cinnamon and XFCE copies, which test a build
   without making it; store packages and theme windows are checked there too (part of
   [#164](https://github.com/anefzaoui/misterdownloadmanager/issues/164))
+- ✅ The lab's VM helper takes the machine's name (`vm.ps1 -Vm mdm-ubuntu-2 ...`), so several Linux
+  test machines run side by side, each a linked clone with its own hostname (part of
+  [#164](https://github.com/anefzaoui/misterdownloadmanager/issues/164))
 - ✅ Firefox: reading the browser's proxy (#42) is an opt-in, a switch in the extension's popup, so
   the extension's update asks for no new permission; a VPN add-on's proxy goes with the downloads
   taken before Firefox's file dialog too, and addresses on this computer skip the proxy, as in
@@ -583,6 +586,21 @@ Bug fixes from the first days of 0.5.0, a Safari extension, and more file types.
 
 Everything below ships together, in version 0.6.0, the next release.
 
+- ✅ A Windows Internet Shortcut (`.url`) dropped on the window or the drop target downloads the
+  address it holds, as a dropped link does
+  ([#2684](https://github.com/anefzaoui/misterdownloadmanager/issues/2684))
+- ✅ Linux (X11, XWayland): a maximized window brought back from the tray is maximized again, a start keeps it maximized on GNOME and KDE Plasma too, and a restart keeps the window where it was ([#2418](https://github.com/anefzaoui/misterdownloadmanager/issues/2418))
+- ✅ Tests: the aria2 RPC tests give the app a port no other connection can take before it
+  listens, wait until the app says it listens instead of polling, and always end the MDM they
+  started, also when a check fails
+- ✅ Tests: the engine's memory test checks the memory held for the disk while the disk holds
+  the writes, and the whole download against the larger budget a flush of its own may use, so
+  a slower machine whose flush runs during the download no longer fails it
+- ✅ Tests: four app tests that failed now and then on a busy computer no longer depend on its
+  speed. The list of thousands of downloads and the torrent of 1,500 files already there count
+  the work they bound (processor time, paths resolved) instead of timing it; the video look-up's
+  two readings are put in order by the test itself, not by sleeps; and the clipboard test takes
+  turns with other test runs on the same computer and stops only when it stops making progress
 - ✅ Windows: the helper programs (the command line's launcher, the MCP server, the browser connection) show MDM's icon and version, not Windows' plain one ([#2728](https://github.com/anefzaoui/misterdownloadmanager/issues/2728))
 - ✅ Browser add-on: the Download video button over a YouTube video embedded in a page that lays
   a layer of its own over the player (a webinar room's recorded class), naming that video with
