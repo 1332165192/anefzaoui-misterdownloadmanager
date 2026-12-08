@@ -2,8 +2,8 @@
 software renderer it offers where no graphics card draws (crates/tools/src/mesa.rs, #476), and
 of the yt-dlp (with QuickJS) its Windows 7 build installs (crates/tools/src/win7.rs).
 
-MDM installs its own ffmpeg build (#2316: tools/ffmpeg/build.sh, built by
-.github/workflows/ffmpeg.yml and published with each release of MDM, the list's `own` lines), and
+MDM installs its own ffmpeg build (#2316, the list's `own` lines: built from FFmpeg's signed
+release source with only what MDM uses, and published, by github.com/anefzaoui/mdm-ffmpeg), and
 MDMs from before it BtbN's builds (github.com/BtbN/FFmpeg-Builds, the `build` lines), but only
 when the zip's SHA-256 is in this list, signed with MDM's release key. Nothing a release says is
 trusted on its own: the list is made from builds downloaded (or built) and hashed here. Mesa's llvmpipe the
@@ -17,7 +17,7 @@ only as this list names them.
     python tools/release/ffmpeg_list.py make autobuild-2026-10-31-12-59
     python tools/release/ffmpeg_list.py mesa mdm-26.3.1-1
     python tools/release/ffmpeg_list.py ytdlp-win7 yt-dlp-2026.12.06
-    python tools/release/ffmpeg_list.py own --dist <folder of mdm-ffmpeg-*.zip> --tag v0.6.0
+    python tools/release/ffmpeg_list.py own 9.1-20261207
     python tools/release/ffmpeg_list.py sign        # the maintainer, with MDM's release key
     python tools/release/ffmpeg_list.py verify
 
@@ -49,12 +49,14 @@ ytdlp-win7 TAG
            qjs.exe, QuickJS-NG for YouTube, and whatever else the release brings, all installed
            side by side), with a new sequence number (the other lines kept). A new release of it
            is a new list, nothing in MDM itself: run it again.
-own        The list's `own` lines, for MDM's own builds: each mdm-ffmpeg-<ffmpeg version>-<MDM
-           build>-<win64|winarm64|win32>.zip in --dist, hashed, at its address in MDM's release
-           --tag, with a new sequence number (the `build`, Mesa and `helper` lines kept). release.yml runs
-           it on the zips ffmpeg.yml built and tested, as it publishes them. Between releases (a
-           newer `make` or `mesa`), run it again on the latest release's zips
-           (gh release download <tag> -p "mdm-ffmpeg-*"), or the new list names none of them.
+own TAG    The list's `own` lines, for MDM's own ffmpeg: anefzaoui/mdm-ffmpeg's release TAG
+           (<ffmpeg major.minor>-<build>, 9.1-20261207), each of its Windows zips
+           (mdm-ffmpeg-<version>-<build>-<win64|winarm64|win32>.zip) downloaded and checked
+           against the release's SHA256SUMS.txt, GitHub's own digest, and GitHub's build
+           attestation (gh attestation verify, when gh is installed; --no-attestation to skip it):
+           any difference stops here. Writes one line per processor with a new sequence number
+           (the `build`, Mesa and `helper` lines kept). A new release there is a new list,
+           nothing in MDM itself: run it again, review, commit.
 sign       Signs the list with gpg as MDM's release key (--local-user, its fingerprint by
            default), from the keyring of whoever runs it, into ffmpeg-builds.txt.sig; then
            verify. This script never reads a key file.
@@ -109,6 +111,8 @@ BUILDS = [("windows", "x86_64", "win64"), ("windows", "aarch64", "winarm64")]
 OWN_BUILDS = [("windows", "x86_64", "win64"), ("windows", "aarch64", "winarm64"),
               ("windows", "x86", "win32")]
 MDM_REPO = "anefzaoui/misterdownloadmanager"
+# MDM's own ffmpeg builds (`own` lines): built and published there.
+OWN_REPO = "anefzaoui/mdm-ffmpeg"
 AGENT = "mdm-ffmpeg-list"
 # MDM's own build of Mesa's llvmpipe: pal1000's mesa-dist-win (MIT, its credit kept), made to
 # build llvmpipe alone, for Windows 7 and later, one archive per processor
@@ -124,8 +128,8 @@ MESA_BUILDS = [
 ]
 HEADER = (
     "# The ffmpeg builds Mister Download Manager installs: its own (`own` lines, built by\n"
-    "# tools/ffmpeg/build.sh), else BtbN's LGPL shared builds (`build` lines, what MDMs from\n"
-    "# before its own take), each hashed by tools/release/ffmpeg_list.py. MDM installs one\n"
+    "# github.com/anefzaoui/mdm-ffmpeg), else BtbN's LGPL shared builds (`build` lines, what\n"
+    "# MDMs from before their own take), each hashed by tools/release/ffmpeg_list.py. MDM installs one\n"
     "# only when this list carries MDM's release key's signature (ffmpeg-builds.txt.sig) and\n"
     "# the zip's SHA-256 is the one below, and never takes a list older than one it has seen.\n"
     "# The `mesa` lines: Mesa's software renderer (llvmpipe), which MDM offers where no graphics\n"
@@ -279,30 +283,60 @@ def own_version(name, build):
 
 
 def own(args):
-    dist = Path(args.dist)
+    tag = args.tag
+    if not re.fullmatch(r"\d+\.\d+-\d{8}", tag):
+        sys.exit(f"{tag}: not a release of {OWN_REPO} (<ffmpeg major.minor>-<YYYYMMDD>)")
+    token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
+    with get(f"https://api.github.com/repos/{OWN_REPO}/releases/tags/{tag}", token) as resp:
+        release = json.load(resp)
+    if release.get("draft") or release.get("prerelease"):
+        sys.exit(f"{OWN_REPO} {tag} is a draft or a pre-release")
+    assets = {a["name"]: a for a in release["assets"]}
+    if "SHA256SUMS.txt" not in assets:
+        sys.exit(f"{OWN_REPO} {tag} has no SHA256SUMS.txt")
+    with get(assets["SHA256SUMS.txt"]["browser_download_url"]) as resp:
+        published = {}
+        for line in resp.read().decode().splitlines():
+            parts = line.split()
+            if len(parts) == 2:
+                published[parts[1].lstrip("*")] = parts[0].lower()
+    work = Path(args.work) if args.work else Path(tempfile.mkdtemp(prefix="ffmpeg-own-"))
+    work.mkdir(parents=True, exist_ok=True)
     lines = []
-    for os_name, arch, build in OWN_BUILDS:
-        found = [(own_version(p.name, build), p) for p in sorted(dist.glob(f"mdm-ffmpeg-*-{build}.zip"))]
-        found = [(v, p) for v, p in found if v]
-        if len(found) > 1:
-            sys.exit(f"{dist}: more than one build for {build}: {', '.join(p.name for _, p in found)}")
-        if not found:
-            print(f"warning: {dist} has no build for {build}", file=sys.stderr)
-            continue
-        version, path = found[0]
-        sha = hashlib.sha256(path.read_bytes()).hexdigest()
-        url = f"https://github.com/{args.repo}/releases/download/{args.tag}/{path.name}"
-        print(f"{os_name} {arch}: {path.name} ({path.stat().st_size / 1e6:.1f} MB)")
-        lines.append(f"own {os_name} {arch} {version} {sha} {url}")
-    if not lines:
-        sys.exit(f"{dist} has no mdm-ffmpeg-*.zip")
+    try:
+        for os_name, arch, build in OWN_BUILDS:
+            name = f"mdm-ffmpeg-{tag}-{build}.zip"
+            version = own_version(name, build)
+            if name not in assets or not version:
+                sys.exit(f"{OWN_REPO} {tag} has no {name}")
+            asset = assets[name]
+            print(f"{os_name} {arch}: {name} ({asset['size'] / 1e6:.1f} MB)")
+            got = work / name
+            sha = download(asset["browser_download_url"], got)
+            if published.get(name) != sha:
+                sys.exit(f"{name}: SHA-256 {sha}, its release's SHA256SUMS.txt says {published.get(name)}")
+            digest = (asset.get("digest") or "").removeprefix("sha256:")
+            if digest != sha:
+                sys.exit(f"{name}: SHA-256 {sha}, GitHub's digest says {digest or 'nothing'}")
+            if got.stat().st_size != asset["size"]:
+                sys.exit(f"{name}: {got.stat().st_size} bytes, GitHub says {asset['size']}")
+            if args.attestation:
+                ok = attested(got, OWN_REPO)
+                if ok is None:
+                    sys.exit("gh isn't installed: it checks GitHub's build attestation (--no-attestation to skip)")
+                if not ok:
+                    sys.exit(f"{name}: GitHub's attestation doesn't say {OWN_REPO}'s workflow built it")
+            lines.append(f"own {os_name} {arch} {version} {sha} {asset['browser_download_url']}")
+    finally:
+        if not args.work:
+            shutil.rmtree(work, ignore_errors=True)
     sequence = args.sequence or int(datetime.datetime.now(datetime.UTC).strftime("%Y%m%d%H%M"))
     out = Path(args.list)
     kinds = existing(out)
     if not kinds["build"]:
         sys.exit(f"{out} has no BtbN builds (what MDMs from before their own take): make it first")
     kinds["own"] = lines
-    kinds["from-own"] = [f"# MDM's own from {args.repo}, release {args.tag}."]
+    kinds["from-own"] = [f"# MDM's own from {OWN_REPO}, release {tag}."]
     write_list(out, kinds, sequence)
     print(f"wrote {out} (sequence {sequence}); review it, then sign it: ffmpeg_list.py sign")
 
@@ -590,12 +624,13 @@ def main():
     w.add_argument("--out", help=f"the list to write them in (default: {LIST.relative_to(ROOT)})")
     w.add_argument("--work", help="keep the downloaded files in this folder")
     w.set_defaults(run=ytdlp_win7)
-    o = sub.add_parser("own", help="the list's lines for MDM's own builds (tools/ffmpeg)")
-    o.add_argument("--dist", required=True, help="the folder holding the mdm-ffmpeg-*.zip")
-    o.add_argument("--tag", required=True, help="MDM's release they are published with")
-    o.add_argument("--repo", default=MDM_REPO, help=f"its repository (default: {MDM_REPO})")
+    o = sub.add_parser("own", help=f"the list's lines for MDM's own ffmpeg, from {OWN_REPO}")
+    o.add_argument("tag", help=f"{OWN_REPO}'s release, <ffmpeg major.minor>-<YYYYMMDD>")
     o.add_argument("--list", default=str(LIST), help="the list to write them in")
     o.add_argument("--sequence", type=int, help="its sequence number (default: now, UTC)")
+    o.add_argument("--work", help="keep the downloaded zips in this folder")
+    o.add_argument("--no-attestation", dest="attestation", action="store_false",
+                   help="don't check GitHub's build attestation (gh)")
     o.set_defaults(run=own)
     for name, run in (("sign", sign), ("verify", verify)):
         s = sub.add_parser(name)

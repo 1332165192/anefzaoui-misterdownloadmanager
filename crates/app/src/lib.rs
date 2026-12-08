@@ -30,6 +30,8 @@ mod extension;
 mod extractq;
 mod fileclip;
 mod fileicons;
+mod filematch;
+mod filetreeview;
 mod find;
 mod finish;
 mod freshlink;
@@ -89,6 +91,7 @@ mod settingsio;
 // Each setting's name and its value in words, for the import review (#1891).
 mod settingsnames;
 mod sharecap;
+mod sharelimits;
 // The offer of Mesa's software renderer (#476): Windows only, where WARP draws without a card;
 // Linux and macOS have their own software OpenGL.
 mod moved;
