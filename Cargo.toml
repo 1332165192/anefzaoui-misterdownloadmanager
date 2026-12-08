@@ -56,7 +56,7 @@ dirs = "7.0.0"
 # Gzipped IP blocklists, read to convert them for librqbit (crates/torrent blocklist.rs).
 flate2 = "1.1.10"
 arboard ={ version = "3.7.0", default-features = false }
-windows-sys = { version = "0.61.2", features = [
+windows-sys = { version = "0.101.0", features = [
     "Win32_Foundation",
     "Win32_Globalization",
     "Win32_Graphics_Dwm",
