@@ -15200,6 +15200,7 @@ impl App {
             if let Some(h) = self.main_hwnd {
                 let m = crate::win32::max_button_state(h);
                 caption::frame_maximize(m.hot, m.pressed);
+                caption::frame_border(crate::win32::border_over_client(h));
             }
             let buttons = [
                 (CaptionButton::Close, true),

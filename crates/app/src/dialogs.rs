@@ -1075,6 +1075,11 @@ pub fn drawn_title(
         let m = crate::win32::max_button_state(h);
         crate::winui::caption::frame_maximize(m.hot, m.pressed);
     }
+    // The faces its buttons show at rest stay clear of the window's border.
+    #[cfg(windows)]
+    if let Some(h) = hwnd {
+        crate::winui::caption::frame_border(crate::win32::border_over_client(h));
+    }
     let bar = crate::winui::caption::title_bar(ui, rect, title, buttons);
     #[cfg(windows)]
     if let Some(hwnd) = hwnd {

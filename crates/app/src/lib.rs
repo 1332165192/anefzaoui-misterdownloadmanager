@@ -7,6 +7,7 @@ mod browsericons;
 mod categories;
 mod checksum;
 mod chrome;
+mod chromespec;
 mod clipbatch;
 mod clipboard;
 mod clock;
@@ -214,6 +215,21 @@ pub fn offscreen() -> bool {
 pub fn test_active() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| std::env::var_os("MDM_TEST_ACTIVE").is_some())
+}
+
+/// Pictures (MDM_TEST_CAPTION_STATE, e.g. `hover:close,pressed:maximize`): the drawn title bars'
+/// buttons painted as under the pointer or pressed, though no pointer reaches a window off the
+/// screens (the theme matrix's hover and pressed rows). Painting only: nothing is clicked. The
+/// buttons: `close`, `maximize`, `minimize`, `tray`; read once.
+pub fn test_caption_state() -> &'static [(String, String)] {
+    static SET: std::sync::OnceLock<Vec<(String, String)>> = std::sync::OnceLock::new();
+    SET.get_or_init(|| {
+        let v = std::env::var("MDM_TEST_CAPTION_STATE").unwrap_or_default();
+        v.split(',')
+            .filter_map(|s| s.trim().split_once(':'))
+            .map(|(state, button)| (state.trim().to_owned(), button.trim().to_owned()))
+            .collect()
+    })
 }
 
 /// The clipboard's text, if any. Never read in an off-screen run ([`offscreen`]): its windows

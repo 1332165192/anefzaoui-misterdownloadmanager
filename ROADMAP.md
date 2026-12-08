@@ -731,6 +731,15 @@ Everything below ships together, in version 0.6.0, the next release.
 - ✅ Windows 7 without a graphics driver: Mesa's software renderer (llvmpipe) offered, installed
   and drawn with, as on Windows 10 and 11, on 64-bit and 32-bit Windows 7
   ([#2651](https://github.com/anefzaoui/misterdownloadmanager/issues/2651))
+- ✅ Windows 7 with its Basic or Classic theme (no desktop composition): the windows whose title bar MDM draws
+  have a one-pixel border, as on Windows 10 and 11, instead of a light 7-pixel band down three sides, and
+  resize from every edge ([#2733](https://github.com/anefzaoui/misterdownloadmanager/issues/2733))
+- ✅ Drawn title bars: caption buttons on whole pixels at every scale, Metro's inside the
+  window's border (Metro's Close no longer a pixel higher and farther out)
+  ([#2729](https://github.com/anefzaoui/misterdownloadmanager/issues/2729))
+- ✅ Themes: the title bar in the theme file (`[chrome]`): buttons' sizes, places and colours per
+  state, from a preset; the Windows 11 and Metro buttons' colours first, the other looks next
+  (part of [#2729](https://github.com/anefzaoui/misterdownloadmanager/issues/2729))
 - ✅ Every theme's title bar and frame reviewed at once: one command takes every theme light and
   dark at each scale, and shows what a change did to each window's corners and caption buttons
   against the build before it (part of [#2729](https://github.com/anefzaoui/misterdownloadmanager/issues/2729))
