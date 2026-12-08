@@ -56,7 +56,7 @@ dirs = "7.0.0"
 # Gzipped IP blocklists, read to convert them for librqbit (crates/torrent blocklist.rs).
 flate2 = "1.1.10"
 arboard ={ version = "3.7.0", default-features = false }
-windows-sys = { version = "0.61.2", features = [
+windows-sys = { version = "0.101.0", features = [
     "Win32_Foundation",
     "Win32_Globalization",
     "Win32_Graphics_Dwm",
@@ -317,13 +317,17 @@ overflow-checks = false
 # Windows 7's build (docs/windows-7.md): windows-link, through which windows-rs (windows-core,
 # windows-result...) names each function's DLL, with one change that acts on Rust's win7 targets
 # only: what it links from Windows 8's combase.dll comes from ole32.dll, which Windows 7 has.
-# 0.2.1, the one version in the tree, from the owner's fork anefzaoui/windows-link (branch
-# mdm-win7: the published crate, then the patch; its README says more), pinned by commit.
+# The tree has two versions, each from the owner's fork anefzaoui/windows-link, pinned by commit
+# (the published crate, then the patch; each branch's README says more): 0.2.1 (branch mdm-win7)
+# for the windows-rs crates still on it, and 0.101.0 (branch mdm-win7-0.101) for windows-sys 0.101,
+# MDM's own calls. A patch reaches only the versions semver-compatible with its own, hence one
+# entry per version (the second renamed, as Cargo asks).
 # A [patch] can't be limited to one target: it is compiled into every build, Windows 10 and 11,
-# Linux and macOS too (where the macro expands as windows-link's own). CI checks that the pinned
+# Linux and macOS too (where the macro expands as windows-link's own). CI checks that each pinned
 # commit's crate is the published one (its .crate file's SHA-256 as Cargo.lock had it) with that
-# one change and nothing else (tools/win7/check_windows_link.py, which names the same commit).
+# one change and nothing else (tools/win7/check_windows_link.py, which names the same commits).
 windows-link = { git = "https://github.com/anefzaoui/windows-link.git", rev = "e2d5bea2b4d391d0a430a4fd69c07441c6535126" }
+windows-link-0101 = { git = "https://github.com/anefzaoui/windows-link.git", rev = "0897c4e949e92f18c1419238f69b33a4b3250190", package = "windows-link" }
 # librqbit 9.1.0 with per-torrent rate limits that change while a torrent runs (#39), and a
 # magnet lookup's progress counted (#92), and every socket bound to one address (`bind_ip`,
 # #143), and every HTTP client of a session built through MDM's TLS setup (`configure_http_client`:

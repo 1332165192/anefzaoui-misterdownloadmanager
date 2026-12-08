@@ -306,7 +306,8 @@ pub fn remove_owned_torrent_file(
             return Ok(true);
         }
         let first = std::io::Error::last_os_error();
-        let info = FILE_DISPOSITION_INFO { DeleteFile: true };
+        // DeleteFile is a BOOLEAN (one byte, u8 in windows-sys), as in the SDK.
+        let info = FILE_DISPOSITION_INFO { DeleteFile: 1 };
         // SAFETY: as above, for the older structure.
         if unsafe {
             SetFileInformationByHandle(
@@ -6003,8 +6004,9 @@ pub fn high_contrast_colors() -> Option<[egui::Color32; 6]> {
 /// "hibernate"). `force`: don't let programs delay it. False when Windows refused.
 pub fn sleep(force: bool) -> bool {
     use windows_sys::Win32::System::Power::SetSuspendState;
-    // SAFETY: a plain call; FALSE / force / FALSE (no wake events disabled).
-    unsafe { SetSuspendState(false, force, false) }
+    // SAFETY: a plain call; FALSE / force / FALSE (no wake events disabled). Each is a BOOLEAN
+    // (one byte, u8 in windows-sys), the result too.
+    unsafe { SetSuspendState(0, u8::from(force), 0) != 0 }
 }
 
 /// Is this screen point (a saved window's corner, in points) on a monitor now? A window put
