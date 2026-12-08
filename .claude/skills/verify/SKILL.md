@@ -46,6 +46,7 @@ cargo fmt --all
 cargo clippy --all-targets -- -D warnings
 cargo test -p <every crate the diff touches>
 python tools/ci/lint_rules.py --base origin/main   # review catches as rules (CI runs it too)
+typos website docs README.md CHANGELOG.md   # docs and website spelling (the Docs workflow; words in .typos.toml)
 python tools/i18n/extract.py            # after any new user-visible text; then translate
 python tools/extension/locales.py       # after any add-on text; git diff --exit-code -- extension/_locales
 node tools/extension/test.mjs           # any change under extension/
@@ -53,7 +54,9 @@ tools/dev/check-cross.ps1               # clippy for Linux and macOS from Window
 ```
 
 A test that fails now and then is a bug: never rerun it until it passes, never add a sleep or
-skip it. Find why, or delete it and say why in the PR.
+skip it. Find why, or delete it and say why in the PR. A new or changed test is run 10 times
+before the push, as CI's `flaky` job will (it runs on Linux):
+`python tools/ci/changed_tests.py --base origin/main --runs 10`.
 
 ## 2. Run it for real
 
@@ -187,6 +190,10 @@ The PR body ends its verification part with two lines:
 Verified: <how: real window / e2e in Chrome, Firefox / Linux test machine / labserver / tests only>
 Not verified: <what wasn't: an OS, a setup, a screen reader, a real site> (or "nothing left")
 ```
+
+An agent's PR names its issues with `Refs #N`, never `Fixes #N`, `Closes #N` or `Resolves #N`:
+those close the issue at the merge, before the fix is checked with its reporter. The maintainer
+closes it after merging, with a note. CI fails an agent's PR that uses them (`pr-refs`).
 
 ## 5. Three strikes
 

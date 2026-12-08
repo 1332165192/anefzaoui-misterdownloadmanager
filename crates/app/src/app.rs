@@ -630,6 +630,9 @@ enum Cmd {
     TorrentInOrder,
     TorrentEndsFirst,
     TorrentAddTrackers,
+    /// Right-click → Torrent → Share limits... (#2738): its own share limits and what happens
+    /// when one is reached.
+    TorrentShareLimits,
     TorrentFiles,
     /// Right-click → Torrent → Details... (#2800): the torrent's window (its progress window), finished
     /// or not; on a phone its page.
@@ -1459,6 +1462,47 @@ fn minimize_watch() -> egui::Id {
 /// before it shows minimized.
 const TRAY_GRACE: Duration = Duration::from_secs(30);
 
+/// The main window's place as saved (`App::remember_layout`): the top-left corner of its frame,
+/// where the start puts it back (lib.rs, `with_position`, which X11's window managers read as
+/// the frame's place). Its client area's place less the frame around it (`frame`, as the window
+/// manager says it) where that is known, else egui's outer position: on GNOME, some starts read
+/// that as the client area's place (winit's copy of the frame at 0), and each such start moved
+/// the window down by its title bar (#2418).
+fn frame_origin(outer: egui::Pos2, inner: egui::Pos2, frame: Option<egui::Vec2>) -> egui::Pos2 {
+    frame.map_or(outer, |f| inner - f)
+}
+
+/// Linux, X11 and XWayland: the window manager's frame around the main window (left and top, in
+/// points at `ppp`) for its `inner` and `outer` rects, for [`frame_origin`]. `kept` holds the last
+/// one the window manager said, used while the rects stay the same; else read (`read`,
+/// `unix::main_window_frame`). Only a frame the window manager said is kept: a window not
+/// managed yet reads as in no frame, and an error as unknown, for that look only (kept, such a
+/// reading was saved as the place for as long as the window didn't move, #2418).
+#[cfg(target_os = "linux")]
+fn main_frame(
+    kept: &mut Option<(egui::Rect, egui::Rect, egui::Vec2)>,
+    inner: egui::Rect,
+    outer: egui::Rect,
+    ppp: f32,
+    read: impl FnOnce() -> Option<crate::unix::MainFrame>,
+) -> Option<egui::Vec2> {
+    if let Some((i, o, frame)) = *kept
+        && i == inner
+        && o == outer
+    {
+        return Some(frame);
+    }
+    *kept = None;
+    match read()? {
+        crate::unix::MainFrame::Said(left, top) => {
+            let frame = egui::vec2(left as f32, top as f32) / ppp;
+            *kept = Some((inner, outer, frame));
+            Some(frame)
+        }
+        crate::unix::MainFrame::Unframed => Some(egui::Vec2::ZERO),
+    }
+}
+
 /// How long after the main window loses focus a tray toggle still counts it as in
 /// front (#520): clicking the icon makes the taskbar the foreground window first,
 /// so `focused` is always false by the time Toggle runs on Windows. Unknown focus
@@ -1641,6 +1685,15 @@ pub struct App {
     a11y_lang: &'static str,
     /// Maximized as last seen (the saved size is the restored window's, not the screen's).
     maximized: Option<bool>,
+    /// Linux, X11 and XWayland: the main window was left maximized; it is maximized again at the
+    /// first frame, once the window manager has it (`unix::remaximize_main_window`, #2418).
+    #[cfg(target_os = "linux")]
+    remaximize_at_start: bool,
+    /// Linux: the main window waited to be maximized again when the layout was last looked at
+    /// (`remember_layout`): the frame after the wait ends is skipped too, as its reading of the
+    /// window was taken before the wait ended.
+    #[cfg(target_os = "linux")]
+    remaximize_seen: bool,
     all_open: bool,
     unfinished_open: bool,
     finished_open: bool,
@@ -1851,6 +1904,8 @@ pub struct App {
     phone_new_queue: Option<(crate::phonekit::Dialog, Vec<u64>)>,
     /// Right-click → Torrent → Add trackers… (#39).
     add_trackers: Option<crate::torrentdlg::AddTrackers>,
+    /// Right-click → Torrent → Share limits... (#2738).
+    share_limits: Option<crate::sharelimits::ShareLimits>,
     torrent_files: Option<crate::torrentfiles::TorrentFiles>,
     /// RSS feeds and their download rules (#39, rss.rs), kept in rss.json; the window; the
     /// feeds being fetched; what the fetches and look-ups sent back (`rss_tick`).
@@ -2072,6 +2127,11 @@ pub struct App {
     zoom: f32,
     /// The main window was brought inside the screen after the start (scale::fit_window).
     fitted: bool,
+    /// Linux, X11 and XWayland: the window manager's frame around the main window (left and
+    /// top, in points) as it said it for these inner and outer rects ([`main_frame`],
+    /// `remember_layout`): read again when they change, or when it hadn't said.
+    #[cfg(target_os = "linux")]
+    frame_read: Option<(egui::Rect, egui::Rect, egui::Vec2)>,
     /// View → Theme's choices (#45), and the number of the theme watcher's answer they come from
     /// (`lookwatch::theme_files`: taken again when it changes).
     theme_list: Vec<crate::themefile::Entry>,
@@ -2266,6 +2326,62 @@ fn torrent_file_path(s: &str) -> bool {
         Ok(u) => u.scheme().len() == 1,
         Err(_) => true,
     }
+}
+
+/// The most of a .url file read: Explorer's own are a few lines, so a file grown past this is
+/// not one, and is not read on the window's thread.
+const SHORTCUT_LIMIT: u64 = 64 * 1024;
+
+/// The address a Windows Internet Shortcut (.url) dropped on MDM names (#2684): read from its
+/// `[InternetShortcut]` section, to go the way a dropped link does. `None`: not a .url file,
+/// one that can't be read, or one with no address in it, so the file itself goes on as before.
+fn shortcut_address(s: &str) -> Option<String> {
+    use std::io::Read as _;
+    let path = std::path::Path::new(s.trim().trim_matches('"'));
+    if !path
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("url"))
+    {
+        return None;
+    }
+    let mut bytes = Vec::new();
+    std::fs::File::open(path)
+        .ok()?
+        .take(SHORTCUT_LIMIT + 1)
+        .read_to_end(&mut bytes)
+        .ok()?;
+    if bytes.len() as u64 > SHORTCUT_LIMIT {
+        return None;
+    }
+    let url = internet_shortcut_url(&crate::transfer::list_text(&bytes))?;
+    // Only an address MDM downloads (http, https, ftp, a magnet link). Anything else in a
+    // shortcut (a `file://` link, a path on this computer) is ignored, as before (#2684): a
+    // shortcut never stands in for a local list or .torrent file nobody dropped.
+    let downloadable = url::Url::parse(&url).is_ok_and(|u| mdm_engine::supported(&u))
+        || mdm_torrent::Source::magnet(&url).is_some();
+    downloadable.then_some(url)
+}
+
+/// The `URL=` line of a Windows Internet Shortcut's text: the first one in its
+/// `[InternetShortcut]` section, as Explorer writes it, trimmed; `None` when the section or the
+/// line isn't there. Sections and keys are taken without case, as Windows reads them.
+fn internet_shortcut_url(text: &str) -> Option<String> {
+    let mut section = "";
+    for line in text.lines() {
+        let line = line.trim();
+        if let Some(name) = line.strip_prefix('[').and_then(|l| l.strip_suffix(']')) {
+            section = name.trim();
+        } else if section.eq_ignore_ascii_case("InternetShortcut")
+            && let Some((key, value)) = line.split_once('=')
+            && key.trim().eq_ignore_ascii_case("URL")
+        {
+            let url = value.trim();
+            if !url.is_empty() {
+                return Some(url.to_owned());
+            }
+        }
+    }
+    None
 }
 
 /// The Google Drive file whose player the browser's video button was clicked over (#34, #758):
@@ -2751,6 +2867,14 @@ impl App {
             finished_open,
             queues_open,
             maximized: None,
+            // Maximized when it was left: winit asks as it makes the window, before GNOME's
+            // mutter manages it, which drops the ask (#2418). Asked again once it has it.
+            #[cfg(target_os = "linux")]
+            remaximize_at_start: settings.window_maximized
+                && !crate::offscreen()
+                && !matches!(start, crate::Start::Session | crate::Start::Hidden),
+            #[cfg(target_os = "linux")]
+            remaximize_seen: false,
             a11y_lang: "",
             ui_ctx: ctx.clone(),
             tree_keys: false,
@@ -2871,6 +2995,7 @@ impl App {
             phone_folder_ask: None,
             phone_new_queue: None,
             add_trackers: None,
+            share_limits: None,
             torrent_files: None,
             rss: Default::default(),
             rss_dlg: None,
@@ -2980,6 +3105,8 @@ impl App {
             theme_checked: None,
             zoom: 1.0,
             fitted: false,
+            #[cfg(target_os = "linux")]
+            frame_read: None,
             // The built-ins until the watcher's first look at the themes folder (#719).
             theme_list: crate::themefile::list_in(None, None),
             theme_files_seen: 0,
@@ -4074,6 +4201,9 @@ impl App {
         };
         let limits = self.settings.sharing_limits();
         let mut sharing_now = Vec::new();
+        // Finished torrents whose own share limit takes them off the list (#2738): id, with
+        // their files, and the limit.
+        let mut share_removals: Vec<(u64, bool, crate::torrents::Reached)> = Vec::new();
         let mut changed = false;
         let mut hashes = std::collections::HashSet::new();
         // Torrents that just went without data long enough: noted after the loop (#2738).
@@ -4107,6 +4237,8 @@ impl App {
                 .then_some((st.checked.unwrap_or(st.done), st.total));
             let sent = self.accountant.sent(&spec.hash, st.uploaded);
             if sent > 0 {
+                // Sending again: its time without uploading starts over (#2738).
+                spec.idle_secs = 0;
                 spec.uploaded += sent;
                 self.upload_sent += sent;
                 changed = true;
@@ -4132,6 +4264,9 @@ impl App {
             }
             if st.phase == mdm_torrent::Phase::Finished && dt > 0 {
                 spec.seeded_secs += dt;
+                if sent == 0 {
+                    spec.idle_secs += dt;
+                }
                 changed = true;
             }
             // Torrent settings' seeding limits: a finished torrent over one stops being shared
@@ -4140,10 +4275,20 @@ impl App {
             if st.phase == mdm_torrent::Phase::Finished
                 && let Some(why) = crate::torrents::sharing_limit_reached(spec, st.done, limits)
             {
-                let (t2, hash) = (t.clone(), spec.hash.clone());
-                self.rt.spawn(async move {
-                    let _ = t2.release(&hash).await;
-                });
+                // Its own choice (#2738): off the list (its files too, as chosen and asked
+                // then), after this pass; else sharing stops and it stays.
+                match crate::torrents::share_end(spec) {
+                    crate::torrents::ShareEnd::Stop => {
+                        let (t2, hash) = (t.clone(), spec.hash.clone());
+                        self.rt.spawn(async move {
+                            let _ = t2.release(&hash).await;
+                        });
+                    }
+                    crate::torrents::ShareEnd::Remove => share_removals.push((i.id, false, why)),
+                    crate::torrents::ShareEnd::RemoveWithFiles => {
+                        share_removals.push((i.id, true, why));
+                    }
+                }
                 stopped = Some(why);
                 self.metered_gate.forget(&spec.hash);
                 changed = true;
@@ -4161,7 +4306,7 @@ impl App {
                 mdm_torrent::Phase::Finished => {
                     sharing_now.push(spec.hash.clone());
                     ShareNow::On {
-                        stops_at: limits.ratio,
+                        stops_at: spec.share.map_or(limits.ratio, |s| s.limits().ratio),
                     }
                 }
                 mdm_torrent::Phase::Paused if self.metered_gate.holds(&spec.hash) => {
@@ -4230,6 +4375,24 @@ impl App {
                 "No data for {n} minute: it keeps looking for peers, and its queue may start the next download meanwhile",
                 "No data for {n} minutes: it keeps looking for peers, and its queue may start the next download meanwhile",
             ));
+        }
+        for (id, files, why) in share_removals {
+            // Busy with an action, it stays until the next pass.
+            let hash = self
+                .items
+                .iter()
+                .find(|i| i.id == id)
+                .and_then(|i| i.torrent.as_ref())
+                .map(|t| t.hash.clone())
+                .unwrap_or_default();
+            if self.torrent_host.busy(&hash) {
+                continue;
+            }
+            tracing::info!(
+                "torrents: a share limit ({why:?}) takes {id} off the list{}",
+                if files { " with its files" } else { "" }
+            );
+            self.remove_downloads(&[id], files);
         }
         if changed && self.account_saved.elapsed() >= Duration::from_secs(10) {
             self.account_saved = now;
@@ -4885,6 +5048,8 @@ impl App {
             }
             // The first download's: Add trackers (a torrent), its right-click menu.
             "add-trackers" if first.is_some() => self.run(Cmd::TorrentAddTrackers, first, ctx),
+            // The first download's Torrent → Share limits... (a torrent).
+            "share-limits" if first.is_some() => self.run(Cmd::TorrentShareLimits, first, ctx),
             // The first download's Torrent → Files... (a torrent).
             "torrent-files" if first.is_some() => self.run(Cmd::TorrentFiles, first, ctx),
             // The first download's Torrent → Save .torrent file as... (MDM_TEST_SAVE_AS answers).
@@ -6913,6 +7078,8 @@ impl App {
         if self.hidden {
             crate::unix::macos_show_in_dock(true);
         }
+        #[cfg(target_os = "linux")]
+        let was_hidden = self.hidden;
         self.hidden = false;
         // The freeze watchdog: from here a stall is seen (no longer the computer's, #1126).
         crate::crash::hidden(false);
@@ -6924,8 +7091,33 @@ impl App {
         });
         ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
         ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
+        // X11 and XWayland: the window manager forgot the window was maximized when it was taken
+        // out of the window list (EWMH drops a withdrawn window's state; KDE Plasma and GNOME
+        // brought it back from the tray at its maximized size but no longer maximized, #2418).
+        // Maximized again as it was last seen (the saved state for a start in the tray), once
+        // the window manager has it back (`unix::remaximize_main_window`); on Wayland's own
+        // windows, asked now.
+        #[cfg(target_os = "linux")]
+        if was_hidden
+            && !crate::offscreen()
+            && self.maximized.unwrap_or(self.settings.window_maximized)
+            && !crate::unix::remaximize_main_window("shown from the notification area")
+        {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Maximized(true));
+        }
         crate::dialogs::focus(ctx, egui::ViewportId::ROOT);
         ctx.request_repaint();
+    }
+
+    /// Linux, X11 and XWayland: at the first frame, the main window left maximized is maximized
+    /// again once the window manager has it (`unix::remaximize_main_window`, #2418): GNOME's
+    /// mutter dropped winit's ask, made with the window before mutter managed it. On Wayland's
+    /// own windows winit's ask is the one.
+    #[cfg(target_os = "linux")]
+    fn remaximize_tick(&mut self) {
+        if std::mem::take(&mut self.remaximize_at_start) {
+            crate::unix::remaximize_main_window("started maximized");
+        }
     }
 
     /// Global shortcut (#558): show and focus the window when hidden, minimized, or behind
@@ -7047,6 +7239,13 @@ impl App {
                 self.hidden = false;
                 ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
                 ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true));
+                // X11 and XWayland: left maximized, maximized again once the window manager has
+                // it, minimized (KDE Plasma keeps it for when it is restored), as at a show from
+                // the tray: it started hidden, and came back unmaximized (#2418).
+                #[cfg(target_os = "linux")]
+                if !crate::offscreen() && self.maximized.unwrap_or(self.settings.window_maximized) {
+                    crate::unix::remaximize_main_window("shown minimized, no notification area");
+                }
             }
         }
     }
@@ -7331,6 +7530,8 @@ impl App {
                 }
             }
         }
+        #[cfg(target_os = "linux")]
+        self.remaximize_tick();
         // Options → General → "Minimize to the notification area" (#63): Minimize hides the
         // window there too, where a tray shows the icon. Wayland can't hide a window: there it
         // stays minimized, in the dock, as it was.
@@ -7486,6 +7687,38 @@ impl App {
                 ..Default::default()
             };
             self.handle_command(cmd, ctx);
+        }
+    }
+
+    /// Share limits... answered (#2738): torrent `id` keeps `share` (None: Torrent settings'
+    /// limits). The tick stops it once over one; raised, a finished torrent under them again is
+    /// shared again (when finished torrents are shared).
+    fn set_share_limits(&mut self, id: u64, share: Option<crate::torrents::OwnShare>) {
+        let Some(item) = self.items.iter_mut().find(|i| i.id == id) else {
+            return;
+        };
+        let Some(spec) = item.torrent.as_mut() else {
+            return;
+        };
+        if spec.share == share {
+            return;
+        }
+        spec.share = share;
+        tracing::info!("torrents: share limits of {id}: {share:?}");
+        item.note(match share {
+            // i18n: event log entry: the torrent's share limits are Torrent settings' for all torrents again
+            None => crate::i18n::t("Share limits: those in Torrent settings").to_owned(),
+            // i18n: event log entry: the torrent got share limits of its own (Share limits...)
+            Some(_) => crate::i18n::t("Share limits: its own").to_owned(),
+        });
+        self.dirty = true;
+        if self.settings.shares_finished() {
+            self.torrent_host.set_sharing(
+                &self.rt,
+                self.session_hashes(),
+                self.complete_torrents(),
+                true,
+            );
         }
     }
 
@@ -9126,7 +9359,7 @@ impl App {
             self.queue_later(ids.clone(), self.settings.queue_panel_later);
         }
         self.dirty = true;
-        eprintln!(
+        tracing::info!(
             "playlist: {} downloads added in {} ms",
             ids.len(),
             started.elapsed().as_millis()
@@ -9524,6 +9757,7 @@ impl App {
                 remote,
                 self.torrent_host.clone(),
                 self.session_hashes(),
+                self.torrent_hashes(),
                 self.downloads.clone(),
                 self.settings.category_dirs.clone(),
                 &self.rt,
@@ -9908,6 +10142,8 @@ impl App {
                 in_order: add.in_order,
                 ends_first: true,
                 public_list,
+                share: None,
+                idle_secs: 0,
             });
         }
         if let Some(item) = self.items.iter().find(|i| i.id == id)
@@ -12481,6 +12717,17 @@ impl App {
                         Some(crate::torrentdlg::AddTrackers::new(i.id, &i.file_name));
                 }
             }
+            Cmd::TorrentShareLimits => {
+                let found = target.and_then(|id| self.items.iter().find(|i| i.id == id));
+                if let Some((i, spec)) = found.and_then(|i| Some(i).zip(i.torrent.as_ref())) {
+                    self.share_limits = Some(crate::sharelimits::ShareLimits::new(
+                        i.id,
+                        &i.file_name,
+                        spec.share,
+                        self.settings.sharing_limits(),
+                    ));
+                }
+            }
             Cmd::TorrentFiles => {
                 if let Some(item) = target.and_then(|id| self.items.iter().find(|i| i.id == id)) {
                     self.torrent_files = crate::torrentfiles::TorrentFiles::new(
@@ -14595,6 +14842,8 @@ impl App {
                         // i18n: right-click → Torrent: ask the torrent's trackers for peers again now
                         I("Reannounce", Cmd::TorrentReannounce, !busy && going, false),
                         I("Add trackers...", Cmd::TorrentAddTrackers, !busy, false),
+                        // i18n: right-click → Torrent: a window for the torrent's own share limits (share ratio, time shared) and what happens when one is reached
+                        I("Share limits...", Cmd::TorrentShareLimits, true, false),
                         Sep,
                         // i18n: right-click → Torrent, a choice with a check mark: download the torrent's files from their start, to watch a video while it downloads
                         I(
@@ -15581,15 +15830,15 @@ impl App {
         if chosen.is_none() && self.popup.is_none() && self.open_menu.is_none() {
             let (find, next, add, clip) = ctx.input_mut(|i| {
                 (
-                    i.consume_key(egui::Modifiers::COMMAND, egui::Key::F),
+                    consume_command_key(i, egui::Key::F),
                     i.consume_key(egui::Modifiers::NONE, egui::Key::F3),
-                    i.consume_key(egui::Modifiers::COMMAND, egui::Key::N),
-                    i.consume_key(egui::Modifiers::COMMAND, egui::Key::B),
+                    consume_command_key(i, egui::Key::N),
+                    consume_command_key(i, egui::Key::B),
                 )
             });
             // Ctrl+M as IDM; F2 as renaming in Explorer.
             if ctx.input_mut(|i| {
-                i.consume_key(egui::Modifiers::COMMAND, egui::Key::M)
+                consume_command_key(i, egui::Key::M)
                     || i.consume_key(egui::Modifiers::NONE, egui::Key::F2)
             }) {
                 chosen = Some((Cmd::MoveRename, None));
@@ -16189,7 +16438,19 @@ impl App {
             let v = i.viewport();
             (v.outer_rect, v.inner_rect, v.maximized, v.minimized)
         });
-        if minimized == Some(true) {
+        // Minimized or in the notification area, the window's state isn't the layout: X11's
+        // window manager forgets a withdrawn window was maximized (#2418). Nor while it waits
+        // to be maximized again (`unix::remaximize_main_window`), nor in the frame after: its
+        // reading was taken at the frame's start, and the wait may have ended since (the size
+        // the window came back at, unmaximized, was saved as its size).
+        #[cfg(target_os = "linux")]
+        let settling = {
+            let pending = crate::unix::remaximize_pending();
+            std::mem::replace(&mut self.remaximize_seen, pending) || pending
+        };
+        #[cfg(not(target_os = "linux"))]
+        let settling = false;
+        if minimized == Some(true) || self.hidden || settling {
             return;
         }
         if let Some(m) = maximized {
@@ -16202,9 +16463,22 @@ impl App {
         if self.maximized == Some(false)
             && let (Some(outer), Some(inner)) = (outer, inner)
         {
+            // Linux, X11: the frame as the window manager says it, not winit's copy (#2418).
+            #[cfg(target_os = "linux")]
+            let frame = main_frame(
+                &mut self.frame_read,
+                inner,
+                outer,
+                ctx.pixels_per_point(),
+                crate::unix::main_window_frame,
+            );
+            #[cfg(not(target_os = "linux"))]
+            let frame = None;
+            let origin = frame_origin(outer.min, inner.min, frame);
+            let s = &mut self.settings;
             let rect = [
-                (outer.min.x * zoom).round() as i32,
-                (outer.min.y * zoom).round() as i32,
+                (origin.x * zoom).round() as i32,
+                (origin.y * zoom).round() as i32,
                 (inner.width() * zoom).round() as i32,
                 (inner.height() * zoom).round() as i32,
             ];
@@ -16275,9 +16549,16 @@ impl App {
     }
 
     /// Links or files dropped (on the main window, on the drop target): one address, a magnet
-    /// link or a .torrent file goes the usual way (Download File Info, Add torrent); several
-    /// addresses, or a list file (.txt, .ef2, .htm, .csv), show in Import to tick first.
+    /// link, a .torrent file or a Windows Internet Shortcut (.url) naming one goes the usual
+    /// way (Download File Info, Add torrent); several addresses, or a list file (.txt, .ef2,
+    /// .htm, .csv), show in Import to tick first.
     fn dropped(&mut self, items: Vec<String>, ctx: &egui::Context) {
+        // A .url dragged off the desktop or out of Favorites names its address inside (#2684):
+        // go on as if that address itself had been dropped.
+        let items: Vec<String> = items
+            .into_iter()
+            .map(|s| shortcut_address(&s).unwrap_or(s))
+            .collect();
         let list_file = |s: &str| {
             let p = std::path::Path::new(s);
             p.is_file()
@@ -18054,6 +18335,17 @@ impl App {
                 }
             }
         }
+        if let Some(d) = &mut self.share_limits {
+            match d.show(ctx) {
+                Outcome::Open => {}
+                Outcome::Closed => self.share_limits = None,
+                Outcome::Done(share) => {
+                    let id = d.id;
+                    self.share_limits = None;
+                    self.set_share_limits(id, share);
+                }
+            }
+        }
         if let Some(d) = &mut self.add_trackers {
             match d.show(ctx) {
                 Outcome::Open => {}
@@ -18115,6 +18407,18 @@ impl App {
                     true
                 }
             };
+            // In the list already: Add trackers gives it the new ones (#2738).
+            let give = self.torrent_dlg.as_mut().and_then(|t| t.take_trackers());
+            if let Some((hash, list)) = give
+                && let Some(id) = self
+                    .items
+                    .iter()
+                    .find(|i| i.torrent.as_ref().is_some_and(|s| s.hash == hash))
+                    .map(|i| i.id)
+            {
+                tracing::info!("add torrent: {} new trackers for {hash}", list.len());
+                self.torrent_act(id, crate::torrents::Act::AddTrackers(list));
+            }
             if closed {
                 self.torrent_dlg = None;
                 self.torrent_closed = true;
@@ -18469,7 +18773,10 @@ impl App {
                     it.status == Status::Complete,
                     self.settings.shares_finished(),
                     self.settings.torrent_share_asked,
-                    self.settings.sharing_limits().ratio,
+                    it.torrent
+                        .as_ref()
+                        .and_then(|t| t.share)
+                        .map_or(self.settings.sharing_limits().ratio, |s| s.limits().ratio),
                 );
             }
             if p.host.is_none() {
@@ -19263,10 +19570,20 @@ impl App {
         for item in &mut self.items {
             item.freeze_active(exit_us);
         }
+        // Android ends the app itself (the activity closed, the app swiped away, the app without
+        // a screen a queue's alarm started, opened): the queues running go on at the next start
+        // (#2515), with what was downloading.
+        #[cfg(target_os = "android")]
+        crate::interrupted::note_queues(
+            &self
+                .queues
+                .iter()
+                .filter(|q| q.running)
+                .map(|q| q.name.clone())
+                .collect::<Vec<_>>(),
+        );
         // The longest first: the downloads save while the rest is done.
         let stopping = self.stop_for_the_end();
-        // Android ends the app itself (the activity closed, the app swiped away): what was
-        // downloading goes on at the next start.
         #[cfg(target_os = "android")]
         crate::interrupted::note(&stopping);
         // yt-dlp, gallery-dl and all they started end, and none starts any more (#1301: on
@@ -19473,6 +19790,11 @@ fn sharing_stopped_note(why: crate::torrents::Reached) -> String {
         crate::torrents::Reached::Time(s) => crate::i18n::fmt(
             // i18n: event log entry, past tense: a finished torrent stopped being shared to others after the time set in Torrent settings; {time} = e.g. 1 hour(s) 15 min
             crate::i18n::t("Sharing stopped after sharing for {time}"),
+            &[("time", &model::time(s as f64))],
+        ),
+        crate::torrents::Reached::Idle(s) => crate::i18n::fmt(
+            // i18n: event log entry, past tense: a finished torrent stopped being shared after sending nothing to anyone for the time set in its Share limits; {time} = e.g. 30 min
+            crate::i18n::t("Sharing stopped after sending nothing for {time}"),
             &[("time", &model::time(s as f64))],
         ),
     }
@@ -21720,6 +22042,8 @@ mod deferred_rename_guard_tests {
             in_order: false,
             ends_first: true,
             public_list: 0,
+            share: None,
+            idle_secs: 0,
         });
         assert!(
             !can_move(&item),
@@ -21778,6 +22102,8 @@ mod deferred_rename_guard_tests {
             in_order: false,
             ends_first: false,
             public_list: 0,
+            share: None,
+            idle_secs: 0,
         });
 
         let pack_dir = downloads.join("PackFolder");
@@ -21797,6 +22123,8 @@ mod deferred_rename_guard_tests {
             in_order: false,
             ends_first: false,
             public_list: 0,
+            share: None,
+            idle_secs: 0,
         });
 
         let items = vec![part1, standalone_rar, single_torrent, folder_torrent];
@@ -22172,6 +22500,118 @@ mod alt_key_tests {
             &mut down,
             &mut alone
         ));
+    }
+}
+
+/// Consumes `key` pressed with [`egui::Modifiers::COMMAND`] alone, leaving macOS `Ctrl+Cmd+<key>`
+/// (such as `Ctrl+Cmd+F` full screen) and `Cmd+Shift` / `Cmd+Alt` unconsumed (#2735).
+fn consume_command_key(i: &mut egui::InputState, key: egui::Key) -> bool {
+    let mut consumed = false;
+    i.events.retain(|ev| {
+        let hit = matches!(
+            ev,
+            egui::Event::Key {
+                key: ev_key,
+                pressed: true,
+                modifiers,
+                ..
+            } if *ev_key == key
+                && modifiers.matches_exact(egui::Modifiers::COMMAND)
+                && !(modifiers.mac_cmd && modifiers.ctrl)
+        );
+        consumed |= hit;
+        !hit
+    });
+    consumed
+}
+
+#[cfg(test)]
+mod command_shortcut_tests {
+    use super::consume_command_key;
+    use egui::{Event, Key, Modifiers, RawInput};
+
+    fn press(modifiers: Modifiers) -> (bool, usize) {
+        let ctx = egui::Context::default();
+        let raw = RawInput {
+            events: vec![
+                Event::ModifiersChanged(modifiers),
+                Event::Key {
+                    key: Key::F,
+                    physical_key: None,
+                    pressed: true,
+                    repeat: false,
+                    modifiers,
+                },
+            ],
+            ..Default::default()
+        };
+        let mut fired = false;
+        let mut left = 0;
+        let mut out = ctx.run_ui(raw, |ui| {
+            ui.ctx().input_mut(|i| {
+                fired = consume_command_key(i, Key::F);
+                left = i
+                    .events
+                    .iter()
+                    .filter(|ev| matches!(ev, Event::Key { .. }))
+                    .count();
+            });
+        });
+        out.textures_delta.clear();
+        (fired, left)
+    }
+
+    #[test]
+    fn ctrl_cmd_f_leaves_find_unconsumed_while_cmd_f_and_ctrl_f_match() {
+        let cmd_only = Modifiers {
+            mac_cmd: true,
+            command: true,
+            ..Modifiers::NONE
+        };
+        assert_eq!(press(cmd_only), (true, 0), "Cmd+F on macOS triggers Find");
+
+        let ctrl_only = Modifiers {
+            ctrl: true,
+            command: true,
+            ..Modifiers::NONE
+        };
+        assert_eq!(
+            press(ctrl_only),
+            (true, 0),
+            "Ctrl+F on Windows/Linux triggers Find"
+        );
+
+        let ctrl_cmd = Modifiers {
+            ctrl: true,
+            mac_cmd: true,
+            command: true,
+            ..Modifiers::NONE
+        };
+        assert_eq!(
+            press(ctrl_cmd),
+            (false, 1),
+            "Ctrl+Cmd+F (macOS full screen) must not trigger or consume Find"
+        );
+
+        let cmd_shift = Modifiers {
+            shift: true,
+            ..cmd_only
+        };
+        assert_eq!(
+            press(cmd_shift),
+            (false, 1),
+            "Cmd+Shift+F must not match Cmd+F"
+        );
+
+        let cmd_alt = Modifiers {
+            alt: true,
+            ..cmd_only
+        };
+        assert_eq!(
+            press(cmd_alt),
+            (false, 1),
+            "Cmd+Option+F must not match Cmd+F"
+        );
     }
 }
 
@@ -25413,6 +25853,8 @@ mod move_unfinished_tests {
             in_order: false,
             ends_first: false,
             public_list: 0,
+            share: None,
+            idle_secs: 0,
         });
         assert!(torrent.move_refused().unwrap().starts_with("A torrent"));
         let file = stopped(3, &dir.path().join("f.bin"));
@@ -25676,6 +26118,88 @@ mod torrent_path_tests {
             "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567",
         ] {
             assert!(!super::torrent_file_path(not), "{not}");
+        }
+    }
+}
+
+#[cfg(test)]
+mod internet_shortcut_tests {
+    use super::{internet_shortcut_url, shortcut_address};
+
+    /// #2684: a .url names its address in its own section, as any INI is read.
+    #[test]
+    fn a_shortcut_names_its_address() {
+        let text = "[InternetShortcut]\r\nIDList=\r\nURL=https://dl.example.org/pack.zip\r\nIconIndex=0\r\n";
+        assert_eq!(
+            internet_shortcut_url(text).as_deref(),
+            Some("https://dl.example.org/pack.zip")
+        );
+        assert_eq!(
+            internet_shortcut_url("[INTERNETSHORTCUT]\nurl = https://dl.example.org/a\n")
+                .as_deref(),
+            Some("https://dl.example.org/a")
+        );
+        // A URL= line of another section is that section's, not the shortcut's.
+        assert_eq!(
+            internet_shortcut_url("[InternetShortcut]\nIDList=\n[Other]\nURL=https://x/\n"),
+            None
+        );
+        // Nothing to download, and text that isn't a shortcut at all.
+        assert_eq!(internet_shortcut_url("[InternetShortcut]\nURL= \n"), None);
+        assert_eq!(internet_shortcut_url("https://dl.example.org/a.zip"), None);
+    }
+
+    /// #2684: a dropped .url file is read, in the encodings Explorer writes; any other file, or
+    /// one with no address, is left as the file it is.
+    #[test]
+    fn a_dropped_shortcut_file_is_read_from_its_address() {
+        let dir = tempfile::tempdir().unwrap();
+        let shortcut = dir.path().join("Pack.URL");
+        std::fs::write(
+            &shortcut,
+            "[InternetShortcut]\r\nURL=https://dl.example.org/pack.zip\r\n",
+        )
+        .unwrap();
+        assert_eq!(
+            shortcut_address(&shortcut.to_string_lossy()).as_deref(),
+            Some("https://dl.example.org/pack.zip")
+        );
+        let mut utf16 = vec![0xff, 0xfe];
+        utf16.extend(
+            "[InternetShortcut]\nURL=https://dl.example.org/b.zip\n"
+                .encode_utf16()
+                .flat_map(u16::to_le_bytes),
+        );
+        let unicode = dir.path().join("b.url");
+        std::fs::write(&unicode, utf16).unwrap();
+        assert_eq!(
+            shortcut_address(&unicode.to_string_lossy()).as_deref(),
+            Some("https://dl.example.org/b.zip")
+        );
+        let other = dir.path().join("pack.zip");
+        std::fs::write(&other, "URL=https://dl.example.org/pack.zip\n").unwrap();
+        assert_eq!(shortcut_address(&other.to_string_lossy()), None);
+        let empty = dir.path().join("empty.url");
+        std::fs::write(&empty, "nothing here\n").unwrap();
+        assert_eq!(shortcut_address(&empty.to_string_lossy()), None);
+        assert_eq!(shortcut_address("https://example.org/a.url"), None);
+        // A magnet link is downloaded; a file:// link or a path on this computer is ignored,
+        // as other addresses MDM doesn't download are.
+        let magnet = "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567";
+        let mag = dir.path().join("mag.url");
+        std::fs::write(&mag, format!("[InternetShortcut]\nURL={magnet}\n")).unwrap();
+        assert_eq!(
+            shortcut_address(&mag.to_string_lossy()).as_deref(),
+            Some(magnet)
+        );
+        for local in [
+            "file:///C:/lists/links.txt",
+            r"C:\lists\links.txt",
+            "/tmp/a.torrent",
+        ] {
+            let f = dir.path().join("local.url");
+            std::fs::write(&f, format!("[InternetShortcut]\nURL={local}\n")).unwrap();
+            assert_eq!(shortcut_address(&f.to_string_lossy()), None, "{local}");
         }
     }
 }
@@ -25993,6 +26517,8 @@ mod duration_column_tests {
             in_order: false,
             ends_first: true,
             public_list: 0,
+            share: None,
+            idle_secs: 0,
         });
         let mut app = app_with(rt, vec![item]);
         let ctx = egui::Context::default();
@@ -26675,6 +27201,8 @@ mod finished_torrent_files_tests {
             in_order: false,
             ends_first: true,
             public_list: 0,
+            share: None,
+            idle_secs: 0,
         });
         item
     }
@@ -26746,5 +27274,192 @@ mod finished_torrent_files_tests {
         // Running (a run of its own, a finished one being seeded too): the run takes it.
         assert_eq!(rule(true, false, false, true), (false, false));
         assert_eq!(rule(true, true, true, true), (false, false));
+    }
+}
+
+#[cfg(test)]
+mod layout_tests {
+    use super::frame_origin;
+    use egui::{Pos2, pos2, vec2};
+
+    /// A window manager that puts a window's frame where the start asked (X11's north-west
+    /// gravity, as GNOME's mutter does): the client area lands below the title bar.
+    fn start_at(saved: Pos2, title_bar: f32) -> Pos2 {
+        saved + vec2(0.0, title_bar)
+    }
+
+    /// #2418: save, start again, save, five times over: the saved place stays where it was,
+    /// even when egui's outer position reads the client area's (winit's copy of the frame at 0).
+    #[test]
+    fn the_saved_place_is_kept_over_restarts() {
+        let first = pos2(66.0, 69.0);
+        let mut saved = first;
+        for _ in 0..5 {
+            let client = start_at(saved, 37.0);
+            let stale_outer = client;
+            saved = frame_origin(stale_outer, client, Some(vec2(0.0, 37.0)));
+            assert_eq!(saved, first);
+        }
+        // What was saved before: egui's outer position alone, a title bar lower at each start.
+        let client = start_at(first, 37.0);
+        assert_eq!(frame_origin(client, client, None), pos2(66.0, 106.0));
+        // No frame of the window manager's (a theme that draws its own title bar): the same place.
+        assert_eq!(frame_origin(first, first, Some(vec2(0.0, 0.0))), first);
+    }
+}
+
+/// #2418, Linux: the callers of `unix::remaximize_main_window` and the layout's skips while it
+/// waits, through the app's own functions (`unix::REMAXIMIZE_TEST_*`, on the test's thread: no
+/// window, no thread, no wait).
+#[cfg(all(test, target_os = "linux"))]
+mod remaximize_wiring_tests {
+    use super::*;
+    use crate::unix::{MainFrame, REMAXIMIZE_TEST_ASKED, REMAXIMIZE_TEST_PENDING};
+
+    fn app(maximized: bool, start: crate::Start) -> std::mem::ManuallyDrop<App> {
+        let rt = Box::leak(Box::new(
+            tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()
+                .unwrap(),
+        ));
+        let loaded = store::Loaded {
+            next_id: 1,
+            items: Vec::new(),
+            columns: None,
+            settings: Settings {
+                window_maximized: maximized,
+                ..Settings::default()
+            },
+            queues: Vec::new(),
+        };
+        let (_, commands) = std::sync::mpsc::channel();
+        // Never dropped: an App saves its list as it goes.
+        std::mem::ManuallyDrop::new(App::assemble(
+            &egui::Context::default(),
+            rt.handle().clone(),
+            commands,
+            loaded,
+            start,
+        ))
+    }
+
+    fn asked() -> Vec<&'static str> {
+        REMAXIMIZE_TEST_ASKED.with_borrow_mut(std::mem::take)
+    }
+
+    #[test]
+    fn a_start_left_maximized_asks_once_at_the_first_frame() {
+        asked();
+        let mut shown = app(true, crate::Start::Shown);
+        shown.remaximize_tick();
+        shown.remaximize_tick();
+        assert_eq!(asked(), ["started maximized"]);
+        // Not left maximized, or started in the tray (asked at the show instead): not asked.
+        app(false, crate::Start::Shown).remaximize_tick();
+        app(true, crate::Start::Session).remaximize_tick();
+        assert!(asked().is_empty());
+    }
+
+    #[test]
+    fn a_show_from_the_tray_asks_when_it_was_maximized() {
+        asked();
+        let ctx = egui::Context::default();
+        let mut app = app(true, crate::Start::Shown);
+        app.hidden = true;
+        app.show_window(&ctx);
+        assert_eq!(asked(), ["shown from the notification area"]);
+        // Shown already (from minimized): not asked.
+        app.show_window(&ctx);
+        assert!(asked().is_empty());
+        // Last seen unmaximized: not asked, whatever was saved.
+        app.hidden = true;
+        app.maximized = Some(false);
+        app.show_window(&ctx);
+        assert!(asked().is_empty());
+    }
+
+    #[test]
+    fn a_start_with_the_session_shown_minimized_asks() {
+        asked();
+        let ctx = egui::Context::default();
+        let mut app = app(true, crate::Start::Session);
+        assert!(app.hidden);
+        app.tray_wait = Instant::now().checked_sub(TRAY_GRACE + Duration::from_secs(5));
+        app.settle_at_login(&ctx);
+        assert!(!app.hidden && app.tray_wait.is_none());
+        assert_eq!(asked(), ["shown minimized, no notification area"]);
+    }
+
+    /// The layout isn't saved while hidden, while the wait runs, nor in the frame after it.
+    #[test]
+    fn the_layout_waits_for_the_window_to_settle() {
+        let ctx = egui::Context::default();
+        let mut app = app(true, crate::Start::Shown);
+        let rect = egui::Rect::from_min_size(egui::pos2(66.0, 69.0), egui::vec2(930.0, 470.0));
+        let look = |app: &mut App| {
+            let mut raw = egui::RawInput::default();
+            raw.viewports.insert(
+                egui::ViewportId::ROOT,
+                egui::ViewportInfo {
+                    maximized: Some(false),
+                    minimized: Some(false),
+                    inner_rect: Some(rect),
+                    outer_rect: Some(rect),
+                    ..Default::default()
+                },
+            );
+            let mut out = ctx.run_ui(raw, |ui| app.remember_layout(ui.ctx()));
+            out.textures_delta.clear();
+        };
+        app.hidden = true;
+        look(&mut app);
+        assert!(app.settings.window_maximized, "hidden");
+        app.hidden = false;
+        REMAXIMIZE_TEST_PENDING.set(Some(true));
+        look(&mut app);
+        assert!(app.settings.window_maximized, "waiting");
+        REMAXIMIZE_TEST_PENDING.set(Some(false));
+        look(&mut app);
+        assert!(app.settings.window_maximized, "the frame after the wait");
+        look(&mut app);
+        REMAXIMIZE_TEST_PENDING.set(None);
+        assert!(!app.settings.window_maximized, "settled: saved");
+        assert_eq!(app.settings.window, Some([66, 69, 930, 470]));
+    }
+
+    /// Only a frame the window manager said is kept for the same rects; a window not managed yet
+    /// (in no frame) or an error is read again at the next look.
+    #[test]
+    fn only_a_said_frame_is_kept() {
+        let rect = egui::Rect::from_min_size(egui::pos2(66.0, 97.0), egui::vec2(930.0, 470.0));
+        let mut kept = None;
+        let mut reads = 0;
+        let mut look = |kept: &mut _, ppp, frame: Option<MainFrame>| {
+            main_frame(kept, rect, rect, ppp, || {
+                reads += 1;
+                frame
+            })
+        };
+        assert_eq!(look(&mut kept, 1.0, None), None);
+        assert_eq!(
+            look(&mut kept, 1.0, Some(MainFrame::Unframed)),
+            Some(egui::Vec2::ZERO)
+        );
+        assert_eq!(
+            look(&mut kept, 1.0, Some(MainFrame::Said(0, 28))),
+            Some(egui::vec2(0.0, 28.0))
+        );
+        // Kept: what a read would say now isn't asked.
+        assert_eq!(look(&mut kept, 1.0, None), Some(egui::vec2(0.0, 28.0)));
+        assert_eq!(reads, 3);
+        // Moved: read again. Physical pixels to points (KDE Plasma at 125 %: 35 px, 28 points).
+        let moved = rect.translate(egui::vec2(10.0, 0.0));
+        assert_eq!(
+            main_frame(&mut kept, moved, moved, 1.25, || Some(MainFrame::Said(
+                0, 35
+            ))),
+            Some(egui::vec2(0.0, 28.0))
+        );
     }
 }

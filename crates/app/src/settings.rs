@@ -1522,6 +1522,7 @@ impl Settings {
             secs: self
                 .torrent_stop_minutes_on
                 .then(|| u64::from(self.torrent_stop_minutes.max(1)) * 60),
+            idle_secs: None,
         }
     }
 

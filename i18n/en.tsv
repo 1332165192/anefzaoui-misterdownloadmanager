@@ -646,9 +646,13 @@
 	Add to queue:	Add to queue:
 #. message or event log entry in the main window; window title in the Add torrent window; text in torrentphone.rs
 	Add torrent	Add torrent
-#. text in the Add torrent window
+#. text in the Add torrent window; text in torrentphone.rs
 #. Add trackers window title
+#. Add torrent, a button: add the new trackers to the torrent already in the download list
 	Add trackers	Add trackers
+#. text in the Add torrent window
+#. Add torrent: under "Already in the download list"; "Add trackers" is the button: use its translation
+	Add trackers gives the torrent in the list the new trackers.	Add trackers gives the torrent in the list the new trackers.
 #. text in the Add torrent window
 #. the trailing ... means it is still going on: keep it
 	Add trackers...	Add trackers...
@@ -780,7 +784,7 @@
 	Allow	Allow
 #. text in phonesystem.rs
 #. the phone's queue page: a row under the start time when Android's "Alarms & reminders" doesn't allow MDM's alarms; a tap opens that setting
-	Allow alarms for an exact start	Allow alarms for an exact start
+	Allow alarms to start while closed	Allow alarms to start while closed
 #. text in netcheck.rs
 #. the network notice's steps (#2545) when no security program is known: {windows} = the steps for Windows' own firewall; {program} = MDM's program file
 	Allow MDM ({program}) in your security program's firewall (its application rules or exceptions). {windows}	Allow MDM ({program}) in your security program's firewall (its application rules or exceptions). {windows}
@@ -805,6 +809,9 @@
 	Allowed certificates	Allowed certificates
 #. text in errors.rs
 	already being downloaded: {path}	already being downloaded: {path}
+#. text in the Add torrent window
+#. Add torrent: the title in the empty list of files when the torrent is already in the download list
+	Already in the download list	Already in the download list
 #. text in the Link grabber window
 #. Link grabber: the package of links the download list has already
 	Already in the list	Already in the list
@@ -1207,7 +1214,7 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Canada	Canada
-#. text in android/notices.rs; button in the Batch download window; text in batchphone.rs; button in categories.rs; text in the Checksum window; button in a dialog box; text in a dialog box; button in extracting archives (a download's log, the Archive password window); text in extracting archives (a download's log, the Archive password window); button in the Find window; button in gallerydlg.rs; text in the Link grabber window; text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; button in the Options window; text in phonebrowser.rs; text in phonedl.rs; text in phonekit.rs; text in phonesettings.rs; text in a download's progress window; button in the Refresh download address window; text in remote.rs; button in the Scheduler window; button in softgl.rs; button in the Add torrent window; button in traypanel.rs; text in the Download video window; text in zipphone.rs; text in zippreview.rs
+#. text in android/notices.rs; button in the Batch download window; text in batchphone.rs; button in categories.rs; text in the Checksum window; button in a dialog box; text in a dialog box; button in extracting archives (a download's log, the Archive password window); text in extracting archives (a download's log, the Archive password window); button in the Find window; button in gallerydlg.rs; text in the Link grabber window; text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; button in the Options window; text in phonebrowser.rs; text in phonedl.rs; text in phonekit.rs; text in phonesettings.rs; text in a download's progress window; button in the Refresh download address window; text in remote.rs; button in the Scheduler window; button in sharelimits.rs; text in sharelimits.rs; button in softgl.rs; button in the Add torrent window; text in torrentphone.rs; button in traypanel.rs; text in the Download video window; text in zipphone.rs; text in zippreview.rs
 #. button: stop downloading the update
 #. the phone's browser: a button, cancel
 	Cancel	Cancel
@@ -2227,6 +2234,12 @@
 	Enter a magnet link or choose a .torrent file	Enter a magnet link or choose a .torrent file
 #. text in the Scheduler window
 	Enter a name for the new queue that will be	Enter a name for the new queue that will be
+#. text in sharelimits.rs
+#. Share limits: a minutes box holds no whole number above 0
+	Enter a number of minutes above 0	Enter a number of minutes above 0
+#. text in sharelimits.rs
+#. Share limits: the share ratio box holds no number above 0
+	Enter a share ratio above 0, such as 1.50	Enter a share ratio above 0, such as 1.50
 #. text in the Add torrent window
 #. Add trackers: OK with an empty box
 	Enter a tracker's address, one a line	Enter a tracker's address, one a line
@@ -3183,6 +3196,9 @@
 #. text in relocate.rs
 #. why an unfinished download could not be moved (after "The file could not be moved: "): its folder isn't there now (a drive taken out); {folder} is that folder
 	its folder {folder} can't be reached	its folder {folder} can't be reached
+#. text in sharelimits.rs
+#. Share limits: a choice: this torrent's own limits, set below
+	Its own limits:	Its own limits:
 #. text in the download list (sizes, speeds, status)
 #. why a video download failed: ffmpeg couldn't join its picture and sound into one file; {error} = ffmpeg's reason, in English
 #. {error} = an error message (keep the braces as they are)
@@ -3588,6 +3604,10 @@
 #. text in moved.rs
 #. a start's notice: MDM's helpers' folder can't be written, so its helper programs are kept in another folder; nothing is wrong otherwise; {folder} and {place} = folders' paths
 	MDM can't write to its helpers' folder ({folder}), so it keeps yt-dlp, ffmpeg and its other helpers in {place} instead. Everything works as before, and MDM goes back to its own folder once it can write there again.	MDM can't write to its helpers' folder ({folder}), so it keeps yt-dlp, ffmpeg and its other helpers in {place} instead. Everything works as before, and MDM goes back to its own folder once it can write there again.
+#. text in the Add torrent window
+#. Add torrent: the chosen folder can't be written (read-only, no permission); {error} is the system's reason
+#. {error} = an error message (keep the braces as they are)
+	MDM can't write to this folder ({error}). Choose another folder.	MDM can't write to this folder ({error}). Choose another folder.
 #. text in remote.rs
 #. remote control page (on a phone): the address typed isn't one MDM downloads (not http, https, ftp or magnet)
 	MDM cannot download this address.	MDM cannot download this address.
@@ -3749,7 +3769,7 @@
 	Minimize to the notification area	Minimize to the notification area
 #. text in the Options window
 	Minimized, the window waits on the taskbar and doesn't take the focus.	Minimized, the window waits on the taskbar and doesn't take the focus.
-#. text in phonesettings.rs; text in rssdlg.rs; text in the Add torrent window
+#. text in phonesettings.rs; text in rssdlg.rs; text in sharelimits.rs; text in the Add torrent window
 #. RSS feeds window: the unit after the minutes box
 #. Torrent settings: the unit after the minutes box
 	minutes	minutes
@@ -4464,7 +4484,7 @@
 #. text in the Link grabber window
 #. Link grabber, a link's status: the server hasn't the file; {status} is the HTTP code (404)
 	Offline ({status})	Offline ({status})
-#. button in the Batch download window; button in categories.rs; text in the Checksum window; button in a dialog box; text in a dialog box; text in extracting archives (a download's log, the Archive password window); text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; text in moved.rs; button in the Options window; text in phonebrowser.rs; text in phonekit.rs; button in a download's Properties window; button in the Scheduler window; button in softgl.rs; button in the Add torrent window; text in zipphone.rs; text in zippreview.rs
+#. button in the Batch download window; button in categories.rs; text in the Checksum window; button in a dialog box; text in a dialog box; text in extracting archives (a download's log, the Archive password window); text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; text in moved.rs; button in the Options window; text in phonebrowser.rs; text in phonekit.rs; button in a download's Properties window; button in the Scheduler window; button in sharelimits.rs; text in sharelimits.rs; button in softgl.rs; button in the Add torrent window; text in zipphone.rs; text in zippreview.rs
 #. the phone's browser: OK
 	OK	OK
 #. text in countries.rs
@@ -5182,6 +5202,13 @@
 	Remove from the list only	Remove from the list only
 #. text in the Scheduler window
 	Remove from the queue	Remove from the queue
+#. text in sharelimits.rs
+#. Share limits, what happens once a limit is reached: the torrent goes from the list and the files MDM made for it are deleted
+#. the question's window title before a torrent is set to be deleted with its files once it reaches a share limit
+	Remove it and its files	Remove it and its files
+#. text in sharelimits.rs
+#. Share limits, what happens once a limit is reached: the torrent goes from the download list; its files stay
+	Remove it from the list	Remove it from the list
 #. text in a dialog box
 #. choice in Delete category: its downloads leave the list (not their files; running ones move to General)
 	Remove its downloads from the list (running ones move to General)	Remove its downloads from the list (running ones move to General)
@@ -5592,13 +5619,23 @@
 #. text in phone.rs
 #. the phone's empty list, under "No downloads yet"
 	Share a link to Mister Download Manager from any app, or copy it and tap Add link.	Share a link to Mister Download Manager from any app, or copy it and tap Add link.
+#. text in phonedl.rs; window title in sharelimits.rs; text in sharelimits.rs
+#. the phone's selection menu: the torrent's own share limits
+#. Share limits window title (a torrent's own limits for sharing it once finished)
+	Share limits	Share limits
+#. message or event log entry in the main window
+#. event log entry: the torrent got share limits of its own (Share limits...)
+	Share limits: its own	Share limits: its own
+#. message or event log entry in the main window
+#. event log entry: the torrent's share limits are Torrent settings' for all torrents again
+	Share limits: those in Torrent settings	Share limits: those in Torrent settings
 #. text in phonebrowser.rs
 #. the phone's browser: a link's long-press sheet: share its address
 	Share link	Share link
 #. text in phonesettings.rs
 #. the phone's Settings → Torrents: a switch: finished torrents are shared over Wi-Fi only, never over mobile data or a hotspot
 	Share over Wi-Fi only	Share over Wi-Fi only
-#. text in phonesettings.rs; text in phonetorrent.rs; text in a download's progress window; text in settingsnames.rs
+#. text in phonesettings.rs; text in phonetorrent.rs; text in a download's progress window; text in settingsnames.rs; text in sharelimits.rs
 #. the phone's Settings → Torrents: the share ratio sharing stops at (uploaded / downloaded)
 #. sent divided by received
 	Share ratio	Share ratio
@@ -5622,6 +5659,10 @@
 #. event log entry, past tense: the user stopped sharing a finished torrent
 	Sharing stopped	Sharing stopped
 #. message or event log entry in the main window
+#. event log entry, past tense: a finished torrent stopped being shared after sending nothing to anyone for the time set in its Share limits; {time} = e.g. 30 min
+#. {time} = a time of day (keep the braces as they are)
+	Sharing stopped after sending nothing for {time}	Sharing stopped after sending nothing for {time}
+#. message or event log entry in the main window
 #. event log entry, past tense: a finished torrent stopped being shared to others after the time set in Torrent settings; {time} = e.g. 1 hour(s) 15 min
 #. {time} = a time of day (keep the braces as they are)
 	Sharing stopped after sharing for {time}	Sharing stopped after sharing for {time}
@@ -5632,7 +5673,7 @@
 #. event log entry on a finished torrent when re-attaching it to keep sharing failed; {error} = why
 #. {error} = an error message (keep the braces as they are)
 	Sharing stopped: {error}	Sharing stopped: {error}
-#. text in phonesettings.rs; text in settingsnames.rs
+#. text in phonesettings.rs; text in settingsnames.rs; text in sharelimits.rs
 #. the phone's Settings → Torrents: how long a finished torrent is shared
 	Sharing time	Sharing time
 #. message or event log entry in the main window
@@ -6034,6 +6075,10 @@
 #. message or event log entry in the main window
 #. {version} = a version number; {format} = a video format code (keep the braces as they are)
 	Started with yt-dlp {version} ({format})	Started with yt-dlp {version} ({format})
+#. text in android.rs
+#. the phone's notification while Mister Download Manager, closed, waits a moment for a queue's start time to start it; {queue} = the queue's name
+#. {queue} = a queue name such as "Main queue" (keep the braces as they are)
+	Starting the queue "{queue}" at its start time	Starting the queue "{queue}" at its start time
 #. text in helpers.rs
 #. the first start's video helpers: a helper's download has started, its size not known yet
 #. the trailing ... means it is still going on: keep it
@@ -6070,9 +6115,18 @@
 #. the phone's browser: a button, stop loading the page
 #. remote control page (on a phone): button: stop a queue
 	Stop	Stop
-#. text in phonesettings.rs; text in settingsnames.rs
+#. text in phonesettings.rs; text in settingsnames.rs; text in sharelimits.rs
 #. the phone's Settings → Torrents: a switch; the sharing time is under it
 	Stop after a sharing time	Stop after a sharing time
+#. text in sharelimits.rs
+#. the phone's Share limits page: a switch; the time without uploading is under it
+	Stop after a time without uploading	Stop after a time without uploading
+#. checkbox in sharelimits.rs
+#. Share limits: stop once nothing was sent to anyone for the number of minutes in the box after it
+	Stop after sending nothing for	Stop after sending nothing for
+#. checkbox in sharelimits.rs
+#. Share limits: stop after sharing it for the number of minutes in the box after it
+	Stop after sharing for	Stop after sharing for
 #. text in a download's progress window
 #. button in the progress window of a download that never ends by itself (an internet radio, a camera feed: no size, can't be resumed): stop it and keep what has arrived as the finished file
 	Stop and keep	Stop and keep
@@ -6082,9 +6136,12 @@
 #. text in phonesystem.rs
 #. the phone's queue page: a switch: the queue stops by itself at a time
 	Stop at a set time	Stop at a set time
-#. text in phonesettings.rs; text in settingsnames.rs
+#. text in phonesettings.rs; text in settingsnames.rs; text in sharelimits.rs
 #. the phone's Settings → Torrents: a switch; the share ratio is under it
 	Stop at a share ratio	Stop at a share ratio
+#. checkbox in sharelimits.rs
+#. Share limits: stop once its share ratio (sent ÷ what it has) reaches the number in the box after it
+	Stop at a share ratio of	Stop at a share ratio of
 #. text in the Scheduler window; checkbox in the Scheduler window
 	Stop download at	Stop download at
 #. text in playlistdlg.rs; text in playlistphone.rs
@@ -6092,8 +6149,9 @@
 	Stop listing	Stop listing
 #. text in the tray icon's menu
 	Stop main download queue	Stop main download queue
-#. text in phonetorrent.rs
+#. text in phonetorrent.rs; text in sharelimits.rs
 #. the phone's torrent page: a button: stop sharing a finished torrent with other people
+#. Share limits, what happens once a limit is reached: the torrent stops being shared and stays in the list
 	Stop sharing	Stop sharing
 #. text in the Add torrent window
 #. Torrent settings, under "Keep sharing": or stop sharing a finished torrent after sharing it for the number of minutes in the box after it
@@ -6228,6 +6286,9 @@
 #. text in android/notices.rs
 #. a failed download's notification: a tap opens the app, where Retry is
 	Tap to open it and try again	Tap to open it and try again
+#. text in android.rs
+#. the phone's notice at a queue's start time, under "The queue … is due to start": a tap opens Mister Download Manager and starts the queue
+	Tap to start it now	Tap to start it now
 #. text in phoneoptions.rs
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 	Tell a &friend	Tell a &friend
@@ -6609,6 +6670,10 @@
 #. text in requestedit.rs
 #. Site rule: the proxy's user name or password holds a control character (a line break, a tab)
 	The proxy's user name and password can't hold line breaks or tabs	The proxy's user name and password can't hold line breaks or tabs
+#. text in android.rs
+#. the phone's notice at a queue's start time when Android doesn't let Mister Download Manager start it while it is closed; {queue} = the queue's name
+#. {queue} = a queue name such as "Main queue" (keep the braces as they are)
+	The queue "{queue}" is due to start	The queue "{queue}" is due to start
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #. why updates could not be checked: the newest release on the site has no number
 	the release has no version	the release has no version
@@ -7036,6 +7101,10 @@
 	this torrent has a file name that isn't safe to write, so it wasn't added: {name}	this torrent has a file name that isn't safe to write, so it wasn't added: {name}
 #. text in the Add torrent window
 	This torrent is already in the download list	This torrent is already in the download list
+#. text in the Add torrent window
+#. Add torrent, a question: the torrent added is already in the download list, and the new .torrent or magnet link has {n} trackers the list's copy doesn't; answered with the Add trackers button
+#. {n} = a number (keep the braces as they are)
+	This torrent is already in the download list. Add its {n} new tracker to it?	This torrent is already in the download list. Add its {n} new tracker to it?
 #. message or event log entry in the main window
 #. said when a torrent is added again while an action on the same torrent is still running
 	This torrent is busy. Wait for its current operation to finish before adding it again.	This torrent is busy. Wait for its current operation to finish before adding it again.
@@ -7104,6 +7173,9 @@
 	Ticked: {files}, {size}	Ticked: {files}, {size}
 #. text in a download's progress window; text in the Scheduler window
 	Time left	Time left
+#. text in sharelimits.rs
+#. the phone's Share limits page: how long a finished torrent may share without sending anything to anyone
+	Time without uploading	Time without uploading
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Timor-Leste	Timor-Leste
@@ -7121,7 +7193,7 @@
 	To must come after From	To must come after From
 #. text in phonesystem.rs
 #. the phone's dialog after a queue's start time is set, when Android's "Alarms & reminders" doesn't allow MDM's alarms; "Alarms & reminders" is the name of Android's setting
-	To open Mister Download Manager at the start time, Android needs it allowed in Alarms & reminders. Without it, the queue may start a few minutes early, or late while the phone sleeps.	To open Mister Download Manager at the start time, Android needs it allowed in Alarms & reminders. Without it, the queue may start a few minutes early, or late while the phone sleeps.
+	To start the queue at its start time while Mister Download Manager is closed, Android needs it allowed in Alarms & reminders. Without it, the queue starts by itself only while the app is open; otherwise a notice around the start time lets you start it.	To start the queue at its start time while Mister Download Manager is closed, Android needs it allowed in Alarms & reminders. Without it, the queue starts by itself only while the app is open; otherwise a notice around the start time lets you start it.
 #. text in the Batch download window; text in batchphone.rs
 	To:	To:
 #. text in phone.rs
@@ -7456,7 +7528,7 @@
 	Upload speed	Upload speed
 #. text in phonetorrent.rs
 	Uploaded	Uploaded
-#. text in phonesettings.rs
+#. text in phonesettings.rs; text in sharelimits.rs
 #. the phone's Settings → Torrents → Share ratio's dialog: what it takes (uploaded / downloaded, 2 = twice the torrent's size)
 	Uploaded ÷ downloaded, more than 0 (2: twice its size)	Uploaded ÷ downloaded, more than 0 (2: twice its size)
 #. text in a dialog box
@@ -7518,6 +7590,9 @@
 #. text in phoneoptions.rs
 #. the phone's Settings → Proxy / Socks: the in-app browser's own proxy for the downloads it hands to MDM, when they fail without it
 	Use the browser's proxy for the downloads it catches	Use the browser's proxy for the downloads it catches
+#. text in sharelimits.rs
+#. Share limits: a choice: the limits of Torrent settings, for all torrents
+	Use the limits in Torrent settings	Use the limits in Torrent settings
 #. text in a dialog box
 #. the phone's duplicate-link sheet: use the download already in the list
 	Use the one in the list	Use the one in the list
@@ -7781,6 +7856,9 @@
 #. text in phonesettings.rs
 #. the phone's Settings → General: why "Add new downloads without starting them" can't be changed now
 	When "Ask before each download" is off	When "Ask before each download" is off
+#. text in sharelimits.rs
+#. Share limits: before the list of what happens once a limit is reached
+	When a limit is reached:	When a limit is reached:
 #. text in phonesettings.rs
 #. the phone's Settings → General: a row; what happens when a link added is one already in the downloads list
 	When a link is already in the list	When a link is already in the list
@@ -7789,6 +7867,14 @@
 #. text in phonesystem.rs
 #. the phone's queue page: what happens when every download of the queue is done
 	When the queue is done	When the queue is done
+#. text in sharelimits.rs
+#. asked once, when "Remove it and its files" is chosen in Share limits; {name} is the torrent's name
+#. {name} = a file name (keep the braces as they are)
+	When {name} reaches a share limit, it will be taken off the list and the files MDM made for it deleted from the disk. Files that were already there stay. Do that?	When {name} reaches a share limit, it will be taken off the list and the files MDM made for it deleted from the disk. Files that were already there stay. Do that?
+#. text in sharelimits.rs
+#. Share limits: the first line; {name} is the torrent's name
+#. {name} = a file name (keep the braces as they are)
+	When {name} stops being shared once finished:	When {name} stops being shared once finished:
 #. text in settingsio.rs
 #. Import settings: what a changed setting does (the categories' folders)
 	Where downloads are saved	Where downloads are saved
@@ -7854,8 +7940,8 @@
 #. the phone's browser's settings: under "Block ads and trackers"; EasyList and EasyPrivacy are names
 	With the EasyList and EasyPrivacy lists. Each site's shield turns it off for that site.	With the EasyList and EasyPrivacy lists. Each site's shield turns it off for that site.
 #. text in phonesystem.rs
-#. the phone's queue page: under "Allow alarms for an exact start"
-	Without Alarms & reminders, Android may start the queue a few minutes early, or late while the phone sleeps.	Without Alarms & reminders, Android may start the queue a few minutes early, or late while the phone sleeps.
+#. the phone's queue page: under "Allow alarms to start while closed"
+	Without Alarms & reminders, the queue starts by itself only while the app is open; otherwise a notice around the start time lets you start it.	Without Alarms & reminders, the queue starts by itself only while the app is open; otherwise a notice around the start time lets you start it.
 #. text in rssdlg.rs
 #. RSS feeds window, Download rules: under the boxes; | separates alternatives, * and ? are wildcards, 1x2 is season 1 episode 2
 	Words: all of them; | between alternatives; * and ?. Episodes: 1x2;1x5-8;2x1-. Each episode once.	Words: all of them; | between alternatives; * and ?. Episodes: 1x2;1x5-8;2x1-. Each episode once.
@@ -9790,6 +9876,10 @@ menu	Select &all	Select &all
 #. menu command in the main window
 #. right-click menu: the submenu of the paired MDMs (a phone, another computer) a download can be sent to
 menu	Send to	Send to
+#. menu command in the main window
+#. right-click → Torrent: a window for the torrent's own share limits (share ratio, time shared) and what happens when one is reached
+#. the trailing ... means it opens a window: keep it
+menu	Share limits...	Share limits...
 #. menu command in the main window
 #. verb: sends the downloaded file to another app (Android's share sheet)
 #. the trailing ... means it opens a window: keep it

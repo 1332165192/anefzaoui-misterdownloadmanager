@@ -72,6 +72,24 @@ class Roadmap(unittest.TestCase):
             ["crates/app/src/a.rs", "extension/popup/popup.js", "android/app/src/main/x.kt"])
 
 
+class PrivatePath(unittest.TestCase):
+    def test_a_private_path_fails_and_says_where_not_what(self):
+        body = GOOD + "Built in C:\\" + "mdm-wt\\task\\target.\n"
+        got = pr_body.check(event(body), [])
+        self.assertEqual(rules(got), {"pr-private-path": "error"})
+        self.assertIn("line 5", got[0].message)
+        self.assertNotIn("task", got[0].message)
+
+    def test_fork_is_warned(self):
+        body = GOOD + "Log: C:\\Users\\" + "Kimberly\\AppData\\Local\\x.log\n"
+        self.assertEqual(rules(pr_body.check(event(body, fork=True), [])),
+                         {"pr-private-path": "warning", "pr-body": "notice"})
+
+    def test_examples_pass(self):
+        body = GOOD + "Data in %APPDATA%\\misterdownloadmanager, e.g. C:\\Users\\you\\AppData.\n"
+        self.assertEqual(pr_body.check(event(body), []), [])
+
+
 class Who(unittest.TestCase):
     def test_fork_is_warned_with_a_note(self):
         got = rules(pr_body.check(event("", fork=True), APP))
@@ -87,6 +105,28 @@ class Who(unittest.TestCase):
         for login, kind in (("dependabot[bot]", "Bot"), ("renovate", "Bot")):
             got = pr_body.check(event("", login=login, kind=kind), APP)
             self.assertEqual([r.level for r in got], ["notice"])
+
+
+class Refs(unittest.TestCase):
+    FOOTER = "\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n"
+
+    def test_agent_closing_words_fail(self):
+        for words in ("Fixes #12", "fixes: #12", "Closes #12", "closed #12", "Resolves #12",
+                      "resolved owner/project#12", "Fix #12",
+                      "fixes https://github.com/owner/project/issues/12"):
+            with self.subTest(words=words):
+                body = f"{GOOD}\n{words}\n{self.FOOTER}"
+                self.assertEqual(rules(pr_body.check(event(body), [])), {"pr-refs": "error"})
+
+    def test_agent_refs_and_prose_pass(self):
+        for words in ("Refs #12", "the bug fixed in #12 came back", "a prefix #12",
+                      "fixes the window (#12)", "Fixed: the title bar", "suffixes #12"):
+            with self.subTest(words=words):
+                body = f"{GOOD}\n{words}\n{self.FOOTER}"
+                self.assertEqual(pr_body.check(event(body), []), [])
+
+    def test_a_persons_pull_request_may_close_issues(self):
+        self.assertEqual(pr_body.check(event(f"{GOOD}\nFixes #12\n"), []), [])
 
 
 class Main(unittest.TestCase):
