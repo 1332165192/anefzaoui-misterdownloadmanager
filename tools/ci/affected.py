@@ -91,10 +91,14 @@ RULES = [
     # crates/crash/tests/in_frame.rs reads the app's unix.rs; remote serves the app's icon.
     Rule("crates/app/src/unix.rs", crates=("mdm-crash",), why="read by mdm-crash's tests"),
     Rule("crates/app/assets/icons/app/mdm-256.png", crates=("mdm-remote",), why="mdm-remote serves it"),
+    Rule("crates/app/assets/icons/app/mdm.ico", crates=("mdm-cli", "mdm-mcp", "mdm-nmhost"),
+         why="the helper programs' build scripts embed it"),
     # The app's catalogs (build.rs packs them; theme.rs' tests read them; the extension's
     # locale files are made from them; the translations guard reads them).
     Rule("i18n/*.tsv", crates=("mdm-app",), flags=("extension", "translations", "phone-shots"),
          why="the app's catalogs"),
+    # Weblate's copy of the catalogs (tools/i18n/po.py): checked against them, never built.
+    Rule("i18n/po/**", flags=("translations",), why="Weblate's PO files"),
     Rule("i18n/style/**", flags=("translations",), why="the translators' style guides"),
     Rule("i18n/terms/**", flags=("translations",), why="the translators' terms"),
     Rule("tools/i18n/**", flags=("translations",), why="the catalog tools"),

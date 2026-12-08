@@ -587,9 +587,16 @@ mod tests {
 
     /// #69: a playlist of thousands, one download each: the list is encoded (on the window's
     /// thread, at most once a second) and read back quickly. Measured, printed with
-    /// `--nocapture`; the bound is loose for debug builds.
+    /// `--nocapture`; the bound is loose for debug builds. The bound is on the processor time
+    /// the encoding used, the work it costs the window's thread: the clock also counts the time
+    /// a busy computer kept the thread waiting for a processor (0.12 s of work took 5.3 s by the
+    /// clock beside 512 busy threads and other tests).
     #[test]
     fn a_list_of_thousands_saves_and_loads_quickly() {
+        #[cfg(unix)]
+        use crate::unix::thread_cpu_time;
+        #[cfg(windows)]
+        use crate::win32::thread_cpu_time;
         let dir = tempfile::tempdir().unwrap();
         let p = dir.path().join("downloads.json");
         let layout = crate::list::ListState::default().layout();
@@ -617,8 +624,10 @@ mod tests {
             })
             .collect();
         let t = std::time::Instant::now();
+        let work = thread_cpu_time();
         let json = encode(&p, 6001, &items, &layout, &Settings::default(), &[]).unwrap();
         let encoded = t.elapsed();
+        let encoding_work = thread_cpu_time() - work;
         write(&p, &json).unwrap();
         let written = t.elapsed() - encoded;
         let t = std::time::Instant::now();
@@ -633,10 +642,13 @@ mod tests {
         println!("first read of the new file (an antivirus may scan it): {first_read:?}");
         assert_eq!(back.items.len(), 6000);
         println!(
-            "6000 downloads: {} KB, encoded in {encoded:?}, written in {written:?}; parsed in {parsed:?}, loaded (parse and checks) in {loaded:?}",
+            "6000 downloads: {} KB, encoded in {encoded:?} ({encoding_work:?} of processor time), written in {written:?}; parsed in {parsed:?}, loaded (parse and checks) in {loaded:?}",
             json.len() / 1024
         );
-        assert!(encoded < Duration::from_secs(3), "{encoded:?}");
+        assert!(
+            encoding_work < Duration::from_secs(3),
+            "{encoding_work:?} of processor time ({encoded:?} by the clock)"
+        );
     }
 
     fn save_n(p: &Path, n: u64) {

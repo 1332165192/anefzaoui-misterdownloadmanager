@@ -143,6 +143,9 @@
   function videoPage(v) {
     const watch = (id) =>
       /^[\w-]+$/.test(id || "") ? `https://www.youtube.com/watch?v=${id}` : null;
+    // A YouTube player embedded in this page, under a layer of the page's own (#1965).
+    const embedded = embeddedYouTube(v);
+    if (embedded) return embedded;
     try {
       const url = new URL(location.href);
       const name = url.hostname.replace(/^(www|m|music)\./, "");
@@ -428,6 +431,26 @@
       if (u && /^https?:$/.test(u.protocol)) found.push({ u, raw, time: Boolean(a.querySelector && a.querySelector("time")) });
     }
     return found;
+  }
+
+  // #1965: a YouTube player embedded in this page (its frame, …/embed/<id>) that the page covers
+  // with a layer of its own: a webinar room keeps its viewers off the player's controls. The
+  // pointer never reaches the frame, whose own copy of the add-on shows the button for a player
+  // it can reach, so this page's copy shows it over the frame (siteVideos, videoAt). The frame's
+  // address names the video: its watch address, as the frame's own copy names it. Null for
+  // anything else, and for an embed that names no one video (a list's: videoseries, a channel's
+  // live_stream).
+  function embeddedYouTube(v) {
+    if (!v || v.localName !== "iframe") return null;
+    try {
+      const u = new URL(v.getAttribute("src") || "", location.href);
+      if (!/^(?:www\.)?youtube(?:-nocookie)?\.com$/.test(u.hostname)) return null;
+      const [, kind, id] = u.pathname.split("/");
+      if (kind !== "embed" || !/^[\w-]{6,32}$/.test(id || "") || id === "videoseries" || id === "live_stream") return null;
+      return `https://www.youtube.com/watch?v=${id}`;
+    } catch {
+      return null;
+    }
   }
 
   // The page's site without its www. or mobile host (old.reddit.com is reddit.com).
@@ -1817,6 +1840,7 @@ button:focus-visible { outline: none; }
       title: (og || document.title || "").trim(),
       url: c.d.url,
       at: c.d.at,
+      ...(c.d.embed ? { embed: true } : {}),
       ...(domSubs.length ? { subs: domSubs } : {}),
     };
     const l = { state: "pending", at: Date.now(), href: location.href, asked };
@@ -1852,7 +1876,8 @@ button:focus-visible { outline: none; }
       let s = found;
       // #1092: the page found nothing (a feed, a post yt-dlp can't read, a site it doesn't
       // know): what the tab played for this video, when something fits it.
-      if (!sound && playedWanted(s) && alive()) {
+      // Not for an embedded YouTube player (#1965): what its page played is the page's own.
+      if (!sound && !c.d.embed && playedWanted(s) && alive()) {
         // Nothing played yet: the stream its page wrote for it, within the same minute (the
         // look-up ends then, whatever it found).
         const p =
@@ -2315,8 +2340,12 @@ button:focus-visible { outline: none; }
       const r = v && v.getBoundingClientRect();
       const apart = !r || r.bottom <= p.top || r.top >= p.bottom || r.right <= p.left || r.left >= p.right;
       if (player && apart) return [player];
+      return [];
     }
-    return [];
+    // A YouTube player embedded in this page (#1965, embeddedYouTube): taken only where the page
+    // covers it (videoAt).
+    const frames = document.querySelectorAll?.("iframe[src*='youtube.com/embed/'], iframe[src*='youtube-nocookie.com/embed/']") || [];
+    return [...frames].filter((f) => embeddedYouTube(f));
   }
 
   // The topmost eligible video under (x, y): players lay their controls over the video, so the
@@ -2326,6 +2355,9 @@ button:focus-visible { outline: none; }
     for (const v of [...videos, ...audios, ...shadowVideos(), ...siteVideos(), ...soundPlayers()]) {
       const r = v.getBoundingClientRect();
       if (x < r.left || x > r.right || y < r.top || y > r.bottom || !eligible(v)) continue;
+      // An embedded YouTube player the pointer reaches is its frame's own copy's to show (#1965):
+      // two buttons otherwise, as the pointer enters it.
+      if (v.localName === "iframe" && embeddedYouTube(v) && document.elementFromPoint(x, y) === v) continue;
       if (!best || r.width * r.height < best.r.width * best.r.height) best = { v, r };
     }
     return best && best.v;
@@ -2790,6 +2822,9 @@ button:focus-visible { outline: none; }
     // reader knows (#689): the app would take the file over the post, its title and qualities.
     const file = /^https?:/i.test(m.currentSrc || "") ? m.currentSrc : "";
     const post = Boolean(url) && url !== location.href && SITES.some((s) => s.hosts.test(siteName(host)));
+    // A YouTube player embedded under the page's layer (#1965): its video is another site's, and
+    // nothing the page itself plays or wrote is it.
+    const embed = Boolean(embeddedYouTube(v));
     return {
       drm: Boolean(m.mediaKeys),
       src: post ? "" : file,
@@ -2797,7 +2832,8 @@ button:focus-visible { outline: none; }
       blob: /^blob:/i.test(m.currentSrc || "") ? m.currentSrc : "",
       // Before it plays (no file, no blob:): the stream its page wrote for it is looked for as
       // its look-up starts (pageStream), not here: this runs as the button follows the pointer.
-      page: !file && !/^blob:/i.test(m.currentSrc || ""),
+      page: !embed && !file && !/^blob:/i.test(m.currentSrc || ""),
+      ...(embed ? { embed: true } : {}),
       url,
       // The middle of the video: where the background asks the page's own player what it plays.
       at: { x: r.left + r.width / 2, y: r.top + r.height / 2 },
@@ -2985,7 +3021,7 @@ button:focus-visible { outline: none; }
       const og = location.href === landedAt ? document.querySelector('meta[property="og:title"]')?.content : "";
       const title = (og || document.title || "").trim();
       const domSubs = domSubtitles(video);
-      const asked = { src: d.src, title, url: d.url, at: d.at, ...(part === null ? {} : { part }), ...(domSubs.length ? { subs: domSubs } : {}) };
+      const asked = { src: d.src, title, url: d.url, at: d.at, ...(d.embed ? { embed: true } : {}), ...(part === null ? {} : { part }), ...(domSubs.length ? { subs: domSubs } : {}) };
       const j = { video, src: mediaOf(video).currentSrc || "", href: location.href, asked, row, toWindow };
       const c = { v: video, d, key: lookKey(d) };
       let l = lookOf(c);
