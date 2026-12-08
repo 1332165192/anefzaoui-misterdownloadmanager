@@ -2308,6 +2308,9 @@ struct Ctx {
     /// Signalled when a download without a digest learns its version's from a validated part
     /// (`digest_agrees`): an answer from another copy waits for it (`await_digest`, #1577).
     digest_learned: tokio::sync::Notify,
+    /// One comparison of another dated copy with the download's at a time (`vet_dated_copy`,
+    /// #2730): the connections that meet it meanwhile wait for its outcome.
+    vetting: tokio::sync::Mutex<()>,
     /// Where a POST download's redirects turned into GETs (refreshing the target).
     as_get: AsGet,
     /// The file itself is a web page; otherwise an HTML answer is a sign-in wall or an error.
@@ -3364,6 +3367,7 @@ async fn run_fresh(
             wait_for_ranges,
             range_answered: Default::default(),
             digest_learned: Default::default(),
+            vetting: Default::default(),
             as_get,
             web_page_ok: expects_web_page(&dest, content_type.as_deref()),
             never_page,
@@ -3643,6 +3647,7 @@ async fn run_fresh_ftp(
             wait_for_ranges: false,
             range_answered: Default::default(),
             digest_learned: Default::default(),
+            vetting: Default::default(),
             as_get: AsGet::default(),
             web_page_ok: true,
             never_page: false,
@@ -3891,6 +3896,7 @@ async fn run_resume(
         advertised: true,
         range_answered: Default::default(),
         digest_learned: Default::default(),
+        vetting: Default::default(),
         as_get,
         web_page_ok,
         never_page,
@@ -6673,6 +6679,16 @@ async fn request(ctx: &Ctx, target: &Target, from: u64, to: u64) -> Result<Body,
     if head.status.is_success() && !ctx.web_page_ok && is_web_page(&head.headers) {
         return Err(Error::GotWebPage);
     }
+    // #2730: another copy of the file under a date of its own (a CDN's origins, no ETag): its
+    // bytes are compared with the download's copy's before any of it is taken. The same, the
+    // ranges go on with both; else it is another version, as before.
+    if let Some(theirs) = other_dated_copy(ctx, target, &head) {
+        drop(body);
+        return match vet_dated_copy(ctx, target, &theirs).await? {
+            true => Err(Error::RangesUnavailable),
+            false => Err(Error::FileChanged),
+        };
+    }
     // Another copy's whole answer, with a digest, where the download has none yet to compare it
     // with: another connection's validated part may teach it in a moment (#1577).
     if head.status == StatusCode::OK && unproven_copy(ctx, if_range.as_ref(), &head) {
@@ -6893,22 +6909,180 @@ async fn vet_mirrors(ctx: &Ctx) {
 async fn sample(ctx: &Ctx, target: &Target, ranges: &[(u64, u64)]) -> Result<Vec<u8>, Error> {
     let mut out = Vec::new();
     for &(from, to) in ranges {
-        let mut body = request(ctx, target, from, to).await?;
-        let want = (to - from) as usize;
-        let mut got = Vec::with_capacity(want);
-        while got.len() < want {
-            match cancellable(&ctx.cancel, body.chunk()).await? {
-                Some(chunk) => got.extend_from_slice(&chunk),
-                None => break,
-            }
-        }
-        if got.len() < want {
-            return Err(Error::ShortBody);
-        }
-        got.truncate(want);
-        out.extend_from_slice(&got);
+        let body = request(ctx, target, from, to).await?;
+        out.extend_from_slice(&take_bytes(ctx, body, (to - from) as usize).await?);
     }
     Ok(out)
+}
+
+/// The first `want` bytes of `body`; an answer that ends sooner is short.
+async fn take_bytes(ctx: &Ctx, mut body: Body, want: usize) -> Result<Vec<u8>, Error> {
+    let mut got = Vec::with_capacity(want);
+    while got.len() < want {
+        match cancellable(&ctx.cancel, body.chunk()).await? {
+            Some(chunk) => got.extend_from_slice(&chunk),
+            None => break,
+        }
+    }
+    if got.len() < want {
+        return Err(Error::ShortBody);
+    }
+    got.truncate(want);
+    Ok(got)
+}
+
+/// How many times [`fetch_dated`] asks for a part before it gives up landing on its copy: which
+/// copy answers is the CDN's choice, connection by connection.
+const DATED_TRIES: usize = 8;
+
+/// The date of the copy an answer comes from, when it is another copy than the download's under
+/// a date of its own (#2730): gedown.360safe.com's CDN keeps one copy of an upload on each of
+/// its origins, written a minute apart, sends no ETag, and answers an `If-Range` by one copy's
+/// date from the other with the whole file. Once ranges are known to work, the whole file (200)
+/// at its length under a date the download doesn't know (`Validators::knows_date`); once ranges
+/// go without `If-Range` (`Validators::same_dates`), a part (206) of the file under such a date
+/// too. None: not that, judged as before (a download with an ETag or
+/// a digest has its own rules, #1577; the browser-like connection and a form's POST are asked
+/// as they were).
+fn other_dated_copy(ctx: &Ctx, target: &Target, head: &Head) -> Option<String> {
+    if ctx.browser.is_some()
+        || target.post.is_some()
+        || target.mirror.is_some()
+        || header_str(&head.headers, header::ETAG).is_some()
+    {
+        return None;
+    }
+    let theirs = header_str(&head.headers, header::LAST_MODIFIED)?.trim();
+    httpdate::parse_http_date(theirs).ok()?;
+    let going_by_dates = {
+        let v = ctx.validators.lock().unwrap();
+        if v.etag.is_some()
+            || v.by_digest
+            || !v.digests.is_empty()
+            || v.last_modified.is_none()
+            || v.knows_date(theirs)
+        {
+            return None;
+        }
+        !v.same_dates.is_empty()
+    };
+    let the_file = match head.status {
+        // Asked with `If-Range`, a part is the server's to vouch for, as before; asked without
+        // one (copies found the same, `same_dates`), its date must be one of theirs.
+        StatusCode::PARTIAL_CONTENT => {
+            going_by_dates
+                && matches!(parse_content_range(&head.headers), Ok((.., Some(t))) if t == ctx.size)
+        }
+        StatusCode::OK => {
+            ctx.ranges.load(Ordering::SeqCst) == RANGES_YES && head.len == Some(ctx.size)
+        }
+        _ => false,
+    };
+    the_file.then(|| theirs.to_owned())
+}
+
+/// Whether the copy dated `theirs` is the download's file (#2730): the bytes at
+/// `mirrors::sample_ranges`' places, asked of each copy by `If-Range` with its own date
+/// (`fetch_dated`), are the same, as a mirror's are compared with the download's address
+/// (#1693). Then its date is kept (`Validators::same_dates`) and the ranges go on without
+/// `If-Range`, an answer under either date taken. False when they differ (another version of
+/// the file), or when a copy never answered for its part. One comparison at a time: the
+/// connections that meet the same copy meanwhile take its outcome.
+async fn vet_dated_copy(ctx: &Ctx, target: &Target, theirs: &str) -> Result<bool, Error> {
+    let _one = ctx.vetting.lock().await;
+    let ours = {
+        let v = ctx.validators.lock().unwrap();
+        if v.knows_date(theirs) {
+            return Ok(true);
+        }
+        match v.last_modified.clone() {
+            Some(d) => d,
+            None => return Ok(false),
+        }
+    };
+    let host = target.url.host_str().unwrap_or("?").to_owned();
+    let ranges = crate::mirrors::sample_ranges(ctx.size);
+    for &(from, to) in &ranges {
+        let (Some(a), Some(b)) = (
+            fetch_dated(ctx, target, from, to, &ours).await?,
+            fetch_dated(ctx, target, from, to, theirs).await?,
+        ) else {
+            ctx.shared.event(format!(
+                "{host} serves another copy of the file (dated {theirs}), which couldn't be compared with the download's"
+            ));
+            return Ok(false);
+        };
+        if a != b {
+            ctx.shared.event(format!(
+                "{host} serves another copy of the file (dated {theirs}) whose bytes differ"
+            ));
+            return Ok(false);
+        }
+    }
+    ctx.validators
+        .lock()
+        .unwrap()
+        .same_dates
+        .push(theirs.to_owned());
+    ctx.shared.event(format!(
+        "{host} serves another copy of the file (dated {theirs}): the same bytes at {} places; going on with both",
+        ranges.len()
+    ));
+    Ok(true)
+}
+
+/// The bytes `[from, to)` of the copy dated `date` (#2730): asked with `If-Range` and that date,
+/// each time on a connection of its own (`Connection: close`: the CDN may pick another copy for
+/// the next), up to [`DATED_TRIES`] times while another copy answers (in full, dropped unread).
+/// None: that copy never answered.
+async fn fetch_dated(
+    ctx: &Ctx,
+    target: &Target,
+    from: u64,
+    to: u64,
+    date: &str,
+) -> Result<Option<Vec<u8>>, Error> {
+    let Ok(if_range) = HeaderValue::from_str(date) else {
+        return Ok(None);
+    };
+    for _ in 0..DATED_TRIES {
+        let req = build(
+            &ctx.client,
+            target.url.clone(),
+            None,
+            &target.headers,
+            ctx.opts.site_agent(),
+            ctx.opts.cookie_jar.as_deref(),
+        )
+        .header(header::RANGE, format!("bytes={from}-{}", to - 1))
+        .header(header::IF_RANGE, if_range.clone())
+        .header(header::CONNECTION, "close");
+        let resp = cancellable(&ctx.cancel, async { Ok(req.send().await?) }).await?;
+        let head = Head::of(&resp);
+        match head.status {
+            StatusCode::PARTIAL_CONTENT => {}
+            s if s.is_success() => continue,
+            s if s == StatusCode::TOO_MANY_REQUESTS || s == StatusCode::SERVICE_UNAVAILABLE => {
+                return Err(Error::Throttled(s, retry_after(&head.headers)));
+            }
+            s => return Err(Error::Status(s)),
+        }
+        let from_there = parse_content_range(&head.headers)?.0 == from;
+        let dated = header_str(&head.headers, header::LAST_MODIFIED).is_some_and(|d| {
+            Validators {
+                last_modified: Some(date.to_owned()),
+                ..Validators::default()
+            }
+            .knows_date(d)
+        });
+        if !from_there || !dated {
+            continue;
+        }
+        return take_bytes(ctx, Body::Http(resp), (to - from) as usize)
+            .await
+            .map(Some);
+    }
+    Ok(None)
 }
 
 /// The site takes no ranges on the browser-like connection (#668, `request`): learned once, and
