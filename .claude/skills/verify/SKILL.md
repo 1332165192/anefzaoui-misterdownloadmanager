@@ -42,7 +42,9 @@ tools/dev/check-cross.ps1               # clippy for Linux and macOS from Window
 ```
 
 A test that fails now and then is a bug: never rerun it until it passes, never add a sleep or
-skip it. Find why, or delete it and say why in the PR.
+skip it. Find why, or delete it and say why in the PR. A new or changed test is run 10 times
+before the push, as CI's `flaky` job will (it runs on Linux):
+`python tools/ci/changed_tests.py --base origin/main --runs 10`.
 
 ## 2. Run it for real
 

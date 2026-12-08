@@ -36,6 +36,10 @@ fix. Exceptions are a `<rule>-ok: <reason>` comment on the line or the line abov
 - The Docs workflow (`.github/workflows/docs.yml`, for changes to the docs and the website):
   spelling with typos (MDM's words in `.typos.toml`) and the `doc-links` rule; links to other
   sites weekly, as a report that never fails.
+- `tools/ci/changed_tests.py` (the `flaky` job, pull requests): every Rust test the pull
+  request adds or edits (`#[test]`, `#[tokio::test]`; not a helper's change alone) runs 10 times
+  in a row on Linux; one failure fails the job, named with its run number, and nothing is
+  retried.
 - `tools/i18n/reviewed_guard.py` (the translations job): a new or rewritten row of a
   non-English catalog that is the English text without `#, machine` (`english-row`).
 
@@ -105,8 +109,9 @@ What is left to judge:
 
 - **Triggered by:** a new or changed test that waits on time, a process or the network.
   - [ ] It doesn't pass by luck: it waits for the thing itself (a `sleep-ok:` pause is a poll
-        interval or the point of the test), a margin that holds on a slow CI runner, and it was
-        run several times. A flaky test is fixed or removed with the reason, never retried.
+        interval or the point of the test), and a margin that holds on a slow CI runner. CI's
+        `flaky` job runs it 10 times on Linux; a Windows- or macOS-only test was run several
+        times by hand. A flaky test is fixed or removed with the reason, never retried.
 
 ## CI scope
 
