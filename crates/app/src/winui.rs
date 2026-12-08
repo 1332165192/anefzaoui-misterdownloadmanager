@@ -9392,13 +9392,15 @@ pub mod caption {
             _ => {}
         }
         // The flat looks' title too is composed into the bar's canvas, from egui's own font
-        // atlas and placed as egui places it; then the canvas goes in the bar's place.
+        // atlas and placed as egui places it; then the canvas goes in the bar's place, worked
+        // out into pixels only when it differs from this window's bar on the last frame.
         match canvas.as_mut() {
             Some(cv) => cv.text(ui.ctx(), &galley, drawn.min, ink),
             None => p.galley(drawn.min, galley, ink),
         }
         if let Some(cv) = canvas {
-            p.set(slot, cv.shape());
+            let id = widget_id(ui, "caption-canvas");
+            p.set(slot, cv.shape(ui.ctx(), id));
         }
         let label = ui.interact(drawn, widget_id(ui, "caption-title"), Sense::hover());
         // The window's own name says the title to screen readers (where the system speaks for
