@@ -200,6 +200,9 @@ Everything below ships together, in version 0.5.0.
   [#164](https://github.com/anefzaoui/misterdownloadmanager/issues/164))
 - ✅ The Linux test machine's setup script also prepares Fedora (dnf) and Arch (pacman), detected
   from `/etc/os-release`, and was run on both (a Fedora KDE and an Arch Xfce machine)
+- ✅ The lab's VM helper takes the machine's name (`vm.ps1 -Vm mdm-ubuntu-2 ...`), so several Linux
+  test machines run side by side, each a linked clone with its own hostname (part of
+  [#164](https://github.com/anefzaoui/misterdownloadmanager/issues/164))
 - ✅ Firefox: reading the browser's proxy (#42) is an opt-in, a switch in the extension's popup, so
   the extension's update asks for no new permission; a VPN add-on's proxy goes with the downloads
   taken before Firefox's file dialog too, and addresses on this computer skip the proxy, as in
@@ -585,6 +588,27 @@ Bug fixes from the first days of 0.5.0, a Safari extension, and more file types.
 
 Everything below ships together, in version 0.6.0, the next release.
 
+- ✅ A Windows Internet Shortcut (`.url`) dropped on the window or the drop target downloads the
+  address it holds, as a dropped link does
+  ([#2684](https://github.com/anefzaoui/misterdownloadmanager/issues/2684))
+- ✅ Linux (X11, XWayland): a maximized window brought back from the tray is maximized again, a start keeps it maximized on GNOME and KDE Plasma too, and a restart keeps the window where it was ([#2418](https://github.com/anefzaoui/misterdownloadmanager/issues/2418))
+- ✅ Tests: the aria2 RPC tests give the app a port no other connection can take before it
+  listens, wait until the app says it listens instead of polling, and always end the MDM they
+  started, also when a check fails
+- ✅ Tests: the engine's memory test checks the memory held for the disk while the disk holds
+  the writes, and the whole download against the larger budget a flush of its own may use, so
+  a slower machine whose flush runs during the download no longer fails it
+- ✅ Tests: four app tests that failed now and then on a busy computer no longer depend on its
+  speed. The list of thousands of downloads and the torrent of 1,500 files already there count
+  the work they bound (processor time, paths resolved) instead of timing it; the video look-up's
+  two readings are put in order by the test itself, not by sleeps; and the clipboard test takes
+  turns with other test runs on the same computer and stops only when it stops making progress
+- ✅ Windows: the helper programs (the command line's launcher, the MCP server, the browser connection) show MDM's icon and version, not Windows' plain one ([#2728](https://github.com/anefzaoui/misterdownloadmanager/issues/2728))
+- ✅ Browser add-on: the Download video button over a YouTube video embedded in a page that lays
+  a layer of its own over the player (a webinar room's recorded class), naming that video with
+  the page as its referrer ([#1965](https://github.com/anefzaoui/misterdownloadmanager/issues/1965))
+- ✅ Copies built from source: the window's file-call watch names its calls beside the window, no longer freezing it ([#2833](https://github.com/anefzaoui/misterdownloadmanager/issues/2833))
+- ✅ Torrents: adding a torrent that's already in the list (finished ones too) offers the trackers its new `.torrent` or magnet link brings ([#2738](https://github.com/anefzaoui/misterdownloadmanager/issues/2738))
 - ✅ Torrents: share limits for each torrent (share ratio, time shared, time without sending anything) and what happens when one is reached: stop sharing, remove from the list, or remove with its files, asked once ([#2738](https://github.com/anefzaoui/misterdownloadmanager/issues/2738))
 - ✅ Torrents: Add torrent checks that its **Save to** folder can be written, and says why not, before the torrent is added ([#2738](https://github.com/anefzaoui/misterdownloadmanager/issues/2738))
 - ✅ Connections per server: a server that let two connections receive at once is never learned as allowing one (found by [@Hitsuji-mememe](https://github.com/Hitsuji-mememe) in [#2590](https://github.com/anefzaoui/misterdownloadmanager/pull/2590))
@@ -613,6 +637,7 @@ Everything below ships together, in version 0.6.0, the next release.
 - ✅ Scheduler: the Schedule tab's check boxes, lines and time boxes in one column
 - ✅ Windows: i, l and ı keep their width in the classic text at 125 %, where they ran together (Turkish showed it most) ([#2594](https://github.com/anefzaoui/misterdownloadmanager/issues/2594))
 - ✅ The progress window's share downloaded in plain brackets outside English, `(%4,66)` ([#2594](https://github.com/anefzaoui/misterdownloadmanager/issues/2594))
+- ✅ A CDN that keeps a copy of a file on each of its servers (each its own date, no ETag) no longer stops a download as a changed file: the other copy's bytes are compared with the download's at three places, and the download goes on with both when they are the same ([#2730](https://github.com/anefzaoui/misterdownloadmanager/issues/2730))
 - ✅ A download whose server never says the size is no longer listed as complete when it was cut short: MDM asks the server once more when it ends, and fails it when the file goes on; where nothing can tell, its log says the size couldn't be checked ([#2222](https://github.com/anefzaoui/misterdownloadmanager/issues/2222))
 - ✅ Mesa's software renderer (llvmpipe) downloads from MDM's own build of Mesa, made from
   pal1000's mesa-dist-win: about 15 MB on 64-bit Windows and 13 MB on 32-bit instead of 66 MB,
@@ -679,6 +704,9 @@ Everything below ships together, in version 0.6.0, the next release.
 - ✅ A freeze inside a Direct3D 12 graphics driver moves MDM to OpenGL from the next start, as
   a freeze inside OpenGL's driver already did
   ([#847](https://github.com/anefzaoui/misterdownloadmanager/issues/847))
+- ✅ A start while other programs keep the processor saturated no longer turns Direct3D 12 (and
+  then OpenGL) off for a week: the wait for the first window counts less then, and a late one is
+  tried again at the next start ([#2729](https://github.com/anefzaoui/misterdownloadmanager/issues/2729))
 - ✅ A video from an HLS stream of MP4 pieces is saved as a regular MP4 with its index, so
   players seek in it cleanly ([#2775](https://github.com/anefzaoui/misterdownloadmanager/issues/2775))
 - ✅ Drawn without a graphics card (WARP, llvmpipe), the list redraws once a second while
@@ -879,6 +907,8 @@ Everything below ships together, in version 0.6.0, the next release.
   [#972](https://github.com/anefzaoui/misterdownloadmanager/discussions/972))
 - ✅ Silence automatic 7-Zip reminders across restarts while keeping the explanation for manual extraction
   ([#2152](https://github.com/anefzaoui/misterdownloadmanager/issues/2152))
+- ✅ Archives: a chosen 7-Zip is judged by its answer, not by how fast it answers on a busy
+  computer; a program with a window is recognised without being shown
 - ✅ Android: Chinese, Japanese and Korean each drawn with the face the phone names for them
   ([#2308](https://github.com/anefzaoui/misterdownloadmanager/issues/2308))
 - ✅ Chinese (Simplified): Windows punctuation, one word per feature and about 90 sentences
@@ -1318,6 +1348,22 @@ Everything below ships together, in version 0.6.0, the next release.
   longer fetch everything from Maven Central, which refused them at times (429)
 - ✅ CI cancels a pull request's runs when it is merged or closed: runs of pull requests already
   merged no longer hold the runners main and the open pull requests wait for
+- ✅ CI: the Android app's debug APKs are built once, then its smoke tests (Android 14 and 16) and
+  the phone's screenshots run side by side, each in its own emulator; a pull request takes the
+  screenshots only when what they show can change
+- ✅ CI: a pull request compiles the Android app's Rust once: its unsigned release build packs the
+  library the debug APKs were built with; main still builds the release for every processor
+- ✅ CI: the Android jobs' cache of Rust's downloads is saved from main only: each pull request's
+  own copy (about 470 MB) had filled GitHub's 10 GB and pushed out the Gradle caches, so Gradle
+  fetched from Maven Central again, which refused it at times (429)
+- ✅ CI: the Android store compliance check (advisory) runs on main and by hand, and on a pull
+  request only when it changes the app's manifest, its Gradle files or what they pull in
+- ✅ CI: CodeQL analyses the Rust code of a pull request only when it changes Rust files, the
+  Cargo files or CodeQL's setup; main and its weekly run analyse everything
+- ✅ CI: a shared cache of compiled code for every Rust build CI makes (Windows, Linux, macOS,
+  Windows 7, Android), written by main and read by pull requests, so a pull request doesn't
+  compile again what main already compiled where GitHub's own cache doesn't keep it (Windows 7,
+  the Android jobs). Release builds never use it
 - ✅ Torrents: trackers are checked more carefully.
 - ✅ Download video: **Split into chapters** saves a video with chapters as one file per chapter
   too (numbered, titled, without encoding again), the whole video kept; `--split-chapters` on the
@@ -2667,6 +2713,11 @@ Everything below ships together, in version 0.6.0, the next release.
 - ✅ Linux: started without a Wayland display in a Wayland session (an XWayland-only start),
   MDM knows its windows are XWayland's; Download File Info and Download complete answered a click
   a second or two late while the main window was out of sight (on another workspace)
+- ✅ Linux on native Wayland: while the main window is out of sight (on another workspace), the
+  other windows (Download File Info, Download complete, the dialogs) open and answer; the
+  compositor doesn't let a window it isn't showing redraw, and every dialog was drawn only when
+  the main window was (by [@madratzz](https://github.com/madratzz),
+  [anefzaoui/egui#3](https://github.com/anefzaoui/egui/pull/3))
 - ✅ Google Drive’s print-preview PDF stays in its tab with browser capture enabled
   ([#2322](https://github.com/anefzaoui/misterdownloadmanager/issues/2322))
 - ✅ Telegram Web's downloads stay with the browser, which makes them in the page
@@ -3052,6 +3103,18 @@ Everything below ships together, in version 0.6.0, the next release.
   left-overs in the program's code, no local paths in public files or pull requests, a reminder
   to word security fixes in the changelog vaguely, and the docs and the website checked for
   spelling and for links that lead nowhere (links to other sites weekly, as a report)
+- ✅ macOS: when macOS asks whether MDM may use the local network (the first torrent asks, as it
+  looks for peers nearby), the question says why MDM wants it and that downloads from the
+  internet work without it, instead of macOS's generic text
+  ([#2735](https://github.com/anefzaoui/misterdownloadmanager/issues/2735))
+- ✅ CI catches flaky tests before they are merged: every Rust test a pull request adds or
+  changes runs 10 times in a row, and one failure, named with its run, fails the check (never
+  retried until it passes)
+- ✅ The app's translations ready for Weblate, so native speakers can fix them in the browser (the
+  Weblate project is being set up): the catalogs get a gettext copy Weblate reads and writes, its
+  edits come back into the catalogs by themselves, a machine row approved there loses its
+  machine mark, and a person's reviewed rows stay protected; pull requests on the catalogs still
+  work
 
 ## Being worked on
 
@@ -3189,11 +3252,6 @@ These ship in a later version, when they're ready.
   "Automatically detect settings" (WPAD), and the automatic configuration scripts of Linux
   desktops and macOS, aren't read yet
   ([#1448](https://github.com/anefzaoui/misterdownloadmanager/issues/1448))
-- 🔍 Linux on native Wayland: while the main window is out of sight (on another workspace), the
-  other windows (Download File Info, Download complete, the dialogs) don't open or don't answer
-  until it is shown again, as the compositor doesn't let a window it isn't showing redraw and
-  every dialog is drawn with the main window; the fix is in MDM's copy of the window library
-  (eframe), to come with it
 - 🔍 A look-up that waits 20 s on a video server the network doesn't answer
   ([#1053](https://github.com/anefzaoui/misterdownloadmanager/issues/1053))
 - 🔍 The main window's own looks at the disk on a drive slow to answer: starting or resuming a

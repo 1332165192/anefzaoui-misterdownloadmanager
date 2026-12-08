@@ -25,8 +25,11 @@
 //! update or another card (the usual fix), after a while that depends on the reason ([`wait`]),
 //! or when chosen again in View → Draw with. A try again that fails is remembered again, and
 //! waits twice as long, so a way that fails every time (#847's cards) costs a bad start rarely. A
-//! first frame late in the first minutes of a start with the session is the busy login's more
-//! likely than the API's: it is tried again at the next start ([`verdict`]).
+//! first frame late in the first minutes of a start with the session, or while the processors
+//! were saturated by other programs, is the busy computer's more likely than the API's: it is
+//! tried again at the next start ([`verdict`]). While they are saturated, the wait for the first
+//! frame counts a sixth ([`FirstFrameWatch`], #2729): a healthy card on a busy computer drew
+//! after more than 10 s, and Direct3D 12, OpenGL and WARP were passed over for a week.
 //!
 //! Windows 7's build has no wgpu (no Direct3D 12 there): OpenGL only, as on the BSDs; when it
 //! can't start, MDM says so in a message box (main.rs) instead of ending without a word.
@@ -153,7 +156,8 @@ pub const WATCH_GL: bool = cfg!(windows);
 
 /// How long a watched start with the system's API may take to its first frame before MDM starts
 /// again the next way (a driver stuck in its first present, a window that never shows). Generous:
-/// a slow computer just after it starts (#57) can take seconds.
+/// a slow computer just after it starts (#57) can take seconds. Time with the processors
+/// saturated counts a sixth ([`FirstFrameWatch`]): up to a minute then.
 #[cfg(gpu)]
 const FIRST_FRAME_WITHIN: std::time::Duration = std::time::Duration::from_secs(10);
 
@@ -864,6 +868,7 @@ fn failed_before(way: Way) -> bool {
                 ),
                 Retry::Time => "its time to be passed over is up".into(),
                 Retry::Login => "that start was a busy login's".into(),
+                Retry::Busy => "the processors were saturated in that start".into(),
                 Retry::Drawing => "it drew when tried again".into(),
             };
             tracing::info!(
@@ -1065,6 +1070,9 @@ pub struct Failure {
     pub tries: u32,
     /// It came in the first minutes of a start with the session (a busy login, #1154).
     pub at_login: bool,
+    /// A first frame late while the processors were saturated most of the time it waited for it
+    /// ([`FirstFrameWatch::busy`]): another program's work, more likely than the API's.
+    pub busy: bool,
     /// The adapter it failed on, and its driver, when known ("NVIDIA GeForce RTX 4060 Laptop
     /// GPU", "32.0.15.6224"; OpenGL's GL_RENDERER and GL_VERSION).
     pub adapter: Option<String>,
@@ -1091,6 +1099,7 @@ impl Failure {
             when: unix_now(),
             tries: 1,
             at_login: in_login_rush(),
+            busy: false,
             adapter,
             driver,
             drivers: None,
@@ -1108,6 +1117,7 @@ impl Failure {
             when: modified,
             tries: 1,
             at_login: false,
+            busy: false,
             adapter: None,
             driver: None,
             drivers: None,
@@ -1126,6 +1136,7 @@ impl Failure {
                 Some(("when", v)) => self.when = v.trim().parse().unwrap_or(self.when),
                 Some(("tries", v)) => self.tries = v.trim().parse().unwrap_or(1).max(1),
                 Some(("login", v)) => self.at_login = v.trim() == "1",
+                Some(("busy", v)) => self.busy = v.trim() == "1",
                 Some(("adapter", v)) => self.adapter = value(v),
                 Some(("driver", v)) => self.driver = value(v),
                 Some(("drivers", v)) => self.drivers = value(v),
@@ -1148,6 +1159,9 @@ impl Failure {
         );
         if self.at_login {
             s.push_str("\nlogin=1");
+        }
+        if self.busy {
+            s.push_str("\nbusy=1");
         }
         for (key, value) in [
             ("adapter", &self.adapter),
@@ -1177,6 +1191,9 @@ impl Failure {
         }
         if self.at_login {
             on.push("just after the session started".into());
+        }
+        if self.busy {
+            on.push("while the processors were busy".into());
         }
         if self.tries > 1 {
             on.push(format!("{} starts in a row", self.tries));
@@ -1262,6 +1279,9 @@ pub enum Retry {
     /// Its first frame was late in the first minutes of a start with the session, once: the busy
     /// login's, more likely than the API's.
     Login,
+    /// Its first frame was late while the processors were saturated, once: the other programs'
+    /// work, more likely than the API's.
+    Busy,
     /// Tried again, it drew its first frame; its failure comes after that ([`drew_again`]).
     Drawing,
 }
@@ -1278,9 +1298,10 @@ pub enum Verdict {
 /// What a start does with failure `f` at `now` (seconds since 1970), with this computer's
 /// graphics drivers `drivers` ([`drivers`], None when unknown): tried again after a driver
 /// update or another card, once it has waited ([`wait`]), or, for a first frame late in the
-/// first minutes of a start with the session, at the next start a few minutes later (the
-/// start again that follows at once still passes over it). A failure remembered more than a day
-/// ahead of the clock (the clock was wrong then, or was set back since) has waited.
+/// first minutes of a start with the session or while the processors were saturated, at the
+/// next start a few minutes later (the start again that follows at once still passes over it).
+/// A failure remembered more than a day ahead of the clock (the clock was wrong then, or was set
+/// back since) has waited.
 pub fn verdict(f: &Failure, now: u64, drivers: Option<&str>) -> Verdict {
     if f.drew.is_some() {
         return Verdict::Retry(Retry::Drawing);
@@ -1290,8 +1311,10 @@ pub fn verdict(f: &Failure, now: u64, drivers: Option<&str>) -> Verdict {
     {
         return Verdict::Retry(Retry::Drivers);
     }
-    let login = f.why == Why::NoFirstFrame && f.at_login && f.tries <= 1;
-    let at = if login {
+    // A busy computer's late first frame, the first in a row: a few minutes on, the busy moment
+    // has likely passed. A second in a row counts as any failure.
+    let passing = f.why == Why::NoFirstFrame && (f.at_login || f.busy) && f.tries <= 1;
+    let at = if passing {
         Some(f.when.saturating_add(crate::crash::LOGIN_GRACE.as_secs()))
     } else {
         wait(f.why, f.tries).map(|w| f.when.saturating_add(w))
@@ -1299,13 +1322,17 @@ pub fn verdict(f: &Failure, now: u64, drivers: Option<&str>) -> Verdict {
     if let Some(at) = at
         && (now >= at || f.when > now.saturating_add(DAY))
     {
-        return Verdict::Retry(if login { Retry::Login } else { Retry::Time });
+        return Verdict::Retry(match (passing, f.at_login) {
+            (false, _) => Retry::Time,
+            (true, true) => Retry::Login,
+            (true, false) => Retry::Busy,
+        });
     }
     Verdict::Pass(Again {
         since: f.when,
         at,
         on_update: f.drivers.is_some(),
-        next_start: login,
+        next_start: passing,
     })
 }
 
@@ -2173,6 +2200,83 @@ fn clock_counted() -> Option<std::time::Duration> {
     with_clock(|c, now| c.counted(now))
 }
 
+/// The processors are saturated when at least this share of their time is busy: the window's
+/// thread then waits its turn behind other programs' work, and the API's calls take many times
+/// longer than on an idle computer (measured with a release build on a 16-thread processor and
+/// an RTX 4060: 0.4 s idle, 0.8–1.3 s beside 16 busy threads, 1.6–5 s beside 32, 4 to more than
+/// 10 s beside 64, where Direct3D 12, OpenGL and WARP were passed over for a week).
+#[cfg(gpu)]
+const SATURATED: f64 = 0.9;
+
+/// While the processors are saturated, the API's time counts this much less toward
+/// [`FIRST_FRAME_WITHIN`]: a minute of a saturated computer counts as 10 s. A driver stuck in its
+/// first present on an idle computer is still caught within 10 s; on a saturated one, within a
+/// minute.
+#[cfg(gpu)]
+const SATURATED_COUNTS_A: u32 = 6;
+
+/// How busy the processors were between two readings of their counters (idle time, all time:
+/// [`processor_times`]), from 0 to 1. None when unknown (no reading, or no time passed).
+#[cfg(gpu)]
+fn busy_between(before: (u64, u64), after: (u64, u64)) -> Option<f64> {
+    let idle = after.0.checked_sub(before.0)?;
+    let all = after.1.checked_sub(before.1)?;
+    (all > 0).then(|| 1.0 - idle.min(all) as f64 / all as f64)
+}
+
+/// The watch over a start's first frame: the API's time ([`FirstFrameClock`]) as the watch
+/// sees it grow, each stretch weighed by how busy the processors were meanwhile.
+#[cfg(gpu)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+struct FirstFrameWatch {
+    /// The API's time at the last look.
+    counted: std::time::Duration,
+    /// What of it passed with the processors saturated.
+    saturated: std::time::Duration,
+}
+
+#[cfg(gpu)]
+impl FirstFrameWatch {
+    /// A look: the API's time is `counted` now, and the processors were `busy` since the last
+    /// look (None: unknown, counted in full).
+    fn look(&mut self, counted: std::time::Duration, busy: Option<f64>) {
+        let more = counted.saturating_sub(self.counted);
+        self.counted = self.counted.max(counted);
+        if busy.is_some_and(|b| b >= SATURATED) {
+            self.saturated += more;
+        }
+    }
+
+    /// What of the API's time counts toward [`FIRST_FRAME_WITHIN`].
+    fn weighed(&self) -> std::time::Duration {
+        self.counted.saturating_sub(self.saturated) + self.saturated / SATURATED_COUNTS_A
+    }
+
+    /// The first frame is late: MDM starts again the next way.
+    fn late(&self) -> bool {
+        self.weighed() >= FIRST_FRAME_WITHIN
+    }
+
+    /// The processors were saturated for most of the API's time: a late first frame is then
+    /// the busy computer's more likely than the API's ([`Failure::busy`]).
+    fn busy(&self) -> bool {
+        !self.saturated.is_zero() && self.saturated * 2 >= self.counted
+    }
+}
+
+/// The processors' idle time and all their time so far (summed over every processor, in the
+/// system's own unit), for how busy they are ([`busy_between`]). None where it can't be read.
+#[cfg(gpu)]
+fn processor_times() -> Option<(u64, u64)> {
+    #[cfg(windows)]
+    return crate::win32::processor_times();
+    #[cfg(unix)]
+    return crate::unix::processor_times();
+    // wgpu is built for Windows, Linux and macOS only (build.rs).
+    #[cfg(not(any(windows, unix)))]
+    None
+}
+
 // ---- What draws now ---------------------------------------------------------------------------
 
 static START: OnceLock<std::time::Instant> = OnceLock::new();
@@ -2557,8 +2661,9 @@ pub fn lost_panic(message: &str, location: &str) {
 #[cfg(gpu)]
 mod gpu {
     use super::{
-        Adapters, DRAWN, FIRST_FRAME_WITHIN, GPU, GPU_LOST, Way, Why, clock_counted, file,
-        remember_failure, start_again, testing,
+        Adapters, DRAWN, FIRST_FRAME_WITHIN, Failure, FirstFrameWatch, GPU, GPU_LOST, Way, Why,
+        busy_between, clock_counted, file, processor_times, remember, remember_failure,
+        start_again, testing,
     };
     use eframe::egui_wgpu::{WgpuConfiguration, WgpuSetup, WgpuSetupCreateNew};
     use eframe::wgpu;
@@ -2582,31 +2687,52 @@ mod gpu {
 
     /// The first frame of this try (`way`) must come within [`FIRST_FRAME_WITHIN`]; if it doesn't
     /// (a driver stuck in its first present, a window left black), that way is remembered as
-    /// failed and MDM starts again, drawing the next way.
+    /// failed and MDM starts again, drawing the next way. Time with the processors saturated
+    /// counts less ([`FirstFrameWatch`]): a busy computer is slow, not failing.
     pub fn watch_first_frame(way: Way, this_try: usize) {
         let _ = std::thread::Builder::new()
             .name("first frame watch".into())
             .spawn(move || {
                 let done =
                     || DRAWN.load(Ordering::Relaxed) || TRY.load(Ordering::Relaxed) != this_try;
-                // The API's time only: MDM's own work meanwhile isn't counted (#280).
-                let over = || clock_counted().is_some_and(|d| d >= FIRST_FRAME_WITHIN);
-                while !over() {
+                let mut watch = FirstFrameWatch::default();
+                let mut times = processor_times();
+                while !watch.late() {
+                    // Long enough for the processors' counters to tell how busy they were.
+                    std::thread::sleep(Duration::from_millis(250));
                     if done() {
                         return;
                     }
-                    std::thread::sleep(Duration::from_millis(100));
+                    let now = processor_times();
+                    let busy = times.zip(now).and_then(|(a, b)| busy_between(a, b));
+                    times = now;
+                    // The API's time only: MDM's own work meanwhile isn't counted (#280).
+                    if let Some(counted) = clock_counted() {
+                        watch.look(counted, busy);
+                    }
                 }
                 if done() {
                     return;
                 }
+                let busy = watch.busy();
+                let saturated = if busy {
+                    format!(
+                        "; the processors saturated for {} s of the API's {} s, counted a sixth",
+                        watch.saturated.as_secs(),
+                        watch.counted.as_secs()
+                    )
+                } else {
+                    String::new()
+                };
                 let why = format!(
-                    "{} drew no first frame within {} s ({} s after start)",
+                    "{} drew no first frame within {} s ({} s after start{saturated})",
                     way.name(),
                     FIRST_FRAME_WITHIN.as_secs(),
                     super::since_start() / 1000
                 );
-                remember_failure(way, Why::NoFirstFrame, &why);
+                let mut f = Failure::new(Why::NoFirstFrame, &why);
+                f.busy = busy;
+                remember(way, f);
                 // Remembered as this reason, not as a start that ended before its first frame.
                 if let Some((starting, _)) = way.files() {
                     let _ = std::fs::remove_file(starting);
@@ -3732,7 +3858,10 @@ mod tests {
             f.details,
             "Direct3D 12 drew no first frame within 10 s (11 s after start)"
         );
-        assert_eq!((f.when, f.tries, f.at_login), (1_000, 1, false));
+        assert_eq!(
+            (f.when, f.tries, f.at_login, f.busy),
+            (1_000, 1, false, false)
+        );
         assert_eq!((f.adapter, f.drivers, f.drew), (None, None, None));
         // Test builds before 0.5.0 and #835's: one line, the older reason.
         let unfit = Failure::read("OpenGL 2.1 is older than 3.0 (Intel)", Why::TooOld, 5);
@@ -3745,6 +3874,7 @@ mod tests {
             when: 1_763_000_000,
             tries: 3,
             at_login: true,
+            busy: true,
             adapter: Some("NVIDIA GeForce RTX 4060 Laptop GPU".into()),
             driver: Some("32.0.15.6224".into()),
             drivers: Some("NVIDIA GeForce RTX 4060 Laptop GPU 32.0.15.6224".into()),
@@ -3778,6 +3908,7 @@ mod tests {
             when,
             tries,
             at_login: false,
+            busy: false,
             adapter: None,
             driver: None,
             drivers: Some("Card 1.0".into()),
@@ -4001,6 +4132,142 @@ mod tests {
                 Attempt::Gpu(Adapters::Software)
             ]
         );
+    }
+
+    /// A first frame late while the processors were saturated (another program's work): MDM
+    /// starts again at once with the next way, and tries the system's API again at the next
+    /// start a few minutes on, as after a busy login; late there again, it counts as any failure.
+    #[test]
+    fn a_busy_computers_late_first_frame_is_tried_again_at_the_next_start() {
+        let t0 = 1_763_000_000;
+        let grace = crate::crash::LOGIN_GRACE.as_secs();
+        let busy = Failure {
+            busy: true,
+            ..failed(Why::NoFirstFrame, t0, 1)
+        };
+        assert_eq!(
+            verdict(&busy, t0 + 5, None),
+            Verdict::Pass(Again {
+                since: t0,
+                at: Some(t0 + grace),
+                on_update: true,
+                next_start: true
+            })
+        );
+        assert_eq!(
+            verdict(&busy, t0 + grace, None),
+            Verdict::Retry(Retry::Busy)
+        );
+        // Twice in a row: counted as any late first frame (the second in a row: two weeks).
+        let again = Failure {
+            tries: 2,
+            ..busy.clone()
+        };
+        assert!(matches!(
+            verdict(&again, t0 + grace, None),
+            Verdict::Pass(_)
+        ));
+        assert!(matches!(
+            verdict(&again, t0 + 7 * DAY, None),
+            Verdict::Pass(_)
+        ));
+        assert_eq!(
+            verdict(&again, t0 + 14 * DAY, None),
+            Verdict::Retry(Retry::Time)
+        );
+        // Late on a computer with time to spare: a week, as before.
+        let idle = failed(Why::NoFirstFrame, t0, 1);
+        assert!(matches!(verdict(&idle, t0 + grace, None), Verdict::Pass(_)));
+        // Only a late first frame: a start that ended before it waits a week, busy or not.
+        let ended = Failure {
+            busy: true,
+            ..failed(Why::EndedEarly, t0, 1)
+        };
+        assert!(matches!(
+            verdict(&ended, t0 + grace, None),
+            Verdict::Pass(_)
+        ));
+        // Its words say so.
+        assert!(busy.said(t0 + 5).contains("while the processors were busy"));
+        // Its file keeps it; an older file has no such field.
+        let back = Failure::read(&busy.text(), Why::Other, 0);
+        assert!(back.busy);
+        assert!(!Failure::read("no-first-frame\nlate", Why::Other, 0).busy);
+    }
+
+    /// How busy the processors were between two readings of their counters (#2729).
+    #[cfg(gpu)]
+    #[test]
+    fn processors_busy_between_two_readings() {
+        // 1000 units passed, 250 of them idle: 75 % busy.
+        assert_eq!(busy_between((100, 1000), (350, 2000)), Some(0.75));
+        assert_eq!(busy_between((0, 0), (0, 1000)), Some(1.0));
+        assert_eq!(busy_between((0, 0), (1000, 1000)), Some(0.0));
+        // Nothing passed, or counters that went back (no reading to trust): unknown.
+        assert_eq!(busy_between((5, 10), (5, 10)), None);
+        assert_eq!(busy_between((5, 10), (4, 20)), None);
+        assert_eq!(busy_between((5, 10), (6, 9)), None);
+        // More idle than all (counters read a moment apart): idle at most.
+        assert_eq!(busy_between((0, 0), (12, 10)), Some(0.0));
+        // This computer's own counters can be read, and tell something.
+        let a = processor_times().expect("the processors' times");
+        assert!(a.1 >= a.0, "{a:?}");
+    }
+
+    /// The first frame's watch (#2729): the API's time counts in full while the processors have
+    /// time to spare, a sixth while they are saturated, so a busy computer's slow start isn't
+    /// taken for the API failing, and a driver stuck in its first present is still caught.
+    #[cfg(gpu)]
+    #[test]
+    fn the_first_frame_watch_weighs_a_saturated_computers_time() {
+        use std::time::Duration;
+        let s = |n: u64| Duration::from_secs(n);
+        // Idle: late at 10 s, as before.
+        let mut idle = FirstFrameWatch::default();
+        for t in 1..=9 {
+            idle.look(s(t), Some(0.2));
+        }
+        assert!(!idle.late());
+        idle.look(s(10), Some(0.2));
+        assert!(idle.late());
+        assert!(!idle.busy());
+        // Unknown (no counters): counted in full.
+        let mut unknown = FirstFrameWatch::default();
+        unknown.look(s(10), None);
+        assert!(unknown.late() && !unknown.busy());
+        // Saturated (the measured case: 4 to more than 10 s beside 64 busy threads): not late
+        // at 10 s, nor at 59 s; a driver stuck that long is caught at a minute.
+        let mut busy = FirstFrameWatch::default();
+        for t in 1..=59 {
+            busy.look(s(t), Some(0.99));
+        }
+        assert!(!busy.late());
+        busy.look(s(60), Some(1.0));
+        assert!(busy.late());
+        assert!(busy.busy());
+        // Just under the line counts in full.
+        let mut almost = FirstFrameWatch::default();
+        almost.look(s(10), Some(SATURATED - 0.01));
+        assert!(almost.late());
+        // 5 s idle + 30 s saturated = 10 s; most of it saturated.
+        let mut mixed = FirstFrameWatch::default();
+        mixed.look(s(5), Some(0.1));
+        mixed.look(s(34), Some(0.95));
+        assert!(!mixed.late());
+        mixed.look(s(35), Some(0.95));
+        assert_eq!(mixed.weighed(), s(10));
+        assert!(mixed.late());
+        assert!(mixed.busy());
+        // MDM's own work isn't the API's: a look where the API's time didn't grow adds nothing.
+        let mut paused = FirstFrameWatch::default();
+        paused.look(s(3), Some(1.0));
+        paused.look(s(3), Some(1.0));
+        assert_eq!(paused.weighed(), s(3) / 6);
+        // Mostly idle with a saturated moment: a late first frame is the API's.
+        let mut moment = FirstFrameWatch::default();
+        moment.look(s(2), Some(1.0));
+        moment.look(s(12), Some(0.1));
+        assert!(moment.late() && !moment.busy());
     }
 
     /// The crash report's words for a failure: when, on what, and when it is tried again.

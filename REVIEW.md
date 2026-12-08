@@ -18,7 +18,8 @@ fix. Exceptions are a `<rule>-ok: <reason>` comment on the line or the line abov
 - `tools/ci/pr_body.py` (the PR description workflow, run from the base branch's copy): the
   description has `Verified:` and `Not verified:` lines; a change users see moves ROADMAP.md or
   says `Roadmap: none (<why>)`; CHANGELOG.md likewise, as a warning; the description holds no
-  local private path (`pr-private-path`). A fork's PR is warned only.
+  local private path (`pr-private-path`); an agent's PR (Claude Code's footer) names issues with
+  `Refs #N`, never `Fixes/Closes/Resolves #N` (`pr-refs`). A fork's PR is warned only.
 - `tools/ci/lint_rules.py` (the `checks` job): a fixed sleep added to test code (`sleep`); a
   Windows API call outside `win32.rs` or a libc call outside `unix.rs` in the app
   (`platform-calls`); `allow(unsafe_code)` outside the files that own it (`unsafe-code`); a test
@@ -36,6 +37,10 @@ fix. Exceptions are a `<rule>-ok: <reason>` comment on the line or the line abov
 - The Docs workflow (`.github/workflows/docs.yml`, for changes to the docs and the website):
   spelling with typos (MDM's words in `.typos.toml`) and the `doc-links` rule; links to other
   sites weekly, as a report that never fails.
+- `tools/ci/changed_tests.py` (the `flaky` job, pull requests): every Rust test the pull
+  request adds or edits (`#[test]`, `#[tokio::test]`; not a helper's change alone) runs 10 times
+  in a row on Linux; one failure fails the job, named with its run number, and nothing is
+  retried.
 - `tools/i18n/reviewed_guard.py` (the translations job): a new or rewritten row of a
   non-English catalog that is the English text without `#, machine` (`english-row`).
 
@@ -105,8 +110,9 @@ What is left to judge:
 
 - **Triggered by:** a new or changed test that waits on time, a process or the network.
   - [ ] It doesn't pass by luck: it waits for the thing itself (a `sleep-ok:` pause is a poll
-        interval or the point of the test), a margin that holds on a slow CI runner, and it was
-        run several times. A flaky test is fixed or removed with the reason, never retried.
+        interval or the point of the test), and a margin that holds on a slow CI runner. CI's
+        `flaky` job runs it 10 times on Linux; a Windows- or macOS-only test was run several
+        times by hand. A flaky test is fixed or removed with the reason, never retried.
 
 ## CI scope
 

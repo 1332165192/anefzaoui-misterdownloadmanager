@@ -238,7 +238,9 @@ command -v agent-desktop >/dev/null || sudo_ npm install -g agent-desktop
 # rustup-init itself at a fixed version, checked against its SHA-256 before it runs. To move it
 # on: the version from https://static.rust-lang.org/rustup/release-stable.toml, the hashes from
 # https://static.rust-lang.org/rustup/archive/<version>/<target>/rustup-init.sha256.
-if [ ! -x "$HOME/.cargo/bin/rustup" ]; then
+# A rustup the distribution installed (Arch's pacman package) is used as it is: a second one in
+# ~/.cargo would shadow it.
+if [ ! -x "$HOME/.cargo/bin/rustup" ] && ! command -v rustup >/dev/null 2>&1; then
   rustup_version=1.29.3
   case "$(uname -m)" in
     x86_64) rustup_target=x86_64-unknown-linux-gnu
@@ -255,7 +257,7 @@ if [ ! -x "$HOME/.cargo/bin/rustup" ]; then
   rm -rf "$tmp"
 fi
 # shellcheck disable=SC1091
-. "$HOME/.cargo/env"
+if [ -f "$HOME/.cargo/env" ]; then . "$HOME/.cargo/env"; fi
 rustup update stable
 # The lab's own profile for functional checks (build.sh): release without the shipping build's
 # fat LTO, incremental, so switching branches recompiles only what changed. This machine only.

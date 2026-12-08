@@ -867,6 +867,8 @@ GET|HEAD /gen/{size}[/{name}]?seed=N&<file params>&<faults>   size: 12345, 64K, 
     html_chunked=1 with html=1 or html_after=N: the page chunked, without a Content-Length
     node=N        another server's copy of the same file: its own ETag and date
     nodes=N        a CDN in front of N copies (as node=): request n gets copy (n-1) mod N
+    node_bytes=1   with node= or nodes=: each copy but the first has bytes of its own (another
+                   version at the same size), not the same bytes
     digest=1       x-oss-hash-crc64ecma on every answer: the file's version, the same on every
                    copy (a stand-in value, not the bytes' CRC; etag_change_every changes it)
     content_md5=wrong|BASE64  a whole file's answer (200) carries that Content-MD5: wrong is the
@@ -2321,7 +2323,12 @@ pub(crate) async fn serve(
     let transfer = Transfer {
         shared: shared.clone(),
         entry: Some(entry),
-        seed,
+        // `node_bytes` (#2730): another copy's own version of the file, at the same size.
+        seed: match node {
+            0 => seed,
+            n if f.node_bytes == Some(true) => seed.wrapping_add(n.wrapping_mul(1_000_003)),
+            _ => seed,
+        },
         magic: q
             .movie
             .map(|(ms, video, audio, height)| {

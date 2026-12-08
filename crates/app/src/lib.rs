@@ -1160,24 +1160,40 @@ mod tests {
                 // At least this long, all at once, and until each kind has done enough.
                 const MIN: std::time::Duration = std::time::Duration::from_secs(2);
                 const ENOUGH: u32 = 100;
-                // A deadlock breaker, never the time the check is about.
+                // A deadlock breaker, never the time the check is about: a kind still short of
+                // ENOUGH that hasn't moved for this long is stuck. It times the lack of
+                // progress, not the whole run: on a busy computer every use is slow (the run
+                // took over a minute beside 512 busy threads), never none.
                 const STUCK: std::time::Duration = std::time::Duration::from_secs(120);
                 let (reads, found, writes) =
                     (AtomicU32::new(0), AtomicU32::new(0), AtomicU32::new(0));
                 let all = std::sync::Barrier::new(6);
                 let start = std::sync::OnceLock::new();
+                // Each kind's count when it last moved, and when.
+                let moved = std::sync::Mutex::new(None::<[(u32, std::time::Instant); 2]>);
                 let done = || {
                     let start: &std::time::Instant = start.get_or_init(std::time::Instant::now);
-                    let elapsed = start.elapsed();
-                    assert!(
-                        elapsed < STUCK,
-                        "{} reads found a text, {} writes, in {elapsed:?}",
+                    let now = [
                         found.load(Ordering::Relaxed),
-                        writes.load(Ordering::Relaxed)
-                    );
-                    elapsed >= MIN
-                        && found.load(Ordering::Relaxed) > ENOUGH
-                        && writes.load(Ordering::Relaxed) > ENOUGH
+                        writes.load(Ordering::Relaxed),
+                    ];
+                    let mut moved = moved
+                        .lock()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner);
+                    let moved = moved.get_or_insert_with(|| now.map(|n| (n, *start)));
+                    for (kind, (count, at)) in moved.iter_mut().enumerate() {
+                        if now[kind] != *count {
+                            (*count, *at) = (now[kind], std::time::Instant::now());
+                        }
+                        assert!(
+                            *count > ENOUGH || at.elapsed() < STUCK,
+                            "{} reads found a text, {} writes; none more for {:?}",
+                            now[0],
+                            now[1],
+                            at.elapsed()
+                        );
+                    }
+                    start.elapsed() >= MIN && now.iter().all(|&n| n > ENOUGH)
                 };
                 std::thread::scope(|s| {
                     for who in 0..6 {

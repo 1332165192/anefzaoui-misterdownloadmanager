@@ -48,16 +48,25 @@ doesn't exist yet): a live snapshot saves the whole memory, and under Hyper-V (V
 mode, "VT-x is not available") it stalled with an empty .sav file and had to be killed.
 
 Other distributions: setup.sh also prepares Fedora (dnf) and Arch (pacman) machines, detected from
-/etc/os-release; point MDM_VM at them (e.g. mdm-fedora, mdm-arch). Ubuntu stays the reference.
+/etc/os-release; pick one with -Vm (e.g. -Vm mdm-fedora, -Vm mdm-arch). Ubuntu stays the reference.
 
-The VM's name, user and password come from MDM_VM, MDM_VM_USER and MDM_VM_PASSWORD (defaults:
-mdm-ubuntu and mdm; the password has no default). Commands run with the desktop session's
-DISPLAY and D-Bus, so GUI programs open on the VM's screen.
+Several machines side by side (one agent per machine): the first is mdm-ubuntu, the others are
+linked clones of one of its snapshots (made with `clone`, or `VBoxManage clonevm mdm-ubuntu
+--snapshot <name> --options link --name mdm-ubuntu-2 --register`, then `modifyvm --macaddress1
+auto` and a hostname and machine-id of their own). Everything goes through guestcontrol, so no
+port is forwarded and none can clash. Pick the machine with -Vm, e.g.
+  vm.ps1 -Vm mdm-ubuntu-2 start | setup | run '<command>' | shot <file.png> | get | put
+A clone is powered off when you are done; `deploy` gives a build to another one.
+
+The machine is -Vm <name>, else MDM_VM, else mdm-ubuntu (as before). Its user and password come
+from MDM_VM_USER and MDM_VM_PASSWORD (the user defaults to mdm; the password has no default).
+Commands run with the desktop session's DISPLAY and D-Bus, so GUI programs open on the VM's screen.
 #>
 param(
     [Parameter(Position = 0, Mandatory)] [ValidateSet('configure', 'start', 'setup', 'run', 'shot', 'get', 'put', 'clone', 'deploy')] [string] $Action,
     [Parameter(Position = 1)] [string] $Arg1,
     [Parameter(Position = 2)] [string] $Arg2,
+    [string] $Vm,
     [string] $Branch = 'main',
     [string] $Snapshot = 'base',
     [int] $Cpus = 6,
@@ -65,7 +74,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $vbox = Join-Path $env:ProgramFiles 'Oracle\VirtualBox\VBoxManage.exe'
-$vm = if ($env:MDM_VM) { $env:MDM_VM } else { 'mdm-ubuntu' }
+$vm = if ($Vm) { $Vm } elseif ($env:MDM_VM) { $env:MDM_VM } else { 'mdm-ubuntu' }
 # The account, its password only ever in files (account.ps1): never on a command line.
 . (Join-Path $PSScriptRoot 'account.ps1')
 $account = Open-VmAccount

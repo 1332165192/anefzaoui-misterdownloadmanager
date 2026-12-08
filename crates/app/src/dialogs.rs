@@ -1129,6 +1129,17 @@ pub fn display_path(p: &Path) -> String {
     }
 }
 
+/// Formats `p` via `display_path` with a trailing platform separator (`/` on Unix, `\` on Windows)
+/// without doubling an existing separator on root paths.
+fn format_remembered_folder(p: &Path, sep: char) -> String {
+    let s = display_path(p);
+    if s.ends_with(sep) {
+        s
+    } else {
+        format!("{s}{sep}")
+    }
+}
+
 /// The inverse of `display_path`: relative paths are under the user profile.
 pub fn resolve_path(s: &str) -> PathBuf {
     let p = PathBuf::from(s.trim());
@@ -2955,9 +2966,9 @@ impl FileInfo {
                         winui::group_box(&p, group.translate(v), Some((o.x + 104.0, gap_end)));
                     }
                     winui::checkbox(ui, o + lay.remember, &mut self.remember, &caption, true);
-                    let folder = format!(
-                        "{}\\",
-                        display_path(&self.folder_of(self.category)).trim_end_matches('\\')
+                    let folder = format_remembered_folder(
+                        &self.folder_of(self.category),
+                        std::path::MAIN_SEPARATOR,
                     );
                     let folder_rc = lay.folder.translate(v);
                     // Greyed as IDM shows it, and still selected and copied (D2527).
@@ -10231,5 +10242,29 @@ mod tests {
         assert!(dialog_activates_on_open(Kind::Question));
         assert!(!dialog_activates_on_open(Kind::Notice { on_top: true }));
         assert!(!dialog_activates_on_open(Kind::Notice { on_top: false }));
+    }
+
+    #[test]
+    fn remembered_folder_uses_given_separator_without_doubling_trailing() {
+        assert_eq!(
+            format_remembered_folder(Path::new("/Users/alice/Downloads"), '/'),
+            "/Users/alice/Downloads/"
+        );
+        assert_eq!(format_remembered_folder(Path::new("/"), '/'), "/");
+        assert_eq!(
+            format_remembered_folder(Path::new("Downloads/"), '/'),
+            "Downloads/"
+        );
+        assert_eq!(
+            format_remembered_folder(Path::new("Downloads"), '\\'),
+            "Downloads\\"
+        );
+        assert_eq!(
+            format_remembered_folder(Path::new("C:\\Downloads\\"), '\\'),
+            "C:\\Downloads\\"
+        );
+        let d = tempfile::tempdir().unwrap();
+        let shown = format_remembered_folder(d.path(), std::path::MAIN_SEPARATOR);
+        assert!(shown.ends_with(std::path::MAIN_SEPARATOR));
     }
 }
