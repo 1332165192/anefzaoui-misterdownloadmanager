@@ -197,6 +197,13 @@ face = "none"
 For now the colours are read for the `windows11` and `metro` buttons; the other looks' colours
 are still MDM's own, and the log says so if a theme sets them.
 
+**The same pixels on every computer.** MDM composes the `windows11` and `metro` title bars itself
+before the graphics card sees them: every edge on a whole pixel, every glyph and the window's icon
+put in pixel for pixel, and every colour, a translucent one such as `#ffffff10` too, laid over the
+bar by MDM. Direct3D, OpenGL and Mesa's software renderer each blend and anti-alias in their own
+way, so they could draw such a bar a shade apart; now they draw the same picture (the theme
+matrix checks it: `tools/shots/README.md`). The other looks follow.
+
 ### Icons
 
 A theme in a folder of its own (`harbour/theme.toml`) can bring its icons in `icons/16` and

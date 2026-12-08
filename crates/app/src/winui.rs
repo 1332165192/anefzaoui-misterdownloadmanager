@@ -8562,6 +8562,115 @@ pub mod caption {
             }
         }
 
+        /// [`Self::glyph`] composed into a canvas (`crate::pixels`): the theme's icon as its
+        /// texture would hold it (a picture of the box's pixel size), else our own shapes as a
+        /// small SVG drawn white and tinted with the ink, laid over the face or the bar there.
+        /// Centred on `c` (on a whole pixel: [`glyph_centre`]).
+        #[allow(clippy::too_many_arguments)]
+        fn glyph_px(
+            self,
+            ui: &Ui,
+            cv: &mut crate::pixels::Canvas,
+            c: Pos2,
+            ink: Color32,
+            maximized: bool,
+            size: f32,
+            width: f32,
+        ) {
+            let ppp = cv.ppp();
+            let rc = super::snap(ppp, Rect::from_center_size(c, vec2(16.0, 16.0) * size));
+            let at = cv.to_px(rc);
+            let px = [at.width().max(0) as u32, at.height().max(0) as u32];
+            if let Some((src, tint)) =
+                crate::themeicons::source(self.need(maximized), 16.0 * size * ppp, ink, true)
+                && let Some(img) = crate::pixels::load(ui.ctx(), &src, px, true)
+            {
+                cv.picture(at, &img, tint);
+                return;
+            }
+            let src = self.shapes_svg(maximized, size, width, rtl());
+            if let Some(img) = crate::pixels::load(ui.ctx(), &src, px, true) {
+                cv.picture(at, &img, ink);
+            }
+        }
+
+        /// Our own glyph's shapes ([`Self::glyph`]'s) as an SVG, white on nothing, 16 units
+        /// across times `size` around its centre, the strokes `width` points wide: drawn by the
+        /// same SVG renderer as the theme's icons, so on the processor.
+        fn shapes_svg(
+            self,
+            maximized: bool,
+            size: f32,
+            width: f32,
+            rtl: bool,
+        ) -> egui::ImageSource<'static> {
+            use std::cell::RefCell;
+            use std::collections::HashMap;
+            type Key = (&'static str, bool, u32, u32);
+            thread_local! {
+                static MADE: RefCell<HashMap<Key, egui::ImageSource<'static>>> = RefCell::default();
+            }
+            // Only Hide is mirrored right to left.
+            let rtl = rtl && self == CaptionButton::ToTray;
+            let key = (
+                self.need(maximized),
+                rtl,
+                (size * 1000.0).round() as u32,
+                (width * 1000.0).round() as u32,
+            );
+            MADE.with(|made| {
+                made.borrow_mut()
+                    .entry(key)
+                    .or_insert_with(|| {
+                        // In the glyph's own units (a stroke `width` points is width / size).
+                        let sw = width / size.max(0.01);
+                        let h = sw / 2.0;
+                        let s = if rtl { -1.0 } else { 1.0 };
+                        let d = match self {
+                            CaptionButton::Maximize if maximized => format!(
+                                "M{} {}H{}V{}H{}Z M-1.5 -3.5V-4.5H4.5V1.5H3.5",
+                                -5.0 + h,
+                                -3.0 + h,
+                                3.0 - h,
+                                5.0 - h,
+                                -5.0 + h
+                            ),
+                            CaptionButton::Maximize => {
+                                let e = 4.5 - h;
+                                format!("M{} {}H{}V{}H{}Z", -e, -e, e, e, -e)
+                            }
+                            CaptionButton::Minimize => "M-5 0.5H5".to_owned(),
+                            CaptionButton::Close => "M-5 -5L5 5M-5 5L5 -5".to_owned(),
+                            CaptionButton::ToTray => format!(
+                                "M{} 0.5H{}L{} 4M{} 1.5V4.5H{}",
+                                -5.0 * s,
+                                s,
+                                4.5 * s,
+                                4.5 * s,
+                                1.5 * s
+                            ),
+                        };
+                        let svg = format!(
+                            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" \
+                             viewBox=\"-8 -8 16 16\"><path d=\"{d}\" fill=\"none\" \
+                             stroke=\"#ffffff\" stroke-width=\"{sw}\"/></svg>"
+                        );
+                        let uri: &'static str = Box::leak(
+                            format!(
+                                "bytes://mdm/caption-glyph/{}-{}-{}-{}.svg",
+                                key.0, key.1, key.2, key.3
+                            )
+                            .into_boxed_str(),
+                        );
+                        egui::ImageSource::Bytes {
+                            uri: uri.into(),
+                            bytes: egui::load::Bytes::Shared(svg.into_bytes().into()),
+                        }
+                    })
+                    .clone()
+            })
+        }
+
         /// Windows XP's own glyph (Luna, #1612) on a 21-pixel tile whose edge's top-left pixel
         /// is `at`, as XP's pixels sit on it: Minimize a short thick bar low and to the left,
         /// Maximize a box with a thick top, Restore two of them, Close a thick X; all whole
@@ -8707,6 +8816,7 @@ pub mod caption {
     /// One caption button: Windows 11's 46 × 32, a hover and a pressed tint (Close turns red, its
     /// glyph white), greyed when `enabled` is false, its glyph grey while the window is inactive.
     /// Exposed as a button with its name; a tooltip only for ours (the system's have none).
+    #[allow(clippy::too_many_arguments)]
     fn caption_button(
         ui: &mut Ui,
         rc: Rect,
@@ -8714,6 +8824,7 @@ pub mod caption {
         enabled: bool,
         active: bool,
         top: f32,
+        canvas: Option<&mut crate::pixels::Canvas>,
     ) -> bool {
         let sense = if enabled {
             Sense::click()
@@ -8802,6 +8913,20 @@ pub mod caption {
             _ if circle.is_some() && enabled => Some(CAPTION_BUTTON()),
             _ => None,
         };
+        // The flat looks' faces and glyphs are composed on the processor, into the bar's canvas
+        // (`crate::pixels`): the same pixels from every renderer.
+        if let (Some((_, ink, width)), Some(cv)) = (flat, canvas) {
+            if let Some(f) = fill {
+                cv.fill(face, f);
+            }
+            b.glyph_px(ui, cv, glyph_centre(face, ppp), ink, maximized, 1.0, width);
+            show_focus(ui, &resp, face.shrink(3.0));
+            let clicked = resp.clicked();
+            if b == CaptionButton::ToTray {
+                resp.on_hover_text(name);
+            }
+            return clicked;
+        }
         if let Some(f) = fill {
             match circle {
                 Some(d) => {
@@ -9144,6 +9269,13 @@ pub mod caption {
         let p = ui.painter().clone();
         let st = style();
         let bar = bar_colour(active);
+        let ppp = ui.ctx().pixels_per_point();
+        // The flat looks (Windows 8 to 11): the bar, its buttons and the icon composed on the
+        // processor (`crate::pixels`), handed to egui as opaque whole-pixel quads in the bar's
+        // place below the title. The other looks are still painted by egui (their own steps).
+        let mut canvas = (st.era.is_none() && st.circle.is_none())
+            .then(|| crate::pixels::Canvas::new(rect, ppp));
+        let slot = p.add(egui::Shape::Noop);
         let top = match st.era {
             Some(era) => {
                 let stops = bar_stops(era, bar, crate::theme::colors().gloss, active);
@@ -9151,18 +9283,22 @@ pub mod caption {
                 stops.first().map_or(bar, |s| s.1)
             }
             None => {
-                p.rect_filled(rect, 0.0, bar);
+                match canvas.as_mut() {
+                    Some(cv) => cv.fill(rect, bar),
+                    None => {
+                        p.rect_filled(rect, 0.0, bar);
+                    }
+                }
                 bar
             }
         };
         let mut pressed = None;
         let mut rects = Vec::with_capacity(buttons.len());
         let kinds: Vec<CaptionButton> = buttons.iter().map(|(b, _)| *b).collect();
-        let ppp = ui.ctx().pixels_per_point();
         let (top_room, end_room) = border_room(&st, FRAME_BORDER.with(|c| c.get()), rtl, ppp);
         let (places, buttons_w) = button_places(rect, &st, &kinds, rtl, ppp, end_room);
         for ((b, enabled), rc) in buttons.iter().zip(places) {
-            if caption_button(ui, rc, *b, *enabled, active, top_room) {
+            if caption_button(ui, rc, *b, *enabled, active, top_room, canvas.as_mut()) {
                 pressed = Some(*b);
             }
             rects.push(rc);
@@ -9173,8 +9309,20 @@ pub mod caption {
         // Without an icon, the title keeps a little room from the bar's start.
         let icon_w = if st.icon { CAPTION_ICON_W } else { 12.0 };
         if st.icon {
-            egui::Image::new(egui::include_image!("../assets/icons/app/mdm-32.png"))
-                .paint_at(ui, icon_rect(rect, rtl));
+            let src = egui::include_image!("../assets/icons/app/mdm-32.png");
+            match canvas.as_mut() {
+                // As egui's Image::paint_at would draw it: the picture in the icon's box on
+                // whole pixels, resampled here rather than by each renderer's filter.
+                Some(cv) => {
+                    use egui::emath::GuiRounding;
+                    let at = cv.to_px(icon_rect(rect, rtl).round_to_pixels(ppp));
+                    let px = [at.width().max(0) as u32, at.height().max(0) as u32];
+                    if let Some(img) = crate::pixels::load(ui.ctx(), &src, px, false) {
+                        cv.picture(at, &img, Color32::WHITE);
+                    }
+                }
+                None => egui::Image::new(src).paint_at(ui, icon_rect(rect, rtl)),
+            }
         }
         let font = if st.era == Some(Shine::Luna) {
             // Windows XP's title: bold and larger than its menus.
@@ -9243,7 +9391,17 @@ pub mod caption {
             }
             _ => {}
         }
-        p.galley(drawn.min, galley, ink);
+        // The flat looks' title too is composed into the bar's canvas, from egui's own font
+        // atlas and placed as egui places it; then the canvas goes in the bar's place, worked
+        // out into pixels only when it differs from this window's bar on the last frame.
+        match canvas.as_mut() {
+            Some(cv) => cv.text(ui.ctx(), &galley, drawn.min, ink),
+            None => p.galley(drawn.min, galley, ink),
+        }
+        if let Some(cv) = canvas {
+            let id = widget_id(ui, "caption-canvas");
+            p.set(slot, cv.shape(ui.ctx(), id));
+        }
         let label = ui.interact(drawn, widget_id(ui, "caption-title"), Sense::hover());
         // The window's own name says the title to screen readers (where the system speaks for
         // the title bar); elsewhere the label does.
