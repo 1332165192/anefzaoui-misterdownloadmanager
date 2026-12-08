@@ -198,6 +198,8 @@ Everything below ships together, in version 0.5.0.
 - ✅ The Linux test machine also has KDE Plasma, Cinnamon and XFCE copies, which test a build
   without making it; store packages and theme windows are checked there too (part of
   [#164](https://github.com/anefzaoui/misterdownloadmanager/issues/164))
+- ✅ The Linux test machine's setup script also prepares Fedora (dnf) and Arch (pacman), detected
+  from `/etc/os-release`, and was run on both (a Fedora KDE and an Arch Xfce machine)
 - ✅ The lab's VM helper takes the machine's name (`vm.ps1 -Vm mdm-ubuntu-2 ...`), so several Linux
   test machines run side by side, each a linked clone with its own hostname (part of
   [#164](https://github.com/anefzaoui/misterdownloadmanager/issues/164))
