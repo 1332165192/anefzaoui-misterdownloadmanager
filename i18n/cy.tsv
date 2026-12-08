@@ -1389,6 +1389,10 @@
 #, machine
 	Bosnia and Herzegovina	Bosnia a Herzegovina
 #. text in helpers.rs
+#. the first start's helpers window in MDM's Windows 7 version: yt-dlp's own builds no longer run on Windows 7, so MDM gets a yt-dlp built for Windows 7 (with QuickJS, the JavaScript runtime YouTube needs) and ffmpeg, and checks each file against the list of checked builds MDM publishes and signs (yt-dlp, ffmpeg and QuickJS are program names)
+#, machine
+	Both are open source. MDM gets ffmpeg and a yt-dlp built for Windows 7 (with QuickJS for YouTube) with its own downloader and checks each file against MDM's signed list before it runs. About 30 MB, once.	Mae'r ddau yn ffynhonnell agored. Mae MDM yn cael ffmpeg a yt-dlp a adeiladwyd ar gyfer Windows 7 (gyda QuickJS ar gyfer YouTube) gyda'i lawrlwythwr ei hun ac yn gwirio pob ffeil yn erbyn rhestr arwyddedig MDM cyn iddi redeg. Tua 30 MB, unwaith.
+#. text in helpers.rs
 #, machine
 	Both are open source. MDM gets them from their official releases with its own downloader and checks each file's signature before it runs. About 100 MB, once.	Mae'r ddau yn ffynhonnell agored. Mae MDM yn eu cael o'u datganiadau swyddogol gyda'i lawrlwythwr ei hun ac yn gwirio llofnod pob ffeil cyn ei redeg. Tua 100 MB, unwaith.
 #. text in countries.rs
@@ -2159,6 +2163,10 @@
 #. window title: an archive (zip, 7z, rar) that was downloaded is damaged
 #, machine
 	Damaged archive	Archif wedi'i difrodi
+#. text in android/notices.rs
+#. a notification's title: a finished archive whose test found damaged files
+#, machine
+	Damaged download	Lawrlwythiad wedi'i ddifrodi
 #. text in the download list (sizes, speeds, status)
 #. a download's status, whole (the Status cell's tip): its archive's test found it damaged; "Redownload" is the right-click command
 #, machine
@@ -2622,6 +2630,15 @@
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
 	Downloading Mesa's software renderer: {done} of {size}	Wrthi'n lawrlwytho rendrwr meddalwedd Mesa: {done} o {size}
+#. text in winupdate.rs
+#. Windows 7: MDM is starting to download Microsoft's update; {kb} = its number
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Downloading Microsoft's {kb}...	Wrthi'n llwytho {kb} Microsoft i lawr...
+#. text in winupdate.rs
+#. Windows 7: MDM is downloading Microsoft's update; {kb} = its number, {percent} = how far, a number
+#, machine
+	Downloading Microsoft's {kb}... {percent}%	Wrthi'n llwytho {kb} Microsoft i lawr... {percent}%
 #. text in archtest.rs
 #. in a download's log: after its archive test found damaged files, only their bytes are downloaded again from the same server; {size} like "1.20 MB"
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
@@ -3028,10 +3045,6 @@
 #, machine
 	Fetched once a day. Never added to private torrents.	Wedi'i nôl unwaith y dydd. Ni chaiff ei ychwanegu at ffeiliau torrent preifat byth.
 #. text in helpers.rs
-#. the first start's helpers window, where MDM downloads only ffmpeg (Windows 7)
-#, machine
-	ffmpeg is open source. MDM gets its own build with its own downloader and checks it against MDM's signed list before it runs. About 7 MB, once.	Mae ffmpeg yn god agored. Mae MDM yn cael ei fersiwn ei hun gyda'i lawrlwythwr ei hun ac yn ei wirio yn erbyn rhestr wedi'i llofnodi gan MDM cyn iddo redeg. Tua 7 MB, unwaith.
-#. text in helpers.rs
 #. helper name and what it does (ffmpeg is a program's name)
 #, machine
 	ffmpeg: joins picture and sound	ffmpeg: yn ymuno â llun a sain
@@ -3285,6 +3298,10 @@
 #. a promise in the helpers window: the helpers are free, official and checked
 #, machine
 	Free, official and checked	Am ddim, swyddogol ac wedi'u gwirio
+#. text in helpers.rs
+#. a promise in the helpers window of MDM's Windows 7 version: the helpers are free, open source and checked
+#, machine
+	Free, open source and checked	Am ddim, ffynhonnell agored a gwiriwyd
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -3797,6 +3814,10 @@
 #. in the "7-Zip needed" window, under why
 #, machine
 	Install 7-Zip (free), then right-click the download and choose Extract.	Gosodwch 7-Zip (am ddim), yna cliciwch y lawrlwythiad gyda botwm dde'r llygoden a dewiswch Echdynnu.
+#. text in winupdate.rs
+#. the title of the confirmation before MDM installs Microsoft's update on Windows 7
+#, machine
+	Install a Windows update	Gosod diweddariad Windows
 #. text in helpers.rs; text in the Download video window
 #. button: download and install the ffmpeg program
 #, machine
@@ -3813,6 +3834,10 @@
 #. button in Download video: download and install Node.js, the JavaScript runtime YouTube needs (Node.js is a program's name)
 #, machine
 	Install Node.js	Gosod Node.js
+#. text in winupdate.rs
+#. button where MDM's Windows 7 version offers yt-dlp and Windows lacks the update it needs: download Microsoft's update and install it (asks first)
+#, machine
+	Install the Windows update	Gosod y diweddariad Windows
 #. text in unix.rs
 #. Linux, after a missing library's name, on a distribution MDM doesn't know
 #, machine
@@ -4663,6 +4688,27 @@
 #. error installing Mesa's software renderer: the list of builds MDM accepts doesn't carry MDM's own signature
 #, machine
 	MDM's list of checked software renderers isn't signed by MDM's key, so nothing was installed	Nid yw rhestr MDM o rendrwyr meddalwedd wedi'u gwirio wedi'i llofnodi gan allwedd MDM, felly ni osodwyd unrhyw beth
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts couldn't be read; {detail} = the technical detail, in English
+#, machine
+	MDM's list of checked yt-dlp builds can't be read ({detail})	Methu darllen rhestr MDM o fersiynau profedig yt-dlp ({detail})
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: MDM installs only the Windows 7 builds named in a list it publishes, signed with its key, and that list couldn't be downloaded; {error} = why
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	MDM's list of checked yt-dlp builds could not be downloaded: {error}	Methu lawrlwytho rhestr MDM o fersiynau profedig yt-dlp: {error}
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts has none for this computer's processor
+#, machine
+	MDM's list of checked yt-dlp builds has none for this computer	Nid oes gan restr MDM o fersiynau profedig yt-dlp ddim ar gyfer y cyfrifiadur hwn
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts is older than one this copy of MDM already used (it never goes back to an older list)
+#, machine
+	MDM's list of checked yt-dlp builds is older than one already used, so yt-dlp wasn't installed	Mae rhestr MDM o fersiynau profedig yt-dlp yn hŷn nag un a ddefnyddiwyd eisoes, felly ni chafodd yt-dlp ei osod
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts doesn't carry MDM's own signature
+#, machine
+	MDM's list of checked yt-dlp builds isn't signed by MDM's key, so yt-dlp wasn't installed	Nid yw rhestr MDM o fersiynau profedig yt-dlp wedi'i llofnodi ag allwedd MDM, felly ni chafodd yt-dlp ei osod
 #. text in phoneoptions.rs
 #. the phone's Settings → Connection: no User-Agent of the user's own is set (MDM's own is sent)
 #, machine
@@ -5014,6 +5060,10 @@
 #. Link grabber, a link's status: a Google Drive folder that isn't shared with everyone needs the browser's Google sign-in. The sentence is the cell's hover tip
 #, machine
 	Needs a sign-in	Angen mewngofnodi
+#. text in winupdate.rs
+#. Helpers, yt-dlp's row on Windows 7 (one line): yt-dlp can't start without a Windows update this computer lacks; {kb} = its number (KB3063858)
+#, machine
+	Needs Microsoft's update {kb} first	Angen diweddariad {kb} Microsoft yn gyntaf
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -6329,6 +6379,10 @@
 #. choice in Download video's Part: cut where the video has a keyframe, the streams copied as they are (fast; it may start a little before From)
 #, machine
 	Quick cut, at keyframes	Torri'n gyflym, wrth fframiau allweddol
+#. text in helpers.rs
+#. Helpers, Windows 7: no JavaScript runtime yet; MDM's yt-dlp for Windows 7 brings QuickJS (a program's name) with it
+#, machine
+	QuickJS comes with MDM's yt-dlp for Windows 7	Mae QuickJS yn dod gyda yt-dlp MDM ar gyfer Windows 7
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites: a note under the choices
 #, machine
@@ -6363,10 +6417,6 @@
 #. text in helpers.rs
 #, machine
 	Reads a page and lists every quality the site offers, up to 4K, from YouTube, Vimeo and over a thousand other sites.	Yn darllen tudalen ac yn rhestru pob ansawdd y mae'r wefan yn ei gynnig, hyd at 4K, o YouTube, Vimeo a dros fil o wefannau eraill.
-#. text in helpers.rs
-#. the first start's helpers window: yt-dlp's row where MDM has no copy of yt-dlp for this system (Windows 7, whose yt-dlp builds no longer start); the person can choose one that runs there
-#, machine
-	Reads a page and lists every quality the site offers. MDM has no copy of it for this system yet: choose one that runs here.	Yn darllen tudalen ac yn rhestru pob ansawdd y mae'r safle'n ei gynnig. Nid oes gan MDM gopi ohono ar gyfer y system hon eto: dewiswch un sy'n rhedeg yma.
 #. message or event log entry in the main window
 #. event log entry: Reannounce failed, with the reason
 #. {error} = an error message (keep the braces as they are)
@@ -7804,6 +7854,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Tanzania	Tansania
+#. text in android/notices.rs
+#. a failed download's notification: a tap opens the app, where Retry is
+#, machine
+	Tap to open it and try again	Tapiwch i'w agor a rhoi cynnig arall arni
 #. text in phoneoptions.rs
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #, machine
@@ -8084,6 +8138,10 @@
 #. error installing Mesa's software renderer: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
 #, machine
 	the downloaded software renderer isn't the build MDM's list of checked builds names, so it wasn't installed	nid yr adeilad y mae rhestr MDM o adeiladau wedi'u gwirio yn ei enwi yw'r rendrwr meddalwedd a lawrlwythwyd, felly ni chafodd ei osod
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
+#, machine
+	the downloaded yt-dlp isn't the build MDM's list of checked builds names, so it wasn't installed	nid yt-dlp a lawrlwythwyd yw'r fersiwn a enwir yn rhestr MDM o fersiynau a wiriwyd, felly ni chafodd ei osod
 #. message or event log entry in the main window
 #. in the empty download list, under its title
 #, machine
@@ -8872,10 +8930,6 @@
 #. why Download Now is greyed in Download video: Part's To time isn't after its From time
 #, machine
 	To must come after From	Rhaid i I ddod ar ôl O
-#. text in helpers.rs
-#. the first start's helpers window, where MDM has no yt-dlp for the system (Windows 7): how to choose one; {path} = the menu, the window's button and the Helpers button that choose it, as the app names them (Tasks → Download video from a page... → Helpers... → Use another program...)
-#, machine
-	To save videos, choose a yt-dlp that runs here: {path}	I gadw fideos, dewiswch yt-dlp sy'n rhedeg yma: {path}
 #. text in the Batch download window; text in batchphone.rs
 #, machine
 	To:	I:
@@ -9074,10 +9128,6 @@
 #. text in helpers.rs
 #, machine
 	Two free helpers make it work. Get them now, and saving a video is one click away when you find one.	Mae dau gynorthwyydd am ddim yn ei wneud yn bosibl. Gosodwch nhw nawr, a bydd arbed fideo un clic i ffwrdd pan ddewch o hyd i un.
-#. text in helpers.rs
-#. the first start's helpers window, where MDM has no yt-dlp of its own for the system (Windows 7): it downloads only ffmpeg, and the person chooses a yt-dlp that runs there
-#, machine
-	Two free helpers make it work. MDM gets ffmpeg for you; yt-dlp is one you choose yourself on this system.	Mae dau gynorthwyydd am ddim yn gwneud iddo weithio. Mae MDM yn lawrlwytho ffmpeg ar eich cyfer; yt-dlp yw un rydych chi'n ei ddewis eich hun ar y system hon.
 #. label in the Options window; text in the Options window; text in phoneoptions.rs
 #. Options → Proxy / Socks → Manual: label before the kind of proxy (HTTP, HTTPS, SOCKS5, SOCKS4)
 #, machine
@@ -9750,10 +9800,18 @@
 #. Options → Accounts: Windows Credential Manager didn't answer, so the sign-ins stay in MDM's settings, encrypted so that only this Windows account can read them
 #, machine
 	Windows Credential Manager didn't answer, so sign-ins and passwords are kept in MDM's settings, encrypted for your Windows account.	Ni ymatebodd Rheolwr Manylion Windows, felly cedwir mewngofnodion a chyfrineiriau yng ngosodiadau MDM, wedi'u hamgryptio ar gyfer eich cyfrif Windows.
+#. text in winupdate.rs
+#. Windows 7: Windows' own installer is installing the update (its window and the administrator prompt are Windows'); {kb} = its number
+#, machine
+	Windows is installing {kb}: follow its window.	Mae Windows wrthi'n gosod {kb}: dilynwch ei ffenestr.
 #. text in a dialog box
 #. why the computer could not be put to sleep (fills {error})
 #, machine
 	Windows refused	Gwrthododd Windows
+#. text in winupdate.rs
+#. Windows 7: Windows' installer says the update doesn't apply to this computer
+#, machine
+	Windows says {kb} isn't for this computer, so it wasn't installed.	Mae Windows yn dweud nad yw {kb} ar gyfer y cyfrifiadur hwn, felly ni chafodd ei osod.
 #. message or event log entry in the main window
 #. after ticking "Open magnet links and .torrent files with Mister Download Manager", when Windows' Default apps keeps another app; {apps}: their names. "MAGNET" as Windows' Default apps lists it
 #, machine
@@ -9955,6 +10013,15 @@
 #. message or event log entry in the main window
 #, machine
 	yt-dlp is not installed (Tasks → Download video from a page installs it)	Nid yw yt-dlp wedi'i osod (Tasgau → Lawrlwytho fideo o dudalen yn ei osod)
+#. text in winupdate.rs
+#. Windows 7: yt-dlp can't start without a Windows update this computer lacks; {kb} = its number (KB3063858)
+#, machine
+	yt-dlp needs a Windows update first: Microsoft's {kb}, which this Windows 7 doesn't have yet.	Mae angen diweddariad Windows ar yt-dlp yn gyntaf: {kb} gan Microsoft, nad oes gan y fersiwn hon o Windows 7 eto.
+#. text in winupdate.rs
+#. the confirmation before MDM installs Microsoft's update on Windows 7; {kb} = its number (KB3063858)
+#. \\n starts a new line: break lines where they fit the translation
+#, machine
+	yt-dlp needs Microsoft's update {kb} for Windows 7. MDM downloads it from Microsoft, checks it, and opens Windows' own installer for it. Windows asks for administrator rights, and may need to restart the computer afterwards.\n\nInstall it?	Mae angen diweddariad Microsoft {kb} ar yt-dlp ar gyfer Windows 7. Mae MDM yn ei lwytho i lawr o Microsoft, yn ei wirio ac yn agor gosodwr Windows ei hun ar ei gyfer. Bydd Windows yn gofyn am hawliau gweinyddwr, ac efallai y bydd angen ailgychwyn y cyfrifiadur wedyn.\n\nEi osod?
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites: the tooltip of its choices
 #, machine
@@ -10175,6 +10242,23 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	{i} of {n}	{i} o {n}
+#. text in winupdate.rs
+#. Windows 7: the update is installed, and Windows must restart before yt-dlp can start
+#, machine
+	{kb} is installed: restart the computer, then yt-dlp works.	Mae {kb} wedi'i osod: ailgychwynnwch y cyfrifiadur, yna bydd yt-dlp yn gweithio.
+#. text in winupdate.rs
+#. Windows 7: the update is installed and yt-dlp can start
+#, machine
+	{kb} is installed: yt-dlp works now.	Mae {kb} wedi'i osod: mae yt-dlp yn gweithio nawr.
+#. text in winupdate.rs
+#. Windows 7: the person said No to Windows' administrator prompt or to the installer; nothing was installed
+#, machine
+	{kb} wasn't installed: Windows' prompt was answered No.	Ni osodwyd {kb}: atebwyd 'Na' i anogwr Windows.
+#. text in winupdate.rs
+#. Windows 7: the update couldn't be downloaded or installed; {error} = why
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	{kb} wasn't installed: {error}	Ni osodwyd {kb}: {error}
 #. text in the Download video window
 #. in Download video's Sound list: a language's sound track that describes the picture for people who can't see it; {language} is the language's name
 #, machine

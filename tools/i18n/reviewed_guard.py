@@ -10,9 +10,17 @@ such row whose English is still in i18n/en.tsv:
   * its text is unchanged, unless the new text is unmarked too (a person improving it).
 A row whose English left en.tsv may go: the text it translated is gone.
 CI runs this on pull requests. translate.py itself never resends a reviewed row.
+
+It also fails a row the change adds or rewrites (or a whole new catalog) whose "translation" is
+the English text itself without a `#, machine` line: an untranslated row that looks reviewed, so
+translate.py would never fill it in (English shipped as a translation in several pull requests).
+Names and texts that stay the same in a language are listed in tools/ci/lint_allowlist.txt as
+`english-row | i18n/<code>.tsv | <the English text> | <reason>` (a glob covers several catalogs).
 """
 
 import argparse
+import fnmatch
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -20,6 +28,43 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 I18N = ROOT / "i18n"
 NOT_CATALOGS = {"en.tsv", "languages.tsv"}
+ALLOWLIST = ROOT / "tools" / "ci" / "lint_allowlist.txt"
+
+
+def english_allowed(text):
+    """(catalog glob, English text) pairs the allowlist keeps as they are."""
+    out = []
+    for line in text.splitlines():
+        parts = [p.strip() for p in line.split("|", 3)]
+        if len(parts) == 4 and parts[0] == "english-row" and parts[3]:
+            out.append((parts[1], parts[2]))
+    return out
+
+
+def plain(s):
+    """A text without its keyboard accelerators (`&File`) and placeholders (`{name}`)."""
+    return re.sub(r"\{[^}]*\}", "", s.replace("&&", "\0").replace("&", "").replace("\0", "&"))
+
+
+def english_copy(source, translation):
+    """The translation is the English itself, and the English has words in it to translate."""
+    return plain(translation) == plain(source) and re.search(r"[A-Za-z]{3}", plain(source))
+
+
+def english_rows(name, old, new, allowed):
+    """Rows of catalog `name` added or rewritten since `old` that only copy the English."""
+    problems = []
+    for key, (text, machine) in new.items():
+        if machine or not english_copy(key[1], text):
+            continue
+        if key in old and old[key][0] == text:
+            continue  # not this change's row
+        if any(fnmatch.fnmatchcase(f"i18n/{name}", g) and src == key[1] for g, src in allowed):
+            continue
+        problems.append(f"{name}: new row is the English text, not marked '#, machine': "
+                        f"{key[1][:70]!r} (translate it, mark it '#, machine' for translate.py, "
+                        f"or list it in tools/ci/lint_allowlist.txt as english-row with a reason)")
+    return problems
 
 
 def rows(text):
@@ -52,15 +97,17 @@ def main():
     args = ap.parse_args()
 
     english = set(rows((I18N / "en.tsv").read_text(encoding="utf-8")).keys())
+    allowed = english_allowed(ALLOWLIST.read_text(encoding="utf-8")) if ALLOWLIST.exists() else []
     problems = []
     for f in sorted(I18N.glob("*.tsv")):
         if f.name in NOT_CATALOGS:
             continue
         old_text = at_base(args.base, f"i18n/{f.name}")
+        new = rows(f.read_text(encoding="utf-8")) if f.exists() else {}
+        old = rows(old_text) if old_text is not None else {}
+        problems += english_rows(f.name, old, new, allowed)
         if old_text is None:
             continue
-        old = rows(old_text)
-        new = rows(f.read_text(encoding="utf-8")) if f.exists() else {}
         for key, (text, machine) in old.items():
             if machine or key not in english:
                 continue
@@ -74,9 +121,9 @@ def main():
     for p in problems:
         print(p)
     if problems:
-        sys.exit(f"{len(problems)} reviewed translation(s) undone; keep the person's rows "
-                 "(see tools/i18n/reviewed_guard.py)")
-    print("reviewed translations kept")
+        sys.exit(f"{len(problems)} catalog problem(s): keep the person's rows, and never ship "
+                 "the English as a reviewed translation (see tools/i18n/reviewed_guard.py)")
+    print("reviewed translations kept; no new row copies the English")
 
 
 if __name__ == "__main__":

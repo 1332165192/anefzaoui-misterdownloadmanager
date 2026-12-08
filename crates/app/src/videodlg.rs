@@ -94,6 +94,9 @@ enum Tool {
     Ffmpeg,
     /// The JavaScript runtime YouTube needs (#1448, #1470): MDM's own Node.js (#1570).
     JsRuntime,
+    /// Windows 7: Microsoft's update the yt-dlp built for Windows 7 needs (winupdate.rs), not a
+    /// helper: its button asks, then installs it with Windows' own installer.
+    WindowsUpdate,
 }
 
 impl Tool {
@@ -103,6 +106,7 @@ impl Tool {
             Tool::YtDlp => "yt-dlp",
             Tool::Ffmpeg => "ffmpeg",
             Tool::JsRuntime => "Node.js",
+            Tool::WindowsUpdate => "Windows",
         }
     }
 }
@@ -1235,6 +1239,8 @@ impl VideoDialog {
                 Tool::YtDlp => mdm_tools::install_latest(&dir, &net, p).await,
                 Tool::Ffmpeg => mdm_tools::ffmpeg::install_latest(&dir, &net, p).await,
                 Tool::JsRuntime => mdm_tools::jsruntime::install_latest(&dir, &net, p).await,
+                // Never installed here: its button starts winupdate.rs.
+                Tool::WindowsUpdate => return,
             };
             let name = tool.name();
             // What failed and what to do (#816): wrapped in the empty list below. A phone has
@@ -1394,6 +1400,7 @@ impl VideoDialog {
             .as_ref()
             .filter(|(v, _)| ffmpeg.is_none() && mdm_tools::resolve::needs_merging(v))
             .and(offer.as_ref())
+            .filter(|(t, ..)| *t != Tool::WindowsUpdate)
             .map(|(_, _, msg)| *msg);
         if let Some(t) = installing {
             crate::torrentdlg::spinner(ui, pos2(o.x + 18.0, line_y - 4.0), 6.0);
@@ -1404,6 +1411,7 @@ impl VideoDialog {
                 Tool::JsRuntime => {
                     crate::i18n::t("Downloading and verifying Node.js (40 to 60 MB)...")
                 }
+                Tool::WindowsUpdate => "",
             };
             text(&p, o.x + 31.0, line_y, msg, winui::TEXT());
         } else if self.lookup.is_some() {
@@ -1457,14 +1465,25 @@ impl VideoDialog {
             if cut {
                 winui::full_on_hover(ui, rect, "video-title", &v.title);
             }
-        } else if let Some((_, _, msg)) = offer {
+        } else if let Some((tool, _, msg)) = offer {
+            // Windows 7's update: why, or how it stands (its failure in the error colour).
+            let (msg, color) = if tool == Tool::WindowsUpdate {
+                let color = if crate::winupdate::failed() {
+                    winui::ERROR()
+                } else {
+                    winui::MUTED()
+                };
+                (std::borrow::Cow::Owned(crate::winupdate::status()), color)
+            } else {
+                (std::borrow::Cow::Borrowed(msg), winui::MUTED())
+            };
             winui::fit(
                 ui,
                 &p,
                 o.x + 11.0,
                 line_y,
-                msg,
-                winui::MUTED(),
+                &msg,
+                color,
                 o.x + status_right,
                 "video-offer",
             );
@@ -1475,14 +1494,22 @@ impl VideoDialog {
                 ui,
                 r(o, x, 57.0, w, 21.0),
                 label,
-                ButtonKind::Normal,
+                if tool == Tool::WindowsUpdate && !crate::winupdate::offerable() {
+                    ButtonKind::Disabled
+                } else {
+                    ButtonKind::Normal
+                },
                 false,
                 None,
             )
             .clicked()
             && let Some(dir) = dir.clone()
         {
-            self.install(tool, dir, rt, ui.ctx());
+            if tool == Tool::WindowsUpdate {
+                crate::winupdate::start(rt, ui.ctx());
+            } else {
+                self.install(tool, dir, rt, ui.ctx());
+            }
         }
         // An error too long for its line, with no choices below it: read whole in their place.
         let error_in_list = self.video.is_none()
@@ -2142,6 +2169,15 @@ impl VideoDialog {
         ffmpeg: &Option<mdm_tools::Installed>,
     ) -> Option<(Tool, &'static str, &'static str)> {
         let runtime_note = self.runtime_note();
+        // Windows 7 without the update its yt-dlp needs: that first, while MDM's own yt-dlp (or
+        // none yet) is the one to run.
+        if crate::winupdate::needed()
+            && ytdlp
+                .as_ref()
+                .is_none_or(|i| dir.as_deref().is_some_and(|d| i.exe.starts_with(d)))
+        {
+            return Some((Tool::WindowsUpdate, crate::winupdate::button_label(), ""));
+        }
         match (ytdlp, ffmpeg) {
             (None, _) => Some((
                 Tool::YtDlp,

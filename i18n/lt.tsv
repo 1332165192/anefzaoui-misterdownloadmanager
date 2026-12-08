@@ -1389,6 +1389,10 @@
 #, machine
 	Bosnia and Herzegovina	Bosnija ir Hercegovina
 #. text in helpers.rs
+#. the first start's helpers window in MDM's Windows 7 version: yt-dlp's own builds no longer run on Windows 7, so MDM gets a yt-dlp built for Windows 7 (with QuickJS, the JavaScript runtime YouTube needs) and ffmpeg, and checks each file against the list of checked builds MDM publishes and signs (yt-dlp, ffmpeg and QuickJS are program names)
+#, machine
+	Both are open source. MDM gets ffmpeg and a yt-dlp built for Windows 7 (with QuickJS for YouTube) with its own downloader and checks each file against MDM's signed list before it runs. About 30 MB, once.	Abu komponentai yra atvirojo kodo. MDM per savo atsisiuntimo programą gauna ffmpeg ir „Windows 7“ pritaikytą yt-dlp (su QuickJS, skirtu „YouTube“) bei prieš paleisdama patikrina kiekvieną failą pagal MDM pasirašytą sąrašą. Maždaug 30 MB, vieną kartą.
+#. text in helpers.rs
 #, machine
 	Both are open source. MDM gets them from their official releases with its own downloader and checks each file's signature before it runs. About 100 MB, once.	Abu atvirojo kodo. MDM gauna juos iš oficialių leidimų su savo atsisiuntimo programa ir prieš paleisdamas patikrina kiekvieno failo parašą. Apie 100 MB, vieną kartą.
 #. text in countries.rs
@@ -2159,6 +2163,10 @@
 #. window title: an archive (zip, 7z, rar) that was downloaded is damaged
 #, machine
 	Damaged archive	Sugadintas archyvas
+#. text in android/notices.rs
+#. a notification's title: a finished archive whose test found damaged files
+#, machine
+	Damaged download	Sugadintas atsisiuntimas
 #. text in the download list (sizes, speeds, status)
 #. a download's status, whole (the Status cell's tip): its archive's test found it damaged; "Redownload" is the right-click command
 #, machine
@@ -2622,6 +2630,15 @@
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
 	Downloading Mesa's software renderer: {done} of {size}	Atsisiunčiamas „Mesa“ programinės įrangos atvaizdavimo modulis: {done} iš {size}
+#. text in winupdate.rs
+#. Windows 7: MDM is starting to download Microsoft's update; {kb} = its number
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Downloading Microsoft's {kb}...	Atsisiunčiamas „Microsoft“ {kb}...
+#. text in winupdate.rs
+#. Windows 7: MDM is downloading Microsoft's update; {kb} = its number, {percent} = how far, a number
+#, machine
+	Downloading Microsoft's {kb}... {percent}%	Atsisiunčiamas „Microsoft“ {kb}... {percent} %
 #. text in archtest.rs
 #. in a download's log: after its archive test found damaged files, only their bytes are downloaded again from the same server; {size} like "1.20 MB"
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
@@ -3028,10 +3045,6 @@
 #, machine
 	Fetched once a day. Never added to private torrents.	Atsisiunčiama kartą per dieną. Niekada nepridedama prie privačių torentų.
 #. text in helpers.rs
-#. the first start's helpers window, where MDM downloads only ffmpeg (Windows 7)
-#, machine
-	ffmpeg is open source. MDM gets its own build with its own downloader and checks it against MDM's signed list before it runs. About 7 MB, once.	ffmpeg yra atvirojo kodo programa. MDM atsisiunčia savo versiją su savo atsisiuntimo programa ir prieš ją paleisdamas patikrina pagal MDM pasirašytą sąrašą. Apie 7 MB, vieną kartą.
-#. text in helpers.rs
 #. helper name and what it does (ffmpeg is a program's name)
 #, machine
 	ffmpeg: joins picture and sound	„ffmpeg“: sujungia vaizdą ir garsą
@@ -3285,6 +3298,10 @@
 #. a promise in the helpers window: the helpers are free, official and checked
 #, machine
 	Free, official and checked	Nemokama, oficialu ir patikrinta
+#. text in helpers.rs
+#. a promise in the helpers window of MDM's Windows 7 version: the helpers are free, open source and checked
+#, machine
+	Free, open source and checked	Nemokama, atvirojo kodo ir patikrinta
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -3797,6 +3814,10 @@
 #. in the "7-Zip needed" window, under why
 #, machine
 	Install 7-Zip (free), then right-click the download and choose Extract.	Įdiekite 7-Zip (nemokamai), tada dešiniuoju pelės mygtuku spustelėkite atsisiuntimą ir pasirinkite Išskleisti.
+#. text in winupdate.rs
+#. the title of the confirmation before MDM installs Microsoft's update on Windows 7
+#, machine
+	Install a Windows update	Įdiegti „Windows“ naujinimą
 #. text in helpers.rs; text in the Download video window
 #. button: download and install the ffmpeg program
 #, machine
@@ -3813,6 +3834,10 @@
 #. button in Download video: download and install Node.js, the JavaScript runtime YouTube needs (Node.js is a program's name)
 #, machine
 	Install Node.js	Įdiegti „Node.js“
+#. text in winupdate.rs
+#. button where MDM's Windows 7 version offers yt-dlp and Windows lacks the update it needs: download Microsoft's update and install it (asks first)
+#, machine
+	Install the Windows update	Įdiegti „Windows“ naujinimą
 #. text in unix.rs
 #. Linux, after a missing library's name, on a distribution MDM doesn't know
 #, machine
@@ -4663,6 +4688,27 @@
 #. error installing Mesa's software renderer: the list of builds MDM accepts doesn't carry MDM's own signature
 #, machine
 	MDM's list of checked software renderers isn't signed by MDM's key, so nothing was installed	MDM patikrintų programinės įrangos atvaizdavimo modulių sąrašas nepasirašytas MDM raktu, todėl nieko nebuvo įdiegta
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts couldn't be read; {detail} = the technical detail, in English
+#, machine
+	MDM's list of checked yt-dlp builds can't be read ({detail})	Nepavyko perskaityti MDM patikrintų „yt-dlp“ darinių sąrašo ({detail})
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: MDM installs only the Windows 7 builds named in a list it publishes, signed with its key, and that list couldn't be downloaded; {error} = why
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	MDM's list of checked yt-dlp builds could not be downloaded: {error}	Nepavyko atsisiųsti MDM patikrintų „yt-dlp“ darinių sąrašo: {error}
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts has none for this computer's processor
+#, machine
+	MDM's list of checked yt-dlp builds has none for this computer	MDM patikrintų „yt-dlp“ darinių sąraše nėra šiam kompiuteriui tinkamo darinio
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts is older than one this copy of MDM already used (it never goes back to an older list)
+#, machine
+	MDM's list of checked yt-dlp builds is older than one already used, so yt-dlp wasn't installed	MDM patikrintų „yt-dlp“ darinių sąrašas yra senesnis už jau naudotą, todėl „yt-dlp“ nebuvo įdiegta
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts doesn't carry MDM's own signature
+#, machine
+	MDM's list of checked yt-dlp builds isn't signed by MDM's key, so yt-dlp wasn't installed	MDM patikrintų „yt-dlp“ darinių sąrašas nepasirašytas MDM raktu, todėl „yt-dlp“ nebuvo įdiegta
 #. text in phoneoptions.rs
 #. the phone's Settings → Connection: no User-Agent of the user's own is set (MDM's own is sent)
 #, machine
@@ -5014,6 +5060,10 @@
 #. Link grabber, a link's status: a Google Drive folder that isn't shared with everyone needs the browser's Google sign-in. The sentence is the cell's hover tip
 #, machine
 	Needs a sign-in	Reikia prisijungti
+#. text in winupdate.rs
+#. Helpers, yt-dlp's row on Windows 7 (one line): yt-dlp can't start without a Windows update this computer lacks; {kb} = its number (KB3063858)
+#, machine
+	Needs Microsoft's update {kb} first	Pirmiausia reikalingas „Microsoft“ naujinimas {kb}
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -6329,6 +6379,10 @@
 #. choice in Download video's Part: cut where the video has a keyframe, the streams copied as they are (fast; it may start a little before From)
 #, machine
 	Quick cut, at keyframes	Greitas pjūvis, ties pagrindiniais kadrais
+#. text in helpers.rs
+#. Helpers, Windows 7: no JavaScript runtime yet; MDM's yt-dlp for Windows 7 brings QuickJS (a program's name) with it
+#, machine
+	QuickJS comes with MDM's yt-dlp for Windows 7	„QuickJS“ pateikiama su MDM „yt-dlp“, skirta „Windows 7“
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites: a note under the choices
 #, machine
@@ -6363,10 +6417,6 @@
 #. text in helpers.rs
 #, machine
 	Reads a page and lists every quality the site offers, up to 4K, from YouTube, Vimeo and over a thousand other sites.	Nuskaito puslapį ir pateikia visų svetainės siūlomų kokybių sąrašą, iki 4K, iš „YouTube“, „Vimeo“ ir daugiau nei tūkstančio kitų svetainių.
-#. text in helpers.rs
-#. the first start's helpers window: yt-dlp's row where MDM has no copy of yt-dlp for this system (Windows 7, whose yt-dlp builds no longer start); the person can choose one that runs there
-#, machine
-	Reads a page and lists every quality the site offers. MDM has no copy of it for this system yet: choose one that runs here.	Nuskaito puslapį ir pateikia visas svetainės siūlomas kokybes. MDM dar neturi šiai sistemai tinkamos jos kopijos: pasirinkite tą, kuri veikia čia.
 #. message or event log entry in the main window
 #. event log entry: Reannounce failed, with the reason
 #. {error} = an error message (keep the braces as they are)
@@ -7808,6 +7858,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Tanzania	Tanzanija
+#. text in android/notices.rs
+#. a failed download's notification: a tap opens the app, where Retry is
+#, machine
+	Tap to open it and try again	Bakstelėkite, kad atidarytumėte ir bandytumėte dar kartą
 #. text in phoneoptions.rs
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #, machine
@@ -8088,6 +8142,10 @@
 #. error installing Mesa's software renderer: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
 #, machine
 	the downloaded software renderer isn't the build MDM's list of checked builds names, so it wasn't installed	Atsisiųstas programinės įrangos atvaizdavimo modulis nėra tas, kuris nurodytas MDM patikrintų kūrinių sąraše, todėl jis nebuvo įdiegtas
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
+#, machine
+	the downloaded yt-dlp isn't the build MDM's list of checked builds names, so it wasn't installed	atsisiųsta „yt-dlp“ versija neįtraukta į MDM patikrintų versijų sąrašą, todėl nebuvo įdiegta
 #. message or event log entry in the main window
 #. in the empty download list, under its title
 #, machine
@@ -8876,10 +8934,6 @@
 #. why Download Now is greyed in Download video: Part's To time isn't after its From time
 #, machine
 	To must come after From	„Iki“ laikas turi būti vėlesnis už „Nuo“ laiką
-#. text in helpers.rs
-#. the first start's helpers window, where MDM has no yt-dlp for the system (Windows 7): how to choose one; {path} = the menu, the window's button and the Helpers button that choose it, as the app names them (Tasks → Download video from a page... → Helpers... → Use another program...)
-#, machine
-	To save videos, choose a yt-dlp that runs here: {path}	Norėdami atsisiųsti vaizdo įrašus, pasirinkite čia veikiančią „yt-dlp“ programą: {path}
 #. text in the Batch download window; text in batchphone.rs
 #, machine
 	To:	Kam:
@@ -9078,10 +9132,6 @@
 #. text in helpers.rs
 #, machine
 	Two free helpers make it work. Get them now, and saving a video is one click away when you find one.	Du nemokami pagalbiniai įrankiai leidžia tai padaryti. Įsidiekite juos dabar, ir radę vaizdo įrašą galėsite jį išsaugoti vienu spustelėjimu.
-#. text in helpers.rs
-#. the first start's helpers window, where MDM has no yt-dlp of its own for the system (Windows 7): it downloads only ffmpeg, and the person chooses a yt-dlp that runs there
-#, machine
-	Two free helpers make it work. MDM gets ffmpeg for you; yt-dlp is one you choose yourself on this system.	Veikimą užtikrina dvi nemokamos pagalbinės programos. MDM atsiunčia ffmpeg; yt-dlp šioje sistemoje turite pasirinkti patys.
 #. label in the Options window; text in the Options window; text in phoneoptions.rs
 #. Options → Proxy / Socks → Manual: label before the kind of proxy (HTTP, HTTPS, SOCKS5, SOCKS4)
 #, machine
@@ -9754,10 +9804,18 @@
 #. Options → Accounts: Windows Credential Manager didn't answer, so the sign-ins stay in MDM's settings, encrypted so that only this Windows account can read them
 #, machine
 	Windows Credential Manager didn't answer, so sign-ins and passwords are kept in MDM's settings, encrypted for your Windows account.	„Windows“ kredencialų tvarkytuvė neatsakė, todėl prisijungimo duomenys ir slaptažodžiai saugomi MDM nustatymuose, užšifruotuose jūsų „Windows“ paskyrai.
+#. text in winupdate.rs
+#. Windows 7: Windows' own installer is installing the update (its window and the administrator prompt are Windows'); {kb} = its number
+#, machine
+	Windows is installing {kb}: follow its window.	„Windows“ diegia {kb}: vadovaukitės jos lango nurodymais.
 #. text in a dialog box
 #. why the computer could not be put to sleep (fills {error})
 #, machine
 	Windows refused	„Windows“ atsisakė
+#. text in winupdate.rs
+#. Windows 7: Windows' installer says the update doesn't apply to this computer
+#, machine
+	Windows says {kb} isn't for this computer, so it wasn't installed.	„Windows“ nurodo, kad {kb} netinka šiam kompiuteriui, todėl jis nebuvo įdiegtas.
 #. message or event log entry in the main window
 #. after ticking "Open magnet links and .torrent files with Mister Download Manager", when Windows' Default apps keeps another app; {apps}: their names. "MAGNET" as Windows' Default apps lists it
 #, machine
@@ -9959,6 +10017,15 @@
 #. message or event log entry in the main window
 #, machine
 	yt-dlp is not installed (Tasks → Download video from a page installs it)	„yt-dlp“ neįdiegta (užduotys → atsisiųsti vaizdo įrašą iš puslapio įdiegia ją)
+#. text in winupdate.rs
+#. Windows 7: yt-dlp can't start without a Windows update this computer lacks; {kb} = its number (KB3063858)
+#, machine
+	yt-dlp needs a Windows update first: Microsoft's {kb}, which this Windows 7 doesn't have yet.	Pirmiausia „yt-dlp“ reikalingas „Windows“ naujinimas: „Microsoft“ {kb}, kurio ši „Windows 7“ sistema dar neturi.
+#. text in winupdate.rs
+#. the confirmation before MDM installs Microsoft's update on Windows 7; {kb} = its number (KB3063858)
+#. \\n starts a new line: break lines where they fit the translation
+#, machine
+	yt-dlp needs Microsoft's update {kb} for Windows 7. MDM downloads it from Microsoft, checks it, and opens Windows' own installer for it. Windows asks for administrator rights, and may need to restart the computer afterwards.\n\nInstall it?	Programai „yt-dlp“ reikalingas „Microsoft“ naujinimas {kb}, skirtas „Windows 7“. MDM jį atsisiųs iš „Microsoft“, patikrins ir atidarys pačios „Windows“ diegimo programą. „Windows“ paprašys administratoriaus teisių ir po to gali reikėti paleisti kompiuterį iš naujo.\n\nAr įdiegti?
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites: the tooltip of its choices
 #, machine
@@ -10179,6 +10246,23 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	{i} of {n}	{i} iš {n}
+#. text in winupdate.rs
+#. Windows 7: the update is installed, and Windows must restart before yt-dlp can start
+#, machine
+	{kb} is installed: restart the computer, then yt-dlp works.	{kb} įdiegtas: paleiskite kompiuterį iš naujo, tada „yt-dlp“ veiks.
+#. text in winupdate.rs
+#. Windows 7: the update is installed and yt-dlp can start
+#, machine
+	{kb} is installed: yt-dlp works now.	{kb} įdiegtas: „yt-dlp“ dabar veikia.
+#. text in winupdate.rs
+#. Windows 7: the person said No to Windows' administrator prompt or to the installer; nothing was installed
+#, machine
+	{kb} wasn't installed: Windows' prompt was answered No.	{kb} nebuvo įdiegtas: „Windows“ raginime pasirinkta „Ne“.
+#. text in winupdate.rs
+#. Windows 7: the update couldn't be downloaded or installed; {error} = why
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	{kb} wasn't installed: {error}	{kb} nebuvo įdiegtas: {error}
 #. text in the Download video window
 #. in Download video's Sound list: a language's sound track that describes the picture for people who can't see it; {language} is the language's name
 #, machine
