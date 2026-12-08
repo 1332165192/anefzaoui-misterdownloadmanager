@@ -250,6 +250,9 @@ pub fn clipboard_text() -> clipboard::Read {
 /// doesn't answer in time as having no text: the two can't be told apart there.
 #[cfg(not(target_os = "android"))]
 fn system_clipboard_text() -> clipboard::Read {
+    #[cfg(target_os = "linux")]
+    let got = linux_clipboard_text();
+    #[cfg(not(target_os = "linux"))]
     let got = arboard::Clipboard::new().and_then(|mut c| c.get_text());
     match got {
         Ok(text) => clipboard::Read::Text(text),
@@ -262,6 +265,37 @@ fn system_clipboard_text() -> clipboard::Read {
             clipboard::Read::Failed
         }
     }
+}
+
+/// Linux: the clipboard's text through one arboard clipboard, kept by the thread that reads
+/// ([`system_clipboard_text`]'s, the watch's), made again only after a read that failed. Made
+/// anew for each look, in a Wayland session whose compositor has no clipboard protocol for
+/// programs in the background (GNOME's) arboard connected to it, failed, fell back to X11's and
+/// logged a warning every 2 s that buried the rest of the log (#2444). On X11 nothing changes:
+/// arboard shares one connection for the whole program and opens one more for each read either
+/// way.
+#[cfg(target_os = "linux")]
+fn linux_clipboard_text() -> Result<String, arboard::Error> {
+    thread_local! {
+        static KEPT: std::cell::RefCell<Option<arboard::Clipboard>> =
+            const { std::cell::RefCell::new(None) };
+    }
+    KEPT.with_borrow_mut(|kept| {
+        let clipboard = match kept {
+            Some(c) => c,
+            None => kept.insert(arboard::Clipboard::new()?),
+        };
+        let got = clipboard.get_text();
+        if let Err(e) = &got
+            && !matches!(
+                e,
+                arboard::Error::ContentNotAvailable | arboard::Error::ConversionFailure
+            )
+        {
+            *kept = None;
+        }
+        got
+    })
 }
 
 /// Android: arboard has no clipboard there; only the app in front may read it, through Java
