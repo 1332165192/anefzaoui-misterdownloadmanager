@@ -38,7 +38,9 @@ mod imp {
 
     pub fn set(file: &std::fs::File, sparse: bool) -> bool {
         // SetSparse is a BOOLEAN (one byte), as in the SDK's winioctl.h.
-        let input = FILE_SET_SPARSE_BUFFER { SetSparse: u8::from(sparse) };
+        let input = FILE_SET_SPARSE_BUFFER {
+            SetSparse: u8::from(sparse),
+        };
         let mut returned = 0u32;
         // SAFETY: `file` owns the handle and outlives the call; the input pointer and size
         // describe `input`, a FILE_SET_SPARSE_BUFFER on the stack; there is no output buffer;
