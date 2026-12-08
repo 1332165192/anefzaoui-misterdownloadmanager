@@ -659,13 +659,24 @@ fn app() -> eframe::Result {
     unix::open_events::start(tx.clone(), wake.clone());
     // The remote control (#141) sends its commands down the same channel.
     let sink = mdm_ipc::Sink::new(tx.clone(), wake.clone());
-    let _ = mdm_ipc::serve(tx, move || wake());
-
     // Downloads run on a Tokio runtime; the UI thread only reads snapshots.
     let rt = runtime().expect("tokio runtime");
     let handle = rt.handle().clone();
+    // The browser's quality menu: its look-ups and the questions about them are answered on the
+    // channel's own threads as they come, never waiting for the window's frames (one that came
+    // before the first frame was answered `busy`: videolookup.rs `Menu`). The window takes the
+    // same look-ups (`App::share_lookups`).
+    let menu = videolookup::Menu::starting();
+    let _ = mdm_ipc::serve_answering(tx, move || wake(), {
+        let (menu, rt) = (menu.clone(), handle.clone());
+        move |cmd: &mdm_ipc::Command| videolookup::answer_here(&menu, cmd, &rt)
+    });
     // The list and settings, read before the window opens: it comes back where it was left.
     let loaded = store::load();
+    // Its language and Options' subtitles: the menu's answers about found videos are given
+    // from now on (before, they are `pending`, and the browser asks again).
+    i18n::set_lang(loaded.settings.language.as_deref());
+    menu.lock().set_sub_pref(&loaded.settings.video_subs);
     // View → Interface size (#262), or MDM_ZOOM=2 (everything drawn twice as large: sharp 2×
     // screenshots, the windows' sizing at high display scaling). The window is made before the
     // zoom applies: its sizes are given zoomed here.
@@ -831,6 +842,8 @@ fn app() -> eframe::Result {
             loaded,
             start,
         )));
+        // The look-ups the command channel answered and answers, the window's too.
+        app.borrow_mut().share_lookups(menu);
         // MDM started itself again after its graphics device was lost (renderer.rs
         // `start_again`, #2278): the downloads the last copy ran go on.
         // Shared as running until the first tick starts them: a copy that ends before then

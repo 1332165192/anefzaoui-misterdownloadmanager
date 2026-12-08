@@ -1819,8 +1819,9 @@ pub struct App {
     checksums: Vec<crate::checksum::ChecksumDialog>,
     batch: Option<crate::batch::Batch>,
     video_dlg: Option<crate::videodlg::VideoDialog>,
-    /// The browser's quality menu's look-ups (videolookup.rs).
-    lookups: crate::videolookup::Lookups,
+    /// The browser's quality menu's look-ups (videolookup.rs), shared with the command channel,
+    /// which answers the look-ups and the questions about them itself ([`App::share_lookups`]).
+    lookups: crate::videolookup::Menu,
     /// Download a gallery (#58).
     gallery_dlg: Option<crate::gallerydlg::GalleryDialog>,
     torrent_dlg: Option<crate::torrentdlg::TorrentDialog>,
@@ -2353,7 +2354,7 @@ fn add_checksum(
 /// before it): everything in a run without a window, a Google Drive file's player (#34: the
 /// file itself, as uploaded, which the click's command downloads), and an address not on the
 /// web (the browser's host sends none).
-fn menu_needs_window(cmd: &ipc::Command, headless: bool) -> bool {
+pub(crate) fn menu_needs_window(cmd: &ipc::Command, headless: bool) -> bool {
     headless
         || cmd.video_lookup.as_ref().is_some_and(|ask| {
             !(ask.address.starts_with("http://") || ask.address.starts_with("https://"))
@@ -8965,6 +8966,7 @@ impl App {
             Some((page, cmd)) => (
                 crate::videodlg::VideoDialog::for_page(dir, page, cmd.clone()),
                 self.lookups
+                    .lock()
                     .for_dialog(page, &cmd, merge, std::time::Instant::now()),
             ),
             None => (crate::videodlg::VideoDialog::new(dir), None),
@@ -9075,6 +9077,13 @@ impl App {
         self.list.scroll_to = self.shown_ids().iter().position(|x| *x == id);
     }
 
+    /// The look-ups the app's command channel answers as they arrive (lib.rs, videolookup.rs
+    /// `answer_here`), from before the window's first frame on: the window's choices, Download
+    /// video's window and the clock's pruning take the same ones.
+    pub fn share_lookups(&mut self, menu: crate::videolookup::Menu) {
+        self.lookups = menu;
+    }
+
     /// The browser's quality menu over a video (crates/nmhost, videolookup.rs): a look-up
     /// started (answered at once, yt-dlp on a thread of its own), a question about one, or the
     /// choice made there. With "Show start download dialog", the choice opens Download video's
@@ -9088,25 +9097,23 @@ impl App {
         if menu_needs_window(cmd, self.headless) {
             return VideoLookupAnswer::of(lookup::USE_WINDOW);
         }
-        self.lookups.set_sub_pref(self.settings.video_subs.clone());
+        self.lookups.lock().set_sub_pref(&self.settings.video_subs);
         let now = Instant::now();
-        if let Some(ask) = &cmd.video_lookup {
-            // yt-dlp and ffmpeg as the shared status has them (read beside the window,
-            // helperstatus.rs). A look-up that came as MDM started, before the first read was
-            // in (the browser started MDM for it), is answered `pending` all the same: its own
-            // thread waits for them, never this one.
-            let helpers = crate::videolookup::helpers_for(
+        // A look-up or a question about one, as the command channel answers them itself
+        // (videolookup.rs `answer_here`; here for a command from inside the app). yt-dlp and
+        // ffmpeg as the shared status has them (read beside the window, helperstatus.rs). A
+        // look-up that came as MDM started, before the first read was in (the browser started
+        // MDM for it), is answered `pending` all the same: its own thread waits for them, never
+        // this one.
+        let helpers = || {
+            crate::videolookup::helpers_for(
                 crate::helperstatus::latest(),
                 crate::helperstatus::shared(),
                 crate::videolookup::HELPERS_WAIT,
-            );
-            return match helpers {
-                Ok(helpers) => self.lookups.start(ask, cmd, helpers, self.rt.clone(), now),
-                Err(missing) => missing.answer(),
-            };
-        }
-        if let Some(token) = &cmd.video_poll {
-            return self.lookups.poll(token, now);
+            )
+        };
+        if let Some(answer) = self.lookups.answer(cmd, &self.rt, self.headless, helpers) {
+            return answer;
         }
         let Some(pick) = &cmd.video_pick else {
             return VideoLookupAnswer::of(lookup::USE_WINDOW);
@@ -9124,7 +9131,7 @@ impl App {
         let music = (!Category::Music.deleted())
             .then(|| self.settings.save_dir(Category::Music, &self.downloads));
         let start_now = !self.settings.only_add_to_queue;
-        let picked = self.lookups.pick(pick, cmd.private, now);
+        let picked = self.lookups.lock().pick(pick, cmd.private, now);
         let add = picked.and_then(|p| {
             let video = p.video.clone();
             crate::videolookup::video_add(
@@ -19080,7 +19087,12 @@ impl App {
             }
             None => {}
         }
-        self.lookups.prune(Instant::now());
+        {
+            // Options' subtitles, for the look-ups' answers the command channel gives itself.
+            let mut lookups = self.lookups.lock();
+            lookups.set_sub_pref(&self.settings.video_subs);
+            lookups.prune(Instant::now());
+        }
         crate::crash::step(crate::crash::Step::NetworkSettings);
         // The clock: what must go on whatever the main window's state (#174). Minimized, egui
         // runs no `ui`, and the queues, the Scheduler's starts and stops, the download limits,
@@ -21013,7 +21025,7 @@ mod add_batch_tests {
             ..Default::default()
         };
         let now = std::time::Instant::now();
-        let job = app.lookups.begin(&ask, &cmd, false, now).unwrap();
+        let job = app.lookups.lock().begin(&ask, &cmd, false, now).unwrap();
         let video = mdm_tools::resolve::parse(
             br#"{"title":"A test film","formats":[
             {"format_id":"v720","ext":"mp4","height":720,"vcodec":"avc1","acodec":"mp4a"},
@@ -21102,7 +21114,10 @@ mod add_batch_tests {
             "https://videos.test/watch?v=another",
             "a busy quality-menu pick leaves the dialog alone"
         );
-        let retry = app.lookups.poll(&retry_token, std::time::Instant::now());
+        let retry = app
+            .lookups
+            .lock()
+            .poll(&retry_token, std::time::Instant::now());
         assert_eq!(retry.state, ipc::api::lookup::READY);
         assert_eq!(app.items.len(), before);
         assert!(!root.exists());

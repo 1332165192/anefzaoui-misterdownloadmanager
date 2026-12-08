@@ -4403,6 +4403,25 @@ const QUALITY: &str = "video:MDMQ %(format_id)s %(resolution)s";
 /// The longest line of yt-dlp's read as one ([`proc::Output`]); its lines are a path at most.
 const MAX_LINE: usize = 1024 * 1024;
 
+/// MDM's own helpers among `helpers` (yt-dlp's program, ffmpeg's) and its own JavaScript
+/// runtime, held for a whole video download (#1544): none is switched to a new version (nor its
+/// old Deno removed, #1570) between its runs. File calls (the runtime's `current.json`, each
+/// helper's lock file opened and locked, waiting while a switch writes `current.json`): made on
+/// the job's own thread, before its first run, never where the job is started (the window's
+/// thread, where a slow disk or an antivirus that checks each file held the window).
+fn hold_helpers(helpers: &[PathBuf]) -> crate::autoupdate::Hold {
+    let runtime = crate::tools_dir()
+        .as_deref()
+        .and_then(crate::jsruntime::own)
+        .map(|r| r.exe);
+    crate::autoupdate::Hold::of(
+        helpers
+            .iter()
+            .map(PathBuf::as_path)
+            .chain(runtime.as_deref()),
+    )
+}
+
 impl VideoJob {
     /// Download `url` in format `selector` to `dir/<stem>.<ext>`; when yt-dlp downloads it by
     /// itself, at most `rate` bytes/s ([`limit_args`]). `ffmpeg` (its exe) merges separate video and audio into an MP4. `expected`: the size the
@@ -4450,7 +4469,8 @@ impl VideoJob {
     /// mark that they came from the internet, written before the file is announced, opened or
     /// renamed (a rename keeps the mark), and never on the window's thread. `part`: only that
     /// part of it (#1662, [`crate::part`]), without subtitles or chapters (they'd be the whole
-    /// video's, out of step with the part); it needs `ffmpeg`.
+    /// video's, out of step with the part); it needs `ffmpeg`. The helpers are held on the job's
+    /// own thread ([`hold_helpers`]): the start never waits for their lock files.
     #[allow(clippy::too_many_arguments)]
     pub fn start_with(
         exe: &Path,
@@ -4669,17 +4689,13 @@ impl VideoJob {
             choose,
             current: current.clone(),
         });
-        // MDM's own yt-dlp, ffmpeg and JavaScript runtime, held for the whole download (#1544): none
-        // is switched to a new version (nor its old Deno removed, #1570) between its runs.
-        let runtime = crate::tools_dir()
-            .as_deref()
-            .and_then(crate::jsruntime::own)
-            .map(|r| r.exe);
-        let hold = crate::autoupdate::Hold::of(
-            [Some(exe), ffmpeg, runtime.as_deref()]
-                .into_iter()
-                .flatten(),
-        );
+        // MDM's own yt-dlp and ffmpeg (and its JavaScript runtime), held by the job's own thread
+        // before its first run ([`hold_helpers`]).
+        let helpers: Vec<PathBuf> = [Some(exe), ffmpeg]
+            .into_iter()
+            .flatten()
+            .map(Path::to_owned)
+            .collect();
         let ext_subs = ExternalSubsRun {
             page: browser.referer.clone().unwrap_or_else(|| url.to_owned()),
             browser: browser.clone(),
@@ -4691,9 +4707,10 @@ impl VideoJob {
             let (progress, child, recorder) = (progress.clone(), child.clone(), recorder.clone());
             let (exe, url) = (exe.to_owned(), url.to_owned());
             std::thread::spawn(move || {
-                // The cookie file lives as long as the run, and so do the helpers held.
+                // The cookie file lives as long as the run, and so do the helpers held: taken
+                // here, before anything runs.
                 let _cookies = cookies;
-                let _hold = hold;
+                let _hold = hold_helpers(&helpers);
                 // A panic in here must not leave the download "running" forever.
                 let run = std::panic::AssertUnwindSafe(|| {
                     supervise(
@@ -6160,6 +6177,82 @@ mod tests {
             }
             other => panic!("{:?}", other.map(|_| ())),
         }
+    }
+
+    /// MDM's own yt-dlp at `version`, current in the tools folder `d`: its program.
+    fn own_ytdlp(d: &Path, version: &str) -> PathBuf {
+        let root = crate::autoupdate::Tool::YtDlp.root(d);
+        let folder = root.join(version);
+        std::fs::create_dir_all(&folder).unwrap();
+        // Not a program: its run fails at once, after the hold.
+        let exe = folder.join("yt-dlp.exe");
+        std::fs::write(&exe, b"not a program").unwrap();
+        crate::make_current(
+            &root,
+            crate::Installed {
+                version: version.into(),
+                exe: exe.clone(),
+            },
+        )
+        .unwrap();
+        exe
+    }
+
+    /// The start of a video (on the app's window thread) never opens or locks its helpers' lock
+    /// files: the job's own thread holds them, before its first run. Opening one waits on the
+    /// disk (a slow drive, an antivirus that checks each file), and locking it waits while a
+    /// switch to a new version holds it alone; the window waited with it. Here a switch holds
+    /// yt-dlp alone: the start returns all the same, and the job runs nothing until the switch is
+    /// done, then goes on.
+    #[test]
+    fn a_start_leaves_the_helpers_locks_to_its_own_thread() {
+        let dir = tempfile::tempdir().unwrap();
+        let exe = own_ytdlp(&dir.path().join("tools"), "2026.01.01");
+        let root = crate::autoupdate::Tool::YtDlp.root(&dir.path().join("tools"));
+        let switch = crate::autoupdate::alone(&root).expect("nothing holds it yet");
+        let out = dir.path().join("videos");
+        std::fs::create_dir_all(&out).unwrap();
+        let (tx, rx) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let job = VideoJob::start(
+                &exe,
+                "https://video.example/talk",
+                "b",
+                &out,
+                "talk",
+                None,
+                None,
+                None,
+                &Default::default(),
+                &Subs::default(),
+                None,
+            );
+            let _ = tx.send(job);
+        });
+        // A deadline for a failure only: the start returns at once. Before, it waited on the
+        // switch's lock for as long as the switch held it (here, for ever).
+        let job = match rx.recv_timeout(Duration::from_secs(120)) {
+            Ok(Ok(job)) => job,
+            Ok(Err(e)) => panic!("refused: {e}"),
+            Err(_) => {
+                drop(switch);
+                panic!("the start waited for the helper's lock");
+            }
+        };
+        // Its thread waits for the switch: nothing ran.
+        assert_eq!(job.progress().state, State::Running);
+        drop(switch);
+        // Then it goes on (yt-dlp here isn't a program: its run fails).
+        let until = Instant::now() + Duration::from_secs(120);
+        while job.progress().state == State::Running {
+            assert!(Instant::now() < until, "the job never went on");
+            std::thread::sleep(Duration::from_millis(10)); // sleep-ok: polls the job's thread, with a deadline
+        }
+        assert!(
+            matches!(job.progress().state, State::Failed(_)),
+            "{:?}",
+            job.progress().state
+        );
     }
 
     /// A live stream's download as yt-dlp's output name says it: `<dir>/Talk.%(ext)s`.

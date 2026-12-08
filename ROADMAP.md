@@ -588,6 +588,9 @@ Everything below ships together, in version 0.6.0, the next release.
   date beside the window, and they say "Checking helpers..." for the moment it takes; the browser's
   quality menu answers at once right after MDM starts
   ([#2728](https://github.com/anefzaoui/misterdownloadmanager/issues/2728))
+- ✅ A video or gallery starts without waiting on its helpers' files on the window's thread, and
+  the browser's quality menu gets its answer while MDM is still opening its window, instead of
+  "MDM is busy" ([#2728](https://github.com/anefzaoui/misterdownloadmanager/issues/2728))
 
 - ✅ Windows: the helper programs (the command line's launcher, the MCP server, the browser connection) show MDM's icon and version, not Windows' plain one ([#2728](https://github.com/anefzaoui/misterdownloadmanager/issues/2728))
 - ✅ Browser add-on: the Download video button over a YouTube video embedded in a page that lays

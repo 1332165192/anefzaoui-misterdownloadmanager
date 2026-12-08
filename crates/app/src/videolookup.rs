@@ -255,20 +255,34 @@ pub struct Picked {
     pub merge: bool,
 }
 
-/// The look-ups the browser's quality menu asked for (`App::lookups`).
-#[derive(Default)]
+/// The look-ups the browser's quality menu asked for (`App::lookups`, shared: [`Menu`]).
 pub struct Lookups {
     searches: HashMap<String, Search>,
     /// The look-ups a click may share, at most [`KEPT`], for [`TTL`] after they began.
     recent: Vec<Recent>,
     running: Arc<AtomicUsize>,
-    sub_pref: Subs,
+    /// Options' subtitles (`settings.video_subs`), for the one preselected; None while MDM
+    /// starts, before its list is read ([`Menu::starting`]).
+    sub_pref: Option<Subs>,
+}
+
+impl Default for Lookups {
+    fn default() -> Self {
+        Lookups {
+            searches: HashMap::new(),
+            recent: Vec::new(),
+            running: Arc::default(),
+            sub_pref: Some(Subs::default()),
+        }
+    }
 }
 
 impl Lookups {
     /// Updates the default subtitle preference (`settings.video_subs`) used for preselection.
-    pub fn set_sub_pref(&mut self, pref: Subs) {
-        self.sub_pref = pref;
+    pub fn set_sub_pref(&mut self, pref: &Subs) {
+        if self.sub_pref.as_ref() != Some(pref) {
+            self.sub_pref = Some(pref.clone());
+        }
     }
     /// Look `ask` up with `helpers` (yt-dlp's program, and whether ffmpeg is there: the
     /// qualities that need merging are offered, as the window offers them) and the browser's
@@ -416,8 +430,8 @@ impl Lookups {
         now: Instant,
     ) -> Option<Job> {
         self.prune(now);
-        // Only this (the window's) thread takes places; the look-ups' threads only give them
-        // back, so the count can't pass RUNNING between the check and the taking.
+        // Places are taken only under the look-ups' lock ([`Menu`]); the look-ups' threads only
+        // give them back, so the count can't pass RUNNING between the check and the taking.
         if self.running.load(Ordering::SeqCst) >= RUNNING {
             return None;
         }
@@ -488,9 +502,12 @@ impl Lookups {
     /// How look-up `token` goes (`gone`: never given, or forgotten).
     pub fn poll(&mut self, token: &str, now: Instant) -> VideoLookupAnswer {
         self.prune(now);
-        match self.searches.get(token) {
-            Some(s) => answer(token, s, &self.sub_pref),
-            None => VideoLookupAnswer::of(lookup::GONE),
+        match (self.searches.get(token), &self.sub_pref) {
+            (Some(s), Some(pref)) => answer(token, s, pref),
+            // MDM is starting: until Options are read (their subtitles and the interface's
+            // language, which the answer is in), it is `pending`; the browser asks again.
+            (Some(_), None) => VideoLookupAnswer::pending(token),
+            (None, _) => VideoLookupAnswer::of(lookup::GONE),
         }
     }
 
@@ -537,6 +554,94 @@ impl Lookups {
         self.recent
             .retain(|r| now.saturating_duration_since(r.started) < TTL);
     }
+}
+
+/// The look-ups, shared by the window (`App::lookups`: a choice, Download video's window, the
+/// clock's pruning) and the app's command channel, where the browser's look-ups and its
+/// questions about them are answered as they arrive ([`answer_here`]). They need no window, and
+/// waited for one: the app takes commands on its frames, and a look-up sent as MDM started,
+/// before the first frame (seconds on a slow computer), outlasted the channel's 2 s; the
+/// browser was told `busy` while the look-up, taken at the first frame, ran for nobody.
+#[derive(Clone, Default)]
+pub struct Menu(Arc<Mutex<Lookups>>);
+
+impl Menu {
+    /// The app's, made as it starts, before its list is read: answers about found videos wait
+    /// for Options ([`Lookups::poll`]; set by [`Lookups::set_sub_pref`]).
+    pub fn starting() -> Menu {
+        Menu(Arc::new(Mutex::new(Lookups {
+            sub_pref: None,
+            ..Default::default()
+        })))
+    }
+
+    /// The look-ups, for a moment (nothing waits while they are held: no file call, no wait for
+    /// a look-up's thread).
+    pub fn lock(&self) -> MutexGuard<'_, Lookups> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// The browser's quality menu asking about a look-up: a new one (`video_lookup`, with
+    /// `helpers`' yt-dlp and ffmpeg, or a wait for them on its own thread) or a question about one
+    /// (`video_poll`), answered at once as the window answered it (`App::quality_menu`); `rt`
+    /// for the look-up's thread. None for anything else (a choice: the window adds it).
+    pub fn answer(
+        &self,
+        cmd: &mdm_ipc::Command,
+        rt: &tokio::runtime::Handle,
+        headless: bool,
+        helpers: impl FnOnce() -> Result<Helpers, Missing>,
+    ) -> Option<VideoLookupAnswer> {
+        if cmd.video_lookup.is_none() && cmd.video_poll.is_none() {
+            return None;
+        }
+        if crate::app::menu_needs_window(cmd, headless) {
+            return Some(VideoLookupAnswer::of(lookup::USE_WINDOW));
+        }
+        let now = Instant::now();
+        if let Some(ask) = &cmd.video_lookup {
+            return Some(match helpers() {
+                Ok(helpers) => self.lock().start(ask, cmd, helpers, rt.clone(), now),
+                Err(missing) => missing.answer(),
+            });
+        }
+        let token = cmd.video_poll.as_ref()?;
+        Some(self.lock().poll(token, now))
+    }
+}
+
+/// The app's command channel, for each question as it arrives (lib.rs, `mdm_ipc::serve_answering`):
+/// the quality menu's look-ups and questions about them answered here, on the channel's thread,
+/// whatever the window does ([`Menu::answer`], the helpers as the shared status has them, as
+/// `App::quality_menu` takes them); everything else (None) for the window, in its turn: the
+/// aria2 RPC's questions (which `App::answer` takes first), a paired device's (never the
+/// menu's), a choice made in the menu.
+pub fn answer_here(
+    menu: &Menu,
+    cmd: &mdm_ipc::Command,
+    rt: &tokio::runtime::Handle,
+) -> Option<String> {
+    answer_here_with(menu, cmd, rt, || {
+        helpers_for(
+            crate::helperstatus::latest(),
+            crate::helperstatus::shared(),
+            HELPERS_WAIT,
+        )
+    })
+}
+
+/// [`answer_here`], a look-up's helpers from `helpers` (a test's own).
+fn answer_here_with(
+    menu: &Menu,
+    cmd: &mdm_ipc::Command,
+    rt: &tokio::runtime::Handle,
+    helpers: impl FnOnce() -> Result<Helpers, Missing>,
+) -> Option<String> {
+    if cmd.aria2.is_some() || cmd.remote {
+        return None;
+    }
+    menu.answer(cmd, rt, false, helpers)
+        .map(|a| mdm_ipc::api::line(&a))
 }
 
 /// A cookie store's name, none when blank.
@@ -2009,6 +2114,81 @@ mod tests {
             (late.reason.as_deref(), late.message),
             (Some(lookup::ERROR), Some(no_helpers_yet()))
         );
+    }
+
+    /// The command channel answers the menu's look-ups and the questions about them itself, as
+    /// they arrive, with no window (one sent before the window's first frame waited for it, and
+    /// the browser was told `busy`): a look-up is `pending` with its token at once; while MDM is
+    /// still reading its list (Options' subtitles and language unknown) a found video is
+    /// `pending` too, and `ready` once they are in. A choice, the aria2 RPC's questions and a
+    /// paired device's are the window's.
+    #[test]
+    fn the_command_channel_answers_the_menu_with_no_window() {
+        let rt: &'static tokio::runtime::Runtime =
+            Box::leak(Box::new(tokio::runtime::Runtime::new().unwrap()));
+        let menu = Menu::starting();
+        let lookup_cmd = |address: &str| Command {
+            video_lookup: Some(look(address, Some("A talk"), None)),
+            ..sent(false, "a=1")
+        };
+        // yt-dlp's program isn't there: its thread ends with yt-dlp's error, later.
+        let known = || {
+            Ok(Helpers::Known(
+                PathBuf::from("C:/no/such/folder/yt-dlp-missing.exe"),
+                false,
+            ))
+        };
+        // On this computer, at a port nothing listens on: nothing is asked of any site.
+        let here = "http://127.0.0.1:9/hls/master.m3u8";
+        let first = answer_here_with(&menu, &lookup_cmd(here), rt.handle(), known).unwrap();
+        let first: VideoLookupAnswer = serde_json::from_str(&first).unwrap();
+        assert_eq!(first.state, lookup::PENDING);
+        assert!(first.token.is_some());
+
+        // A video found while the list is still read: `pending`, then `ready` once it is in.
+        let job = menu
+            .lock()
+            .begin(
+                &look(PAGE, None, None),
+                &sent(false, "b=2"),
+                false,
+                Instant::now(),
+            )
+            .unwrap();
+        answered(&job, STREAM);
+        let poll = Command {
+            video_poll: Some(job.token.clone()),
+            ..Default::default()
+        };
+        let asked = |cmd: &Command| -> VideoLookupAnswer {
+            serde_json::from_str(&answer_here_with(&menu, cmd, rt.handle(), known).unwrap())
+                .unwrap()
+        };
+        assert_eq!(asked(&poll), VideoLookupAnswer::pending(&job.token));
+        menu.lock().set_sub_pref(&Subs::default());
+        assert_eq!(asked(&poll).state, lookup::READY);
+
+        // Not on the web: the window's Download video (as the window answers it).
+        assert_eq!(
+            asked(&lookup_cmd("file:///C:/talk.mp4")),
+            VideoLookupAnswer::of(lookup::USE_WINDOW)
+        );
+        // The window's, in its turn.
+        let choice = Command {
+            video_pick: Some(pick(&job.token, 0, None)),
+            ..Default::default()
+        };
+        assert_eq!(answer_here_with(&menu, &choice, rt.handle(), known), None);
+        let remote = Command {
+            remote: true,
+            ..lookup_cmd(here)
+        };
+        assert_eq!(answer_here_with(&menu, &remote, rt.handle(), known), None);
+        let other = Command {
+            query: Some("list".into()),
+            ..Default::default()
+        };
+        assert_eq!(answer_here_with(&menu, &other, rt.handle(), known), None);
     }
 
     #[test]
