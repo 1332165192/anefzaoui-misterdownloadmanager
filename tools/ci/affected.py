@@ -199,6 +199,8 @@ INERT = [
     ".github/FUNDING.yml",
     ".github/dependabot.yml",
     ".github/ISSUE_TEMPLATE/**",
+    # SignPath's artifact configuration: read by SignPath for release.yml's signing requests only.
+    ".signpath/**",
     ".gitignore",
     ".dockerignore",
     # The docs' spelling words: read by the Docs workflow (docs.yml) only.
