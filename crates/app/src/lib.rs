@@ -269,10 +269,11 @@ fn system_clipboard_text() -> clipboard::Read {
 
 /// Linux: the clipboard's text through one arboard clipboard, kept by the thread that reads
 /// ([`system_clipboard_text`]'s, the watch's), made again only after a read that failed. Made
-/// anew for each look, it opened a new connection to the display each time, and in a Wayland
-/// session whose compositor has no clipboard protocol for programs in the background (GNOME's)
-/// arboard tried it first each time and logged a warning every 2 s that buried the rest of the
-/// log (#2444).
+/// anew for each look, in a Wayland session whose compositor has no clipboard protocol for
+/// programs in the background (GNOME's) arboard connected to it, failed, fell back to X11's and
+/// logged a warning every 2 s that buried the rest of the log (#2444). On X11 nothing changes:
+/// arboard shares one connection for the whole program and opens one more for each read either
+/// way.
 #[cfg(target_os = "linux")]
 fn linux_clipboard_text() -> Result<String, arboard::Error> {
     thread_local! {
