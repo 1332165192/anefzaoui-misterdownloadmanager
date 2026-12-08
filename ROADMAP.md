@@ -590,6 +590,7 @@ Bug fixes from the first days of 0.5.0, a Safari extension, and more file types.
 
 Everything below ships together, in version 0.6.0, the next release.
 
+- ✅ Right-to-left languages: an English error, an address or a name shown on its own reads in its own direction, a size or a speed in the interface's words keeps its number first, a path broken across lines keeps its order, and Download File Info's free space line shows whole ([#2734](https://github.com/anefzaoui/misterdownloadmanager/issues/2734), [#2731](https://github.com/anefzaoui/misterdownloadmanager/issues/2731))
 - ✅ Download video: a long error is shown whole (it scrolls, and copies from its right-click menu), and the window can be resized, the list taking the room, never larger than the screen allows ([#2848](https://github.com/anefzaoui/misterdownloadmanager/issues/2848))
 - ✅ MDM's own Windows calls move to windows-sys 0.101; Windows 7's build keeps its checks
 - ✅ Linux: the clipboard watch sets the clipboard up once, instead of every 2 seconds (each time a warning in a GNOME Wayland session) ([#2444](https://github.com/anefzaoui/misterdownloadmanager/issues/2444))

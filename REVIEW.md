@@ -33,7 +33,8 @@ fix. Exceptions are a `<rule>-ok: <reason>` comment on the line or the line abov
   logs through tracing, in the crates' non-test code (`debug-code`); a local private path in a
   tracked file (`private-path`); a dead link to another page, heading or picture inside the docs
   and the website (`doc-links`); a CHANGELOG line or changelog fragment that names an attack
-  (`security-wording`, a warning only).
+  (`security-wording`, a warning only); a new `format!` in the app that joins translated text
+  to another value, unisolated, which turns in a right-to-left language (`bidi-join`).
 - The Docs workflow (`.github/workflows/docs.yml`, for changes to the docs and the website):
   spelling with typos (MDM's words in `.typos.toml`) and the `doc-links` rule; links to other
   sites weekly, as a report that never fails.

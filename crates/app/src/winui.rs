@@ -10051,7 +10051,10 @@ mod tests {
             }
             // The path's continuation lines open it again, left to right.
             let start = format!("{LRI}C:");
-            for line in lines.iter().filter(|l| l.contains('\\') && !l.contains(&start)) {
+            for line in lines
+                .iter()
+                .filter(|l| l.contains('\\') && !l.contains(&start))
+            {
                 assert!(line.starts_with(LRI), "{line:?} in {lines:?}");
             }
             // Nothing is lost or added but the marks.
@@ -10060,7 +10063,12 @@ mod tests {
                 .chars()
                 .filter(|c| !('\u{2066}'..='\u{2069}').contains(c) && *c != ' ')
                 .collect();
-            assert_eq!(plain, s.chars().filter(|c| !('\u{2066}'..='\u{2069}').contains(c) && *c != ' ').collect::<String>());
+            assert_eq!(
+                plain,
+                s.chars()
+                    .filter(|c| !('\u{2066}'..='\u{2069}').contains(c) && *c != ' ')
+                    .collect::<String>()
+            );
         });
     }
 

@@ -379,7 +379,14 @@ fn lines_of_paragraph_in(lines: Vec<String>, rtl: bool) -> Vec<String> {
         s.push_str(&line);
         s.extend(std::iter::repeat_n(PDI, open.len()));
         if rtl && reads_rtl_in(&s, rtl) != paragraph_rtl {
-            s.insert(0, if paragraph_rtl { '\u{200F}' } else { '\u{200E}' });
+            s.insert(
+                0,
+                if paragraph_rtl {
+                    '\u{200F}'
+                } else {
+                    '\u{200E}'
+                },
+            );
         }
         out.push(s);
     }
@@ -824,7 +831,10 @@ mod tests {
         // A first-strong value that starts with Latin letters stays left to right on its second
         // line, though that line's own first letter is Arabic.
         let out = lines_of_paragraph_in(
-            lines(&[&format!("حذف {FSI}report"), &format!("ملف.zip{PDI} نهائيا؟")]),
+            lines(&[
+                &format!("حذف {FSI}report"),
+                &format!("ملف.zip{PDI} نهائيا؟"),
+            ]),
             true,
         );
         assert_eq!(out[0], format!("حذف {FSI}report{PDI}"));
@@ -841,7 +851,10 @@ mod tests {
         assert!(reads_rtl_in(&out[1], true));
         // An English paragraph in an Arabic window, and any paragraph in an English one: as they
         // were.
-        let english = lines(&["HTTP Error 404: Not Found (caused by", "<HTTPError 404: Not Found>)"]);
+        let english = lines(&[
+            "HTTP Error 404: Not Found (caused by",
+            "<HTTPError 404: Not Found>)",
+        ]);
         assert_eq!(lines_of_paragraph_in(english.clone(), true), english);
         let arabic = lines(&["تعذر الوصول إلى", "example.com."]);
         assert_eq!(lines_of_paragraph_in(arabic.clone(), false), arabic);
