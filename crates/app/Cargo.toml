@@ -137,7 +137,7 @@ wgpu = { version = "30.0", default-features = false, features = ["vulkan", "wgsl
 # Choosing X11 (XWayland) over Wayland when both are there (unix.rs prefer_x11, #50); the
 # workspace's patched winit, as eframe's.
 winit = { version = "0.30.13", default-features = false, features = ["x11"] }
-tray-icon = { version = "0.26.1", default-features = false, features = ["ksni"] }
+tray-icon = { version = "0.27.0", default-features = false, features = ["ksni"] }
 # The desktop's light or dark preference from the freedesktop portal (unix.rs); already in the
 # tree through the tray (ksni) and AccessKit, with the same features.
 zbus = { version = "5.19.0", default-features = false, features = ["async-io", "blocking-api"] }

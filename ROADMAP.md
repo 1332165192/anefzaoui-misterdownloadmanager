@@ -586,6 +586,7 @@ Bug fixes from the first days of 0.5.0, a Safari extension, and more file types.
 
 Everything below ships together, in version 0.6.0, the next release.
 
+- ✅ The notification-area icon's library moves to tray-icon 0.27 on every system
 - ✅ A Windows Internet Shortcut (`.url`) dropped on the window or the drop target downloads the
   address it holds, as a dropped link does
   ([#2684](https://github.com/anefzaoui/misterdownloadmanager/issues/2684))
