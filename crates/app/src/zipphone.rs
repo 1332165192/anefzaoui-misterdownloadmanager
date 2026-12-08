@@ -32,7 +32,7 @@ impl ZipPreview {
                     crate::i18n::t("Cancel"),
                     true,
                     crate::i18n::t("OK"),
-                    kit::Style::Filled,
+                    kit::Style::Primary,
                     ok,
                 )
             },

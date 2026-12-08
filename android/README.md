@@ -34,9 +34,17 @@ Everything else is the same: files, torrents, queues, the Scheduler, the phone l
   services.gradle.org beside it). The tree keeps no Gradle wrapper (no binaries in it); to make
   one for yourself: `gradle wrapper --gradle-version 8.14.3 --gradle-distribution-sha256-sum bd71102213493060956ec229d946beee57158dbd89d0e62b91bca0fa2c5f3531`
   (git ignores it)
-- Nothing else: 7-Zip is built from its source with the NDK, Python, ffmpeg and QuickJS come
-  from Maven Central at build time, and the Play edition's yt-dlp from its GitHub release (see
-  [third_party/README.md](third_party/README.md))
+- Nothing else: 7-Zip is built from its source with the NDK, Python and QuickJS come from
+  Maven Central at build time, and the Play edition's yt-dlp from its GitHub release (see
+  [third_party/README.md](third_party/README.md)); ffmpeg is MDM's own (below)
+- MDM's own ffmpeg ([tools/ffmpeg](../tools/ffmpeg/build.sh), the Windows recipe built with the
+  NDK): on Linux and macOS the build makes it itself the first time (with `nasm`, `meson`,
+  `ninja`, `pkg-config`, `perl` and `zip`; some 20 minutes per ABI, then kept in
+  `app/build/ffmpeg`); on Windows, or to skip that, give it CI's zips:
+  `-Pmdm.ffmpeg=<folder>` (or `MDM_ANDROID_FFMPEG`) with the `ffmpeg-android-<abi>` artifacts of
+  the *ffmpeg for Android* workflow's run for your commit
+  (`gh run download <run> -p 'ffmpeg-android-*' -D <folder>`). A zip from another recipe than the
+  checkout's is refused (its `recipe.sha256`)
 - On Windows also the SDK's CMake (`sdkmanager "cmake;3.31.6"`, with Ninja: BoringSSL is built
   with them) and Git for Windows (its `sh` runs 7-Zip's makefile)
 
@@ -67,8 +75,8 @@ The APKs are `app/build/outputs/apk/<edition>/debug/app-<edition>-debug.apk`; in
 `adb install -r`. Other properties: `-Pmdm.cargoProfile=dev` (a quicker, larger `libmdm.so`;
 CI uses `android-ci`, the release's optimisation without its whole-program pass),
 `-Pmdm.skipCargo=true` (use the `libmdm.so` an earlier build left), `-Pmdm.sevenZipRar=false`
-(7-Zip without its RAR code), `-Pmdm.versionName=0.6.0-pre` (another versionName than the
-workspace's). Each edition's Rust build has its own target folder (`android-<edition>` under
+(7-Zip without its RAR code), `-Pmdm.versionName=<X.Y.Z…>` (another versionName of the workspace's release, for exceptions:
+the workspace's own already says `0.6.0-pre.1` between releases). Each edition's Rust build has its own target folder (`android-<edition>` under
 `CARGO_TARGET_DIR`, else under the repository's `target/`). The versionCode comes from git:
 the minutes from 2026-01-01 to the commit's time ([RELEASING.md](RELEASING.md#the-version)).
 
@@ -79,8 +87,12 @@ window), comes back when Android starts its screen again, downloads a file from 
 server while it is in the background and its notification moves, turns and takes a tablet's
 screen without restarting, finishes a queue of five downloads with the app in the background,
 each then in the Download folder under its own name, and the Play edition refuses YouTube
-addresses shared, opened and handed over and saves into a folder it makes and one another app
-made. Its screenshots, notifications and logs are the run's artifacts. A debug build takes three
+addresses shared, opened and handed over, saves into a folder it makes and one another app
+made, and downloads a video from the lab server's HLS through the quality menu's questions (as
+the browser add-on asks them): its picture and sound merged into an MP4 and its sound made an
+MP3 by the APK's own ffmpeg, each checked with ffprobe. Every command line MDM and yt-dlp run
+with that ffmpeg is tested in the emulator too, whenever its recipe changes
+(`.github/workflows/ffmpeg-android.yml`, `tools/ffmpeg/test.py --adb`). Its screenshots, notifications and logs are the run's artifacts. A debug build takes three
 test extras for this, `com.misterdownloadmanager.android.TEST_DOWNLOAD` (an address downloaded
 at once), `...TEST_QUEUE` (addresses added to the main queue, which starts) and
 `...TEST_RELAUNCH` (the screen started again, as Android does for a change it doesn't hand
@@ -108,7 +120,11 @@ orientation or resizing, on every release ([RELEASING.md](RELEASING.md)).
       (`ytDlpVersion` and `ytDlpSha256` in `app/build.gradle.kts`).
 - [ ] **Background work**: Android 14 and later keep downloads going with a user-initiated data
       transfer job (`RUN_USER_INITIATED_JOBS`); Android 13 and older with a `dataSync`
-      foreground service, declared in the Play Console with a short video if asked.
+      foreground service, declared in the Play Console with a short video if asked. A queue
+      the user scheduled runs in that `dataSync` service on every version, started from its
+      exact alarm (`SCHEDULE_EXACT_ALARM`, the user's own start time) with MDM closed
+      (`Alarms.kt`, #2515): Android lets no transfer job start from the background. Its alarm
+      is set again after a restart (`RECEIVE_BOOT_COMPLETED`).
 - [ ] **No `specialUse` foreground service, on purpose**: torrents *download* in the
       background as every download does (the transfer job, as long as one runs), and MDM keeps
       nothing running for *sharing* a completed torrent: once nothing downloads, the job ends and
@@ -124,9 +140,9 @@ orientation or resizing, on every release ([RELEASING.md](RELEASING.md)).
       playback or a user-initiated transfer, and it lasts as long as the user keeps sharing."*
 - [ ] **Native libraries read-only** (Android 17, API 37, for what an app loads itself):
       `libmdm.so`, the helpers' programs and the Play edition's yt-dlp are installed by the
-      system from the APK (`nativeLibraryDir`, read-only); what MDM unpacks itself (Python's
-      standard library and its extension modules, ffmpeg's libraries) is made read-only once
-      unpacked (`crates/tools/src/android.rs`). The APK keeps `extractNativeLibs`
+      system from the APK (`nativeLibraryDir`, read-only), ffmpeg's libraries with them; what MDM
+      unpacks itself (Python's standard library and its extension modules) is made read-only
+      once unpacked (`crates/tools/src/android.rs`). The APK keeps `extractNativeLibs`
       (`useLegacyPackaging`): the helper programs must be files to run.
 - [ ] **Large screens** (Play, from April 2027): no `screenOrientation` lock and no
       `resizeableActivity="false"` in the merged release manifests (CI checks both editions');
@@ -142,9 +158,13 @@ orientation or resizing, on every release ([RELEASING.md](RELEASING.md)).
 
 - The phone's own layout (`crates/app/src/phone.rs`), in MDM's colours as the theme gives them
   (`palette.rs`'s `phone.*` roles and its green `go`: Windows 11's light window, MDM's navy
-  board in dark, following the phone's light or dark setting): a bottom bar of four pages,
-  Downloads, Browser (the phone's own browser, below), Queues and Settings, the
-  chosen one underlined in the accent. Downloads: a card of how the downloads go (their speed,
+  board in dark, following the phone's light or dark setting): a bottom bar of five pages,
+  Downloads (where the app opens), Home (the dashboard), Browser (the phone's own browser,
+  below), Queues and Settings, the chosen one underlined in the accent. Home: the dashboard — the speed of
+  everything running with **Pause all**, four counts (downloading, unfinished, finished, failed)
+  that open the downloads they count, the free space left, the connection and whether it is
+  metered, when the next scheduled queue starts and the torrents' upload, all read from what the app
+  already holds. Downloads: a card of how the downloads go (their speed,
   **Pause all**, a meter of them together, how many run and are paused, how far, how long),
   the categories as chips with their counts, then rows for a finger with the file type's tile,
   the name and its Web or Torrent chip, a progress bar and the figures, each with its own Pause,
@@ -197,8 +217,8 @@ orientation or resizing, on every release ([RELEASING.md](RELEASING.md)).
 - The **...** buttons through Android's pickers: a folder on the phone's storage (or a card), a
   file to open copied into the app's cache (16 MB at most), a file to save in a folder picked
   there
-- Video downloads with the APK's Python, ffmpeg and QuickJS (and, in the Play edition, its own
-  yt-dlp); 7z and RAR with its 7-Zip
+- Video downloads with the APK's Python, QuickJS and MDM's own ffmpeg (and, in the Play
+  edition, its own yt-dlp); 7z and RAR with its 7-Zip
 
 ## The browser
 
@@ -251,9 +271,9 @@ its type still goes to Add link). What it does for a user: [docs/android-browser
   (`MULTI_PROFILE`), their own cookies and storage, forgotten when the last private tab closes;
   on an older WebView they share the usual tabs' cookies. Third-party cookies are refused, pages
   get no location, camera or microphone, a certificate error is never passed (the page isn't
-  shown), and WebView's usage statistics are off. DuckDuckGo is the search engine to begin with
-  (Startpage, Brave Search, Mojeek, Qwant, Ecosia, Bing and Google to choose from); the home
-  page is the search engine's or an address.
+  shown), and WebView's usage statistics are off. Google is the search engine and the home page to begin
+  with (DuckDuckGo, Startpage, Brave Search, Mojeek, Qwant, Ecosia and Bing to choose from; a
+  choice made is kept); the home page is the search engine's or an address.
 - **Settings:** the browser's own settings page (its menu) and the app's Settings → Browser read
   and change the same settings (`phonebrowser::setting`, `set_setting`, `act`): blocking on or
   off, the lists updated now, the search engine, the home page, clear the history, clear

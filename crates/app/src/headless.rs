@@ -100,7 +100,7 @@ pub fn main(args: Vec<String>) -> ExitCode {
         eprintln!("The command channel could not open: {e}");
     }
 
-    let rt = tokio::runtime::Runtime::new().expect("tokio runtime");
+    let rt = crate::runtime().expect("tokio runtime");
     let mut loaded = crate::store::load();
     let s = &mut loaded.settings;
     s.remote_on = !std::env::var("MDM_REMOTE").is_ok_and(|v| v.eq_ignore_ascii_case("off"));
@@ -408,6 +408,7 @@ fn apply_categories(settings: &mut crate::settings::Settings, spec: &str) {
                     id,
                     name: name.to_owned(),
                     types: types.unwrap_or_default(),
+                    sites: String::new(),
                     folder,
                 });
         }
@@ -456,6 +457,7 @@ mod tests {
 
     #[test]
     fn categories_from_spec() {
+        let _registry = crate::model::isolate_categories();
         let mut s = crate::settings::Settings::default();
         apply_categories(
             &mut s,
@@ -484,6 +486,7 @@ mod tests {
             category: crate::model::Category::Video,
             name: Some("Clips".into()),
             types: None,
+            sites: None,
             deleted: false,
         });
         apply_categories(&mut s, "clips");

@@ -14,7 +14,12 @@
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 dist="$root/target/dist"
-version="$(sed -n 's/^version *= *"\([^"]*\)".*/\1/p' "$root/Cargo.toml" | head -1)"
+# The version's forms (tools/release/version.py, from Cargo.toml): $version_display names the
+# files; Apple takes numbers only, so the bundle says $version_base (0.6.0 for 0.6.0-pre.1 too)
+# and $version_apple.
+forms="$(python3 "$root/tools/release/version.py" shell)" || { echo "tools/release/version.py failed" >&2; exit 1; }
+eval "$forms"
+version="$version_display"
 [ -n "$version" ] || { echo "no version in Cargo.toml" >&2; exit 1; }
 programs=(misterdownloadmanager misterdownloadmanager-nmhost misterdownloadmanager-cli misterdownloadmanager-mcp)
 # Rust's target and the processor's name in the release files (as macOS calls it), with ':'.
@@ -85,13 +90,22 @@ for pair in "${targets[@]}"; do
   <key>CFBundleName</key><string>Mister Download Manager</string>
   <key>CFBundleDisplayName</key><string>Mister Download Manager</string>
   <key>CFBundleIdentifier</key><string>io.github.anefzaoui.misterdownloadmanager</string>
-  <key>CFBundleVersion</key><string>$version</string>
-  <key>CFBundleShortVersionString</key><string>$version</string>
+  <key>CFBundleVersion</key><string>$version_apple</string>
+  <key>CFBundleShortVersionString</key><string>$version_base</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleExecutable</key><string>misterdownloadmanager</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>LSMinimumSystemVersion</key><string>11.0</string>
   <key>NSHighResolutionCapable</key><true/>
+  <!-- macOS asks once before MDM reaches the local network (Local Network privacy, macOS 15 and
+       later; #2735): this reason is shown in that question instead of macOS's generic text.
+       What reaches it: downloads from addresses on the network, Torrent settings' "Find peers
+       on the local network" (on by default, so a first torrent asks), and Send to device and
+       the remote control, which look for other MDMs over Bonjour (crates/remote/src/discovery.rs,
+       the one service type listed below). Answering no costs only those: downloads from the
+       internet go on. -->
+  <key>NSLocalNetworkUsageDescription</key><string>Mister Download Manager uses the local network to download from computers and devices on it (such as a NAS), to find torrent peers nearby, and to reach your phones and computers for Send to device and the remote control. Downloads from the internet work without it.</string>
+  <key>NSBonjourServices</key><array><string>_mdm._tcp</string></array>
   <!-- MDM opens .torrent files and magnet links (#698): Finder offers it for them, and hands
        them over as Apple events (crates/app/src/unix.rs open_events). The .torrent type is
        imported: an app that knows it better (one that exports it) keeps its description. -->

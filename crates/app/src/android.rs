@@ -65,12 +65,62 @@ mod background {
         WAKE.1.notify_all();
     }
 
-    fn run(app: &Weak<Mutex<crate::app::App>>) {
+    /// A queue's start time is near (the Scheduler's alarm went off, #2515): until this instant
+    /// the app is ticked whether anything runs or not, so the Scheduler sees the start come and
+    /// starts the queue; without a screen, the app doesn't end before it. With the local time
+    /// the alarm was set for, which the Scheduler's clock starts from in an app that hasn't
+    /// ticked yet (one started for the alarm, [`super::run_headless`]): a start that came while
+    /// it was starting still counts.
+    static DUE: Mutex<Option<(std::time::Instant, Option<chrono::NaiveDateTime>)>> =
+        Mutex::new(None);
+
+    /// The Scheduler's alarm: ticked until `until`, its clock from `since` if it has none yet.
+    pub fn due(until: std::time::Instant, since: Option<chrono::NaiveDateTime>) {
+        let mut due = DUE.lock().unwrap_or_else(|e| e.into_inner());
+        // Two alarms close together: the later end, the earlier clock.
+        let until = due.map_or(until, |(u, _)| u.max(until));
+        let since = match (due.and_then(|(_, s)| s), since) {
+            (Some(a), Some(b)) => Some(a.min(b)),
+            (a, b) => a.or(b),
+        };
+        *due = Some((until, since));
+        drop(due);
+        WAKE.1.notify_all();
+    }
+
+    /// Whether a start is due now, and the clock to start from (once).
+    fn take_due(now: std::time::Instant) -> (bool, Option<chrono::NaiveDateTime>) {
+        let mut due = DUE.lock().unwrap_or_else(|e| e.into_inner());
+        match due.as_mut() {
+            Some((until, since)) if now < *until => (true, since.take()),
+            Some(_) => {
+                *due = None;
+                (false, None)
+            }
+            None => (false, None),
+        }
+    }
+
+    pub fn run(app: &Weak<Mutex<crate::app::App>>) {
         // A context of its own: the window's is left to the window's passes.
         let ctx = egui::Context::default();
         let mut idle_since: Option<std::time::Instant> = None;
+        // A start was due at the last turn: once it isn't any more and nothing runs, the
+        // service the alarm started goes (`dueEnd`).
+        let mut was_due = false;
         loop {
+            let (due, since) = take_due(std::time::Instant::now());
             if VISIBLE.load(Ordering::SeqCst) {
+                // The window ticks the Scheduler itself; its clock is the window's. A service the
+                // alarm started before the app came in front goes once nothing runs.
+                if was_due
+                    && !due
+                    && let Some(shared) = app.upgrade()
+                    && !super::lock(&shared).background_busy()
+                {
+                    super::due_over();
+                }
+                was_due = due;
                 let guard = WAKE.0.lock().unwrap_or_else(|e| e.into_inner());
                 let _ = WAKE.1.wait_timeout(guard, Duration::from_secs(5));
                 continue;
@@ -78,10 +128,20 @@ mod background {
             // The app ended (the activity destroyed): so does this.
             let Some(shared) = app.upgrade() else { return };
             let mut app = super::lock(&shared);
+            if let Some(since) = since {
+                app.scheduler_since(since);
+            }
             // The phone browser's downloads, added now: they start with the app in the
             // background, as the browser said they did.
             let mut quiet = super::take_quiet();
-            let busy = app.background_busy() || !quiet.is_empty();
+            let running = app.background_busy() || !quiet.is_empty();
+            let busy = running || due;
+            if was_due && !due && !running && !DETACHED.load(Ordering::SeqCst) {
+                // The start came and nothing runs (the queue had nothing to download): the
+                // service that kept the app running for it goes.
+                super::due_over();
+            }
+            was_due = due;
             if DETACHED.load(Ordering::SeqCst) {
                 if !busy && idle_since.is_none() {
                     tracing::info!("no screen and nothing runs: the app ends in a moment");
@@ -127,6 +187,57 @@ mod background {
     }
 }
 
+/// The Scheduler's alarm went off (`AlarmReceiver`, through `crates/android`, #2515): the queue
+/// that starts at `start` (seconds since 1970, UTC) is near, its alarm set for `at`. The app is
+/// ticked through the start, whether its screen is there or not, and its Scheduler starts the
+/// queue as at any start time: once, whatever else sees the time come.
+#[cfg(target_os = "android")]
+pub fn alarm(at: i64, start: i64) {
+    use chrono::TimeZone;
+    let now = chrono::Utc::now().timestamp();
+    // Through the start, and a few seconds after it for a slow first tick.
+    let left = u64::try_from(start.saturating_sub(now)).unwrap_or(0);
+    let until = std::time::Instant::now() + Duration::from_secs(left + 20);
+    // The clock starts a second before the alarm (and before the start, when the alarm is the
+    // start itself): the Scheduler counts a start the clock passes, not one it starts on.
+    let from = if start > 0 { at.min(start) } else { at } - 1;
+    let since = (at > 0)
+        .then(|| chrono::Local.timestamp_opt(from, 0).single())
+        .flatten()
+        .map(|t| t.naive_local());
+    tracing::info!("the Scheduler's alarm: a queue starts in {left} s; the app ticks through it");
+    background::due(until, since);
+}
+
+/// Queues to start, by name, from their due notice (`MainActivity`, #2515): started at the next
+/// tick, the app's window's or the background runner's.
+#[cfg(target_os = "android")]
+static QUEUE_STARTS: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+/// A queue's due notice was tapped (Android didn't let MDM start the queue by itself): it starts
+/// once the app runs.
+#[cfg(target_os = "android")]
+pub fn start_queue_asked(name: &str) {
+    tracing::info!("a queue's due notice was tapped");
+    QUEUE_STARTS
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .push(name.to_owned());
+    if let Some(ctx) = CONTEXT.get() {
+        ctx.request_repaint();
+    }
+}
+
+/// A start was due and nothing runs: the service that kept the app running for it may go
+/// (unless downloads keep it).
+#[cfg(target_os = "android")]
+fn due_over() {
+    tracing::info!("the queue's start has passed and nothing runs");
+    if let Some(h) = host() {
+        let _ = h.query("dueEnd", None);
+    }
+}
+
 /// `MainActivity.onStart` / `onStop`: the activity in front or not (`background`).
 #[cfg(target_os = "android")]
 pub fn visible_changed(on: bool) {
@@ -156,9 +267,10 @@ pub trait Host: Send + Sync + 'static {
         account: &str,
         secret: Option<&str>,
     ) -> Result<Option<String>, String>;
-    /// Start the app at `at` (seconds since 1970, UTC) for the Scheduler, or cancel (None):
-    /// an exact alarm.
-    fn wake_at(&self, at: Option<i64>) -> Result<(), String>;
+    /// The Scheduler's alarm for a queue's start, or none (None): an exact alarm that starts
+    /// the queue while the app is closed (#2515), or, while Alarms & reminders doesn't allow
+    /// MDM's exact alarms ([`exact_alarms`]), an inexact one at the start that offers a notice.
+    fn wake_at(&self, alarm: Option<&Alarm>) -> Result<(), String>;
     /// Hold the CPU and Wi-Fi awake while downloads run (`Some(why)`), or let go (None).
     fn keep_awake(&self, reason: Option<&str>) -> bool;
     /// Send the app's activity to the background, as Home does (Back on the main screen); the
@@ -206,9 +318,16 @@ pub trait Host: Send + Sync + 'static {
     /// or `light` (the status and navigation bars' icons drawn for a dark or a light page), and
     /// `ready` (the first frame is drawn: the launch screen goes).
     fn ui(&self, _what: &str, _arg: Option<&str>) {}
+    /// Android's own text selection toolbar (a floating action mode over the app's view,
+    /// [`crate::phonesel`]): around `rect` (the view's pixels: left, top, right, bottom), its
+    /// `items` (`cut`, `copy`, `paste`, `share=<label>`, `selectAll`, one a line) and the apps that act on the
+    /// selected `text` (they may give text back when `editable`); None: it goes. What is tapped
+    /// comes back through [`selection_action`].
+    fn selection_bar(&self, _rect: Option<[i32; 4]>, _items: &str, _text: &str, _editable: bool) {}
     /// A question to the activity that answers (`Platform.call`): `notifyState` (`on`, `ask`:
     /// never asked yet, or `off`), `notifyAsk` (Android's question, once), `online` (`1` or
-    /// `0`), `shareText` (Android's share sheet with `arg`).
+    /// `0`), `metered` (`1,mobile`, `0,wifi`: the active network metered or not, and its kind;
+    /// empty without one), `shareText` (Android's share sheet with `arg`).
     fn query(&self, _what: &str, _arg: Option<&str>) -> Result<Option<String>, String> {
         Err("not answered here".into())
     }
@@ -263,6 +382,45 @@ pub fn ask_notifications() {
     }
 }
 
+/// Whether Settings → Alarms & reminders allows MDM's exact alarms (Android 12 and later ask the
+/// person; Android 14 and later don't allow them by themselves): a queue's start time then
+/// starts the queue while the app is closed (#2515); without them a notice at the start time
+/// offers to (#2476).
+/// True where Android doesn't ask, or can't tell. Read again at most every 2 s (the person may
+/// come back from Android's settings).
+pub fn exact_alarms() -> bool {
+    static LAST: Mutex<Option<(std::time::Instant, bool)>> = Mutex::new(None);
+    let mut last = LAST
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if let Some((at, v)) = *last
+        && at.elapsed() < Duration::from_secs(2)
+    {
+        return v;
+    }
+    let v = query("exactAlarms", None).as_deref() != Some("0");
+    *last = Some((std::time::Instant::now(), v));
+    v
+}
+
+/// Android's Settings → Alarms & reminders page for MDM, where the person allows its exact
+/// alarms. False when the phone has no such page.
+pub fn ask_exact_alarms() -> bool {
+    host().is_some_and(|h| h.query("exactAlarmsAsk", None).is_ok())
+}
+
+/// The phone's active network (#2577, `crate::metered`): metered unless it is Wi-Fi or Ethernet
+/// that Android doesn't call metered (a phone shares over Wi-Fi only), and its kind ("wifi",
+/// "mobile") as its name. None without an active network or the activity's answer.
+pub fn network_state() -> Option<crate::metered::NetState> {
+    let answer = query("metered", None)?;
+    let (metered, kind) = answer.split_once(',')?;
+    Some(crate::metered::NetState {
+        metered: metered != "0",
+        network: kind.to_owned(),
+    })
+}
+
 /// Whether the phone has a network that reaches the internet (Android's view of it), read
 /// again at most every 2 s. True when it can't be told.
 pub fn online() -> bool {
@@ -278,6 +436,68 @@ pub fn online() -> bool {
     let v = query("online", None).as_deref() != Some("0");
     *last = Some((std::time::Instant::now(), v));
     v
+}
+
+/// How the phone's region writes dates and times (Settings → System → Languages & region), for
+/// Regional's "as the system's region writes them" (#2481): Android sets no locale variables
+/// for an app, so the language's convention read from them was always day first and 24-hour.
+/// Read again at most every 2 s (the person may change it while MDM runs). None without the
+/// activity's answer.
+pub fn region_formats() -> Option<crate::regional::Regional> {
+    static LAST: Mutex<Option<(std::time::Instant, Option<crate::regional::Regional>)>> =
+        Mutex::new(None);
+    let mut last = LAST
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if let Some((at, v)) = *last
+        && at.elapsed() < Duration::from_secs(2)
+    {
+        return v;
+    }
+    let v = query("regionFormats", None).and_then(|a| parse_region(&a));
+    *last = Some((std::time::Instant::now(), v));
+    v
+}
+
+/// The activity's answer to `regionFormats`: `mdy,0,0` (the date's order as Android's
+/// `DateFormat.getDateFormatOrder` gives it, a 24-hour clock, the week's first day).
+fn parse_region(answer: &str) -> Option<crate::regional::Regional> {
+    use crate::regional::{DateOrder, Regional};
+    let mut parts = answer.split(',');
+    let order = parts.next()?.trim();
+    let clock24 = parts.next()?.trim() == "1";
+    let week_start = parts
+        .next()?
+        .trim()
+        .parse::<u8>()
+        .ok()
+        .filter(|d| *d <= 6)?;
+    let order = match order.chars().next()? {
+        'y' => DateOrder::Ymd,
+        'm' => DateOrder::Mdy,
+        'd' => DateOrder::Dmy,
+        _ => return None,
+    };
+    Some(Regional {
+        custom: false,
+        order,
+        clock24,
+        week_start,
+    })
+}
+
+/// The title of the notification over several downloads that completed at once (#2481), here
+/// for the catalogs (tools/i18n reads this folder's files, not `android/`'s).
+pub(crate) fn completed_together(n: u64) -> String {
+    crate::i18n::fmt(
+        &crate::i18n::tn(
+            n,
+            // i18n: a notification's title over several downloads that completed at once; {n} = how many
+            "{n} download complete",
+            "{n} downloads complete",
+        ),
+        &[("n", &crate::i18n::integer(n))],
+    )
 }
 
 /// Android's time picker (its clock face, the phone's 12 or 24 hours), waiting for the person:
@@ -310,6 +530,86 @@ pub fn take_tab() -> Option<String> {
         .take()
 }
 
+/// Whether Android's own text selection toolbar can show ([`Host::selection_bar`]).
+pub fn selection_bar_supported() -> bool {
+    host().is_some()
+}
+
+/// What the selection toolbar showed last ([`selection_bar`]): it is told only of a change.
+type BarShown = Option<([i32; 4], String, String, bool)>;
+static BAR_SHOWN: std::sync::Mutex<BarShown> = std::sync::Mutex::new(None);
+
+/// Android's selection toolbar for the frame's selection (`ask`, in points; `ppp`, the view's
+/// pixels per point), or none: told to the activity when that changes.
+pub fn selection_bar(ask: Option<&crate::phonesel::BarAsk>, ppp: f32) {
+    let want: BarShown = ask.map(|a| {
+        let r = a.rect;
+        (
+            [
+                (r.min.x * ppp).round() as i32,
+                (r.min.y * ppp).round() as i32,
+                (r.max.x * ppp).round() as i32,
+                (r.max.y * ppp).round() as i32,
+            ],
+            a.items.join("\n"),
+            a.text.clone(),
+            a.editable,
+        )
+    });
+    let mut shown = BAR_SHOWN
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if *shown == want {
+        return;
+    }
+    *shown = want.clone();
+    drop(shown);
+    if let Some(h) = host() {
+        match want {
+            Some((rect, items, text, editable)) => {
+                h.selection_bar(Some(rect), &items, &text, editable)
+            }
+            None => h.selection_bar(None, "", "", false),
+        }
+    }
+}
+
+/// What was tapped in Android's selection toolbar, waiting for the next frame.
+static SELECTION_TAPS: std::sync::Mutex<Vec<crate::phonesel::Action>> =
+    std::sync::Mutex::new(Vec::new());
+
+/// `MainActivity.nativeSelection(what, text)`: an item of the selection toolbar was tapped
+/// (`cut`, `copy`, `paste`, `selectAll`), an app gave a text back for the selection (`replace`),
+/// or Android closed the toolbar itself (`closed`); the next frame acts on it.
+pub fn selection_action(what: &str, text: Option<String>) {
+    let Some(action) = crate::phonesel::Action::named(what, text) else {
+        tracing::debug!("selection toolbar: unknown {what}");
+        return;
+    };
+    if action == crate::phonesel::Action::Closed {
+        // Closed by Android: it isn't showing any more.
+        *BAR_SHOWN
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
+    }
+    SELECTION_TAPS
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .push(action);
+    #[cfg(target_os = "android")]
+    if let Some(ctx) = CONTEXT.get() {
+        ctx.request_repaint();
+    }
+}
+
+/// The selection toolbar's next tap ([`selection_action`]), once.
+pub fn take_selection_action() -> Option<crate::phonesel::Action> {
+    let mut taps = SELECTION_TAPS
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    (!taps.is_empty()).then(|| taps.remove(0))
+}
+
 /// A light haptic tick (a switch, a long press, a primary action), as the phone's settings allow.
 pub fn haptic() {
     if let Some(h) = host() {
@@ -329,6 +629,47 @@ fn bars(dark: bool) {
     }
 }
 
+/// The start-up, reported to the activity (android/…/Startup.kt, through crates/android's JNI
+/// calls): the launch screen waits for [`StartupReport::FirstFrame`], and a failure shows
+/// [`StartupReport::Failed`] in its place rather than a window in the page's colour that never
+/// changes.
+///
+/// Set once at the start of `android_main`, before anything can fail: the Host is given later
+/// (MainActivity.onCreate), so this cannot go through it.
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+pub enum StartupReport<'a> {
+    /// A stage was reached (the names `StartupMachine` uses).
+    Stage(&'a str),
+    /// The first frames are drawn: the launch screen may go.
+    FirstFrame,
+    /// The engine stopped before its first frame: the stage it stopped at, and why.
+    Failed { stage: &'a str, why: &'a str },
+}
+
+/// Where the reports go (crates/android's JNI calls into the activity). One per process.
+#[cfg(target_os = "android")]
+static STARTUP_REPORTER: OnceLock<Box<dyn for<'a> Fn(StartupReport<'a>) + Send + Sync>> =
+    OnceLock::new();
+
+/// Gives the start-up reports a way to the activity. Once per process: later calls are ignored
+/// (one activity starts the app in a process).
+#[cfg(target_os = "android")]
+pub fn set_startup_reporter(reporter: Box<dyn for<'a> Fn(StartupReport<'a>) + Send + Sync>) {
+    let _ = STARTUP_REPORTER.set(reporter);
+}
+
+/// Reports a stage, the first frame, or a failure; nothing where no activity asked (tests, a
+/// platform without one).
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+pub fn startup_report(report: StartupReport<'_>) {
+    #[cfg(target_os = "android")]
+    if let Some(reporter) = STARTUP_REPORTER.get() {
+        reporter(report);
+    }
+    #[cfg(not(target_os = "android"))]
+    let _ = report;
+}
+
 /// The first frames are drawn: the launch screen can go (once), and the time since the process
 /// started is logged (the cold start's measure).
 #[cfg_attr(not(target_os = "android"), allow(dead_code))]
@@ -341,6 +682,11 @@ fn first_frame() {
         Some(ms) => tracing::info!("first frame drawn {ms} ms after the process started"),
         None => tracing::info!("first frame drawn"),
     }
+    // Through the activity itself, not only the Host: MainActivity gives the Host after
+    // GameActivity has started this thread, and a fast start draws its first frames before
+    // that. Asking the Host then found none, and the signal was lost for good — the launch
+    // screen stayed (the blue window). The report is idempotent on the activity's side.
+    startup_report(StartupReport::FirstFrame);
     if let Some(h) = host() {
         h.ui("ready", None);
     }
@@ -453,6 +799,157 @@ fn host() -> Option<&'static Arc<dyn Host>> {
     HOST.get()
 }
 
+/// The one run per process: waits for a previous run to have ended, at most 15 s. None when it
+/// hasn't: the caller reports a start-up failure instead of waiting for ever behind a screen that
+/// never ended (the launch screen would stay).
+#[cfg(target_os = "android")]
+fn wait_for_previous_run(
+    lock: &'static std::sync::Mutex<()>,
+) -> Option<std::sync::MutexGuard<'static, ()>> {
+    const PREVIOUS_RUN_WAIT: Duration = Duration::from_secs(15);
+    let deadline = std::time::Instant::now() + PREVIOUS_RUN_WAIT;
+    loop {
+        match lock.try_lock() {
+            Ok(guard) => return Some(guard),
+            Err(std::sync::TryLockError::Poisoned(e)) => return Some(e.into_inner()),
+            Err(std::sync::TryLockError::WouldBlock) => {
+                if std::time::Instant::now() >= deadline {
+                    tracing::warn!("the previous screen hasn't ended: not starting a second run");
+                    return None;
+                }
+                std::thread::sleep(Duration::from_millis(50));
+            }
+        }
+    }
+}
+
+/// One run of the app per process, with its screen ([`run`]) or without ([`run_headless`]).
+#[cfg(target_os = "android")]
+static ONE_RUN: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+/// The data folder (`mdm_ipc::set_data_dir`), made if need be, with panics written to its
+/// crash.log as on the desktop (and on to the default hook: logcat).
+#[cfg(target_os = "android")]
+fn data_folder() -> Result<std::path::PathBuf, String> {
+    let data = mdm_ipc::data_dir().ok_or("no data folder")?;
+    std::fs::create_dir_all(&data).map_err(|e| e.to_string())?;
+    let _ = mdm_ipc::private_dir(&data);
+    let default_hook = std::panic::take_hook();
+    let at = data.clone();
+    std::panic::set_hook(Box::new(move |info| {
+        let bt = std::backtrace::Backtrace::force_capture();
+        let _ = std::fs::write(at.join("crash.log"), format!("{info}\n\n{bt}"));
+        default_hook(info);
+    }));
+    Ok(data)
+}
+
+/// The list and the settings, read once the downloads' resume states have their place, and the
+/// log begun (`what`: how this start is logged).
+#[cfg(target_os = "android")]
+fn open_list(data: &std::path::Path, what: &str) -> crate::store::Loaded {
+    // The downloads' resume states in the app's own storage, not beside the files in the
+    // phone's shared storage (`mdm_engine::state::keep_states_in` says why): set before the
+    // list is read and any download starts.
+    let states = data.join("states");
+    let states_kept = mdm_engine::state::keep_states_in(states.clone());
+    let mut loaded = crate::store::load();
+    // An earlier build kept them beside the files: those of unfinished downloads move in once,
+    // so the downloads go on from where they were.
+    let adopted = if states_kept.is_ok() {
+        loaded
+            .items
+            .iter()
+            .filter(|i| i.status != crate::model::Status::Complete)
+            .filter(|i| mdm_engine::state::adopt_beside(&i.dest))
+            .count()
+    } else {
+        0
+    };
+    // A phone's first start: the list's rows show each download's progress, and the system's
+    // notification its end; the desktop's progress and "Download complete" windows, which would
+    // cover the whole screen there, open only when asked for (Options can have them back).
+    if loaded.items.is_empty() && !loaded.settings.language_asked {
+        loaded.settings.show_progress = false;
+        loaded.settings.show_complete = false;
+    }
+    mdm_crash::logs::init(data, mdm_crash::logs::APP);
+    tracing::info!(
+        "Mister Download Manager {} ({}) {what}",
+        crate::help::VERSION,
+        crate::help::COMMIT
+    );
+    if adopted > 0 {
+        tracing::info!("{adopted} resume state(s) moved from beside their downloads");
+    }
+    // A save a crash cut short left its staging file among the states.
+    match states_kept {
+        Ok(()) => {
+            match craft_atomic::sweep_temp_files(&states, std::time::Duration::from_secs(3600)) {
+                Ok(0) => {}
+                Ok(n) => tracing::info!("removed {n} staging file(s) an interrupted save left"),
+                Err(e) => tracing::warn!("staging files not swept: {e}"),
+            }
+        }
+        Err(e) => tracing::warn!("resume states kept beside the downloads: {e}"),
+    }
+    loaded
+}
+
+/// The app without a screen, for the Scheduler's alarm while MDM is closed (#2515): Android
+/// blocks an app's screen from opening by itself from the background, so the alarm
+/// (`AlarmReceiver`) starts MDM's foreground download service, which starts this on a thread of
+/// its own (`crates/android`'s `Headless.nativeStart`). The app runs as while its screen is
+/// closed with downloads going on ([`activity_detached`]): the background runner ticks it
+/// through the queue's start (`at`, `start`: [`alarm`]), its Scheduler starts the queue, the
+/// downloads go on with their notifications, the stop time stops them, and once nothing runs
+/// the process ends. Opened meanwhile, MDM's screen ends this as it ends a detached run
+/// (`MainActivity.onCreate`) and starts in a new process, where the downloads and the queue go
+/// on. Returns when the app has ended (the process ends with it).
+#[cfg(target_os = "android")]
+pub fn run_headless(at: i64, start: i64) -> Result<(), String> {
+    let data = data_folder()?;
+    let Some(_one) = wait_for_previous_run(&ONE_RUN) else {
+        return Err("the previous run hasn't ended".into());
+    };
+    ENDING.store(false, std::sync::atomic::Ordering::SeqCst);
+    let Some(_instance) = mdm_ipc::instance_lock() else {
+        return Err("the data folder is in use".into());
+    };
+    crate::clock::start();
+    let (tx, commands) = std::sync::mpsc::channel();
+    // Nothing to wake: the background runner ticks the app on its own.
+    let nothing: Arc<dyn Fn() + Send + Sync> = Arc::new(|| {});
+    let sink = mdm_ipc::Sink::new(tx, nothing);
+    if !crate::edition::SELF_UPDATE {
+        mdm_tools::freeze_helpers();
+    }
+    notices::start(Arc::new(HostTeller));
+    let rt = tokio::runtime::Runtime::new().map_err(|e| e.to_string())?;
+    let loaded = open_list(
+        &data,
+        "starting on Android without a screen, for a queue's start",
+    );
+    let ctx = egui::Context::default();
+    let app = Arc::new(Mutex::new(crate::app::App::new(
+        &ctx,
+        rt.handle().clone(),
+        commands,
+        sink,
+        loaded,
+        crate::Start::Shown,
+    )));
+    *RUNNING.lock().unwrap_or_else(|e| e.into_inner()) = Some(Arc::downgrade(&app));
+    // No screen, and none to wait for: the runner ends the app once nothing runs.
+    background::visible(false);
+    background::detached();
+    alarm(at, start);
+    background::run(&Arc::downgrade(&app));
+    drop(app);
+    drop(rt);
+    Ok(())
+}
+
 /// The app on Android, until its activity ends: `crates/android`'s `android_main` calls it once
 /// the data folder is set (`mdm_ipc::set_data_dir`) and the [`Host`] given. As the desktop's
 /// start-up (lib.rs `app`), without the crash monitor's process (Android starts no second copy of
@@ -463,24 +960,14 @@ pub fn run(
     android_app: egui_winit::winit::platform::android::activity::AndroidApp,
 ) -> eframe::Result {
     let no_start = |why: &str| eframe::Error::AppCreation(why.to_owned().into());
-    let data = mdm_ipc::data_dir().ok_or_else(|| no_start("no data folder"))?;
-    std::fs::create_dir_all(&data).map_err(|e| no_start(&e.to_string()))?;
-    let _ = mdm_ipc::private_dir(&data);
-    // Panics in crash.log, as on the desktop (and on to the default hook: logcat).
-    let default_hook = std::panic::take_hook();
-    let at = data.clone();
-    std::panic::set_hook(Box::new(move |info| {
-        let bt = std::backtrace::Backtrace::force_capture();
-        let _ = std::fs::write(at.join("crash.log"), format!("{info}\n\n{bt}"));
-        default_hook(info);
-    }));
+    let data = data_folder().map_err(|e| no_start(&e))?;
     // Android may start the activity again in the same process (opened again after Back, or
     // after the system destroyed it): this run waits for the last one to have ended (its
-    // activity's destruction ends it, [`activity_ending`]) and saved the list.
-    static ONE_RUN: std::sync::Mutex<()> = std::sync::Mutex::new(());
-    let _one = ONE_RUN
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    // activity's destruction ends it, [`activity_ending`]) and saved the list. Bounded: a run
+    // that never ended would otherwise wait here for ever, with the launch screen up.
+    let Some(_one) = wait_for_previous_run(&ONE_RUN) else {
+        return Err(no_start("the previous screen hasn't ended"));
+    };
     ENDING.store(false, std::sync::atomic::Ordering::SeqCst);
     let Some(_instance) = mdm_ipc::instance_lock() else {
         return Err(no_start("the data folder is in use"));
@@ -508,7 +995,9 @@ pub fn run(
             .map(std::path::PathBuf::from)
     }));
     // The bottom bar's Browser opens the phone's browser (phonebrowser.rs, BrowserActivity).
-    crate::app::phone::set_browser(Box::new(|url| crate::phonebrowser::open(url.as_deref())));
+    crate::app::phone::set_browser(Box::new(|url, entry| {
+        crate::phonebrowser::open(url.as_deref(), entry)
+    }));
     // Settings → Browser's rows read and change the browser's own settings.
     crate::app::phone::set_browser_settings(Box::new(crate::phonebrowser::SettingsRows));
     // Links other apps hand over (Share, a link opened with MDM) reach the app from here on,
@@ -525,52 +1014,8 @@ pub fn run(
     let _ = mdm_ipc::serve(tx, move || wake());
     let rt = tokio::runtime::Runtime::new().map_err(|e| no_start(&e.to_string()))?;
     let handle = rt.handle().clone();
-    // The downloads' resume states in the app's own storage, not beside the files in the
-    // phone's shared storage (`mdm_engine::state::keep_states_in` says why): set before the
-    // list is read and any download starts.
-    let states = data.join("states");
-    let states_kept = mdm_engine::state::keep_states_in(states.clone());
-    let mut loaded = crate::store::load();
-    // An earlier build kept them beside the files: those of unfinished downloads move in once,
-    // so the downloads go on from where they were.
-    let adopted = if states_kept.is_ok() {
-        loaded
-            .items
-            .iter()
-            .filter(|i| i.status != crate::model::Status::Complete)
-            .filter(|i| mdm_engine::state::adopt_beside(&i.dest))
-            .count()
-    } else {
-        0
-    };
-    // A phone's first start: the list's rows show each download's progress, and the system's
-    // notification its end; the desktop's progress and "Download complete" windows, which would
-    // cover the whole screen there, open only when asked for (Options can have them back).
-    if loaded.items.is_empty() && !loaded.settings.language_asked {
-        loaded.settings.show_progress = false;
-        loaded.settings.show_complete = false;
-    }
+    let loaded = open_list(&data, "starting on Android");
     let z = crate::scale::startup(loaded.settings.interface_size);
-    mdm_crash::logs::init(&data, mdm_crash::logs::APP);
-    tracing::info!(
-        "Mister Download Manager {} ({}) starting on Android",
-        crate::help::VERSION,
-        crate::help::COMMIT
-    );
-    if adopted > 0 {
-        tracing::info!("{adopted} resume state(s) moved from beside their downloads");
-    }
-    // A save a crash cut short left its staging file among the states.
-    match states_kept {
-        Ok(()) => {
-            match craft_atomic::sweep_temp_files(&states, std::time::Duration::from_secs(3600)) {
-                Ok(0) => {}
-                Ok(n) => tracing::info!("removed {n} staging file(s) an interrupted save left"),
-                Err(e) => tracing::warn!("staging files not swept: {e}"),
-            }
-        }
-        Err(e) => tracing::warn!("resume states kept beside the downloads: {e}"),
-    }
     crate::theme::init_smooth_text(loaded.settings.smooth_text);
     crate::theme::set_ui_font(loaded.settings.interface_font.clone(), false, false);
     crate::theme::init_text_size(loaded.settings.interface_text_size);
@@ -597,6 +1042,8 @@ pub fn run(
                 loaded,
                 crate::Start::Shown,
             )));
+            // The queues that ran when the app last ended run on (#2515).
+            lock(&app).resume_queues(&crate::interrupted::take_queues());
             // What the window does without a window: the queues, a download's end, the
             // Scheduler, while the app is in the background (`background`).
             background::start(Arc::downgrade(&app));
@@ -606,7 +1053,7 @@ pub fn run(
                 app,
                 typed: String::new(),
                 typing: false,
-                interrupted: take_interrupted(),
+                interrupted: crate::interrupted::take(),
                 applied: 1.0,
                 frames: 0,
                 keyboard: None,
@@ -616,11 +1063,12 @@ pub fn run(
     );
     links_channel(None);
     tracing::info!("the activity ended");
-    // Neither Exit nor the activity's end: the window's loop ended by itself. eframe ends it
-    // when a window event comes before its window exists, as winit sends one for a
+    // Neither Exit nor the activity's end: the window's loop ended by itself. eframe ended it
+    // when a window event came before its window existed, as winit sends one for a
     // configuration change taken in place (a SIM registering, an overlay installed) in the
-    // first instants after the start: the app would be gone. It starts again instead, in a new
-    // process (one window event loop per process).
+    // first instants after the start; our eframe now waits for the window then (#2179). Should
+    // the loop still end unasked, the app starts again instead of being gone, in a new process
+    // (one window event loop per process).
     let asked = QUIT_ASKED.load(std::sync::atomic::Ordering::SeqCst)
         || ENDING.load(std::sync::atomic::Ordering::SeqCst);
     if !asked {
@@ -683,49 +1131,6 @@ static CONTEXT: OnceLock<egui::Context> = OnceLock::new();
 #[cfg(target_os = "android")]
 static BACKS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
 
-/// The downloads that were running when the app ended, saved beside the list (`resume.json`):
-/// Android ends the app itself (the activity closed, the app swiped away, the process killed),
-/// and what was downloading goes on at the next start ([`take_interrupted`]).
-#[cfg(target_os = "android")]
-pub fn note_interrupted(ids: &[u64]) {
-    if ids.is_empty() {
-        return;
-    }
-    let Some(path) = mdm_ipc::data_dir().map(|d| d.join("resume.json")) else {
-        return;
-    };
-    let mut all = read_interrupted(&path);
-    for id in ids {
-        if !all.contains(id) {
-            all.push(*id);
-        }
-    }
-    if let Ok(text) = serde_json::to_string(&all)
-        && let Err(e) = std::fs::write(&path, text)
-    {
-        tracing::warn!("{}: {e}", path.display());
-    }
-}
-
-#[cfg(target_os = "android")]
-fn read_interrupted(path: &std::path::Path) -> Vec<u64> {
-    std::fs::read_to_string(path)
-        .ok()
-        .and_then(|t| serde_json::from_str(&t).ok())
-        .unwrap_or_default()
-}
-
-/// [`note_interrupted`]'s downloads, once: the file goes.
-#[cfg(target_os = "android")]
-fn take_interrupted() -> Vec<u64> {
-    let Some(path) = mdm_ipc::data_dir().map(|d| d.join("resume.json")) else {
-        return Vec::new();
-    };
-    let ids = read_interrupted(&path);
-    let _ = std::fs::remove_file(&path);
-    ids
-}
-
 /// The display's density (Android's `DisplayMetrics.density`: 1 at 160 dpi) and the user's font
 /// scale (`Configuration.fontScale`), as `MainActivity` last gave them; (0, 1) before it has.
 static DISPLAY: std::sync::Mutex<(f32, f32)> = std::sync::Mutex::new((0.0, 1.0));
@@ -740,6 +1145,10 @@ pub fn display_changed(density: f32, font_scale: f32, animator_scale: f32) {
     // "Remove animations" (the animator's scale 0): the phone's loaders and transitions keep
     // still (phonekit).
     crate::phonekit::set_reduced_motion(animator_scale <= 0.0);
+    // Slower or quicker, as the developer options set it: the app's motions follow too.
+    if animator_scale > 0.0 {
+        crate::phonekit::set_motion_scale(animator_scale);
+    }
     CONFIG_GENERATION.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     #[cfg(target_os = "android")]
     if let Some(ctx) = CONTEXT.get() {
@@ -1052,6 +1461,13 @@ pub fn back_pressed() {
 #[cfg(target_os = "android")]
 static ENDING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
+/// Whether the activity is ending: a [`run`] that returns after this is the app closing, not the
+/// engine stopping before its window (which [`StartupReport::Failed`] reports).
+#[cfg(target_os = "android")]
+pub fn ending() -> bool {
+    ENDING.load(std::sync::atomic::Ordering::SeqCst)
+}
+
 /// The app while it runs, for the activity's end ([`activity_ending`]), which can't wait for a
 /// frame.
 #[cfg(target_os = "android")]
@@ -1125,7 +1541,7 @@ struct OnAndroid {
     typed: String,
     /// Whether a text box had the keys at the last frame (the keyboard shown for it).
     typing: bool,
-    /// The downloads running when the app last ended, to resume ([`take_interrupted`]).
+    /// The downloads running when the app last ended, to resume (`crate::interrupted::take`).
     interrupted: Vec<u64>,
     /// The display's factor in the window's zoom now ([`device_zoom`]).
     applied: f32,
@@ -1164,6 +1580,14 @@ fn after_tick(app: &mut crate::app::App) {
 /// background): the user's own stops, so no queue starts them again.
 #[cfg(target_os = "android")]
 fn take_stops(app: &mut crate::app::App) {
+    // A queue's due notice tapped (#2515): the queue starts, as its own Start starts it.
+    for name in std::mem::take(&mut *QUEUE_STARTS.lock().unwrap_or_else(|e| e.into_inner())) {
+        if app.start_queue_named(&name) {
+            tracing::info!("the queue's due notice: the queue starts");
+        } else {
+            tracing::warn!("the queue's due notice: no such queue any more");
+        }
+    }
     let (all, ids) = notices::take_stops();
     if all {
         tracing::info!("the notification's Stop All");
@@ -1217,8 +1641,13 @@ impl eframe::App for OnAndroid {
         let app = self.app.clone();
         let mut app = lock(&app);
         eframe::App::ui(&mut *app, ui, frame);
-        let closes = crate::crash::other_windows() || app.phone_overlay(ui.ctx());
+        // A text's selection is what Back closes first (#2556).
+        let closes = crate::crash::other_windows()
+            || app.phone_overlay(ui.ctx())
+            || crate::phonesel::active(ui.ctx());
         BACK_CLOSES.store(closes, std::sync::atomic::Ordering::Relaxed);
+        // The browser's bars follow the Look chosen here (#2478).
+        crate::phonebrowser::note_look(app.phone_look());
         drop(app);
         self.sync_field(ui.ctx());
         // The bars' icons follow the page's light or dark; the launch screen stays until the
@@ -1263,6 +1692,11 @@ impl eframe::App for OnAndroid {
         // Nothing for Back to close: the app goes to the background, as Android's apps do.
         if backs > 0 && !BACK_CLOSES.load(std::sync::atomic::Ordering::Relaxed) && to_back() {
             backs = 0;
+        }
+        // A text's selection takes the first Back itself: as Esc, the sheet or the page drawn
+        // around the text would close first, with the selection on (#2556).
+        if backs > 0 && crate::phonesel::take_back(ctx) {
+            backs -= 1;
         }
         let enters = ENTERS.swap(0, std::sync::atomic::Ordering::Relaxed);
         for pressed in (0..enters).flat_map(|_| [true, false]) {
@@ -1404,7 +1838,33 @@ impl OnAndroid {
             }
             return;
         }
-        let (gone, came) = typed_change(&self.typed, &now);
+        // The change lands where the keyboard made it: the box's text it replaced becomes the
+        // box's selection, which what came replaces (a word typed over a selected one, a letter
+        // typed in the middle, #2556). A box whose text isn't the keyboard's: from its end.
+        let (lo, hi, middle) = typed_edit(&self.typed, &now);
+        let placed = self
+            .field
+            .as_ref()
+            .filter(|(_, text, _)| *text == self.typed)
+            .and_then(|(id, _, _)| {
+                let mut state = egui::text_edit::TextEditState::load(ctx, *id)?;
+                state
+                    .cursor
+                    .set_char_range(Some(egui::text::CCursorRange::two(
+                        egui::text::CCursor::new(lo),
+                        egui::text::CCursor::new(hi),
+                    )));
+                state.store(ctx, *id);
+                Some(())
+            })
+            .is_some();
+        let (gone, came) = if placed {
+            // A removal with nothing in its place: one Backspace takes the selection.
+            let empty = middle.split('\n').next().is_none_or(str::is_empty);
+            (usize::from(lo < hi && empty), middle)
+        } else {
+            typed_change(&self.typed, &now)
+        };
         for pressed in (0..gone).flat_map(|_| [true, false]) {
             raw.events.push(egui::Event::Key {
                 key: egui::Key::Backspace,
@@ -1561,13 +2021,30 @@ pub fn typed_change(old: &str, new: &str) -> (usize, String) {
     (old[shared..].chars().count(), new[shared..].to_owned())
 }
 
+/// What changed from `old` to `new` (a soft keyboard's text): the characters of `old` it
+/// replaced (`lo..hi`, what they share before and after left out) and what came in their place.
+pub fn typed_edit(old: &str, new: &str) -> (usize, usize, String) {
+    let (o, n): (Vec<char>, Vec<char>) = (old.chars().collect(), new.chars().collect());
+    let pre = o.iter().zip(&n).take_while(|(a, b)| a == b).count();
+    let room = o.len().min(n.len()) - pre;
+    let post = o
+        .iter()
+        .rev()
+        .zip(n.iter().rev())
+        .take(room)
+        .take_while(|(a, b)| a == b)
+        .count();
+    (pre, o.len() - post, n[pre..n.len() - post].iter().collect())
+}
+
 /// One of Android's font families (/system/etc/fonts.xml): its name (`sans-serif`…) or the
-/// languages it is for (`und-Arab`, `zh-Hans`, `ja`…), and its regular font's file.
+/// languages it is for (`und-Arab`, `zh-Hans`, `ja`…), and its regular font's file and face index.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FontFamily {
     pub name: Option<String>,
     pub langs: Vec<String>,
     pub file: std::path::PathBuf,
+    pub index: u32,
 }
 
 /// Android's font families, in the order the system falls back through them (fonts.xml's own),
@@ -1614,9 +2091,89 @@ pub fn parse_fonts_xml(xml: &str, dir: &std::path::Path) -> Vec<FontFamily> {
                     .map(str::to_owned)
                     .collect(),
                 file: dir.join(file),
+                index: font
+                    .attribute("index")
+                    .and_then(|index| index.parse().ok())
+                    .unwrap_or_default(),
             })
         })
         .collect()
+}
+
+/// The system's medium font: the sans-serif family's weight-500 upright face (Material's Medium,
+/// for titles, labels and buttons), with the axis values fonts.xml gives it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct MediumFont {
+    pub file: std::path::PathBuf,
+    pub index: u32,
+    /// Variation axes and values (`wght` 500 on a variable Roboto); none for a static file.
+    pub axes: Vec<(String, f32)>,
+}
+
+/// [`parse_medium_font`] of the system's fonts.xml, read once.
+pub fn medium_font() -> Option<&'static MediumFont> {
+    static MEDIUM: OnceLock<Option<MediumFont>> = OnceLock::new();
+    MEDIUM
+        .get_or_init(|| {
+            let xml = std::fs::read_to_string("/system/etc/fonts.xml").unwrap_or_default();
+            parse_medium_font(&xml, std::path::Path::new("/system/fonts"))
+        })
+        .as_ref()
+}
+
+/// fonts.xml's sans-serif family's weight-500 upright font (Roboto-Medium.ttf on older systems,
+/// the variable Roboto at `wght` 500 on newer ones); else, when its regular font is variable
+/// (has a `wght` axis), that font at `wght` 500. None when the family has neither.
+pub fn parse_medium_font(xml: &str, dir: &std::path::Path) -> Option<MediumFont> {
+    let doc = roxmltree::Document::parse(xml).ok()?;
+    let family = doc
+        .root_element()
+        .children()
+        .find(|n| n.has_tag_name("family") && n.attribute("name") == Some("sans-serif"))?;
+    let upright: Vec<_> = family
+        .children()
+        .filter(|n| n.has_tag_name("font") && n.attribute("style") != Some("italic"))
+        .collect();
+    let font_of = |font: &roxmltree::Node| -> Option<MediumFont> {
+        let file = font
+            .children()
+            .filter(|n| n.is_text())
+            .filter_map(|n| n.text())
+            .map(str::trim)
+            .find(|t| !t.is_empty())?;
+        let axes = font
+            .children()
+            .filter(|n| n.has_tag_name("axis"))
+            .filter_map(|a| {
+                let tag = a.attribute("tag")?;
+                let value = a.attribute("stylevalue")?.parse::<f32>().ok()?;
+                // A tag is four printable ASCII letters (egui refuses others).
+                (tag.len() == 4 && tag.bytes().all(|b| (0x20..=0x7e).contains(&b)))
+                    .then(|| (tag.to_owned(), value))
+            })
+            .collect();
+        Some(MediumFont {
+            file: dir.join(file),
+            index: font
+                .attribute("index")
+                .and_then(|index| index.parse().ok())
+                .unwrap_or_default(),
+            axes,
+        })
+    };
+    if let Some(medium) = upright
+        .iter()
+        .find(|f| f.attribute("weight") == Some("500"))
+    {
+        return font_of(medium);
+    }
+    let regular = upright
+        .iter()
+        .find(|f| f.attribute("weight").is_none_or(|w| w == "400"))?;
+    let mut font = font_of(regular)?;
+    let wght = font.axes.iter_mut().find(|(tag, _)| tag == "wght")?;
+    wght.1 = 500.0;
+    Some(font)
 }
 
 static DOWNLOADS: OnceLock<std::path::PathBuf> = OnceLock::new();
@@ -1653,12 +2210,56 @@ pub fn thumbnail(_path: &std::path::Path, _px: u32) -> Option<crate::preview::Pi
     None
 }
 
-/// The Scheduler's start time, as an exact alarm (the host's).
-pub fn wake_at(at: Option<i64>) -> Result<(), String> {
+/// The Scheduler's alarm, as the Android app sets it ([`Host::wake_at`]).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Alarm {
+    /// When it goes off (seconds since 1970, UTC): [`crate::wake::LEAD`] before the start.
+    pub at: i64,
+    /// The queue's start (seconds since 1970, UTC).
+    pub start: i64,
+    /// The queue's name.
+    pub queue: String,
+    /// What the phone shows for it, in the app's language, kept by the Android app for when it
+    /// goes off with the app closed ([`alarm_words`]).
+    pub words: String,
+}
+
+/// The Scheduler's start time, as the host's alarm: `(at, start, queue)` (seconds since 1970,
+/// UTC), or none.
+pub fn wake_at(at: Option<(i64, i64, &str)>) -> Result<(), String> {
+    let alarm = at.map(|(at, start, queue)| Alarm {
+        at,
+        start,
+        queue: queue.to_owned(),
+        words: alarm_words(queue),
+    });
     match host() {
-        Some(h) => h.wake_at(at),
+        Some(h) => h.wake_at(alarm.as_ref()),
         None => Err("no Android host".into()),
     }
+}
+
+/// What the alarm's notifications say, as JSON for the Android app: `waiting` (the ongoing
+/// notification while the queue's start comes, MDM closed), `due_title` and `due_text` (the
+/// notice when Android doesn't let MDM start it by itself: a tap starts it).
+pub fn alarm_words(queue: &str) -> String {
+    // The main queue's name is shown in the app's language, as everywhere.
+    let name = [("queue", crate::i18n::t(queue))];
+    serde_json::json!({
+        "waiting": crate::i18n::fmt(
+            // i18n: the phone's notification while Mister Download Manager, closed, waits a moment for a queue's start time to start it; {queue} = the queue's name
+            crate::i18n::t("Starting the queue \"{queue}\" at its start time"),
+            &name,
+        ),
+        "due_title": crate::i18n::fmt(
+            // i18n: the phone's notice at a queue's start time when Android doesn't let Mister Download Manager start it while it is closed; {queue} = the queue's name
+            crate::i18n::t("The queue \"{queue}\" is due to start"),
+            &name,
+        ),
+        // i18n: the phone's notice at a queue's start time, under "The queue … is due to start": a tap opens Mister Download Manager and starts the queue
+        "due_text": crate::i18n::t("Tap to start it now"),
+    })
+    .to_string()
 }
 
 /// Whether the Scheduler can start the app at a time: with the host's exact alarm, once there
@@ -1754,18 +2355,48 @@ mod tests {
     use std::collections::BTreeMap;
     use std::sync::Mutex;
 
+    /// #2481: the phone's region as the activity reads it: a US phone writes month first and
+    /// 12-hour, a German one day first and 24-hour, Japan year first; an answer it can't read
+    /// leaves the language's convention.
+    #[test]
+    fn the_phones_region_writes_dates_its_way() {
+        use crate::regional::DateOrder;
+        let us = parse_region("mdy,0,0").unwrap();
+        assert_eq!(
+            (us.order, us.clock24, us.week_start),
+            (DateOrder::Mdy, false, 0)
+        );
+        let de = parse_region("dmy,1,1").unwrap();
+        assert_eq!(
+            (de.order, de.clock24, de.week_start),
+            (DateOrder::Dmy, true, 1)
+        );
+        assert_eq!(parse_region("ymd,1,0").unwrap().order, DateOrder::Ymd);
+        assert!(!parse_region("mdy,0,0").unwrap().custom);
+        assert_eq!(parse_region(""), None);
+        assert_eq!(parse_region("mdy,0,9"), None);
+        assert_eq!(parse_region("xyz,1,1"), None);
+    }
+
     /// The Android app's side, as a test stands in for it: a keystore in memory, the alarm and
     /// the wake lock remembered.
     #[derive(Default)]
     struct Fake {
         keys: Mutex<BTreeMap<(String, String), String>>,
-        alarm: Mutex<Option<i64>>,
+        alarm: Mutex<Option<Alarm>>,
         awake: Mutex<Option<String>>,
         opened: Mutex<Vec<String>>,
         clip: Mutex<(Option<String>, u64)>,
+        bars: Mutex<Vec<String>>,
     }
 
     impl Host for Fake {
+        fn selection_bar(&self, rect: Option<[i32; 4]>, items: &str, text: &str, editable: bool) {
+            self.bars
+                .lock()
+                .unwrap()
+                .push(format!("{rect:?} {items} {text} {editable}"));
+        }
         fn keychain(
             &self,
             op: &str,
@@ -1792,8 +2423,8 @@ mod tests {
                 _ => Err(format!("unknown op {op}")),
             }
         }
-        fn wake_at(&self, at: Option<i64>) -> Result<(), String> {
-            *self.alarm.lock().unwrap() = at;
+        fn wake_at(&self, alarm: Option<&Alarm>) -> Result<(), String> {
+            *self.alarm.lock().unwrap() = alarm.cloned();
             Ok(())
         }
         fn keep_awake(&self, reason: Option<&str>) -> bool {
@@ -1837,11 +2468,15 @@ mod tests {
         }
     }
 
+    /// A queue's name (a constant: a literal given to `wake_at` would be taken for a text to
+    /// translate, as it hands the name on to `i18n::t`).
+    const QUEUE: &str = "night";
+
     /// One test for the whole module: the host is given once per process.
     #[test]
     fn calls_reach_the_host() {
         assert!(matches!(keychain_probe("mdm"), Err(Fault::Missing)));
-        assert!(wake_at(Some(1)).is_err());
+        assert!(wake_at(Some((1, 61, QUEUE))).is_err());
         assert_eq!(wake_support(), crate::wake::Support::NoAlarm);
         assert!(!keep_awake(Some("downloads")));
         assert!(!to_back(), "no activity to send back yet");
@@ -1865,8 +2500,17 @@ mod tests {
         assert_eq!(keychain_list("mdm").unwrap(), ["proxy"]);
 
         assert_eq!(wake_support(), crate::wake::Support::Ready);
-        wake_at(Some(1_800_000_000)).unwrap();
-        assert_eq!(*fake.alarm.lock().unwrap(), Some(1_800_000_000));
+        // The alarm carries the start and the queue, and the words its notices show while the
+        // app is closed (#2515), the queue named in them.
+        wake_at(Some((1_800_000_000, 1_800_000_060, QUEUE))).unwrap();
+        let alarm = fake.alarm.lock().unwrap().clone().unwrap();
+        assert_eq!((alarm.at, alarm.start), (1_800_000_000, 1_800_000_060));
+        assert_eq!(alarm.queue, QUEUE);
+        let words: serde_json::Value = serde_json::from_str(&alarm.words).unwrap();
+        for key in ["waiting", "due_title", "due_text"] {
+            assert!(words[key].as_str().is_some_and(|w| !w.is_empty()), "{key}");
+        }
+        assert!(words["due_title"].as_str().unwrap().contains(QUEUE));
         wake_at(None).unwrap();
         assert_eq!(*fake.alarm.lock().unwrap(), None);
         assert!(keep_awake(Some("downloads")));
@@ -1889,6 +2533,34 @@ mod tests {
         );
 
         assert!(default_browser().is_none());
+
+        // #2556: the selection toolbar is told of a change only, and its taps come back once.
+        let ask = crate::phonesel::BarAsk {
+            rect: egui::Rect::from_min_max(egui::pos2(10.0, 20.0), egui::pos2(60.0, 40.0)),
+            items: vec!["copy".into(), "selectAll".into()],
+            text: "example".into(),
+            editable: false,
+        };
+        assert!(selection_bar_supported());
+        selection_bar(Some(&ask), 2.0);
+        selection_bar(Some(&ask), 2.0);
+        selection_bar(None, 2.0);
+        assert_eq!(
+            *fake.bars.lock().unwrap(),
+            [
+                "Some([20, 40, 120, 80]) copy\nselectAll example false",
+                "None   false"
+            ]
+        );
+        selection_action("copy", None);
+        selection_action("replace", Some("exemple".into()));
+        selection_action("unknown", None);
+        assert_eq!(take_selection_action(), Some(crate::phonesel::Action::Copy));
+        assert_eq!(
+            take_selection_action(),
+            Some(crate::phonesel::Action::Replace("exemple".into()))
+        );
+        assert_eq!(take_selection_action(), None);
     }
 
     /// The display's own density wins over winit's, and the font scale applies on top, kept
@@ -1938,6 +2610,24 @@ mod tests {
         assert_eq!(typed_change("café", "cafe"), (1, "e".to_owned()));
     }
 
+    /// #2556: a keyboard's change is the part of the text it replaced and what came there, so
+    /// a word typed over a selection, or a letter in the middle, lands where it was typed.
+    #[test]
+    fn typed_text_replaces_where_it_was_typed() {
+        assert_eq!(typed_edit("", "h"), (0, 0, "h".to_owned()));
+        assert_eq!(typed_edit("helo", "hello"), (3, 3, "l".to_owned()));
+        assert_eq!(typed_edit("abcdef", "abcXdef"), (3, 3, "X".to_owned()));
+        assert_eq!(
+            typed_edit("https://example.com/a", "https://mirror.com/a"),
+            (8, 15, "mirror".to_owned())
+        );
+        assert_eq!(typed_edit("abc def", "abc "), (4, 7, String::new()));
+        assert_eq!(typed_edit("aaa", "aaaa"), (3, 3, "a".to_owned()));
+        assert_eq!(typed_edit("same", "same"), (4, 4, String::new()));
+        assert_eq!(typed_edit("наб", "набо"), (3, 3, "о".to_owned()));
+        assert_eq!(typed_edit("日本語", "日語"), (1, 2, String::new()));
+    }
+
     /// fonts.xml as Android 14 writes it: named families, language families (one with two
     /// languages, one variable font with axes), italics passed over.
     #[test]
@@ -1980,8 +2670,63 @@ mod tests {
         );
         assert_eq!(got[0].name.as_deref(), Some("sans-serif"));
         assert_eq!(got[1].langs, ["und-Arab"]);
+        assert_eq!(
+            got.iter().map(|family| family.index).collect::<Vec<_>>(),
+            [0, 0, 2, 0]
+        );
         assert_eq!(got[3].langs, ["und-Zsye", "und-Zsym"]);
         assert!(parse_fonts_xml("not xml", dir).is_empty());
+    }
+
+    /// Material's Medium: the sans-serif family's weight-500 font as fonts.xml names it (a
+    /// variable Roboto with its axes, or a static Roboto-Medium.ttf), else its variable regular
+    /// font at weight 500; none when neither is there.
+    #[test]
+    fn the_medium_font_is_found() {
+        let dir = std::path::Path::new("/system/fonts");
+        let variable = r#"<familyset>
+    <family name="sans-serif">
+        <font weight="400" style="normal">Roboto-Regular.ttf
+            <axis tag="ital" stylevalue="0" />
+            <axis tag="wdth" stylevalue="100" />
+            <axis tag="wght" stylevalue="400" />
+        </font>
+        <font weight="500" style="italic">Roboto-Italic.ttf
+            <axis tag="wght" stylevalue="500" />
+        </font>
+        <font weight="500" style="normal">Roboto-Regular.ttf
+            <axis tag="ital" stylevalue="0" />
+            <axis tag="wdth" stylevalue="100" />
+            <axis tag="wght" stylevalue="500" />
+        </font>
+    </family>
+</familyset>"#;
+        let m = parse_medium_font(variable, dir).unwrap();
+        assert_eq!(m.file, dir.join("Roboto-Regular.ttf"));
+        assert_eq!(
+            m.axes,
+            [
+                ("ital".to_owned(), 0.0),
+                ("wdth".to_owned(), 100.0),
+                ("wght".to_owned(), 500.0)
+            ]
+        );
+        let static_files = r#"<familyset><family name="sans-serif">
+            <font weight="400" style="normal">Roboto-Regular.ttf</font>
+            <font weight="500" style="normal">Roboto-Medium.ttf</font>
+        </family></familyset>"#;
+        let m = parse_medium_font(static_files, dir).unwrap();
+        assert_eq!((m.file, m.axes.len()), (dir.join("Roboto-Medium.ttf"), 0));
+        let only_regular = r#"<familyset><family name="sans-serif">
+            <font weight="400" style="normal">Roboto-Regular.ttf<axis tag="wght" stylevalue="400"/></font>
+        </family></familyset>"#;
+        let m = parse_medium_font(only_regular, dir).unwrap();
+        assert_eq!(m.axes, [("wght".to_owned(), 500.0)]);
+        let no_axis = r#"<familyset><family name="sans-serif">
+            <font weight="400" style="normal">DroidSans.ttf</font>
+        </family></familyset>"#;
+        assert_eq!(parse_medium_font(no_axis, dir), None);
+        assert_eq!(parse_medium_font("not xml", dir), None);
     }
 
     /// The keyboard is told a box's cursor in UTF-16 units: an emoji counts two, an accent one.

@@ -124,18 +124,28 @@ nothing changes.
 
 Drag a link from a browser (or a page's text with links in it) onto the list to add it: one
 link opens **Download File Info**, several open **Link grabber** to choose which to add. Drop a
-`.torrent` file to add the torrent, or a list of addresses (`.txt`, `.ef2`) to import it. The
-list is outlined while something you can drop is over it. On macOS and Linux, files can be
-dropped (links from a browser only on Windows).
+`.torrent` file to add the torrent, a Windows Internet Shortcut (`.url`) to add the address it
+holds, or a list of addresses (`.txt`, `.ef2`) to import it. The list is outlined while
+something you can drop is over it. On macOS and Linux, files can be dropped (links from a
+browser only on Windows).
 
 Right-click the list's blank space for **Add new download**, **Select all**, **Arrange files**,
-**Clear all filters** and **Delete All Completed**.
+**Clear all filters**, **Delete All Completed** and **Delete Missing**.
 
 ## Opening a download
 
 - **Double-click** or press **Enter** on an unfinished download to see its progress window.
 - On a finished download, double-click shows its **Properties**. To open the file instead, right-click any download and choose **On Double click → Open**.
 - **Alt+Enter** always opens **Properties**.
+- **Preview** (right-click an unfinished video or sound file) opens it in its player while it
+  downloads ([#2369](https://github.com/anefzaoui/misterdownloadmanager/issues/2369)). MDM then downloads it in order from the start, so the part you watch
+  first is there first; a torrent's Preview opens its largest chosen video or sound file and
+  switches on **Download in order** until it finishes. It needs some of the file already
+  downloaded, and stays greyed for other files, which can't be opened before they're complete.
+  To open it under its own name, Preview makes a second name for the unfinished file in a
+  `.mdm-preview` folder beside it; MDM removes that, and only that, once the preview is over
+  (after a crash, at the next start). On Linux and macOS, Preview needs a drive that can give a
+  file a second name (not FAT32 or exFAT).
 
 ## Dragging files out of the list
 
@@ -146,7 +156,7 @@ same drive gets them moved and another drive gets copies (hold **Shift** to move
 to copy them, **Alt** for shortcuts). A download follows its moved file: the list and **Open**
 find it in its new place. On macOS and Linux, use **Open folder** and drag the file from there.
 
-The right-click menu has everything you can do with a download: **Open**, **Open with...**, **Open folder**, **Move/Rename**, **Redownload**, **Resume Download**, **Stop Download**, **Refresh download address**, **Verify checksum...**, **Remove**, **Add to queue** and **Properties**.
+The right-click menu has everything you can do with a download: **Open**, **Open with...**, **Preview**, **Open folder**, **Move/Rename**, **Redownload**, **Resume Download**, **Stop Download**, **Refresh download address**, **Verify checksum...**, **Remove**, **Add to queue** and **Properties**.
 
 ## Properties
 
@@ -154,8 +164,15 @@ The right-click menu has everything you can do with a download: **Open**, **Open
 
 - **Move** — move a finished file to another folder, or choose another folder for a download that hasn't started.
 - **Address** — for an unfinished download, you can paste a new address here. See [Resume a broken download](guide-resume-broken-download.md).
-- **Connection...** — for a stopped download: its own User-Agent, request headers, proxy and number of connections, for when it goes on. MDM still checks it is the same file before it writes anything. See [One download's settings](connections-and-speed.md#one-downloads-settings).
+- **Connection...** — for a stopped download: its own User-Agent, request headers, proxy, number of connections and mirrors (other addresses of the same file), for when it goes on. MDM still checks it is the same file before it writes anything. See [One download's settings](connections-and-speed.md#one-downloads-settings).
 - **Open** — open the file.
+
+Every value it shows can be selected and copied, the address and the page it came from too:
+double-click one to select all of it, then **Ctrl+C**, or right-click → **Copy**. A long address
+cut with "..." shows whole once you click it, and copies whole. On the phone, hold a word (or
+tap it twice) in a value or in any text field to select it, drag the handles, and use Android's own
+toolbar over it: **Copy** and **Select all**, **Cut** and **Paste** in a field, **Share** and the
+apps that work on text, such as Translate.
 
 ![File Properties: the file's name, address, folder, size, status and description](images/help/properties.webp)
 *File Properties: change the address or the folder of a download.*
@@ -195,12 +212,12 @@ Typing the start of a name while the list has the focus jumps to the first downl
 
 Select one or more downloads and press **Delete**, click **Delete** on the toolbar, or choose **File → Remove**. MDM asks first:
 
-- **Also delete the file from disk** — unticked every time the question opens. Tick it to delete the files too. For an unfinished download, this deletes the part downloaded so far. When finished downloads are among the ones you delete, the question says how many finished files go with them. Leave it unticked to take the downloads off the list and keep the files.
+- **Also delete the file from disk** — for a selection of unfinished downloads, the question remembers the last choice confirmed with **Yes**. Ticking it deletes the part downloaded so far. A selection with any finished downloads starts unticked. When finished downloads are among the ones you delete, the question says how many finished files go with them. Leave it unticked to take the downloads off the list and keep the files.
 - **Don't show this dialog again** — MDM stops asking: **Delete** then only takes downloads off the list and keeps their files. To be asked again, tick **Options → General → Confirm before deleting downloads**.
 
 Click **Yes** to delete, or **No** to keep everything.
 
-**Shift+Delete** (or **Remove with files**) opens the same question with **Also delete the file from disk** already ticked, for that time only. It always asks, even after **Don't show this dialog again**: MDM never deletes a file from the disk without asking. The box is never remembered: the next **Delete** starts unticked again.
+**Shift+Delete** (or **Remove with files**) opens the same question with **Also delete the file from disk** already ticked, for that time only. It always asks, even after **Don't show this dialog again**: MDM never deletes a file from the disk without asking. The shortcut leaves the ordinary **Delete** preference for unfinished downloads alone.
 
 After deleting, the next download in the list is selected, so you can press **Delete** again.
 
@@ -210,6 +227,21 @@ A download that is running isn't deleted. Stop it first.
 
 ![Confirm deletion of downloads, with Also delete the file from disk](images/help/delete-confirm.webp)
 *Tick Also delete the file from disk only if you want the file gone too.*
+
+### Downloads whose file is gone
+
+A finished download whose file was moved or deleted outside MDM shows greyed out in the list,
+and its tip (and a screen reader) says **File is missing**. A file only counts as missing when
+its folder is still there: a download on an unplugged drive or a network share that is offline
+isn't greyed out, since its file may come back. MDM looks only at the rows you see, without
+holding up the window, and again each time you come back to the window.
+
+**Delete Missing** takes these downloads off the list: on the toolbar next to **Delete
+Completed**, in the **Downloads** menu, in the list's right-click menu, and in the phone's ⋮
+menu. It always asks first, saying how many entries will be removed; **No** is the default, so
+pressing Enter keeps everything. On **Yes**, MDM looks at the files once more and removes only
+the entries whose file is still gone. Only the list entries go: Delete Missing never deletes a
+file.
 
 ## Next steps
 

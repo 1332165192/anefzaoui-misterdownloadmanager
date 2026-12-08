@@ -49,12 +49,21 @@ object Platform {
 
     private var listening = false
 
+    /** MainActivity started the app in this process (not the Scheduler's alarm, [Headless]). */
+    private var withScreen = false
+
     /** Whether MainActivity started the app in this process (the browser needs it running). */
-    fun ready(): Boolean = this::app.isInitialized
+    fun ready(): Boolean = withScreen
 
     fun init(activity: Activity) {
-        app = activity.applicationContext
         this.activity = WeakReference(activity)
+        withScreen = true
+        init(activity.applicationContext)
+    }
+
+    /** For the app without a screen, as the Scheduler's alarm starts it ([Headless]). */
+    fun init(context: Context) {
+        app = context.applicationContext
         Transfers.channels(app)
         if (!listening) {
             app.getSystemService(ClipboardManager::class.java)
@@ -83,10 +92,20 @@ object Platform {
     fun call(what: String, a: String?, b: String?, c: String?, d: String?): String? = try {
         when (what) {
             "keychain" -> keychain(a.orEmpty(), b.orEmpty(), c.orEmpty(), d)
-            "wakeAt" -> {
-                Alarms.wakeAt(app, a?.toLongOrNull())
+            // The Scheduler's start time (`a`: "at,start", seconds since 1970, UTC; `b` the
+            // queue; `c` its notices' words), or none (null): `exact` (an alarm clock's, which
+            // starts the queue with MDM closed), `inexact` (Alarms & reminders not allowed: a
+            // notice at the start offers it) or `off`.
+            "wakeAt" -> "ok:" + Alarms.wakeAt(app, a, b, c)
+            // The queue's start has passed and nothing runs: the service the alarm started goes.
+            "dueEnd" -> {
+                Alarms.dueEnd(app)
                 "ok:"
             }
+            // Whether Settings → Alarms & reminders allows MDM's exact alarms: 1 or 0.
+            "exactAlarms" -> "ok:" + if (Alarms.exactAllowed(app)) "1" else "0"
+            // That settings page, for MDM, from the queue that has a start time.
+            "exactAlarmsAsk" -> if (Alarms.ask(activity.get() ?: app)) "ok:" else "err:no settings page"
             "keepAwake" -> if (Locks.hold(app, a)) {
                 if (a != null) Transfers.start(app, a) else Transfers.stop(app)
                 "ok:"
@@ -108,6 +127,18 @@ object Platform {
             } ?: "err:no activity"
             // A network that reaches the internet: 1, else 0.
             "online" -> "ok:" + if (Notify.online(app)) "1" else "0"
+            // The active network: metered (1) or not (0), and its kind, "1,mobile" / "0,wifi"
+            // (#2577: finished torrents share over Wi-Fi only); empty without one.
+            "metered" -> "ok:" + Notify.metered(app)
+            // How the phone's region writes dates and times: the date's order ("mdy"), a
+            // 24-hour clock (1 or 0), the week's first day (0 Sunday ... 6 Saturday).
+            "regionFormats" -> {
+                val order = android.text.format.DateFormat.getDateFormatOrder(app)
+                    .joinToString("") { it.lowercaseChar().toString() }
+                val clock24 = if (android.text.format.DateFormat.is24HourFormat(app)) 1 else 0
+                val first = java.util.Calendar.getInstance().firstDayOfWeek - 1
+                "ok:$order,$clock24,$first"
+            }
             // Android's share sheet with a text (Tell a friend).
             "shareText" -> {
                 val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, a.orEmpty())
@@ -150,6 +181,13 @@ object Platform {
             } ?: "err:no activity"
             // The interface's asks of its activity: its first frame is drawn (the launch screen
             // goes), the bars' icons for a dark or light page, a haptic tick.
+            // The text selection's toolbar (crates/app/src/phonesel.rs): shown around `a`
+            // (left,top,right,bottom in the view's pixels) with the items `b`, for the selected
+            // text `c` (`d`: "1" when it is a field's); `a` null: it goes.
+            "selectionBar" -> (activity.get() as? MainActivity)?.let {
+                it.selectionBar(a, b.orEmpty(), c.orEmpty(), d == "1")
+                "ok:"
+            } ?: "err:no activity"
             "ready", "bars", "haptic" -> (activity.get() as? MainActivity)?.let {
                 when (what) {
                     "ready" -> it.firstFrame()
@@ -234,27 +272,6 @@ class Secrets(context: Context) {
         const val ALIAS = "mdm-secrets"
         const val TRANSFORM = "AES/GCM/NoPadding"
         const val IV = 12
-    }
-}
-
-/** The Scheduler's start time: an exact alarm that opens the app, whose Scheduler starts the queue. */
-object Alarms {
-    private fun intent(context: Context) = PendingIntent.getActivity(
-        context, 1,
-        Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-    )
-
-    /** At `at` (seconds since 1970, UTC), or cancel with null. */
-    fun wakeAt(context: Context, at: Long?) {
-        val am = context.getSystemService(AlarmManager::class.java)
-        val pi = intent(context)
-        if (at == null) {
-            am.cancel(pi)
-            return
-        }
-        // An alarm clock's alarm may open an activity from the background, and is exact.
-        am.setAlarmClock(AlarmManager.AlarmClockInfo(at * 1000, pi), pi)
     }
 }
 
@@ -397,6 +414,24 @@ object Notify {
 
     fun markAsked(context: Context) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("asked", true).apply()
+    }
+
+    /// The active network for sharing finished torrents (#2577): metered unless it is Wi-Fi or
+    /// Ethernet Android doesn't call metered (a hotspot's Wi-Fi is), as "1,mobile" / "0,wifi";
+    /// empty without one.
+    fun metered(context: Context): String = try {
+        val cm = context.getSystemService(android.net.ConnectivityManager::class.java)
+        val caps = cm?.getNetworkCapabilities(cm.activeNetwork)
+        if (cm == null || caps == null) {
+            ""
+        } else {
+            val wifi = caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) ||
+                caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET)
+            val metered = !wifi || cm.isActiveNetworkMetered
+            (if (metered) "1" else "0") + "," + (if (wifi) "wifi" else "mobile")
+        }
+    } catch (e: Exception) {
+        ""
     }
 
     fun online(context: Context): Boolean = try {

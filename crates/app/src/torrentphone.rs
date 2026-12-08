@@ -1,10 +1,11 @@
 //! Add torrent (a .torrent file or a magnet link) on a phone, a child of torrentdlg.rs whose
 //! state it draws, built from phonekit's parts: the torrent's address (a magnet, a .torrent's
 //! address or a file opened with Android's picker) with Look up / Stop; while a magnet's file
-//! list comes from peers, how long it has taken; then the torrent (its name, files, size), its
-//! files each with a switch and Select all, Save to (Android's folder picker), "Create a folder
-//! for this torrent", its name (Rename), where its files go and Download in order. Download Now
-//! and Later stay at the bottom; Back closes the dialog over it first, then the page.
+//! list comes from peers, how long it has taken; then the torrent (its name, files, size), Choose
+//! files (what is chosen; it opens the files as a folder tree on a page of their own,
+//! phonefiletree.rs), Save to (Android's folder picker), "Create a folder for this torrent", its
+//! name (Rename), where its files go and Download in order. Download Now and Later stay at the
+//! bottom; Back closes the dialog or the files' page over it first, then the page.
 
 use super::*;
 use crate::app::phone::Ico;
@@ -14,6 +15,10 @@ use crate::phonekit::{self as kit, Dialog, DialogOut, Keyboard, Row, Trailing, T
 pub(super) struct PhoneUi {
     /// Rename's dialog.
     rename: Option<Dialog>,
+    /// The files as a folder tree, made when first opened (again after a new look-up or a
+    /// rename), and whether their page is open.
+    pub(super) tree: Option<crate::phonefiletree::FileTree>,
+    files_open: bool,
 }
 
 impl TorrentDialog {
@@ -41,7 +46,22 @@ impl TorrentDialog {
             && !self.folder.trim().is_empty()
             && !busy
             && (!self.can_rename() || self.rename.candidate_error().is_none());
-        let modal = self.phone.rename.is_some();
+        let modal = self.phone.rename.is_some() || self.phone.files_open;
+        // In the list already with new trackers (#2738): Cancel and Add trackers.
+        let offers = self.offers_trackers();
+        let (left, left_on, right) = if offers {
+            (
+                crate::i18n::t("Cancel"),
+                true,
+                crate::i18n::t("Add trackers"),
+            )
+        } else {
+            (
+                crate::i18n::t("Later"),
+                ready,
+                crate::i18n::t("Download now"),
+            )
+        };
         let out = kit::page(
             ctx,
             id,
@@ -55,20 +75,31 @@ impl TorrentDialog {
                     ui,
                     foot,
                     id.with("buttons"),
-                    crate::i18n::t("Later"),
-                    ready,
-                    crate::i18n::t("Download now"),
+                    left,
+                    left_on,
+                    right,
                     kit::Style::Go,
-                    ready,
+                    ready || offers,
                 )
             },
         );
         self.phone_rename(ctx);
+        self.phone_files(ctx, id);
         if busy {
             // The seconds it has taken go on.
             ctx.request_repaint_after(Duration::from_millis(500));
         }
         let (later, now) = out.footer;
+        if offers {
+            if now {
+                kit::haptic();
+                self.give_duplicate_trackers();
+            }
+            if now || later || out.back {
+                return Outcome::Closed;
+            }
+            return Outcome::Open;
+        }
         if ready && (now || later) {
             kit::haptic();
             self.start_now = Some(now);
@@ -90,16 +121,32 @@ impl TorrentDialog {
         let t = kit::tones();
         let busy = self.lookup.is_some();
         ui.add_space(8.0);
-        let out = kit::field(
-            ui,
-            id.with("source"),
-            crate::i18n::t("Torrent"),
-            &mut self.source,
-            Keyboard::Url,
-            false,
-            "magnet:?xt=urn:btih:…",
-            None,
-        );
+        // A .torrent opened with Android's picker is a copy in the app's cache: its name shows,
+        // not that path (#2481). An address or a magnet is typed in the field.
+        let submitted = match opened_file_name(&self.source) {
+            Some(name) => {
+                let name = crate::i18n::isolate(&name);
+                // i18n: the phone's Add torrent: under the name of the .torrent file opened with Android's picker
+                let r = Row::new(&name)
+                    .summary(crate::i18n::t("Torrent file"))
+                    .icon(Ico::File);
+                let _ = kit::row(ui, id.with("source-file"), &r);
+                false
+            }
+            None => {
+                kit::field(
+                    ui,
+                    id.with("source"),
+                    crate::i18n::t("Torrent"),
+                    &mut self.source,
+                    Keyboard::Url,
+                    false,
+                    "magnet:?xt=urn:btih:…",
+                    None,
+                )
+                .submitted
+            }
+        };
         let can_look = !busy && !self.source.trim().is_empty();
         let look = kit::wide_button(
             ui,
@@ -118,7 +165,7 @@ impl TorrentDialog {
             false,
         )
         .clicked()
-            || (out.submitted && can_look);
+            || (submitted && can_look);
         if look && busy {
             if let Some(task) = self.lookup_task.take() {
                 task.abort();
@@ -172,7 +219,13 @@ impl TorrentDialog {
             );
         }
         if let Some(e) = self.error.clone().or(rename_err) {
-            kit::paragraph(ui, &e, Type::BodyMedium.font(), t.error, 8.0, 4.0);
+            // New trackers for the torrent in the list (#2738): a question, not a failure.
+            let ink = if self.offers_trackers() {
+                t.on_surface
+            } else {
+                t.error
+            };
+            kit::paragraph(ui, &e, Type::BodyMedium.font(), ink, 8.0, 4.0);
         }
         let Some(m) = self.meta.clone() else {
             return;
@@ -190,48 +243,19 @@ impl TorrentDialog {
                 .icon(if shown > 1 { Ico::Folder } else { Ico::File });
         let _ = kit::row(ui, id.with("torrent"), &row);
 
-        // Its files: Select all, then one switch row each (a long path wraps).
+        // Its files: what is chosen, and a page with them as a folder tree.
         if shown > 1 {
             kit::section_header(ui, crate::i18n::t("Files"));
-            let (count, bytes) = self.selection();
-            let chosen = crate::i18n::fmt(
-                crate::i18n::t("Selected: {files}, {size}"),
-                &[
-                    (
-                        "files",
-                        &crate::i18n::tn(count as u64, "{n} file", "{n} files"),
-                    ),
-                    ("size", &crate::dialogs::dialog_size(bytes)),
-                ],
-            );
-            let all = count == shown;
-            let row = Row::new(crate::i18n::t("Select all"))
+            let tree = self.phone_tree();
+            let chosen = crate::phonefiletree::chosen_text(tree);
+            // i18n: the phone's Add torrent: the row that opens the torrent's files, to choose which to download
+            let row = Row::new(crate::i18n::t("Choose files"))
                 .summary(&chosen)
-                .trailing(Trailing::Switch(all));
-            if kit::row(ui, id.with("all"), &row).clicked() {
-                kit::haptic();
-                for (c, f) in self.chosen.iter_mut().zip(&m.files) {
-                    *c = !all && !f.padding;
-                }
-            }
-            let mut flip = None;
-            for (i, f) in m.files.iter().enumerate().filter(|(_, f)| !f.padding) {
-                let path = crate::i18n::isolate(&f.path.display().to_string());
-                let size = crate::dialogs::dialog_size(f.size);
-                let on = self.chosen.get(i).copied().unwrap_or(false);
-                let row = Row::new(&path)
-                    .summary(&size)
-                    .trailing(Trailing::Switch(on))
-                    .enabled(!busy);
-                if kit::row(ui, id.with(("file", i)), &row).clicked() {
-                    flip = Some(i);
-                }
-            }
-            if let Some(i) = flip
-                && let Some(c) = self.chosen.get_mut(i)
-            {
-                kit::haptic();
-                *c = !*c;
+                .icon(Ico::Folder)
+                .trailing(Trailing::Chevron)
+                .enabled(!busy);
+            if kit::row(ui, id.with("files"), &row).clicked() && !busy {
+                self.phone.files_open = true;
             }
         }
 
@@ -344,11 +368,103 @@ impl TorrentDialog {
                 }
                 if let Some(m) = self.meta.as_mut() {
                     self.rename.apply_to_meta(m);
-                    self.tree = build_tree(m, self.create_subfolder);
+                    self.phone.tree = None;
                 }
+                self.rebuild_files();
                 self.phone.rename = None;
             }
             _ => self.phone.rename = None,
         }
+    }
+}
+
+impl TorrentDialog {
+    /// The files' tree, made from the torrent and what is chosen when first needed.
+    fn phone_tree(&mut self) -> &mut crate::phonefiletree::FileTree {
+        let (meta, chosen) = (&self.meta, &self.chosen);
+        self.phone.tree.get_or_insert_with(|| {
+            let files = meta
+                .as_ref()
+                .map(|m| m.files.as_slice())
+                .unwrap_or_default();
+            crate::phonefiletree::FileTree::new(
+                files
+                    .iter()
+                    .enumerate()
+                    .map(|(i, f)| crate::phonefiletree::Entry {
+                        index: i,
+                        path: f.path.to_string_lossy().into_owned(),
+                        size: f.size,
+                        chosen: chosen.get(i).copied().unwrap_or(false),
+                        padding: f.padding,
+                    }),
+                false,
+            )
+        })
+    }
+
+    /// The files' page over the sheet, while open: a change is the sheet's choice at once.
+    fn phone_files(&mut self, ctx: &egui::Context, id: egui::Id) {
+        if !self.phone.files_open || self.meta.is_none() {
+            self.phone.files_open = false;
+            return;
+        }
+        self.phone_tree();
+        let Some(tree) = self.phone.tree.as_mut() else {
+            return;
+        };
+        let back = {
+            let summary = |i: usize, _: bool| {
+                let size = self
+                    .meta
+                    .as_ref()
+                    .and_then(|m| m.files.get(i))
+                    .map_or(0, |f| f.size);
+                crate::i18n::ltr(&crate::dialogs::dialog_size(size))
+            };
+            crate::phonefiletree::page(ctx, id.with("files-page"), tree, &summary)
+        };
+        if tree.take_changed() {
+            for (i, c) in self.chosen.iter_mut().enumerate() {
+                *c = tree.is_chosen(i);
+            }
+        }
+        if back {
+            self.phone.files_open = false;
+        }
+    }
+}
+
+/// The name of the file `source` is when it is a file's path (a .torrent opened with Android's
+/// picker, copied into the app's cache), not an address or a magnet link.
+fn opened_file_name(source: &str) -> Option<String> {
+    let source = source.trim();
+    if source.contains("://") || source.starts_with("magnet:") {
+        return None;
+    }
+    let path = std::path::Path::new(source);
+    if !path.is_absolute() {
+        return None;
+    }
+    path.file_name().map(|n| n.to_string_lossy().into_owned())
+}
+
+#[cfg(test)]
+mod opened_file_tests {
+    use super::*;
+
+    /// #2481: a picked .torrent shows by its name, never the app's cache path; an address or a
+    /// magnet stays in the field.
+    #[test]
+    fn a_picked_torrent_shows_by_its_name() {
+        let picked = std::env::temp_dir().join("picked").join("Some set.torrent");
+        assert_eq!(
+            opened_file_name(&picked.display().to_string()).as_deref(),
+            Some("Some set.torrent")
+        );
+        assert_eq!(opened_file_name("https://site.example/a.torrent"), None);
+        assert_eq!(opened_file_name("magnet:?xt=urn:btih:abc"), None);
+        assert_eq!(opened_file_name("a.torrent"), None);
+        assert_eq!(opened_file_name(""), None);
     }
 }

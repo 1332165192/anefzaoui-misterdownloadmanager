@@ -64,6 +64,11 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	Matches {n} article now (it adds new ones only):|Matches {n} articles now (it adds new ones only):	ഇപ്പോൾ {n} ലേഖനവുമായി പൊരുത്തപ്പെടുന്നു (പുതിയവ മാത്രം ചേർക്കുന്നു):|ഇപ്പോൾ {n} ലേഖനങ്ങളുമായി പൊരുത്തപ്പെടുന്നു (പുതിയവ മാത്രം ചേർക്കുന്നു):
+#. count in a dialog box
+#. confirmation dialog for Delete Missing; {n} = number of missing completed list entries
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	Remove {n} missing download from the list? Only the list entry will be removed; no files on disk will be deleted.|Remove {n} missing downloads from the list? Only the list entries will be removed; no files on disk will be deleted.	കാണാതായ {n} ഡൗൺലോഡ് ലിസ്റ്റിൽ നിന്ന് നീക്കം ചെയ്യണോ? ലിസ്റ്റിലെ വിവരങ്ങൾ മാത്രമേ നീക്കം ചെയ്യപ്പെടുകയുള്ളൂ; ഡിസ്കിലെ ഫയലുകളൊന്നും ഇല്ലാതാക്കില്ല.|കാണാതായ {n} ഡൗൺലോഡുകൾ ലിസ്റ്റിൽ നിന്ന് നീക്കം ചെയ്യണോ? ലിസ്റ്റിലെ വിവരങ്ങൾ മാത്രമേ നീക്കം ചെയ്യപ്പെടുകയുള്ളൂ; ഡിസ്കിലെ ഫയലുകളൊന്നും ഇല്ലാതാക്കില്ല.
 #. count in archtest.rs
 #. in a download's log: the archive test found files in it that don't read back whole; {n} how many, {files} their names
 #. {n} = a number (keep the braces as they are)
@@ -79,6 +84,16 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	This also deletes {n} finished file.|This also deletes {n} finished files.	ഇതോടൊപ്പം പൂർത്തിയായ {n} ഫയലും ഇല്ലാതാക്കുന്നു.|ഇതോടൊപ്പം പൂർത്തിയായ {n} ഫയലുകളും ഇല്ലാതാക്കുന്നു.
+#. count in the Options window; count in phonesettings.rs
+#. Import settings: above the list of changes; {n} is how many settings Apply changes
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	This import changes {n} setting. Check it, then choose Apply.|This import changes {n} settings. Check them, then choose Apply.	ഈ ഇമ്പോർട്ട് {n} ക്രമീകരണത്തിൽ മാറ്റം വരുത്തുന്നു. ഇത് പരിശോധിച്ച് 'പ്രയോഗിക്കുക' എന്നത് തിരഞ്ഞെടുക്കുക.|ഈ ഇമ്പോർട്ട് {n} ക്രമീകരണങ്ങളിൽ മാറ്റം വരുത്തുന്നു. അവ പരിശോധിച്ച് 'പ്രയോഗിക്കുക' എന്നത് തിരഞ്ഞെടുക്കുക.
+#. count in a dialog box
+#. the Turn off computer / Exit when done window: it waits until no download is still running or finishing (writing its file, being extracted…); {n} = how many are left
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	Waiting for {n} download to finish.|Waiting for {n} downloads to finish.	{n} ഡൗൺലോഡ് പൂർത്തിയാകാൻ കാത്തിരിക്കുന്നു.|{n} ഡൗൺലോഡുകൾ പൂർത്തിയാകാൻ കാത്തിരിക്കുന്നു.
 #. count in a dialog box
 #. under the first failed downloads in the summary of a group of downloads: {n} more failed (Show in list shows them all)
 #. {n} = a number (keep the braces as they are)
@@ -89,6 +104,11 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	and {n} other file|and {n} other files	കൂടാതെ {n} മറ്റ് ഫയലും|കൂടാതെ {n} മറ്റ് ഫയലുകളും
+#. count in phonefiletree.rs
+#. the phone's torrent files: under a folder's name; {chosen} of its {n} files are chosen and {size} is the folder's size (as in: 312 of 2000 files · 4.1 GB)
+#. {n} = a number; {size} = a file size such as "4.2 MB" (keep the braces as they are)
+#, machine
+@plural	{chosen} of {n} file · {size}|{chosen} of {n} files · {size}	{n} ഫയലിൽ {chosen} എണ്ണം · {size}|{n} ഫയലുകളിൽ {chosen} എണ്ണം · {size}
 #. count in a download's progress window
 #. a connection closed because the server allows only that many
 #. {host} = a server name such as "example.com"; {n} = a number (keep the braces as they are)
@@ -171,6 +191,16 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} file had the name of a file there already and was numbered|{n} files had the name of a file there already and were numbered	{n} ഫയലിന് അവിടെയുള്ള ഫയലിന്റെ അതേ പേരായിരുന്നതിനാൽ നമ്പർ ചേർത്തു|{n} ഫയലുകൾക്ക് അവിടെയുള്ള ഫയലുകളുടെ അതേ പേരായിരുന്നതിനാൽ നമ്പർ ചേർത്തു
+#. count in phonefiletree.rs
+#. the phone's torrent files: how many files the search and the kind filter show
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} file matches|{n} files match	{n} ഫയൽ പൊരുത്തപ്പെടുന്നു|{n} ഫയലുകൾ പൊരുത്തപ്പെടുന്നു
+#. count in phonefiletree.rs
+#. the phone's torrent files: the bar at the bottom; {n} files and {size} of {total} bytes are chosen to download (as in: 312 files · 4.2 GB of 38 GB chosen)
+#. {n} = a number; {size} = a file size such as "4.2 MB" (keep the braces as they are)
+#, machine
+@plural	{n} file · {size} of {total} chosen|{n} files · {size} of {total} chosen	{n} ഫയൽ · {total}-ൽ {size} തിരഞ്ഞെടുത്തു|{n} ഫയലുകൾ · {total}-ൽ {size} തിരഞ്ഞെടുത്തു
 #. count in preview.rs
 #. {n} = a number (keep the braces as they are)
 #, machine
@@ -222,6 +252,11 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} selected|{n} selected	{n} തിരഞ്ഞെടുത്തു|{n} തിരഞ്ഞെടുത്തു
+#. count in phonesettings.rs
+#. Import settings → Apply: done; {n} is how many settings changed
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} setting changed.|{n} settings changed.	{n} ക്രമീകരണം മാറ്റി.|{n} ക്രമീകരണങ്ങൾ മാറ്റി.
 #. count in phoneoptions.rs
 #. the phone's Settings → Connection: how many sites have a saved login
 #. {n} = a number (keep the braces as they are)
@@ -347,6 +382,18 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	(+{n} more)	(+{n} കൂടുതൽ)
+#. text in settingsnames.rs
+#. Import settings: a text setting that is empty
+#, machine
+	(empty)	(ശൂന്യം)
+#. text in settingsnames.rs
+#. Import settings: a list setting that holds nothing (no folders, no sites)
+#, machine
+	(none)	(ഒന്നുമില്ല)
+#. text in settingsnames.rs
+#. Import settings: a setting that is not set (no font chosen, no limit)
+#, machine
+	(not set)	(സജ്ജീകരിച്ചിട്ടില്ല)
 #. text in the Options window
 #. under Download panels site exclusions list
 #, machine
@@ -379,6 +426,9 @@
 #. window title: 7-Zip (a program's name) must be installed
 #, machine
 	7-Zip needed	7-Zip ആവശ്യമാണ്
+#. text in settingsnames.rs
+#, machine
+	7-Zip program	7-Zip പ്രോഗ്രാം
 #. tab in the main window
 #, machine
 	720p	720p
@@ -469,6 +519,14 @@
 #, machine
 	A queue downloads its files a few at a time, now or on a schedule. Add a download to one with Download later.	ഒരു ക്യൂ അതിലെ ഫയലുകൾ കുറച്ചെണ്ണം വീതം, ഇപ്പോൾ അല്ലെങ്കിൽ ഒരു ഷെഡ്യൂളിൽ ഡൗൺലോഡ് ചെയ്യുന്നു. പിന്നീട് ഡൗൺലോഡ് ചെയ്യുക ഉപയോഗിച്ച് ഒരു ഡൗൺലോഡ് ക്യൂവിലേക്ക് ചേർക്കുക.
 #. text in crashui.rs
+#. crash report window, when the user chose to send crash reports automatically: what happens to this report
+#, machine
+	A report was saved. It goes to the developers by itself when you close this window, with your note if you write one. Nothing personal is sent.	ഒരു റിപ്പോർട്ട് സംരക്ഷിച്ചു. ഈ വിൻഡോ അടയ്ക്കുമ്പോൾ, നിങ്ങൾ എന്തെങ്കിലും കുറിപ്പ് എഴുതിയിട്ടുണ്ടെങ്കിൽ അതോടൊപ്പം ഇത് തനിയെ ഡെവലപ്പർമാർക്ക് അയയ്‌ക്കപ്പെടും. വ്യക്തിഗത വിവരങ്ങളൊന്നും അയയ്‌ക്കില്ല.
+#. text in crashui.rs
+#. crash report window, when Send automatically and Send manually are offered: what the report is
+#, machine
+	A report was saved. Sending it to the developers helps them fix this; you can read everything it holds below first.	ഒരു റിപ്പോർട്ട് സംരക്ഷിച്ചു. ഇത് ഡെവലപ്പർമാർക്ക് അയയ്‌ക്കുന്നത് ഈ പ്രശ്നം പരിഹരിക്കാൻ അവരെ സഹായിക്കും; അതിലുള്ള വിവരങ്ങൾ താഴെ നിങ്ങൾക്ക് ആദ്യം പരിശോധിക്കാം.
+#. text in crashui.rs
 #. crash report window: what the report is and what Send does
 #, machine
 	A report was saved. Sending it to the developers on GitHub helps them fix this; you can read everything it holds below first. Nothing is sent by itself: Send opens the report form in your browser, filled in, for you to check and submit.	ഒരു റിപ്പോർട്ട് സേവ് ചെയ്തിട്ടുണ്ട്. ഇത് GitHub-ലെ ഡെവലപ്പർമാർക്ക് അയക്കുന്നത് പ്രശ്നം പരിഹരിക്കാൻ അവരെ സഹായിക്കും; അതിലുള്ളതെല്ലാം നിങ്ങൾക്ക് താഴെ വായിക്കാം. ഒന്നും തനിയെ അയക്കില്ല: അയക്കുക എന്നത് നിങ്ങളുടെ ബ്രൗസറിൽ റിപ്പോർട്ട് ഫോം തുറക്കും, അത് പൂരിപ്പിച്ച് നിങ്ങൾക്ക് പരിശോധിച്ച് സമർപ്പിക്കാം.
@@ -489,6 +547,10 @@
 #. an error: a server on this computer redirected the download to the internet, which would not go through the chosen network adapter; {adapter} its name
 #, machine
 	a server on this computer sent the download elsewhere, which would not go through {adapter}	ഈ കമ്പ്യൂട്ടറിലെ ഒരു സെർവർ ഡൗൺലോഡ് മറ്റൊരിടത്തേക്ക് അയച്ചു, അത് {adapter} വഴി പോകില്ല
+#. text in the Options window; text in phonesettings.rs
+#. Import settings: why the settings that run a program (the 7-Zip program, yt-dlp's own config) are not ticked when the review opens
+#, machine
+	A setting that runs a program is not ticked: tick it only if you trust where the file comes from.	ഒരു പ്രോഗ്രാം പ്രവർത്തിപ്പിക്കുന്ന ക്രമീകരണം തിരഞ്ഞെടുത്തിട്ടില്ല: ഫയൽ എവിടെ നിന്നാണ് വരുന്നതെന്ന് നിങ്ങൾക്ക് വിശ്വാസമുണ്ടെങ്കിൽ മാത്രം അത് തിരഞ്ഞെടുക്കുക.
 #. message or event log entry in the main window
 #. tooltip on the disabled Rename box for a single-file torrent
 #, machine
@@ -806,6 +868,13 @@
 #. window title: the addresses whose downloads stay with the browser
 #, machine
 	Addresses left to the browser	ബ്രൗസറിനായി മാറ്റിവെച്ച വിലാസങ്ങൾ
+#. text in settingsnames.rs
+#, machine
+	Addresses never taken over	ഒരിക്കലും ഏറ്റെടുക്കാത്ത വിലാസങ്ങൾ
+#. text in categories.rs
+#. hint under the category window's Sites box; keep a.com *.a.com as they are
+#, machine
+	Addresses separated by spaces, for example a.com *.a.com; empty takes files from every site	വിടവിടയായി സ്പേസുകൾ കൊണ്ട് വേർതിരിച്ച വിലാസങ്ങൾ, ഉദാഹരണത്തിന് a.com *.a.com; ശൂന്യമായാൽ എല്ലാ സൈറ്റുകളിൽ നിന്നുമുള്ള ഫയലുകൾ എടുക്കും
 #. text in phonebrowser.rs
 #. the phone's browser: the shield's sheet: the counts; {ads} = ads and trackers blocked on this page
 #, machine
@@ -822,6 +891,29 @@
 #. Options → Add an account: a note under the user name and password fields (Mega-Debrid bans the address for some minutes after a few wrong passwords)
 #, machine
 	After a few wrong passwords the service blocks this connection for some minutes.	കുറച്ച് തെറ്റായ പാസ്‌വേഡുകൾക്ക് ശേഷം സേവനം ഈ കണക്ഷൻ കുറച്ച് മിനിറ്റുകൾക്ക് തടയും.
+#. text in a dialog box
+#. the Exit when done window, under "Waiting for 2 downloads to finish.": after they finish, MDM closes
+#, machine
+	After that, Mister Download Manager will exit.	അതിനുശേഷം, Mister Download Manager പുറത്തുകടക്കും.
+#. text in a dialog box
+#. the Turn off computer window, under "Waiting for 2 downloads to finish.": after they finish, a countdown of {n} seconds, then sleep
+#. {n} = a number (keep the braces as they are)
+#, machine
+	After that, the computer will go to sleep in {n} seconds.	അതിനുശേഷം, {n} സെക്കൻഡിനുള്ളിൽ കമ്പ്യൂട്ടർ സ്ലീപ്പ് മോഡിലേക്ക് പോകും.
+#. text in a dialog box
+#. the Turn off computer window, under "Waiting for 2 downloads to finish.": after they finish, a countdown of {n} seconds, then hibernate
+#. {n} = a number (keep the braces as they are)
+#, machine
+	After that, the computer will hibernate in {n} seconds.	അതിനുശേഷം, {n} സെക്കൻഡിനുള്ളിൽ കമ്പ്യൂട്ടർ ഹൈബർനേറ്റ് ചെയ്യും.
+#. text in a dialog box
+#. the Turn off computer window, under "Waiting for 2 downloads to finish.": after they finish, a countdown of {n} seconds, then shut down
+#. {n} = a number (keep the braces as they are)
+#, machine
+	After that, the computer will shut down in {n} seconds.	അതിനുശേഷം, {n} സെക്കൻഡിനുള്ളിൽ കമ്പ്യൂട്ടർ ഷട്ട്ഡൗൺ ചെയ്യും.
+#. text in a dialog box
+#. the Hang up modem when done window, under "Waiting for 2 downloads to finish.": after they finish, the dial-up connection is ended
+#, machine
+	After that, the dial-up connection will be ended.	അതിനുശേഷം, ഡയൽ-അപ്പ് കണക്ഷൻ അവസാനിപ്പിക്കും.
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -852,6 +944,10 @@
 #. the phone's Download a gallery: no limit on how many files
 #, machine
 	All of them	അവയെല്ലാം
+#. text in phonesettings.rs
+#. the phone's Import settings: a group's row (under its heading) that ticks all its changes
+#, machine
+	All of this group	ഈ ഗ്രൂപ്പിലുള്ളവയെല്ലാം
 #. text in grabberphone.rs
 #. the phone's Link grabber: a package's row that ticks all its links
 #, machine
@@ -871,6 +967,9 @@
 #. the phone's notice's button: turn MDM's notifications on in Android's settings
 #, machine
 	Allow	അനുവദിക്കുക
+#. text in settingsnames.rs
+#, machine
+	Allow more than 32 connections	32-ൽ കൂടുതൽ കണക്ഷനുകൾ അനുവദിക്കുക
 #. text in the Options window; text in phoneoptions.rs
 #. checkbox under the number of connections per download; {n} is 32
 #. {n} = a number (keep the braces as they are)
@@ -880,6 +979,10 @@
 #. Click'n'Load window, under the question: nothing happens to the links before the user adds them in Link grabber
 #, machine
 	Allow only sites you use. Nothing is looked up or downloaded before you add it in Link grabber.	നിങ്ങൾ ഉപയോഗിക്കുന്ന സൈറ്റുകൾ മാത്രം അനുവദിക്കുക. ലിങ്ക് ഗ്രാബറിൽ ചേർക്കുന്നതിന് മുമ്പ് ഒന്നും തിരയുകയോ ഡൗൺലോഡ് ചെയ്യുകയോ ചെയ്യുന്നില്ല.
+#. text in settingsnames.rs
+#. Import settings: a site Click'n'Load may send links from
+#, machine
+	Allowed	അനുവദിച്ചവ
 #. text in the Options window; window title in the Options window; text in phoneoptions.rs; text in phonesettings.rs
 #. window title: HTTPS sites whose certificate the user chose to trust
 #, machine
@@ -1028,6 +1131,18 @@
 #. the phone's Settings → Torrents → Port: no fixed port; a free one is picked at each start
 #, machine
 	Any free port	ഏത് സൗജന്യ പോർട്ടും
+#. text in settingsnames.rs
+#. Import settings: no smallest size: files of any size are taken over
+#, machine
+	Any size	ഏത് വലുപ്പവും
+#. text in the Options window; text in phonesettings.rs
+#. button: Import settings: makes the changes ticked; {n} is how many are ticked, {total} how many the import has
+#. {n} = a number (keep the braces as they are)
+#, machine
+	Apply {n} of {total}	{total}-ൽ {n} എണ്ണം പ്രയോഗിക്കുക
+#. button in the Options window; text in phonesettings.rs
+#, machine
+	Apply	ബാധകമാക്കുക
 #. text in the Scheduler window
 #, machine
 	April	ഏപ്രിൽ
@@ -1066,6 +1181,9 @@
 #. a country's name (where a download's server is)
 #, machine
 	Argentina	അർജന്റീന
+#. text in settingsnames.rs
+#, machine
+	aria2 RPC port	aria2 RPC പോർട്ട്
 #. text in the settings
 #. the aria2 RPC's secret (Options → Remote → aria2 RPC) in the system's keychain (Credential Manager, the keyring): its name there
 #, machine
@@ -1114,6 +1232,10 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Asking...	ചോദിക്കുന്നു...
+#. text in phonefiletree.rs
+#. the phone's torrent files: a filter chip that shows only sound files (songs)
+#, machine
+	Audio	ഓഡിയോ
 #. text in the Download video window
 #. the phone's Download video page: the choices that are the sound alone
 #, machine
@@ -1150,6 +1272,10 @@
 #. remote control page (on a phone): category choice: the category follows the file's type
 #, machine
 	Automatic (by file type)	സ്വയമേവ (ഫയൽ തരം അനുസരിച്ച്)
+#. text in settingsnames.rs
+#. Import settings: the site's automatic captions rather than the uploader's subtitles
+#, machine
+	Automatic captions	ഓട്ടോമാറ്റിക് അടിക്കുറിപ്പുകൾ
 #. text in the Options window
 #. {category} = a category name such as "Music" (keep the braces as they are)
 #, machine
@@ -1157,12 +1283,15 @@
 #. text in the Options window
 #, machine
 	Automatically start downloading the following file types:	ഇനിപ്പറയുന്ന ഫയൽ തരങ്ങൾ സ്വയമേവ ഡൗൺലോഡ് ചെയ്യാൻ തുടങ്ങുക:
+#. text in settingsnames.rs
+#. Import settings: the local automation API (status queries over MDM's command channel)
+#, machine
+	Automation API	ഓട്ടോമേഷൻ API
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
 	Azerbaijan	അസർബൈജാൻ
 #. text in phone.rs; text in phonebrowser.rs; text in phonekit.rs; button in setup.rs
-#. the phone's browser: the address bar's hint        "Search or type an address",
 #. the phone's browser: a button, back to the page before
 #. button of the first start's setup window: the step before
 #, machine
@@ -1234,6 +1363,10 @@
 #. Torrent settings: the address of an IP blocklist (empty: none)
 #, machine
 	Block the addresses in this list (P2P or eMule format):	ഈ ലിസ്റ്റിലെ വിലാസങ്ങൾ തടയുക (P2P അല്ലെങ്കിൽ eMule ഫോർമാറ്റ്):
+#. text in settingsnames.rs
+#. Import settings: a site Click'n'Load may not send links from
+#, machine
+	Blocked	തടഞ്ഞവ
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1246,6 +1379,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Bosnia and Herzegovina	ബോസ്നിയയും ഹെർസഗോവിനയും
+#. text in helpers.rs
+#. the first start's helpers window in MDM's Windows 7 version: yt-dlp's own builds no longer run on Windows 7, so MDM gets a yt-dlp built for Windows 7 (with QuickJS, the JavaScript runtime YouTube needs) and ffmpeg, and checks each file against the list of checked builds MDM publishes and signs (yt-dlp, ffmpeg and QuickJS are program names)
+#, machine
+	Both are open source. MDM gets ffmpeg and a yt-dlp built for Windows 7 (with QuickJS for YouTube) with its own downloader and checks each file against MDM's signed list before it runs. About 30 MB, once.	രണ്ടും ഓപ്പൺ സോഴ്സ് ആണ്. MDM ffmpeg-ഉം Windows 7-നായി നിർമ്മിച്ച ഒരു yt-dlp-യും (YouTube-നായി QuickJS സഹിതം) സ്വന്തം ഡൗൺലോഡർ വഴി നേടുകയും അത് പ്രവർത്തിക്കുന്നതിന് മുമ്പ് MDM-ന്റെ ഒപ്പിട്ട ലിസ്റ്റുമായി ഒത്തുനോക്കുകയും ചെയ്യുന്നു. ഏകദേശം 30 MB, ഒരു തവണ മാത്രം.
 #. text in helpers.rs
 #, machine
 	Both are open source. MDM gets them from their official releases with its own downloader and checks each file's signature before it runs. About 100 MB, once.	രണ്ടും ഓപ്പൺ സോഴ്‌സാണ്. MDM അവയെ അതിന്റെ സ്വന്തം ഡൗൺലോഡർ ഉപയോഗിച്ച് ഔദ്യോഗിക റിലീസുകളിൽ നിന്ന് നേടുകയും പ്രവർത്തിപ്പിക്കുന്നതിന് മുമ്പ് ഓരോ ഫയലിന്റെയും ഒപ്പ് പരിശോധിക്കുകയും ചെയ്യുന്നു. ഏകദേശം 100 MB, ഒരു തവണ.
@@ -1264,6 +1401,10 @@
 #. text in the Options window
 #, machine
 	Bring back {names} as they were shipped: their names, file types and folders? Your own categories, General and Torrents stay as they are. Downloads already moved to General stay there.	{names} അവ ഷിപ്പ് ചെയ്തതുപോലെ തിരികെ കൊണ്ടുവരണോ: അവയുടെ പേരുകൾ, ഫയൽ തരങ്ങൾ, ഫോൾഡറുകൾ എന്നിവ? നിങ്ങളുടെ സ്വന്തം വിഭാഗങ്ങളായ ജനറൽ, ടോറന്റുകൾ എന്നിവ നിലവിലുള്ളതുപോലെ തുടരും. ജനറലിലേക്ക് മാറ്റിയ ഡൗൺലോഡുകൾ അവിടെത്തന്നെ തുടരും.
+#. text in the Options window
+#. Options → Export / Import settings: above Import from a file... and Paste text
+#, machine
+	Bring settings from another Mister Download Manager: choose its file, or copy its text there and paste it here. You see every change before it is made.	മറ്റൊരു Mister Download Manager-ൽ നിന്ന് ക്രമീകരണങ്ങൾ കൊണ്ടുവരിക: അതിന്റെ ഫയൽ തിരഞ്ഞെടുക്കുക, അല്ലെങ്കിൽ അവിടെ നിന്ന് ടെക്സ്റ്റ് പകർത്തി ഇവിടെ ഒട്ടിക്കുക. മാറ്റങ്ങൾ വരുത്തുന്നതിന് മുമ്പ് നിങ്ങൾക്ക് ഓരോന്നും കാണാനാകും.
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1292,10 +1433,17 @@
 #. text in extension.rs
 #, machine
 	Browser integration isn't set up on this computer, so no browser can reach Mister Download Manager yet.	ഈ കമ്പ്യൂട്ടറിൽ ബ്രൗസർ സംയോജനം സജ്ജീകരിച്ചിട്ടില്ല, അതിനാൽ ഒരു ബ്രൗസറിനും Mister Download Manager ഇതുവരെ എത്തിച്ചേരാൻ കഴിയില്ല.
+#. text in settingsnames.rs
+#, machine
+	Browser profile for cookies	കുക്കികൾക്കായുള്ള ബ്രൗസർ പ്രൊഫൈൽ
 #. text in phonebrowser.rs
 #. the phone's browser's settings page's title
 #, machine
 	Browser settings	ബ്രൗസർ ക്രമീകരണങ്ങൾ
+#. text in settingsnames.rs
+#. Import settings: a site rule asks the way a browser connects from the first request
+#, machine
+	Browser-like connection	ബ്രൗസറിന് സമാനമായ കണക്ഷൻ
 #. page title in the Options window
 #, machine
 	Browser/System Integration	ബ്രൗസർ/സിസ്റ്റം സംയോജനം
@@ -1303,6 +1451,9 @@
 #. a country's name (where a download's server is)
 #, machine
 	Brunei	ബ്രൂണൈ
+#. text in settingsnames.rs
+#, machine
+	Built-in categories	ഇൻ-ബിൽറ്റ് വിഭാഗങ്ങൾ
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1341,6 +1492,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Cameroon	കാമറൂൺ
+#. text in settingsio.rs
+#. Import settings: a setting whose new value this version can't read; the setting stays as it is
+#, machine
+	Can't be read here: left as it is	ഇവിടെ വായിക്കാനായില്ല: മാറ്റമില്ലാതെ നിലനിർത്തി
 #. text in the Link grabber window
 #. Link grabber, a link's status: a server that can't send parts of a file, so the download can't resume; there is nothing to do here. The sentence is the cell's hover tip
 #, machine
@@ -1439,6 +1594,26 @@
 #. {category} = a category name such as "Music" (keep the braces as they are)
 #, machine
 	Change folder for "{category}" category on last selected	അവസാനം തിരഞ്ഞെടുത്തതിൽ "{category}" വിഭാഗത്തിനായുള്ള ഫോൾഡർ മാറ്റുക
+#. text in settingsnames.rs
+#, machine
+	Change folder for this category on last selected	അവസാനം തിരഞ്ഞെടുത്ത വിഭാഗത്തിനായുള്ള ഫോൾഡർ മാറ്റുക
+#. text in moved.rs
+#. button in the window that says a download went to another folder because its own can't be written: pick another folder for it; the ... means it opens a window: keep it
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Change...	മാറ്റുക...
+#. text in the Options window
+#. Import settings: what a screen reader calls the list of changes
+#, machine
+	Changes	മാറ്റങ്ങൾ
+#. text in the Options window
+#. Import settings: what a screen reader calls the list of the changes to check first (programs, folders, connections)
+#, machine
+	Changes to check first	ആദ്യം പരിശോധിക്കേണ്ട മാറ്റങ്ങൾ
+#. text in startcheck.rs
+#. button in the window that says what MDM found missing at its start: look again (after fixing it)
+#, machine
+	Check again	വീണ്ടും പരിശോധിക്കുക
 #. text in the Link grabber window
 #. Link grabber button (IDM's): tick every link
 #, machine
@@ -1464,6 +1639,10 @@
 #. {name} = a file name (keep the braces as they are)
 #, machine
 	Check the proxy in Options → {proxy}, or download {name} yourself and choose it in {helpers} → {other}.	ഓപ്ഷനുകൾ → {proxy} എന്നതിലെ പ്രോക്സി പരിശോധിക്കുക, അല്ലെങ്കിൽ {name} സ്വയം ഡൗൺലോഡ് ചെയ്ത് {helpers} → {other} എന്നതിൽ തിരഞ്ഞെടുക്കുക.
+#. text in the Options window; text in phonesettings.rs
+#. Import settings: heading over the changes listed first
+#, machine
+	Check these first: programs, folders, connections and access to MDM.	ഇവ ആദ്യം പരിശോധിക്കുക: പ്രോഗ്രാമുകൾ, ഫോൾഡറുകൾ, കണക്ഷനുകൾ, MDM-ലേക്കുള്ള ആക്‌സസ്സ്.
 #. text in helpers.rs
 #, machine
 	Check your connection, then try again, or get them later from the video window.	നിങ്ങളുടെ കണക്ഷൻ പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക, അല്ലെങ്കിൽ പിന്നീട് വീഡിയോ വിൻഡോയിൽ നിന്ന് അവ നേടുക.
@@ -1471,6 +1650,10 @@
 #. tooltip of "Show downloads when the notification area icon is clicked": what the click on MDM's tray icon does when it is ticked and when not
 #, machine
 	Checked, a click on MDM's icon shows what is downloading, with Pause and Cancel, and a double click opens the window; unchecked, a click shows or hides the window	തിരഞ്ഞെടുത്താൽ, MDM ഐക്കണിൽ ക്ലിക്കുചെയ്യുമ്പോൾ ഡൗൺലോഡ് ചെയ്യുന്നവയും താൽക്കാലികമായി നിർത്താനും റദ്ദാക്കാനുമുള്ള ഓപ്ഷനുകളും കാണിക്കും; ഇരട്ട ക്ലിക്കിൽ വിൻഡോ തുറക്കും. തിരഞ്ഞെടുത്തില്ലെങ്കിൽ, ക്ലിക്കുചെയ്യുമ്പോൾ വിൻഡോ കാണിക്കുകയോ മറയ്ക്കുകയോ ചെയ്യും
+#. text in the Options window
+#. tooltip of "Send crash reports automatically": what is sent and what isn't, and what happens when unticked
+#, machine
+	Checked, a crash, freeze or internal error is reported to MDM's developers by itself: where in MDM's code it happened, and which MDM and system it ran on. Nothing personal. Unchecked, the crash report window offers to send each report from your browser	തിരഞ്ഞെടുത്താൽ, എന്തെങ്കിലും ക്രാഷോ ഫ്രീസോ ആന്തരിക പിശകോ ഉണ്ടായാൽ അത് തനിയെ MDM-ന്റെ ഡെവലപ്പർമാർക്ക് റിപ്പോർട്ട് ചെയ്യപ്പെടും: MDM-ന്റെ കോഡിൽ എവിടെയാണ് പ്രശ്നം സംഭവിച്ചതെന്നും ഏത് MDM പതിപ്പിലും സിസ്റ്റത്തിലുമാണ് ഇത് പ്രവർത്തിച്ചതെന്നും ഇതിൽ ഉണ്ടാകും. വ്യക്തിഗത വിവരങ്ങളൊന്നും അയയ്ക്കില്ല. തിരഞ്ഞെടുക്കാതിരുന്നാൽ, ക്രാഷ് റിപ്പോർട്ട് വിൻഡോ ഓരോ റിപ്പോർട്ടും നിങ്ങളുടെ ബ്രൗസറിൽ നിന്ന് അയയ്ക്കാനുള്ള സൗകര്യം നൽകും
 #. text in the Options window
 #. tooltip of the close-setting: checked keeps MDM running when the window closes, in the notification area when available or else the taskbar; downloads continue; unchecked closing quits
 #, machine
@@ -1558,6 +1741,10 @@
 #. the Columns dialog: what it is for, above its list of the download list's columns
 #, machine
 	Choose columns to show	കാണിക്കേണ്ട നിരകൾ തിരഞ്ഞെടുക്കുക
+#. text in torrentphone.rs
+#. the phone's Add torrent: the row that opens the torrent's files, to choose which to download
+#, machine
+	Choose files	ഫയലുകൾ തിരഞ്ഞെടുക്കുക
 #. text in langpick.rs
 #, machine
 	Choose the language Mister Download Manager shows its windows in:	Mister Download Manager അതിൻ്റെ വിൻഡോകളിൽ കാണിക്കുന്ന ഭാഷ തിരഞ്ഞെടുക്കുക:
@@ -1608,6 +1795,9 @@
 #. {error} = an error message (keep the braces as they are)
 #, machine
 	Click'n'Load can't start: {error}	Click'n'Load ആരംഭിക്കാൻ കഴിഞ്ഞില്ല: {error}
+#. text in settingsnames.rs
+#, machine
+	Click'n'Load sites	Click'n'Load സൈറ്റുകൾ
 #. text in a download's progress window
 #. column title: the peer's torrent program
 #, machine
@@ -1703,6 +1893,9 @@
 #. window title in a dialog box
 #, machine
 	Confirm deletion of downloads	ഡൗൺലോഡുകൾ ഇല്ലാതാക്കുന്നത് സ്ഥിരീകരിക്കുക
+#. text in a dialog box; window title in a dialog box
+#, machine
+	Confirm deletion of missing downloads	കാണാതായ ഡൗൺലോഡുകൾ നീക്കം ചെയ്യുന്നത് സ്ഥിരീകരിക്കുക
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1768,6 +1961,9 @@
 #. text in phonekit.rs; text in phoneoptions.rs; text in phonesettings.rs; text in a download's Properties window
 #, machine
 	Connections per download	ഓരോ ഡൗൺലോഡിനുമുള്ള കണക്ഷനുകൾ
+#. text in settingsnames.rs
+#, machine
+	Connections per server	ഓരോ സെർവറിലുമുള്ള കണക്ഷനുകൾ
 #. text in phoneoptions.rs
 #. the phone's form for a server's own number of connections
 #, machine
@@ -1804,6 +2000,9 @@
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Copied to the clipboard.	ക്ലിപ്പ്ബോർഡിലേക്ക് പകർത്തി.
+#. text in settingsio.rs
+#, machine
+	Copied. Paste them in the other MDM with Paste text.	പകർത്തി. 'ടെക്സ്റ്റ് ഒട്ടിക്കുക' ഉപയോഗിച്ച് മറ്റ് MDM-ൽ ഇവ ഒട്ടിക്കുക.
 #. button in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Copy	പകർത്തുക
@@ -1815,6 +2014,10 @@
 #. the phone's browser's menu: copy the page's address
 #, machine
 	Copy address	വിലാസം പകർത്തുക
+#. text in settingsio.rs
+#. button (and the phone's row): Options → Export / Import settings: puts the settings on the clipboard as text, to paste in a message
+#, machine
+	Copy as text	ടെക്സ്റ്റായി പകർത്തുക
 #. button in the Options window; text in phoneoptions.rs
 #. button: copy the sign-in code
 #, machine
@@ -1946,6 +2149,10 @@
 #. window title: an archive (zip, 7z, rar) that was downloaded is damaged
 #, machine
 	Damaged archive	കേടായ ആർക്കൈവ്
+#. text in android/notices.rs
+#. a notification's title: a finished archive whose test found damaged files
+#, machine
+	Damaged download	കേടായ ഡൗൺലോഡ്
 #. text in the download list (sizes, speeds, status)
 #. a download's status, whole (the Status cell's tip): its archive's test found it damaged; "Redownload" is the right-click command
 #, machine
@@ -1954,6 +2161,9 @@
 #. the phone's Settings → Look: the dark theme
 #, machine
 	Dark	ഡാർക്ക്
+#. text in settingsnames.rs
+#, machine
+	Dark Mode support	ഡാർക്ക് മോഡ് പിന്തുണ
 #. text in the Options window; text in phoneoptions.rs
 #, machine
 	Date order:	തീയതി ക്രമം:
@@ -2005,6 +2215,14 @@
 #. text in a dialog box; window title in a dialog box
 #, machine
 	Delete category	വിഭാഗം ഇല്ലാതാക്കുക
+#. message or event log entry in the main window
+#. title of the notice when Delete Missing finds no finished download whose file is gone
+#, machine
+	Delete Missing	ഡിസ്കിൽ ഇല്ലാത്തവ നീക്കം ചെയ്യുക
+#. text in phonedl.rs
+#. the phone's ⋮ menu: remove completed downloads whose files are missing from disk
+#, machine
+	Delete missing	ഡിസ്കിൽ ഇല്ലാത്തവ നീക്കം ചെയ്യുക
 #. message or event log entry in the main window; text in phonesystem.rs; text in the Scheduler window
 #. the phone's queue page: delete this queue (its downloads stay)
 #, machine
@@ -2033,6 +2251,13 @@
 #. the phone's delete sheet's title, one download
 #, machine
 	Delete this download?	ഈ ഡൗൺലോഡ് ഇല്ലാതാക്കണോ?
+#. text in settingsnames.rs
+#, machine
+	Delete unfinished parts from the disk too	പൂർത്തിയാകാത്ത ഭാഗങ്ങളും ഡിസ്കിൽ നിന്ന് ഇല്ലാതാക്കുക
+#. text in settingsnames.rs
+#. Import settings: a built-in category the user deleted (On: deleted)
+#, machine
+	Deleted	ഇല്ലാതാക്കിയവ
 #. text in phonedl.rs
 #. the phone's message after a download and its file were deleted, with Undo
 #. {name} = a file name (keep the braces as they are)
@@ -2096,6 +2321,14 @@
 #. a way of asking a DNS, in its name in messages: "Cloudflare (DNS over TLS)"
 #, machine
 	DNS over TLS	DNS ഓവർ TLS
+#. text in settingsnames.rs
+#. Import settings: Options → Connection → DNS settings: the DNS servers' addresses typed
+#, machine
+	DNS servers	DNS സെർവറുകൾ
+#. text in settingsnames.rs
+#. Import settings: Options → Connection → DNS settings: the DNS service chosen
+#, machine
+	DNS service	DNS സേവനം
 #. window title in the Options window
 #. window title: the settings of the DNS chosen in Options → Connection
 #, machine
@@ -2125,6 +2358,9 @@
 #. button in the browser extension's window: stop offering it at each start
 #, machine
 	Don't ask again	വീണ്ടും ചോദിക്കരുത്
+#. text in settingsnames.rs
+#, machine
+	Don't remind me that 7-Zip is missing	7-Zip ലഭ്യമല്ലെന്ന് വീണ്ടും ഓർമ്മിപ്പിക്കരുത്
 #. text in phonesystem.rs
 #, machine
 	Don't send	അയയ്‌ക്കരുത്
@@ -2185,6 +2421,12 @@
 #. text in phoneoptions.rs
 #, machine
 	Download at most	പരമാവധി ഡൗൺലോഡുകൾ
+#. text in settingsnames.rs
+#, machine
+	Download button: always compact	ഡൗൺലോഡ് ബട്ടൺ: എപ്പോഴും ഒതുക്കമുള്ളത്
+#. text in settingsnames.rs
+#, machine
+	Download button: always full	ഡൗൺലോഡ് ബട്ടൺ: എപ്പോഴും പൂർണ്ണ വലുപ്പം
 #. window title in a dialog box; text in a dialog box; text in the Options window
 #, machine
 	Download complete	ഡൗൺലോഡ് പൂർത്തിയായി
@@ -2242,6 +2484,9 @@
 #. the Scheduler's page (and checkbox) that caps how much is downloaded in a time
 #, machine
 	Download limits	ഡൗൺലോഡ് പരിധികൾ
+#. text in settingsnames.rs
+#, machine
+	Download limits: every	ഡൗൺലോഡ് പരിധികൾ: ഓരോ
 #. text in phonebrowser.rs
 #. the phone's browser: a link's long-press sheet: download it with MDM
 #, machine
@@ -2261,10 +2506,16 @@
 #. window title: the download button the extension shows over videos
 #, machine
 	Download panels	ഡൗൺലോഡ് പാനലുകൾ
+#. text in settingsnames.rs
+#, machine
+	Download progress	ഡൗൺലോഡ് പുരോഗതി
 #. window title in the Options window
 #. window title: Options → Downloads → Edit... (the progress window's settings)
 #, machine
 	Download progress dialog	ഡൗൺലോഡ് പുരോഗതി ഡയലോഗ്
+#. text in settingsnames.rs
+#, machine
+	Download progress: start minimized	ഡൗൺലോഡ് പുരോഗതി: മിനിമൈസ് ചെയ്ത നിലയിൽ ആരംഭിക്കുക
 #. text in rssdlg.rs
 #. RSS feeds window: the tab of the rules that add articles by themselves
 #, machine
@@ -2365,6 +2616,15 @@
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
 	Downloading Mesa's software renderer: {done} of {size}	മേസയുടെ സോഫ്റ്റ്‌വെയർ റെൻഡറർ ഡൗൺലോഡ് ചെയ്യുന്നു: {size} -ൽ {done}
+#. text in winupdate.rs
+#. Windows 7: MDM is starting to download Microsoft's update; {kb} = its number
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Downloading Microsoft's {kb}...	Microsoft-ന്റെ {kb} ഡൗൺലോഡ് ചെയ്യുന്നു...
+#. text in winupdate.rs
+#. Windows 7: MDM is downloading Microsoft's update; {kb} = its number, {percent} = how far, a number
+#, machine
+	Downloading Microsoft's {kb}... {percent}%	Microsoft-ന്റെ {kb} ഡൗൺലോഡ് ചെയ്യുന്നു... {percent}%
 #. text in archtest.rs
 #. in a download's log: after its archive test found damaged files, only their bytes are downloaded again from the same server; {size} like "1.20 MB"
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
@@ -2655,6 +2915,27 @@
 #. message or event log entry in the main window; text in the Options window
 #, machine
 	Export	എക്‌സ്‌പോർട്ട് ചെയ്യുക
+#. text in the Options window
+#. window title: Options → Export / Import...: the settings saved to a file or copied as text, and brought back
+#, machine
+	Export / Import settings	ക്രമീകരണങ്ങൾ എക്‌സ്‌പോർട്ട് / ഇമ്പോർട്ട് ചെയ്യുക
+#. text in the Options window
+#. button at the bottom of Options, beside OK: opens the window that exports the settings to a file or as text, and imports them
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Export / Import...	എക്‌സ്‌പോർട്ട് / ഇമ്പോർട്ട്...
+#. text in phonesettings.rs
+#. the phone's Settings: the page that exports the settings to a file or as text, and imports them
+#, machine
+	Export and import	എക്‌സ്‌പോർട്ടും ഇമ്പോർട്ടും
+#. text in settingsio.rs
+#, machine
+	Export settings	ക്രമീകരണങ്ങൾ എക്‌സ്‌പോർട്ട് ചെയ്യുക
+#. text in settingsio.rs
+#. button (and the phone's row): Options → Export / Import settings: saves the settings in a file
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Export to a file...	ഫയലിലേക്ക് എക്‌സ്‌പോർട്ട് ചെയ്യുക...
 #. button in the Options window
 #. the trailing ... means it opens a window: keep it
 #, machine
@@ -2765,6 +3046,10 @@
 #. window title: the question asked when the name typed in Download File Info's Save As is a file already there
 #, machine
 	File already exists	ഫയൽ ഇതിനകം നിലവിലുണ്ട്
+#. text in the download list
+#. spoken by a screen reader and shown in tooltips for a completed download whose file is missing on disk
+#, machine
+	File is missing	ഫയൽ കാണാനില്ല
 #. text in the Options window
 #. tooltip of "Mark downloaded files as coming from the internet" on Linux
 #, machine
@@ -2922,10 +3207,17 @@
 #. Options → Archives → Link grabber, one line with two boxes: an FTP folder or a web server's folder listing ("Index of") given to Link grabber is read with its subfolders: {depth} is a number box (how many levels of subfolders, 3 at first; 0 is the folder's own files only), {types} a text box (file types such as ISO ZIP; empty for every type)
 #, machine
 	Folders: {depth} levels deep, types: {types}	ഫോൾഡറുകൾ: {depth} ഉപഫോൾഡർ തലങ്ങൾ, തരങ്ങൾ: {types}
+#. text in crashui.rs
+#. crash report window: link that opens the GitHub issue the automatic report was filed as
+#, machine
+	Follow it on GitHub	GitHub-ൽ ഇത് പിന്തുടരുക
 #. text in phonesettings.rs
 #. the phone's Settings → Look: the theme that is light or dark as the phone is
 #, machine
 	Follow the phone	ഫോണിനെ പിന്തുടരുക
+#. text in settingsnames.rs
+#, machine
+	Font	ഫോണ്ട്
 #. message or event log entry in the main window
 #. the kind of file View → Font → Choose a font file lists: TrueType and OpenType font files
 #, machine
@@ -2992,6 +3284,10 @@
 #. a promise in the helpers window: the helpers are free, official and checked
 #, machine
 	Free, official and checked	സൗജന്യം, ഔദ്യോഗികം, പരിശോധിച്ചത്
+#. text in helpers.rs
+#. a promise in the helpers window of MDM's Windows 7 version: the helpers are free, open source and checked
+#, machine
+	Free, open source and checked	സൗജന്യവും ഓപ്പൺ സോഴ്സും പരിശോധിച്ചതുമാണ്
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -3022,6 +3318,10 @@
 #. message or event log entry in the main window
 #, machine
 	from a magnet link	ഒരു മാഗ്നറ്റ് ലിങ്കിൽ നിന്ന്
+#. text in settingsio.rs
+#. Import settings: a setting from a newer version of MDM that this version doesn't know; it is kept, and used once MDM is updated
+#, machine
+	From a newer version: kept for later	പുതിയ പതിപ്പിൽ നിന്നുള്ളത്: പിന്നീട് ഉപയോഗിക്കാൻ സൂക്ഷിച്ചു
 #. message or event log entry in the main window
 #, machine
 	from a page (yt-dlp)	ഒരു പേജിൽ നിന്ന് (yt-dlp)
@@ -3189,6 +3489,10 @@
 #. a torrent's sharing, when Torrent settings keep it on
 #, machine
 	Goes on after the download finishes	ഡൗൺലോഡ് പൂർത്തിയായ ശേഷവും തുടരുന്നു
+#. text in torrent downloads
+#. a torrent's sharing in its progress window, while it downloads: it goes on after the download finishes, until the share ratio {ratio} (e.g. 1.00)
+#, machine
+	Goes on after the download finishes, until a share ratio of {ratio}	ഡൗൺലോഡ് പൂർത്തിയായ ശേഷവും {ratio} എന്ന പങ്കിടൽ അനുപാതം എത്തുന്നതുവരെ തുടരും
 #. text in errors.rs
 #. a download's error; {message} = Google Drive's own explanation, in the language Google chose (often: too many people downloaded the file lately)
 #, machine
@@ -3276,6 +3580,10 @@
 #. the phone's Download video page: the row that opens where MDM takes yt-dlp and ffmpeg from
 #, machine
 	Helpers	സഹായികൾ
+#. text in startcheck.rs
+#. title of the window that says MDM can't use its helpers' folder (where it keeps yt-dlp, ffmpeg and its other helper programs)
+#, machine
+	Helpers' folder	സഹായ പ്രോഗ്രാമുകളുടെ ഫോൾഡർ
 #. text in errors.rs; button in gallerydlg.rs; text in the Download video window
 #. button in Download video: where MDM takes yt-dlp and ffmpeg from
 #. the trailing ... means it opens a window: keep it
@@ -3413,6 +3721,15 @@
 #. message or event log entry in the main window; text in the Options window
 #, machine
 	Import	ഇറക്കുമതി ചെയ്യുക
+#. text in settingsio.rs
+#. button (and the phone's row): Options → Export / Import settings: reads settings from a file, then shows what they change
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Import from a file...	ഫയലിൽ നിന്ന് ഇമ്പോർട്ട് ചെയ്യുക...
+#. text in the Options window; text in settingsio.rs
+#. window title: the settings an import would change, shown before they are applied
+#, machine
+	Import settings	ക്രമീകരണങ്ങൾ ഇമ്പോർട്ട് ചെയ്യുക
 #. button in the Options window
 #. the trailing ... means it opens a window: keep it
 #, machine
@@ -3430,6 +3747,10 @@
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	In the categories: the selected category's menu	വിഭാഗങ്ങളിൽ: തിരഞ്ഞെടുത്ത വിഭാഗത്തിന്റെ മെനു
+#. text in settingsio.rs
+#. Import settings: an entry of a list setting (a tracker's address) that the list has, shown by its name alone
+#, machine
+	In the list	പട്ടികയിൽ ഉൾപ്പെട്ടവ
 #. text in the Options window
 #. Options → Accounts: the account's sign-in is in the system's keyring (Linux), which is locked now; MDM never unlocks it
 #, machine
@@ -3448,6 +3769,9 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	In this queue ({n})	ഈ ക്യൂവിൽ ({n})
+#. text in settingsnames.rs
+#, machine
+	Incoming torrent connections	ഇൻകമിംഗ് ടോറന്റ് കണക്ഷനുകൾ
 #. text in standard windows
 #. a spin box's arrow, for screen readers: one more
 #, machine
@@ -3476,6 +3800,10 @@
 #. in the "7-Zip needed" window, under why
 #, machine
 	Install 7-Zip (free), then right-click the download and choose Extract.	7-Zip (സൗജന്യം) ഇൻസ്റ്റാൾ ചെയ്യുക, തുടർന്ന് ഡൗൺലോഡിൽ റൈറ്റ്-ക്ലിക്ക് ചെയ്ത് എക്‌സ്‌ട്രാക്‌റ്റ് തിരഞ്ഞെടുക്കുക.
+#. text in winupdate.rs
+#. the title of the confirmation before MDM installs Microsoft's update on Windows 7
+#, machine
+	Install a Windows update	ഒരു Windows അപ്‌ഡേറ്റ് ഇൻസ്റ്റാൾ ചെയ്യുക
 #. text in helpers.rs; text in the Download video window
 #. button: download and install the ffmpeg program
 #, machine
@@ -3492,6 +3820,10 @@
 #. button in Download video: download and install Node.js, the JavaScript runtime YouTube needs (Node.js is a program's name)
 #, machine
 	Install Node.js	Node.js ഇൻസ്റ്റാൾ ചെയ്യുക
+#. text in winupdate.rs
+#. button where MDM's Windows 7 version offers yt-dlp and Windows lacks the update it needs: download Microsoft's update and install it (asks first)
+#, machine
+	Install the Windows update	Windows അപ്‌ഡേറ്റ് ഇൻസ്റ്റാൾ ചെയ്യുക
 #. text in unix.rs
 #. Linux, after a missing library's name, on a distribution MDM doesn't know
 #, machine
@@ -3522,6 +3854,9 @@
 #. status while MDM downloads and checks the video tool (yt-dlp), once, on its first use
 #, machine
 	Installing the video tool…	വീഡിയോ ടൂൾ ഇൻസ്റ്റാൾ ചെയ്യുന്നു…
+#. text in settingsnames.rs
+#, machine
+	Interface size	ഇന്റർഫേസിന്റെ വലുപ്പം
 #. text in the Options window; text in phoneoptions.rs
 #. Options → Archives: where extracted files go
 #, machine
@@ -3529,6 +3864,10 @@
 #. text in a dialog box
 #, machine
 	Invalid address	അസാധുവായ വിലാസം
+#. text in phonefiletree.rs
+#. the phone's torrent files: a button that chooses the files not chosen and leaves out the chosen ones
+#, machine
+	Invert	വിപരീതമാക്കുക
 #. text in the Options window
 #. Options → DNS over HTTPS: label before the server's IP addresses, which may be left empty
 #, machine
@@ -3568,6 +3907,10 @@
 #. message or event log entry in the main window
 #, machine
 	it does not answer. Check that MDM runs there, on the same network.	ഇത് പ്രതികരിക്കുന്നില്ല. MDM അവിടെ, അതേ നെറ്റ്‌വർക്കിൽ പ്രവർത്തിക്കുന്നുണ്ടോയെന്ന് പരിശോധിക്കുക.
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: no limit is set, sharing goes on until the user stops it
+#, machine
+	It goes on until you stop it.	നിങ്ങൾ നിർത്തുന്നത് വരെ ഇത് തുടരും.
 #. text in extracting archives (a download's log, the Archive password window)
 #. why an archive wasn't extracted (after "Couldn't extract {name}: ")
 #, machine
@@ -3596,6 +3939,14 @@
 #. Options → Remote → aria2 RPC: on, but it has no secret yet
 #, machine
 	It needs a secret first.	ആദ്യം ഒരു രഹസ്യം ആവശ്യമാണ്.
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: sharing pauses on metered connections (mobile data, a phone's hotspot, a Wi-Fi marked as metered)
+#, machine
+	It pauses on mobile data, hotspots and other metered connections.	മൊബൈൽ ഡാറ്റ, ഹോട്ട്‌സ്‌പോട്ടുകൾ, മറ്റ് മീറ്റർ ചെയ്ത കണക്ഷനുകൾ എന്നിവയിൽ ഇത് താൽക്കാലികമായി നിർത്തുന്നു.
+#. message or event log entry in the main window
+#. "Keep sharing?" window on a phone, a point: sharing happens on Wi-Fi only
+#, machine
+	It shares over Wi-Fi only, never over mobile data.	ഇത് Wi-Fi വഴി മാത്രമേ പങ്കിടൂ, മൊബൈൽ ഡാറ്റ വഴി ഒരിക്കലും പങ്കിടില്ല.
 #. text in the Options window
 #, machine
 	It shows no code now. Click Pair a device there first.	ഇപ്പോൾ ഇത് കോഡ് കാണിക്കുന്നില്ല. ആദ്യം അവിടെ ഉപകരണം ജോടിയാക്കുക എന്നതിൽ ക്ലിക്കുചെയ്യുക.
@@ -3603,6 +3954,19 @@
 #. why an archive wasn't extracted in place (after "Couldn't extract {name}: "); {folder} holds the files extracted so far
 #, machine
 	it stopped partway. The files extracted so far are in {folder}, the rest is still in the archive: Extract continues	ഇത് പാതിവഴിയിൽ നിന്നുപോയി. ഇതുവരെ എക്സ്ട്രാക്റ്റ് ചെയ്ത ഫയലുകൾ {folder} എന്ന ഫോൾഡറിലാണ്, ബാക്കിയുള്ളവ ഇപ്പോഴും ആർക്കൈവിലാണ്: എക്സ്ട്രാക്റ്റ് തുടരുന്നു
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: sharing stops by itself after the time set in Torrent settings; {time} = e.g. 1 hour(s) 15 min
+#. {time} = a time of day (keep the braces as they are)
+#, machine
+	It stops by itself after sharing for {time}.	{time} സമയം പങ്കിട്ട ശേഷം ഇത് സ്വയം നിർത്തും.
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: sharing stops by itself at the share ratio set in Torrent settings; {ratio} = e.g. 2.00 (sent ÷ downloaded)
+#, machine
+	It stops by itself at a share ratio of {ratio} (sent ÷ downloaded).	{ratio} (അയച്ചത് ÷ ഡൗൺലോഡ് ചെയ്തത്) എന്ന പങ്കിടൽ അനുപാതത്തിൽ ഇത് സ്വയം നിർത്തും.
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: sharing stops by itself at a share ratio of 1.00 (sent as much as downloaded)
+#, machine
+	It stops by itself once it has sent as much as you downloaded (a share ratio of 1.00).	നിങ്ങൾ ഡൗൺലോഡ് ചെയ്ത അത്രയും തന്നെ അയച്ചുകഴിഞ്ഞാൽ (1.00 എന്ന പങ്കിടൽ അനുപാതം) ഇത് സ്വയം നിർത്തും.
 #. text in the Add torrent window
 #. Torrent settings, under "Find peers on the local network"
 #, machine
@@ -3611,6 +3975,14 @@
 #. Send to device: why it was not sent: the device unpaired this computer
 #, machine
 	it unpaired this computer. Pair it again to send to it.	ഇത് ഈ കമ്പ്യൂട്ടർ ജോടിയാക്കിയിട്ടില്ല. ഇതിലേക്ക് അയയ്ക്കാൻ വീണ്ടും ജോടിയാക്കുക.
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: the upload limit set in Torrent settings; {speed} = e.g. 100 KB/sec
+#, machine
+	It uploads at most {speed}.	പരമാവധി {speed} വേഗതയിൽ ഇത് അപ്‌ലോഡ് ചെയ്യുന്നു.
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: MDM measures the connection's upload speed and lets torrents use at most half of it
+#, machine
+	It uses at most half of your upload speed, so browsing and calls stay fast.	ബ്രൗസിംഗും കോളുകളും വേഗതയുള്ളതായി തുടരുന്നതിന്, ഇത് നിങ്ങളുടെ അപ്‌ലോഡ് വേഗതയുടെ പകുതി മാത്രമേ ഉപയോഗിക്കൂ.
 #. text in extracting archives (a download's log, the Archive password window)
 #. why an archive wasn't extracted (after "Couldn't extract {name}: ")
 #, machine
@@ -3786,6 +4158,10 @@
 #. window title (the interface language)
 #, machine
 	Language	ഭാഷ
+#. text in settingsnames.rs
+#. Import settings: the subtitles' languages last chosen (codes such as en, de; "all" for every one)
+#, machine
+	Languages	ഭാഷകൾ
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -3801,6 +4177,10 @@
 #. text in the Batch download window; text in batchphone.rs
 #, machine
 	Last file:	അവസാന ഫയൽ:
+#. text in the Options window
+#. Options → General, after "Send crash reports automatically": a link to the GitHub issue the last automatic crash report was filed as; {number} is the issue's number
+#, machine
+	Last report: #{number}	അവസാന റിപ്പോർട്ട്: #{number}
 #. text in the Options window
 #. column title: when the device last reached MDM
 #, machine
@@ -3821,6 +4201,10 @@
 #. text in the Options window
 #, machine
 	Launch Mister Download Manager on startup	സിസ്റ്റം ആരംഭിക്കുമ്പോൾ Mister Download Manager പ്രവർത്തിപ്പിക്കുക
+#. text in phonefiletree.rs
+#. the phone's torrent files: a button that leaves out every file the search and the kind filter show
+#, machine
+	Leave these out	ഇവ ഒഴിവാക്കുക
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -3833,10 +4217,17 @@
 #. Options → Remote check box (off by default)
 #, machine
 	Let phones and computers on the local network control MDM	പ്രാദേശിക നെറ്റ്‌വർക്കിലെ ഫോണുകൾക്കും കമ്പ്യൂട്ടറുകൾക്കും MDM നിയന്ത്രിക്കാൻ അനുവദിക്കുക
+#. text in settingsnames.rs
+#, machine
+	Let web pages use aria2 RPC (AriaNg in a browser tab)	വെബ് പേജുകൾക്ക് aria2 RPC (ബ്രൗസർ ടാബിലെ AriaNg) ഉപയോഗിക്കാൻ അനുവദിക്കുക
 #. checkbox in the Options window
 #. Options → Remote → aria2 RPC check box: web pages of other sites may call it (AriaNg opened in a browser tab); they still need the secret
 #, machine
 	Let web pages use it (AriaNg in a browser tab)	വെബ് പേജുകൾക്ക് ഇത് ഉപയോഗിക്കാനുള്ള അനുമതി (ബ്രൗസർ ടാബിൽ AriaNg)
+#. text in settingsio.rs
+#. Import settings: what a changed setting does (remote control, aria2 RPC, incoming torrent connections)
+#, machine
+	Lets other programs or devices reach MDM	മറ്റ് പ്രോഗ്രാമുകളെയോ ഉപകരണങ്ങളെയോ MDM-ലേക്ക് കണക്റ്റുചെയ്യാൻ അനുവദിക്കുന്നു
 #. text in helpers.rs
 #. Video helpers: what the JavaScript runtime is for, after its name (yt-dlp is a program's name)
 #, machine
@@ -3867,6 +4258,9 @@
 #. checkbox in a dialog box
 #, machine
 	Limit all downloads together to	എല്ലാ ഡൗൺലോഡുകൾക്കും ഒരുമിച്ച് പരിധി നിശ്ചയിക്കുക
+#. text in settingsnames.rs
+#, machine
+	Limit for all downloads together	എല്ലാ ഡൗൺലോഡുകൾക്കും കൂടിയുള്ള പരിധി
 #. text in phoneoptions.rs
 #. the phone's Settings → Connection → Download limits: the switch that turns the limits below on
 #, machine
@@ -4160,10 +4554,27 @@
 #. Options → Remote → Pair a device: the remote control isn't listening (no network, port taken): the Remote page says why
 #, machine
 	MDM can't be reached on the network now: Options → Remote says why.	MDM-നെ ഇപ്പോൾ നെറ്റ്‌വർക്കിൽ എത്തിച്ചേരാൻ കഴിയില്ല: ഓപ്ഷനുകൾ → റിമോട്ട് എന്തുകൊണ്ടെന്ന് പറയുന്നു.
+#. text in startcheck.rs
+#. the helpers' folder window, at a start where MDM can't make or write its helpers' folder; {folder} = the folder's path
+#, machine
+	MDM can't save files in its helpers' folder ({folder}), so it can't download or update yt-dlp, ffmpeg and its other helpers there, and videos may not download. Check that your user may write there and that its drive has free space, then choose Check again.	MDM-ന് അതിന്റെ സഹായ പ്രോഗ്രാമുകളുടെ ഫോൾഡറിൽ ({folder}) ഫയലുകൾ സംരക്ഷിക്കാൻ കഴിയില്ല, അതിനാൽ yt-dlp, ffmpeg എന്നിവയും മറ്റ് സഹായ പ്രോഗ്രാമുകളും അവിടെ ഡൗൺലോഡ് ചെയ്യാനോ അപ്‌ഡേറ്റ് ചെയ്യാനോ സാധിക്കില്ല, ഒപ്പം വീഡിയോകൾ ഡൗൺലോഡ് ആകണമെന്നുമില്ല. നിങ്ങളുടെ ഉപയോക്താവിന് അവിടെ എഴുതാൻ അനുമതിയുണ്ടോയെന്നും ഡ്രൈവിൽ ആവശ്യത്തിന് സ്ഥലമുണ്ടോയെന്നും പരിശോധിക്കുക, തുടർന്ന് വീണ്ടും പരിശോധിക്കുക തിരഞ്ഞെടുക്കുക.
+#. text in moved.rs
+#. a notice when a download's folder can't be written (no permission, a read-only drive): the download goes on in another folder; {name} = the file's name, {folder} and {place} = folders' paths
+#. {name} = a file name (keep the braces as they are)
+#, machine
+	MDM can't save into {folder}, so {name} is downloading to {place} instead.	MDM-ന് {folder}-ലേക്ക് സംരക്ഷിക്കാൻ കഴിയില്ല, അതിനാൽ {name} പകരം {place}-ലേക്ക് ഡൗൺലോഡ് ചെയ്യുന്നു.
+#. text in moved.rs
+#. a start's notice: MDM's helpers' folder can't be written, so its helper programs are kept in another folder; nothing is wrong otherwise; {folder} and {place} = folders' paths
+#, machine
+	MDM can't write to its helpers' folder ({folder}), so it keeps yt-dlp, ffmpeg and its other helpers in {place} instead. Everything works as before, and MDM goes back to its own folder once it can write there again.	MDM-ന് അതിന്റെ സഹായ പ്രോഗ്രാമുകളുടെ ഫോൾഡറിലേക്ക് ({folder}) എഴുതാൻ കഴിയില്ല, അതിനാൽ ഇത് yt-dlp, ffmpeg എന്നിവയും മറ്റ് സഹായ പ്രോഗ്രാമുകളും പകരം {place}-ൽ സൂക്ഷിക്കുന്നു. എല്ലാം മുമ്പത്തെപ്പോലെ പ്രവർത്തിക്കുന്നു, വീണ്ടും അവിടെ എഴുതാൻ കഴിയുമ്പോൾ MDM സ്വന്തം ഫോൾഡറിലേക്ക് മടങ്ങും.
 #. text in remote.rs
 #. remote control page (on a phone): the address typed isn't one MDM downloads (not http, https, ftp or magnet)
 #, machine
 	MDM cannot download this address.	MDM-ന് ഈ വിലാസം ഡൗൺലോഡ് ചെയ്യാൻ കഴിയില്ല.
+#. text in startcheck.rs
+#. added under the text of the window that says what MDM found missing at its start, when Check again found it still missing
+#, machine
+	MDM checked again: it is still so.	MDM വീണ്ടും പരിശോധിച്ചു: സ്ഥിതി ഇപ്പോഴും അങ്ങനെ തന്നെയാണ്.
 #. text in remote.rs
 #. remote control page (on a phone): adding a download failed
 #, machine
@@ -4189,6 +4600,10 @@
 #. the phone's Helpers: what the page is about
 #, machine
 	MDM downloads its own copies of these programs, checked against their publishers' signatures, and keeps them up to date.	MDM ഈ പ്രോഗ്രാമുകളുടെ സ്വന്തം പകർപ്പുകൾ ഡൗൺലോഡ് ചെയ്യുകയും, അവയുടെ പ്രസാധകരുടെ ഒപ്പുകൾക്കെതിരെ പരിശോധിക്കുകയും, അവ അപ്‌ഡേറ്റ് ആയി നിലനിർത്തുകയും ചെയ്യുന്നു.
+#. text in startcheck.rs
+#. the helpers' folder window, at a start where the system names no folder for MDM's data (the user's application data)
+#, machine
+	MDM found no folder for its data (your user folder's application data), so it has nowhere to keep yt-dlp, ffmpeg and its other helpers, and videos won't download. Check that your user folder is there and can be written to, then choose Check again.	MDM-ന് അതിന്റെ ഡാറ്റയ്ക്കുള്ള ഫോൾഡർ (നിങ്ങളുടെ ഉപയോക്തൃ ഫോൾഡറിന്റെ ആപ്ലിക്കേഷൻ ഡാറ്റ) കണ്ടെത്താനായില്ല, അതിനാൽ yt-dlp, ffmpeg എന്നിവയും മറ്റ് സഹായ പ്രോഗ്രാമുകളും സൂക്ഷിക്കാൻ ഇടമില്ല, വീഡിയോകൾ ഡൗൺലോഡ് ആകുകയുമില്ല. നിങ്ങളുടെ ഉപയോക്തൃ ഫോൾഡർ ഉണ്ടെന്നും അതിലേക്ക് എഴുതാൻ കഴിയുമെന്നും ഉറപ്പാക്കുക, തുടർന്ന് വീണ്ടും പരിശോധിക്കുക തിരഞ്ഞെടുക്കുക.
 #. text in helpers.rs
 #. Video helpers: MDM can't download this helper on this Windows (ffmpeg on 32-bit Windows); "Use another program" is the button below
 #, machine
@@ -4209,6 +4624,14 @@
 #. {site} = a web site's name such as "example.com" (keep the braces as they are)
 #, machine
 	MDM's browser isn't signed in to {site} yet. Sign in there, then tap Signed in, try again.	MDM-ന്റെ ബ്രൗസറിൽ {site} എന്ന സൈറ്റിൽ ഇതുവരെ സൈൻ ഇൻ ചെയ്തിട്ടില്ല. അവിടെ സൈൻ ഇൻ ചെയ്യുക, തുടർന്ന് സൈൻ ഇൻ ചെയ്തു, വീണ്ടും ശ്രമിക്കുക ടാപ്പ് ചെയ്യുക.
+#. text in settingsnames.rs
+#. Import settings: the public trackers' list MDM uses when none is typed
+#, machine
+	MDM's default list	MDM-ന്റെ സ്ഥിരസ്ഥിതി ലിസ്റ്റ്
+#. text in startcheck.rs
+#. the helpers' folder window (Linux, macOS), at a start where the folder is on a drive mounted "noexec" (keep the word): no program can run from it; {folder} = the folder's path; MDM_DATA_DIR = keep the name
+#, machine
+	MDM's helpers' folder ({folder}) is on a drive that doesn't let programs run (mounted noexec), so yt-dlp, ffmpeg and MDM's other helpers can't start, and videos won't download. Mount the drive without noexec, or start MDM with its data folder on another drive (MDM_DATA_DIR), then choose Check again.	MDM-ന്റെ സഹായ പ്രോഗ്രാമുകളുടെ ഫോൾഡർ ({folder}) പ്രോഗ്രാമുകൾ പ്രവർത്തിക്കാൻ അനുവദിക്കാത്ത ഒരു ഡ്രൈവിലാണ് (noexec ആയി മൗണ്ട് ചെയ്‌തത്), അതിനാൽ yt-dlp, ffmpeg എന്നിവയും MDM-ന്റെ മറ്റ് സഹായ പ്രോഗ്രാമുകളും ആരംഭിക്കാൻ കഴിയില്ല, വീഡിയോകൾ ഡൗൺലോഡ് ആകുകയുമില്ല. noexec ഇല്ലാതെ ഡ്രൈവ് മൗണ്ട് ചെയ്യുക, അല്ലെങ്കിൽ മറ്റൊരു ഡ്രൈവിൽ ഡാറ്റാ ഫോൾഡർ നൽകി MDM ആരംഭിക്കുക (MDM_DATA_DIR), തുടർന്ന് വീണ്ടും പരിശോധിക്കുക തിരഞ്ഞെടുക്കുക.
 #. text in errors.rs
 #. error installing ffmpeg: the list of builds MDM accepts couldn't be read; {detail} = the technical detail, in English
 #, machine
@@ -4251,10 +4674,43 @@
 #. error installing Mesa's software renderer: the list of builds MDM accepts doesn't carry MDM's own signature
 #, machine
 	MDM's list of checked software renderers isn't signed by MDM's key, so nothing was installed	MDM-ന്റെ അംഗീകരിച്ച സോഫ്റ്റ്‌വെയർ റെൻഡററുകളുടെ ലിസ്റ്റിൽ MDM-ന്റെ കീ ഉപയോഗിച്ചുള്ള ഒപ്പില്ല, അതിനാൽ ഒന്നും ഇൻസ്റ്റാൾ ചെയ്തില്ല
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts couldn't be read; {detail} = the technical detail, in English
+#, machine
+	MDM's list of checked yt-dlp builds can't be read ({detail})	പരിശോധിച്ച yt-dlp ബിൽഡുകളുടെ MDM ലിസ്റ്റ് വായിക്കാനായില്ല ({detail})
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: MDM installs only the Windows 7 builds named in a list it publishes, signed with its key, and that list couldn't be downloaded; {error} = why
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	MDM's list of checked yt-dlp builds could not be downloaded: {error}	പരിശോധിച്ച yt-dlp ബിൽഡുകളുടെ MDM ലിസ്റ്റ് ഡൗൺലോഡ് ചെയ്യാനായില്ല: {error}
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts has none for this computer's processor
+#, machine
+	MDM's list of checked yt-dlp builds has none for this computer	പരിശോധിച്ച yt-dlp ബിൽഡുകളുടെ MDM ലിസ്റ്റിൽ ഈ കമ്പ്യൂട്ടറിന് അനുയോജ്യമായവ ഒന്നുമില്ല
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts is older than one this copy of MDM already used (it never goes back to an older list)
+#, machine
+	MDM's list of checked yt-dlp builds is older than one already used, so yt-dlp wasn't installed	പരിശോധിച്ച yt-dlp ബിൽഡുകളുടെ MDM ലിസ്റ്റ് ഇതിനകം ഉപയോഗിച്ചതിനേക്കാൾ പഴയതാണ്, അതിനാൽ yt-dlp ഇൻസ്റ്റാൾ ചെയ്തില്ല
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts doesn't carry MDM's own signature
+#, machine
+	MDM's list of checked yt-dlp builds isn't signed by MDM's key, so yt-dlp wasn't installed	പരിശോധിച്ച yt-dlp ബിൽഡുകളുടെ MDM-ന്റെ ലിസ്റ്റിൽ MDM-ന്റെ കീ ഉപയോഗിച്ച് ഒപ്പിട്ടിട്ടില്ല, അതിനാൽ yt-dlp ഇൻസ്റ്റാൾ ചെയ്തില്ല
 #. text in phoneoptions.rs
 #. the phone's Settings → Connection: no User-Agent of the user's own is set (MDM's own is sent)
 #, machine
 	MDM's own	MDM-ന്റെ സ്വന്തം
+#. text in the Add torrent window
+#. Torrent settings, under "Use at most half of my upload speed": nothing measured yet; MDM measures for 30 seconds the first time sharing starts on a network
+#, machine
+	Measured for 30 seconds the first time a torrent shares on each network.	ഓരോ നെറ്റ്‌വർക്കിലും ആദ്യമായി ടോറന്റ് പങ്കിടൽ ആരംഭിക്കുമ്പോൾ 30 സെക്കൻഡ് നേരത്തേക്ക് അളക്കുന്നു.
+#. text in the Add torrent window
+#. Torrent settings, under "Use at most half of my upload speed": the measure was held back by the upload limit above, which applies; {speed} = e.g. 100 KB/sec
+#, machine
+	Measured {speed}, held back by your limit above: your limit applies.	{speed} എന്ന് അളന്നു, മുകളിലെ നിങ്ങളുടെ പരിധി ബാധകമായതിനാൽ അത് നിയന്ത്രിക്കപ്പെട്ടു: നിങ്ങളുടെ പരിധി ബാധകമാണ്.
+#. text in the Add torrent window
+#. Torrent settings, under "Use at most half of my upload speed": {speed} = the upload speed measured last (e.g. 2.4 MB/sec), {cap} = half of it (e.g. 1.2 MB/sec)
+#, machine
+	Measured: {speed}. Torrents upload at most {cap}.	അളന്നത്: {speed}. ടോറന്റുകൾ പരമാവധി {cap} അപ്‌ലോഡ് ചെയ്യുന്നു.
 #. text in whereis.rs
 #. how far a download's server is, by its round trip (60 to 150 ms)
 #, machine
@@ -4528,6 +4984,10 @@
 #. RSS feeds window, Download rules: words that make the rule skip an article
 #, machine
 	Must not contain:	ഉൾക്കൊള്ളാൻ പാടില്ലാത്തവ:
+#. text in settingsnames.rs
+#. Import settings: Options → Regional: dates and times written the way chosen below
+#, machine
+	My own way	സ്വന്തം രീതി
 #. option (radio button) in the Options window
 #, machine
 	My own way:	എൻ്റെ സ്വന്തം രീതി:
@@ -4586,6 +5046,10 @@
 #. Link grabber, a link's status: a Google Drive folder that isn't shared with everyone needs the browser's Google sign-in. The sentence is the cell's hover tip
 #, machine
 	Needs a sign-in	സൈൻ ഇൻ ആവശ്യമാണ്
+#. text in winupdate.rs
+#. Helpers, yt-dlp's row on Windows 7 (one line): yt-dlp can't start without a Windows update this computer lacks; {kb} = its number (KB3063858)
+#, machine
+	Needs Microsoft's update {kb} first	ആദ്യം Microsoft-ന്റെ {kb} അപ്‌ഡേറ്റ് ആവശ്യമാണ്
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -4598,16 +5062,27 @@
 #. the phone's Settings → Connection: the section of the User-Agent, the DNS, the proxy, the sites' logins and rules, the accounts
 #, machine
 	Network	നെറ്റ്‌വർക്ക്
+#. text in settingsnames.rs
+#, machine
+	Network adapter	നെറ്റ്‌വർക്ക് അഡാപ്റ്റർ
 #. text in the Options window
 #, machine
 	Network adapter:	നെറ്റ്‌വർക്ക് അഡാപ്റ്റർ:
 #. text in errors.rs
 #, machine
 	network error	നെറ്റ്‌വർക്ക് പിശക്
+#. text in settingsio.rs
+#. Import settings: the new value names a folder on another computer (\\\\server\\share); it isn't looked at before Apply, as looking would reach that computer. {path} is the first one
+#, machine
+	Network path, not checked: {path}	നെറ്റ്‌വർക്ക് പാത്ത്, പരിശോധിച്ചിട്ടില്ല: {path}
 #. text in the Add torrent window
 #. Own trackers: under the box
 #, machine
 	Never added to private torrents. Existing torrents stay as they are.	സ്വകാര്യ ടോറന്റുകളിലേക്ക് ഒരിക്കലും ചേർക്കില്ല. നിലവിലുള്ള ടോറന്റുകൾ അതുപോലെ നിലനിൽക്കും.
+#. text in settingsio.rs
+#. Options → Export / Import settings (and the phone's page): what the exported settings never hold
+#, machine
+	Never included: passwords and sign-ins (they stay in the system's keychain), addresses that carry a sign-in or a private key, the download list, and what belongs to this computer, such as window positions and trusted certificates.	ഒരിക്കലും ഉൾപ്പെടുത്താത്തവ: പാസ്‌വേഡുകളും സൈൻ-ഇന്നുകളും (അവ സിസ്റ്റത്തിന്റെ കീചെയിനിൽ തുടരും), സൈൻ-ഇൻ അല്ലെങ്കിൽ ഒരു സ്വകാര്യ കീ ഉള്ള വിലാസങ്ങൾ, ഡൗൺലോഡ് ലിസ്റ്റ്, കൂടാതെ വിൻഡോ സ്ഥാനങ്ങളും വിശ്വസനീയമായ സർട്ടിഫിക്കറ്റുകളും പോലുള്ള ഈ കമ്പ്യൂട്ടറിന്റേതായ കാര്യങ്ങൾ.
 #. text in the Options window
 #, machine
 	Never show it on these sites:	ഈ സൈറ്റുകളിൽ ഇത് ഒരിക്കലും കാണിക്കരുത്:
@@ -4675,6 +5150,10 @@
 #. button of the first start's setup window: the next step
 #, machine
 	Next	അടുത്തത്
+#. text in settingsnames.rs
+#. Import settings: Options → Connection → DNS settings: the NextDNS configuration's ID
+#, machine
+	NextDNS ID	NextDNS ID
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -4740,6 +5219,10 @@
 #. tooltip on the Scheduler's weekdays when none is ticked
 #, machine
 	No day is ticked: the queue will not start	ദിവസങ്ങളൊന്നും തിരഞ്ഞെടുത്തിട്ടില്ല: ക്യൂ ആരംഭിക്കില്ല
+#. text in a dialog box
+#. the Turn off computer window, once every download running has finished (or failed, or was stopped): the countdown follows
+#, machine
+	No download is running any more.	ഡൗൺലോഡുകളൊന്നും ഇപ്പോൾ പ്രവർത്തിക്കുന്നില്ല.
 #. message or event log entry in the main window
 #, machine
 	No download links were found in the clipboard. Copy a text with http, https, ftp or magnet links in it, and try again.	ക്ലിപ്പ്ബോർഡിൽ ഡൗൺലോഡ് ലിങ്കുകളൊന്നും കണ്ടെത്തിയില്ല. http, https, ftp അല്ലെങ്കിൽ മാഗ്നറ്റ് ലിങ്കുകളുള്ള ഒരു ടെക്സ്റ്റ് പകർത്തി വീണ്ടും ശ്രമിക്കുക.
@@ -4791,6 +5274,10 @@
 #. Scheduler → Files in the queue: the title in the empty list
 #, machine
 	No files in this queue	ഈ ക്യൂവിൽ ഫയലുകളൊന്നും ഇല്ല
+#. text in phonefiletree.rs
+#. the phone's torrent files: the search and the kind filter show no file
+#, machine
+	No files match	ഫയലുകളൊന്നും പൊരുത്തപ്പെടുന്നില്ല
 #. text in a dialog box
 #, machine
 	No folders yet	ഫോൾഡറുകളൊന്നും ഇതുവരെയില്ല
@@ -4833,6 +5320,10 @@
 #, machine
 	No matches	പൊരുത്തങ്ങളൊന്നുമില്ല
 #. message or event log entry in the main window
+#. message when Delete Missing finds no finished download whose file is gone
+#, machine
+	No missing downloads found.	കാണാതായ ഡൗൺലോഡുകളൊന്നും കണ്ടെത്തിയില്ല.
+#. message or event log entry in the main window
 #. a video's or gallery's log: MDM looked for a newer yt-dlp (or gallery-dl) and the one it has is the newest; {name} = its name
 #. {name} = a file name (keep the braces as they are)
 #, machine
@@ -4855,6 +5346,9 @@
 #. a download's Connection settings → Proxy: straight to the server, no proxy
 #, machine
 	No proxy	പ്രോക്സി ഇല്ല
+#. text in settingsnames.rs
+#, machine
+	No proxy for video sites either	വീഡിയോ സൈറ്റുകൾക്കും പ്രോക്സി വേണ്ട
 #. text in the Options window; text in phoneoptions.rs
 #, machine
 	No proxy/socks	പ്രോക്സി/SOCKS ഇല്ല
@@ -4895,6 +5389,10 @@
 #. message or event log entry in the main window
 #, machine
 	No web addresses were found in {file}.	{file} എന്നതിൽ വെബ് വിലാസങ്ങളൊന്നും കണ്ടെത്തിയില്ല.
+#. message or event log entry in the main window
+#. "Keep sharing?" window: the button that stops sharing finished torrents
+#, machine
+	No, don't share	വേണ്ട, പങ്കിടേണ്ട
 #. item in the Categories tree in phonetorrent.rs
 #, machine
 	no-trackers	ട്രാക്കറുകളില്ല
@@ -4973,9 +5471,17 @@
 #. Link grabber, a link's status: a Hugging Face repository or folder, or a GitHub release or tag, that isn't there. The sentence is the cell's hover tip
 #, machine
 	Not found	കണ്ടെത്തിയില്ല
+#. text in settingsio.rs
+#. Import settings: the new value names a folder or file that this computer doesn't have; {path} is the first one. Applied all the same
+#, machine
+	Not found on this computer: {path}	ഈ കമ്പ്യൂട്ടറിൽ കണ്ടെത്താനായില്ല: {path}
 #. value in a column's filter list in the download list
 #, machine
 	Not in a queue	ഒരു ക്യൂവിലുമില്ല
+#. text in settingsio.rs
+#. Import settings: an entry of a list setting (a site rule, a tracker, a category) that the list doesn't have (before the import, or after it)
+#, machine
+	Not in the list	പട്ടികയിൽ ഉൾപ്പെടാത്തവ
 #. text in helpersphone.rs
 #. the phone's Helpers: a helper isn't on the phone
 #, machine
@@ -5033,6 +5539,10 @@
 #. Allowed certificates table: short reason label
 #, machine
 	Not yet valid	ഇതുവരെ സാധുവല്ല
+#. text in the Options window
+#. column title: Import settings: what to know about a change (a folder not found here)
+#, machine
+	Note	കുറിപ്പ്
 #. text in a dialog box
 #. \\n starts a new line: break lines where they fit the translation
 #, machine
@@ -5074,6 +5584,14 @@
 #. text in the Scheduler window
 #, machine
 	November	നവംബർ
+#. text in the Options window
+#. column title: Import settings: the setting's value now
+#, machine
+	Now	ഇപ്പോൾ
+#. text in phonesettings.rs
+#. the phone's Import settings, under the value a setting gets: its value before
+#, machine
+	Now: {value}	ഇപ്പോൾ: {value}
 #. text in the Options window; text in phoneoptions.rs
 #, machine
 	Number	നമ്പർ
@@ -5136,6 +5654,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Oman	ഒമാൻ
+#. text in settingsnames.rs
+#. Import settings: an on/off setting's value: on
+#, machine
+	On	ഓൺ
 #. text in the Options window
 #. Options → Remote → aria2 RPC: on; {address} = the address programs are given (http://127.0.0.1:6800/jsonrpc)
 #, machine
@@ -5144,6 +5666,9 @@
 #. the Scheduler, under "Wake the computer to run this queue" (Windows): its power option "Allow wake timers" is off, on battery
 #, machine
 	On battery, Windows' power options don't allow wake timers	ബാറ്ററിയിൽ പ്രവർത്തിക്കുമ്പോൾ, Windows-ന്റെ പവർ ഓപ്ഷനുകൾ വേക്ക് ടൈമറുകൾ അനുവദിക്കുന്നില്ല
+#. text in settingsnames.rs
+#, machine
+	On Double click	ഡബിൾ ക്ലിക്കിൽ
 #. text in a download's progress window
 #, machine
 	on download stop/resume	ഡൗൺലോഡ് നിർത്തുക/പുനരാരംഭിക്കുക
@@ -5190,6 +5715,13 @@
 #. text in the Options window
 #, machine
 	One address per line; * stands for any text: example.com/private/*	ഓരോ വരിയിലും ഒരു വിലാസം; * എന്നത് ഏതൊരു ടെക്‌സ്‌റ്റിനെയും സൂചിപ്പിക്കുന്നു: example.com/private/*
+#. text in phonefiletree.rs
+#. the phone's torrent files: said when an action would leave no file chosen; a torrent already added downloads one file at least; {file} is the file kept
+#, machine
+	One file stays chosen: {file}	ഒരു ഫയൽ തിരഞ്ഞെടുത്തതായി തുടരുന്നു: {file}
+#. text in settingsnames.rs
+#, machine
+	One folder for every download	ഓരോ ഡൗൺലോഡിനും ഒരു ഫോൾഡർ
 #. text in the Options window
 #. Archive passwords window: how the list is used
 #, machine
@@ -5335,6 +5867,9 @@
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Open the selected download's menu	തിരഞ്ഞെടുത്ത ഡൗൺലോഡിന്റെ മെനു തുറക്കുക
+#. text in settingsnames.rs
+#, machine
+	Open the torrent port on the router	റൂട്ടറിൽ ടോറന്റ് പോർട്ട് തുറക്കുക
 #. message or event log entry in the main window; text in the Add torrent window; text in torrentphone.rs
 #, machine
 	Open torrent file	ടോറന്റ് ഫയൽ തുറക്കുക
@@ -5381,6 +5916,10 @@
 #. text in the Options window; text in phoneoptions.rs
 #, machine
 	Other	മറ്റുള്ളവ
+#. text in the Options window; text in phonesettings.rs
+#. Import settings: heading over the rest of the changes
+#, machine
+	Other settings	മറ്റ് ക്രമീകരണങ്ങൾ
 #. text in the Add torrent window
 #. Own trackers window title
 #, machine
@@ -5493,6 +6032,10 @@
 #. the phone's Add a link sheet, under the address until a link is in it
 #, machine
 	Paste or type a link: its file shows here	ഒരു ലിങ്ക് ഒട്ടിക്കുക അല്ലെങ്കിൽ ടൈപ്പ് ചെയ്യുക: അതിന്റെ ഫയൽ ഇവിടെ കാണിക്കും
+#. text in settingsio.rs
+#. button (and the phone's row): Options → Export / Import settings: reads settings copied as text from the clipboard, then shows what they change
+#, machine
+	Paste text	ടെക്സ്റ്റ് ഒട്ടിക്കുക
 #. text in the Checksum window
 #. why Verify / OK is greyed in Verify checksum
 #, machine
@@ -5515,6 +6058,10 @@
 #. the phone's summary card: a button that pauses every running download
 #, machine
 	Pause all	എല്ലാം താൽക്കാലികമായി നിർത്തുക
+#. text in the Add torrent window
+#. Torrent settings, under "Keep sharing": sharing pauses while the internet connection is metered (mobile data, a phone's hotspot, a Wi-Fi marked as metered)
+#, machine
+	Pause sharing on metered connections (mobile data, hotspots)	മീറ്റർ ചെയ്‌ത കണക്ഷനുകളിൽ പങ്കിടൽ താൽക്കാലികമായി നിർത്തുക (മൊബൈൽ ഡാറ്റ, ഹോട്ട്‌സ്‌പോട്ടുകൾ)
 #. text in the download list (sizes, speeds, status)
 #. tooltip of the greyed Move button in File Properties
 #, machine
@@ -5533,10 +6080,14 @@
 #. a download's status (state it is in, not a command): stopped for now
 #, machine
 	Paused	താൽക്കാലികമായി നിർത്തി
-#. message or event log entry in the main window
-#. the phone's empty Unfinished filter: under its title
+#. text in torrent downloads
+#. a finished torrent's status in the list: its sharing (uploading to others) is paused because the internet connection is metered (mobile data, a hotspot). Very short, about 16 letters: the Status column is narrow and cuts longer text
 #, machine
-	Paused and waiting downloads show here.	താൽക്കാലികമായി നിർത്തിയതും കാത്തിരിക്കുന്നതുമായ ഡൗൺലോഡുകൾ ഇവിടെ കാണിക്കും.
+	Paused (metered)	നിർത്തി (പരിമിത ഡാറ്റ)
+#. text in torrent downloads
+#. a finished torrent's sharing in its progress window: paused because the connection is metered (mobile data, a hotspot)
+#, machine
+	Paused while the connection is metered	കണക്ഷൻ മീറ്റർ ചെയ്‌തതായതിനാൽ താൽക്കാലികമായി നിർത്തി
 #. text in phonetorrent.rs; text in a download's progress window
 #. tab title: the other computers sharing the torrent
 #, machine
@@ -5559,6 +6110,13 @@
 #. a country's name (where a download's server is)
 #, machine
 	Philippines	ഫിലിപ്പീൻസ്
+#. text in settingsnames.rs
+#, machine
+	Phone: delete the finished files too	ഫോൺ: പൂർത്തിയായ ഫയലുകളും ഇല്ലാതാക്കുക
+#. text in phonefiletree.rs
+#. the phone's torrent files: a filter chip that shows only picture files (photos, covers)
+#, machine
+	Pictures	ചിത്രങ്ങൾ
 #. text in a download's progress window
 #. tab title: the parts the torrent is made of
 #, machine
@@ -5567,6 +6125,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Pitcairn	പിറ്റ്കെയർൻ
+#. text in settingsnames.rs
+#. Import settings: DNS settings: ordinary DNS, neither over TLS nor over HTTPS
+#, machine
+	Plain DNS	പ്ലെയിൻ DNS
 #. text in the settings
 #. a way of asking a DNS, in its name in messages: "Cloudflare (plain DNS)"
 #, machine
@@ -5599,6 +6161,10 @@
 #. Torrent settings: the port to listen on (empty: any)
 #, machine
 	Port:	പോർട്ട്:
+#. text in moved.rs
+#. title of the window that says a portable copy can't write to its own data folder
+#, machine
+	Portable copy	പോർട്ടബിൾ പകർപ്പ്
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -5623,6 +6189,10 @@
 #. tooltip of the greyed Preview button in Download File Info
 #, machine
 	Preview isn't available yet	പ്രിവ്യൂ ഇതുവരെ ലഭ്യമല്ല
+#. text in settingsnames.rs
+#. Import settings: View → Preview pane, shown or not
+#, machine
+	Preview pane	പ്രിവ്യൂ പാളി
 #. text in phonebrowser.rs
 #. the phone's browser: a button, the match before
 #, machine
@@ -5683,6 +6253,28 @@
 #. page title in the Options window
 #, machine
 	Proxy / socks configuration	പ്രോക്സി / SOCKS കോൺഫിഗറേഷൻ
+#. text in settingsnames.rs
+#, machine
+	Proxy configuration script	പ്രോക്സി കോൺഫിഗറേഷൻ സ്ക്രിപ്റ്റ്
+#. text in settingsnames.rs
+#. Import settings: Options → Proxy / Socks: the proxy is used for ftp:// addresses
+#, machine
+	Proxy for FTP	FTP-യ്ക്കുള്ള പ്രോക്സി
+#. text in settingsnames.rs
+#. Import settings: Options → Proxy / Socks: the proxy is used for http:// addresses
+#, machine
+	Proxy for HTTP	HTTP-യ്ക്കുള്ള പ്രോക്സി
+#. text in settingsnames.rs
+#. Import settings: Options → Proxy / Socks: the proxy is used for https:// addresses
+#, machine
+	Proxy for HTTPS	HTTPS-നുള്ള പ്രോക്സി
+#. text in settingsnames.rs
+#, machine
+	Proxy from the browser	ബ്രൗസറിൽ നിന്നുള്ള പ്രോക്സി
+#. text in settingsnames.rs
+#. Import settings: Options → Proxy / Socks: the proxy server's port
+#, machine
+	Proxy port	പ്രോക്സി പോർട്ട്
 #. text in phoneoptions.rs
 #. the phone's Settings → Proxy / Socks: the manual proxy's address and port (and its login)
 #, machine
@@ -5694,6 +6286,14 @@
 #. label in the Options window
 #, machine
 	Proxy server address	പ്രോക്സി സെർവർ വിലാസം
+#. text in settingsnames.rs
+#. Import settings: Options → Proxy / Socks: HTTP, SOCKS4 or SOCKS5
+#, machine
+	Proxy type	പ്രോക്സി തരം
+#. text in settingsnames.rs
+#. Import settings: Options → Proxy / Socks: the user name the proxy is signed in to with (never its password)
+#, machine
+	Proxy user name	പ്രോക്സി ഉപയോക്തൃനാമം
 #. text in requestedit.rs
 #. Site rule: label before the proxy's user name (its login), under the proxy's address
 #, machine
@@ -5706,6 +6306,9 @@
 #. Torrent settings on a phone: the row of the public tracker list's address
 #, machine
 	Public tracker list	പൊതു ട്രാക്കർ ലിസ്റ്റ്
+#. text in settingsnames.rs
+#, machine
+	Public trackers list	പബ്ലിക് ട്രാക്കർമാരുടെ ലിസ്റ്റ്
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -5714,6 +6317,10 @@
 #. why Batch download's OK is greyed
 #, machine
 	Put a * in the address where the numbers or letters go	നമ്പറുകളോ അക്ഷരങ്ങളോ വരുന്ന വിലാസത്തിൽ ഒരു * ഇടുക
+#. text in settingsnames.rs
+#. Import settings: subtitles put into the video file instead of beside it
+#, machine
+	Put into the video file	വീഡിയോ ഫയലിൽ ഉൾപ്പെടുത്തുക
 #. text in phonesettings.rs; text in the Download video window; text in videophone.rs
 #. checkbox in Download video: the picture the site shows for the video (its thumbnail) goes into an audio-only download (MP3, M4A, Opus, FLAC) as its cover, which music players show
 #, machine
@@ -5758,6 +6365,10 @@
 #. choice in Download video's Part: cut where the video has a keyframe, the streams copied as they are (fast; it may start a little before From)
 #, machine
 	Quick cut, at keyframes	കീഫ്രെയിമുകളിൽ വേഗത്തിലുള്ള കട്ട്
+#. text in helpers.rs
+#. Helpers, Windows 7: no JavaScript runtime yet; MDM's yt-dlp for Windows 7 brings QuickJS (a program's name) with it
+#, machine
+	QuickJS comes with MDM's yt-dlp for Windows 7	Windows 7-നായുള്ള MDM-ന്റെ yt-dlp-യ്‌ക്കൊപ്പം QuickJS ലഭ്യമാണ്
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites: a note under the choices
 #, machine
@@ -5784,6 +6395,11 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Reading {file}...	ഫയൽ {file} വായിക്കുന്നു...
+#. text in the Options window; text in phonesettings.rs
+#. Options → Export / Import settings: an import is being read
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Reading...	വായിക്കുന്നു...
 #. text in helpers.rs
 #, machine
 	Reads a page and lists every quality the site offers, up to 4K, from YouTube, Vimeo and over a thousand other sites.	ഒരു പേജ് വായിക്കുകയും YouTube, Vimeo, ആയിരത്തിലധികം മറ്റ് സൈറ്റുകൾ എന്നിവയിൽ നിന്ന് 4K വരെ സൈറ്റ് വാഗ്ദാനം ചെയ്യുന്ന എല്ലാ ഗുണനിലവാരവും ലിസ്റ്റ് ചെയ്യുകയും ചെയ്യുന്നു.
@@ -5873,6 +6489,12 @@
 #. Options page title: control MDM from a phone or another computer on the local network
 #, machine
 	Remote control	വിദൂര നിയന്ത്രണം
+#. text in settingsnames.rs
+#, machine
+	Remote control address	റിമോട്ട് കൺട്രോൾ വിലാസം
+#. text in settingsnames.rs
+#, machine
+	Remote control port	റിമോട്ട് കൺട്രോൾ പോർട്ട്
 #. button in the Options window; text in phoneoptions.rs; text in remote.rs; button in rssdlg.rs
 #. verb: remove the item
 #. remote control page (on a phone): button: remove a download from the list
@@ -5930,6 +6552,10 @@
 #. the phone's Help page: under Report a problem
 #, machine
 	Report a problem	ഒരു പ്രശ്നം റിപ്പോർട്ട് ചെയ്യുക
+#. text in crashui.rs
+#. crash report window: the automatic report was filed on GitHub as this issue; {number} is the issue's number
+#, machine
+	Reported: #{number}.	റിപ്പോർട്ട് ചെയ്തു: #{number}.
 #. text in a download's Properties window
 #. a download's Connection settings on a phone: the title of the form of one request header
 #, machine
@@ -6021,6 +6647,10 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	Running · {n}	പ്രവർത്തിക്കുന്നു · {n}
+#. text in settingsio.rs
+#. Import settings: what a changed setting does (the 7-Zip program, yt-dlp's own config file)
+#, machine
+	Runs a program	ഒരു പ്രോഗ്രാം പ്രവർത്തിപ്പിക്കുന്നു
 #. text in batchphone.rs
 #. the phone's Batch download: the row choosing what the asterisk runs through (numbers or letters)
 #, machine
@@ -6140,6 +6770,14 @@
 #. label before the folder the torrent is saved in
 #, machine
 	Saved in	സംരക്ഷിച്ച സ്ഥലം
+#. text in moved.rs
+#. title of the window that says a download went to another folder than its own
+#, machine
+	Saved to another folder	മറ്റൊരു ഫോൾഡറിലേക്ക് സംരക്ഷിച്ചു
+#. text in settingsio.rs
+#. Options → Export / Import settings: Export to a file saved them; {file} is the file's name
+#, machine
+	Saved to {file}.	{file} എന്നതിലേക്ക് സംരക്ഷിച്ചു.
 #. text in a download's progress window
 #. a live stream's status: stopped, and what was recorded being made into the video file kept
 #. the trailing ... means it is still going on: keep it
@@ -6168,6 +6806,14 @@
 #. the phone's browser's settings: the search engine
 #, machine
 	Search engine	തിരയൽ എഞ്ചിൻ
+#. text in phonefiletree.rs
+#. the phone's torrent files: the hint in the search box over the list of files
+#, machine
+	Search files	ഫയലുകൾ തിരയുക
+#. text in phonebrowser.rs
+#. the phone's browser: the address bar's hint
+#, machine
+	Search or type an address	തിരയുക അല്ലെങ്കിൽ ഒരു വിലാസം ടൈപ്പ് ചെയ്യുക
 #. text in langpick.rs
 #, machine
 	Search:	തിരയുക:
@@ -6182,6 +6828,14 @@
 #. window title when a server's HTTPS certificate is refused
 #, machine
 	Security Alert	സുരക്ഷാ മുന്നറിയിപ്പ്
+#. text in crashui.rs
+#. crash report window link: back from what an automatic report sends to the whole report
+#, machine
+	See the report	റിപ്പോർട്ട് കാണുക
+#. text in crashui.rs
+#. crash report window link: shows exactly the data an automatic crash report sends
+#, machine
+	See what's sent	അയയ്ക്കുന്ന വിവരങ്ങൾ കാണുക
 #. text in preview.rs
 #. the preview pane when no download is selected, under its title
 #, machine
@@ -6218,15 +6872,35 @@
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Select the previous / next download	മുമ്പത്തെ / അടുത്ത ഡൗൺലോഡ് തിരഞ്ഞെടുക്കുക
+#. text in phonefiletree.rs
+#. the phone's torrent files: a button that chooses every file the search and the kind filter show
+#, machine
+	Select these	ഇവ തിരഞ്ഞെടുക്കുക
 #. text in the Add torrent window; text in torrentphone.rs
 #. the files chosen: {files} = "3 files", {size} = their total size
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
 	Selected: {files}, {size}	തിരഞ്ഞെടുത്തവ: {files}, {size}
+#. text in crashui.rs
+#. crash report window button: send this report to the developers now, and every report after it by itself (changed in Options → General)
+#, machine
+	Send automatically	സ്വയം അയക്കുക
+#. text in crashui.rs
+#. crash report window, under the note box, when Send automatically is offered: what an automatic report holds
+#, machine
+	Send automatically sends where in MDM's code this happened and which MDM and system it ran on, and your note privately. Nothing personal.	MDM കോഡിൽ എവിടെയാണ് ഇത് സംഭവിച്ചതെന്നും ഏത് MDM പതിപ്പിലും സിസ്റ്റത്തിലുമാണ് പ്രവർത്തിച്ചതെന്നും നിങ്ങളുടെ കുറിപ്പും സ്വയമേവ അയയ്ക്കുന്നതിൽ ഉൾപ്പെടുന്നു. വ്യക്തിഗത വിവരങ്ങൾ ഒന്നുമില്ല.
+#. text in the Options window
+#. checkbox: MDM sends its crash, freeze and internal error reports to its developers by itself (the user agreed); unticked, the crash report window offers to send each one from the browser
+#, machine
+	Send crash reports automatically	തകർച്ചാ റിപ്പോർട്ടുകൾ സ്വയം അയക്കുക
 #. text in the Options window
 #. Options → Remote → Send to devices: what the window does; "Remote" and "Pair a device" are MDM's page and button on the other device
 #, machine
 	Send downloads to a phone or another computer with MDM on this network. On it, turn on Remote and click Pair a device, then type its code here.	ഈ നെറ്റ്‌വർക്കിലെ MDM ഉള്ള ഫോണിലേക്കോ മറ്റൊരു കമ്പ്യൂട്ടറിലേക്കോ ഡൗൺലോഡുകൾ അയയ്ക്കുക. അതിൽ റിമോട്ട് ഓണാക്കി ഉപകരണം ജോടിയാക്കുക എന്നതിൽ ക്ലിക്കുചെയ്യുക, തുടർന്ന് അതിന്റെ കോഡ് ഇവിടെ ടൈപ്പ് ചെയ്യുക.
+#. text in crashui.rs
+#. crash report window button: send this report yourself, from your browser (GitHub's crash report form, or the issue already filed), as before automatic reports
+#, machine
+	Send manually	സ്വമേധയാ അയയ്ക്കുക
 #. text in crashui.rs; text in phonesystem.rs
 #. crash report window button: open GitHub's crash report form filled in
 #, machine
@@ -6256,6 +6930,10 @@
 #. Options → Accounts: checkbox: magnet links and .torrent files go to the first account's service, which downloads them; MDM then downloads the files from it (no connections to peers)
 #, machine
 	Send torrents and magnet links to the first account instead of to peers	ടോറന്റുകളും മാഗ്നറ്റ് ലിങ്കുകളും പിയറുകളിലേക്ക് അയയ്‌ക്കുന്നതിന് പകരം ആദ്യ അക്കൗണ്ടിന്റെ സേവനത്തിലേക്ക് അയയ്‌ക്കുക
+#. text in crashui.rs
+#. crash report window: the automatic report is on its way to the developers
+#, machine
+	Sending the report…	റിപ്പോർട്ട് അയക്കുന്നു…
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -6268,6 +6946,9 @@
 #. item in the Categories tree in phonetorrent.rs
 #, machine
 	sent	അയച്ചു
+#. text in crashui.rs
+#, machine
+	Sent: the developers have it. Thank you.	അയച്ചു: ഡെവലപ്പർമാർക്ക് ലഭിച്ചു. നന്ദി.
 #. text in the Scheduler window
 #, machine
 	September	സെപ്റ്റംബർ
@@ -6317,6 +6998,10 @@
 #. event log: File Properties: the download goes through the debrid account again
 #, machine
 	Set to download through the debrid account	ഡീബ്രിഡ് അക്കൗണ്ട് വഴി ഡൗൺലോഡ് ചെയ്യാൻ സജ്ജീകരിച്ചു
+#. text in the Options window
+#. column title: Import settings: the setting's name
+#, machine
+	Setting	ക്രമീകരണം
 #. text in extension.rs
 #. a check of Test browser integration: setting it up failed; {error} is the system's own message, in English
 #. {error} = an error message (keep the braces as they are)
@@ -6355,6 +7040,10 @@
 #. the phone's browser: a link's long-press sheet: share its address
 #, machine
 	Share link	ലിങ്ക് പങ്കിടുക
+#. text in phonesettings.rs
+#. the phone's Settings → Torrents: a switch: finished torrents are shared over Wi-Fi only, never over mobile data or a hotspot
+#, machine
+	Share over Wi-Fi only	Wi-Fi വഴി മാത്രം പങ്കിടുക
 #. text in phonesettings.rs; text in a download's progress window
 #. the phone's Settings → Torrents: the share ratio sharing stops at (uploaded / downloaded)
 #. sent divided by received
@@ -6373,6 +7062,14 @@
 #, machine
 	Sharing	പങ്കിടൽ
 #. message or event log entry in the main window
+#. "Keep sharing?" window: what sharing a finished torrent means, for someone who never used torrents
+#, machine
+	Sharing sends pieces of what you downloaded to other people who are downloading the same torrent, the way you got it from them.	പങ്കിടൽ വഴി നിങ്ങൾ ഡൗൺലോഡ് ചെയ്തതിന്റെ ഭാഗങ്ങൾ അതേ ടോറന്റ് ഡൗൺലോഡ് ചെയ്യുന്ന മറ്റുള്ളവർക്ക് അയയ്ക്കുന്നു, നിങ്ങൾ അവരിൽ നിന്ന് അത് സ്വീകരിച്ചതുപോലെ.
+#. message or event log entry in the main window
+#. event log entry, past tense: the user stopped sharing a finished torrent
+#, machine
+	Sharing stopped	പങ്കിടൽ നിർത്തി
+#. message or event log entry in the main window
 #. event log entry, past tense: a finished torrent stopped being shared to others after the time set in Torrent settings; {time} = e.g. 1 hour(s) 15 min
 #. {time} = a time of day (keep the braces as they are)
 #, machine
@@ -6390,6 +7087,14 @@
 #. the phone's Settings → Torrents: how long a finished torrent is shared
 #, machine
 	Sharing time	പങ്കിടൽ സമയം
+#. message or event log entry in the main window
+#. the "Keep sharing?" window's title (asked once, the first time a torrent finishes)
+#, machine
+	Sharing torrents	ടോറന്റുകൾ പങ്കിടൽ
+#. text in torrent downloads
+#. a finished torrent's status in the list: it is being shared (uploaded) to other people now, and stops by itself at the share ratio {ratio} (e.g. 1.00: once it has sent as much as it downloaded). Short: the Status column is narrow
+#, machine
+	Sharing · stops at {ratio}	പങ്കിടുന്നു · {ratio} എന്നതിൽ നിർത്തുന്നു
 #. text in phonebrowser.rs
 #. the phone's browser: the shield for this site, off
 #, machine
@@ -6619,6 +7324,10 @@
 #. {site} = a web site's name such as "example.com" (keep the braces as they are)
 #, machine
 	Site: {site}	സൈറ്റ്: {site}
+#. text in settingsnames.rs
+#. Import settings: a category's sites (it takes files only from them)
+#, machine
+	Sites	സൈറ്റുകൾ
 #. text in the Options window
 #. tab title: user names and passwords for sites
 #, machine
@@ -6637,6 +7346,13 @@
 #. Allowed certificates window: explanation
 #, machine
 	Sites whose security certificate you chose to trust. Each entry is pinned to that certificate's SHA-256 fingerprint.	നിങ്ങൾ വിശ്വസിക്കാൻ തിരഞ്ഞെടുത്ത സൈറ്റുകളുടെ സുരക്ഷാ സർട്ടിഫിക്കറ്റുകൾ. ഓരോ എൻട്രിയും ആ സർട്ടിഫിക്കറ്റിന്റെ SHA-256 ഫിംഗർപ്രിന്റിലേക്ക് പിൻ ചെയ്തിരിക്കുന്നു.
+#. text in settingsnames.rs
+#, machine
+	Sites without the download button	ഡൗൺലോഡ് ബട്ടൺ ഇല്ലാത്ത സൈറ്റുകൾ
+#. text in categories.rs
+#. label in the category window: the web sites a category takes files from
+#, machine
+	Sites:	സൈറ്റുകൾ:
 #. text in the Link grabber window; text in a download's progress window; text in the Scheduler window; text in the Add torrent window
 #. column title: the file's size
 #. column title: file size
@@ -6670,10 +7386,17 @@
 #. a country's name (where a download's server is)
 #, machine
 	Slovenia	സ്ലൊവേനിയ
+#. text in settingsnames.rs
+#, machine
+	Smallest file taken over	ഏറ്റെടുത്ത ഏറ്റവും ചെറിയ ഫയൽ
 #. text in phonedl.rs
 #. the phone's sort dialog: the smallest files at the top
 #, machine
 	Smallest first	ഏറ്റവും ചെറുത് ആദ്യം
+#. text in settingsnames.rs
+#. Import settings: View → Text: smooth text (On) or the classic sharp look (Off)
+#, machine
+	Smooth text	മിനുസമുള്ള ടെക്സ്റ്റ്
 #. text in a dialog box
 #. button in the Download complete window: opens a menu of how long no Download complete window shows (30 minutes, 1 hour...)
 #, machine
@@ -7016,6 +7739,9 @@
 #. Sunday, as short as a calendar's column head (two letters in English)
 #, machine
 	Su	ഞാ
+#. text in settingsnames.rs
+#, machine
+	Subfolder levels read	വായിച്ച സബ്ഫോൾഡർ ലെവലുകൾ
 #. text in the Download video window; text in videophone.rs
 #. label before the list of a video's subtitle languages
 #, machine
@@ -7086,6 +7812,9 @@
 #. the language list's first row: follow the system's language (Windows', macOS', Linux's or Android's), named after it
 #, machine
 	System default ({language})	സിസ്റ്റം ഡിഫോൾട്ട് ({language})
+#. text in settingsnames.rs
+#, machine
+	System font	സിസ്റ്റം ഫോണ്ട്
 #. text in phonebrowser.rs
 #. the phone's browser: a button, the tabs (its count is drawn on it)
 #. the phone's browser: the tab switcher's heading for the usual tabs
@@ -7103,10 +7832,18 @@
 #. the phone's Link grabber: takes the page or links typed in the box above
 #, machine
 	Take its links	ഇതിലെ ലിങ്കുകൾ എടുക്കുക
+#. text in the Options window; text in phonesettings.rs
+#. Options → Export / Import settings: above Export to a file... and Copy as text
+#, machine
+	Take these settings to another computer or phone: save them in a file, or copy them as text to paste in a message or a note.	ഈ ക്രമീകരണങ്ങൾ മറ്റൊരു കമ്പ്യൂട്ടറിലേക്കോ ഫോണിലേക്കോ മാറ്റുക: ഒരു ഫയലിൽ സംരക്ഷിക്കുക, അല്ലെങ്കിൽ ഒരു സന്ദേശത്തിലോ കുറിപ്പിലോ ഒട്ടിക്കാൻ ടെക്സ്റ്റായി പകർത്തുക.
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
 	Tanzania	ടാൻസാനിയ
+#. text in android/notices.rs
+#. a failed download's notification: a tap opens the app, where Retry is
+#, machine
+	Tap to open it and try again	തുറന്ന് വീണ്ടും ശ്രമിക്കാൻ ടാപ്പ് ചെയ്യുക
 #. text in phoneoptions.rs
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #, machine
@@ -7156,6 +7893,9 @@
 #. a download's status while its archive (zip, 7z, rar) is read back and checked before the download counts as done; {percent} how far, e.g. "45%"
 #, machine
 	Testing the archive... ({percent})	ആർക്കൈവ് പരിശോധിക്കുന്നു... ({percent})
+#. text in settingsnames.rs
+#, machine
+	Text size	ടെക്സ്റ്റിന്റെ വലുപ്പം
 #. text in the Scheduler window
 #. Thursday, as short as a calendar's column head (two letters in English)
 #, machine
@@ -7233,6 +7973,10 @@
 #. the phone's Browser page, until the app's own browser comes
 #, machine
 	The browser is coming soon	ബ്രൗസർ ഉടൻ വരുന്നു
+#. text in settingsnames.rs
+#. Import settings: no profile chosen: the browser's last used one
+#, machine
+	The browser's last used	ബ്രൗസർ അവസാനം ഉപയോഗിച്ച പ്രൊഫൈൽ
 #. text in the settings
 #. an error: the browser's VPN or proxy extension logs in to its proxy itself, and MDM can't; Options → Proxy / Socks → Network adapter is where an adapter can be chosen
 #, machine
@@ -7256,6 +8000,10 @@
 #. message or event log entry in the main window
 #, machine
 	The clipboard holds no text. Copy some links, or a text with links in it, and try again.	ക്ലിപ്പ്ബോർഡിൽ ടെക്സ്റ്റ് ഒന്നുമില്ല. ചില ലിങ്കുകളോ ലിങ്കുകളുള്ള ഒരു ടെക്സ്റ്റോ പകർത്തി വീണ്ടും ശ്രമിക്കുക.
+#. text in settingsio.rs
+#. Options → Export / Import settings: Paste text found no text on the clipboard
+#, machine
+	The clipboard holds no text. Copy the settings first.	ക്ലിപ്പ്ബോർഡിൽ വാചകമൊന്നുമില്ല. ആദ്യം ക്രമീകരണങ്ങൾ പകർത്തുക.
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #. Tell a friend: Copy failed (another program holds the clipboard)
 #, machine
@@ -7325,6 +8073,9 @@
 #. files kept appearing while the user was confirming a torrent start; stop rather than repeat questions indefinitely
 #, machine
 	The destination keeps changing. Stop changes to its files and try starting the torrent again.	ലക്ഷ്യസ്ഥാനം മാറിക്കൊണ്ടിരിക്കുന്നു. അതിന്റെ ഫയലുകളിലെ മാറ്റങ്ങൾ നിർത്തി ടോറന്റ് വീണ്ടും ആരംഭിക്കാൻ ശ്രമിക്കുക.
+#. text in crashui.rs
+#, machine
+	The developers' server couldn't be reached: the report waits, and is sent at a later start.	ഡെവലപ്പറുടെ സെർവറിലേക്ക് ബന്ധപ്പെടാനായില്ല: റിപ്പോർട്ട് സൂക്ഷിച്ചുവെച്ചു, പിന്നീട് തുറക്കുമ്പോൾ അയക്കും.
 #. text in the Add torrent window
 #. a magnet link's lookup, after 30 seconds: the DHT got no answer from anyone
 #, machine
@@ -7373,6 +8124,10 @@
 #. error installing Mesa's software renderer: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
 #, machine
 	the downloaded software renderer isn't the build MDM's list of checked builds names, so it wasn't installed	ഡൗൺലോഡ് ചെയ്ത സോഫ്റ്റ്‌വെയർ റെൻഡറർ MDM-ന്റെ അംഗീകരിച്ച ബിൽഡുകളുടെ ലിസ്റ്റിൽ പേരുള്ള ബിൽഡല്ല, അതിനാൽ അത് ഇൻസ്റ്റാൾ ചെയ്തില്ല
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
+#, machine
+	the downloaded yt-dlp isn't the build MDM's list of checked builds names, so it wasn't installed	ഡൗൺലോഡ് ചെയ്ത yt-dlp, MDM പരിശോധിച്ച പതിപ്പുകളുടെ ലിസ്റ്റിലുള്ളതല്ല, അതിനാൽ ഇൻസ്റ്റാൾ ചെയ്തില്ല
 #. message or event log entry in the main window
 #. in the empty download list, under its title
 #, machine
@@ -7501,6 +8256,10 @@
 #. Site rule / a download's Connection settings: the number of connections typed is out of range; {max} is 32 (or 128)
 #, machine
 	The number of connections must be from 1 to {max}	കണക്ഷനുകളുടെ എണ്ണം 1 മുതൽ {max} വരെ ആയിരിക്കണം
+#. text in settingsnames.rs
+#. Import settings: no 7-Zip program chosen: the one MDM finds
+#, machine
+	The one MDM finds	MDM കണ്ടെത്തുന്ന ഒന്ന്
 #. text in torrent_ownership.rs
 #. error when a torrent's output folder path cannot be used
 #, machine
@@ -7565,6 +8324,9 @@
 #. \\n starts a new line: break lines where they fit the translation
 #, machine
 	The selected download is not complete. Are you sure you want to delete\nit from Mister Download Manager list of downloads?	തിരഞ്ഞെടുത്ത ഡൗൺലോഡ് പൂർത്തിയായിട്ടില്ല. ഇത് Mister Download Manager-ന്റെ\nഡൗൺലോഡ് ലിസ്റ്റിൽ നിന്ന് ഇല്ലാതാക്കണോ?
+#. text in the Download video window
+#, machine
+	The selected quality is no longer available. Choose another quality.	തിരഞ്ഞെടുത്ത ഗുണമേന്മ ഇപ്പോൾ ലഭ്യമല്ല. മറ്റൊരു ഗുണമേന്മ തിരഞ്ഞെടുക്കുക.
 #. text in errors.rs
 #, machine
 	the server answered {status}	സെർവർ {status} എന്ന് മറുപടി നൽകി
@@ -7612,6 +8374,11 @@
 #. Options → Accounts: the service doesn't say whether the account is premium (Mega-Debrid, signed in with an API key); a free account's links are refused when downloading
 #, machine
 	the service doesn't say whether it is premium	അക്കൗണ്ട് പ്രീമിയമാണോ എന്ന് സേവനം പറയുന്നില്ല
+#. text in settingsio.rs
+#. Options → Export / Import settings: Export to a file failed; {error} is the system's reason
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	The settings could not be saved: {error}	ക്രമീകരണങ്ങൾ സംരക്ഷിക്കാനായില്ല: {error}
 #. text in the Download video window
 #. the phone's Download video page: the site's name couldn't be looked up (no internet, or a mistyped address)
 #, machine
@@ -7703,6 +8470,14 @@
 #. Options → Connection → DNS: the operating system's own DNS (the default)
 #, machine
 	The system's DNS	സിസ്റ്റത്തിന്റെ DNS
+#. text in settingsnames.rs
+#. Import settings: View → Language follows the system's language
+#, machine
+	The system's language	സിസ്റ്റത്തിന്റെ ഭാഷ
+#. text in settingsnames.rs
+#. Import settings: Options → Regional: dates and times written as the system writes them
+#, machine
+	The system's way	സിസ്റ്റത്തിന്റെ രീതി
 #. text in the Options window
 #. Options → Proxy / Socks: Test's server answered without saying the address it saw
 #, machine
@@ -7762,6 +8537,9 @@
 #. why a file can't be taken out of a ZIP on its server (#1775): the ZIP was replaced on the server after its files were listed; Zip preview is the window that lists them
 #, machine
 	the ZIP changed on the server since its files were listed: open its Zip preview again	ഫയലുകൾ ലിസ്റ്റ് ചെയ്തതിന് ശേഷം ZIP സെർവറിൽ മാറ്റി: അതിന്റെ Zip പ്രിവ്യൂ വീണ്ടും തുറക്കുക
+#. text in settingsnames.rs
+#, machine
+	Theme	തീം
 #. message or event log entry in the main window
 #. the kind of file View → Theme → Add a theme file lists: MDM's themes (TOML, JSON), Base16 schemes (YAML) and pywal's colors.json
 #, machine
@@ -7785,6 +8563,10 @@
 #. Send to device: why it was not sent: not enough free space on the device
 #, machine
 	there is not enough free space on it.	അതിൽ ആവശ്യത്തിന് ഒഴിവ് സ്ഥലമില്ല.
+#. text in settingsio.rs
+#. Options → Export / Import settings: Paste text or Import from a file found nothing to read
+#, machine
+	There is nothing to import: the text is empty.	ഇറക്കുമതി ചെയ്യാൻ ഒന്നുമില്ല: വാചകം ശൂന്യമാണ്.
 #. text in extracting archives (a download's log, the Archive password window)
 #. why an archive wasn't extracted (after "Couldn't extract {name}: "); HatchZip is a program's name
 #, machine
@@ -7793,9 +8575,16 @@
 #. why a download's file could not be moved to another drive (after "The file could not be moved: "); {needed} and {free} are sizes ("1.2 GB")
 #, machine
 	there isn't enough free space there ({needed} needed, {free} free)	അവിടെ ആവശ്യത്തിന് ഒഴിവുള്ള സ്ഥലമില്ല ({needed} ആവശ്യമുണ്ട്, {free} ഒഴിവുണ്ട്)
+#. text in settingsio.rs
+#, machine
+	These settings are already the same here.	ഈ ക്രമീകരണങ്ങൾ ഇവിടെ ഇതിനകം സമാനമാണ്.
 #. text in a download's progress window
 #, machine
 	These settings are unavailable when "Show download complete dialog" is turned on	"ഡൗൺലോഡ് പൂർത്തിയായ ഡയലോഗ് കാണിക്കുക" ഓണാക്കുമ്പോൾ ഈ ക്രമീകരണങ്ങൾ ലഭ്യമല്ല
+#. text in the Options window; text in phonesettings.rs
+#. Import settings: the settings were exported by a newer version of MDM
+#, machine
+	They come from a newer Mister Download Manager: what this version doesn't know is kept for when it is updated.	ഇവ പുതിയ Mister Download Manager പതിപ്പിൽ നിന്നുള്ളതാണ്: ഈ പതിപ്പിന് അറിയാത്ത വിവരങ്ങൾ അപ്‌ഡേറ്റ് ചെയ്യുമ്പോൾ ഉപയോഗിക്കാനായി സൂക്ഷിക്കുന്നു.
 #. text in helpers.rs
 #, machine
 	They keep downloading if you close this window.	നിങ്ങൾ ഈ വിൻഡോ അടച്ചാലും അവ ഡൗൺലോഡ് ചെയ്യുന്നത് തുടരും.
@@ -7885,6 +8674,10 @@
 #. remote control page (on a phone): the file chosen is too large for a .torrent file
 #, machine
 	This file is too large to be a torrent.	ഈ ഫയൽ ടോറന്റ് ആകാൻ കഴിയാത്തത്ര വലുതാണ്.
+#. message or event log entry in the main window
+#. a download's log: its folder can't be written, so it goes on in another folder; {folder} = that folder
+#, machine
+	This folder can't be written: saving to {folder} instead	ഈ ഫോൾഡറിലേക്ക് എഴുതാനാകില്ല: പകരം {folder}-ലേക്ക് സംരക്ഷിക്കുന്നു
 #. text in a dialog box
 #, machine
 	This folder does not exist:	ഈ ഫോൾഡർ നിലവിലില്ല:
@@ -7919,10 +8712,17 @@
 #. a check of Test browser integration: a portable copy can't be connected
 #, machine
 	This is the installed copy, not a portable one	ഇത് ഇൻസ്റ്റാൾ ചെയ്ത കോപ്പിയാണ്, പോർട്ടബിൾ കോപ്പിയല്ല
+#. text in settingsio.rs
+#, machine
+	This is too large to be Mister Download Manager settings.	ഇത് Mister Download Manager ക്രമീകരണങ്ങൾ ആകാൻ കഴിയാത്തത്ര വലുതാണ്.
 #. text in errors.rs
 #. Zip preview (#1775): the address isn't a ZIP archive whose list of files MDM can read on the server
 #, machine
 	this isn't a ZIP archive MDM can look inside on the server: download the whole file	ഇത് MDM-ന് സെർവറിൽ നിന്ന് ഉള്ളടക്കം കാണാൻ കഴിയുന്ന ഒരു ZIP ആർക്കൈവ് അല്ല: മുഴുവൻ ഫയലും ഡൗൺലോഡ് ചെയ്യുക
+#. text in settingsio.rs
+#. Options → Export / Import settings: what was pasted or picked is something else than settings copied or exported from Mister Download Manager
+#, machine
+	This isn't Mister Download Manager settings. Copy them with Copy as text, or save them with Export to a file, in the other MDM.	ഇത് Mister Download Manager ക്രമീകരണങ്ങളല്ല. മറ്റേ MDM-ൽ “വാചകമായി പകർത്തുക” ഉപയോഗിച്ച് അവ പകർത്തുക, അല്ലെങ്കിൽ “ഒരു ഫയലിലേക്ക് കയറ്റുമതി ചെയ്യുക” ഉപയോഗിച്ച് സംരക്ഷിക്കുക.
 #. text in playlistdlg.rs
 #. in Download video, a playlist or channel that lists no video
 #, machine
@@ -7952,6 +8752,10 @@
 #. {error} = an error message (keep the braces as they are)
 #, machine
 	This page couldn't be loaded: {error}	ഈ പേജ് ലോഡ് ചെയ്യാനായില്ല: {error}
+#. text in moved.rs
+#. a start's notice in a portable copy (one that keeps its list and settings in a "data" folder next to it): that folder can't be written (a write-protected USB stick, or a folder such as Program Files); {folder} and {place} = folders' paths
+#, machine
+	This portable copy can't write to its data folder ({folder}): the drive may be write-protected, or the folder is one only administrators can change, such as Program Files. MDM keeps its list and settings in {place} for now. To keep them next to MDM, move it to a folder you can write to, or turn off the drive's write protection.	ഈ പോർട്ടബിൾ പകർപ്പിന് അതിന്റെ ഡാറ്റ ഫോൾഡറിലേക്ക് ({folder}) എഴുതാനാകില്ല: ഡ്രൈവ് റൈറ്റ്-പ്രൊട്ടക്റ്റ് ചെയ്‌തതാകാം, അല്ലെങ്കിൽ ഫോൾഡർ Program Files പോലെ അഡ്മിനിസ്ട്രേറ്റർമാർക്ക് മാത്രം മാറ്റാനാകുന്ന ഒന്നാകാം. MDM തൽക്കാലം അതിന്റെ ലിസ്റ്റും ക്രമീകരണങ്ങളും {place}-ൽ സൂക്ഷിക്കുന്നു. അവ MDM-ന് സമീപം തന്നെ സൂക്ഷിക്കാൻ, നിങ്ങൾക്ക് എഴുതാനാകുന്ന ഒരു ഫോൾഡറിലേക്ക് ഇത് മാറ്റുക, അല്ലെങ്കിൽ ഡ്രൈവിന്റെ റൈറ്റ്-പ്രൊട്ടക്ഷൻ ഓഫാക്കുക.
 #. text in the Options window
 #. Options → Accounts: a portable copy (it writes nothing outside its folder) keeps the sign-ins in its own settings, encrypted so that only this Windows account can read them
 #, machine
@@ -7969,6 +8773,13 @@
 #. a download's Connection settings → Proxy: the proxy typed in the box beside
 #, machine
 	This proxy:	ഈ പ്രോക്സി:
+#. text in crashui.rs
+#. crash report window: the crash relay didn't take the automatic report; the browser's way (Send on GitHub) is offered instead
+#, machine
+	This report couldn't be sent automatically: Send on GitHub sends it from your browser.	ഈ റിപ്പോർട്ട് സ്വയമേവ അയയ്ക്കാനായില്ല: GitHub-ൽ അയയ്ക്കുക എന്നത് നിങ്ങളുടെ ബ്രൗസറിൽ നിന്ന് ഇത് അയയ്ക്കുന്നു.
+#. text in crashui.rs
+#, machine
+	This report is sent automatically when you close this window.	നിങ്ങൾ ഈ വിൻഡോ അടയ്ക്കുമ്പോൾ ഈ റിപ്പോർട്ട് സ്വയമേവ അയയ്ക്കപ്പെടും.
 #. text in phonesystem.rs
 #. why a download failed (phone): the server can't resume it; Retry downloads it again from the start
 #, machine
@@ -8132,6 +8943,9 @@
 #. text in errors.rs
 #, machine
 	too many redirects	വളരെ അധികം റീഡയറക്റ്റുകൾ
+#. text in settingsnames.rs
+#, machine
+	Top speed for all downloads together	എല്ലാ ഡൗൺലോഡുകൾക്കും കൂടിയുള്ള പരമാവധി വേഗത
 #. text in phonesettings.rs
 #. the phone's Settings → Connection → Speed limiter: the most each download may take (its value in KB/s under it)
 #, machine
@@ -8141,6 +8955,9 @@
 #. noun: label before the torrent file or magnet link
 #, machine
 	Torrent	ടോറന്റ്
+#. text in settingsnames.rs
+#, machine
+	Torrent blocklist	ടോറന്റ് ബ്ലോക്ക് ലിസ്റ്റ്
 #. text in the download list (sizes, speeds, status)
 #, machine
 	Torrent downloads (magnet links and .torrent files)	ടോറന്റ് ഡൗൺലോഡുകൾ (മാഗ്നറ്റ് ലിങ്കുകളും .torrent ഫയലുകളും)
@@ -8149,6 +8966,9 @@
 #. title of the separate window listing a torrent's files
 #, machine
 	Torrent files	ടോറന്റ് ഫയലുകൾ
+#. text in settingsnames.rs
+#, machine
+	Torrent port	ടോറന്റ് പോർട്ട്
 #. message or event log entry in the main window; text in phonesettings.rs; window title in the Add torrent window; text in the Add torrent window
 #, machine
 	Torrent settings	ടോറന്റ് ക്രമീകരണങ്ങൾ
@@ -8165,6 +8985,9 @@
 #. {error} = an error message (keep the braces as they are)
 #, machine
 	torrents could not start: {error}	ടോറന്റുകൾക്ക് ആരംഭിക്കാൻ കഴിഞ്ഞില്ല: {error}
+#. text in settingsnames.rs
+#, machine
+	Torrents through the proxy	പ്രോക്സി വഴിയുള്ള ടോറന്റുകൾ
 #. text in preview.rs
 #. label in the preview pane: the size of the selected downloads added up
 #, machine
@@ -8534,6 +9357,14 @@
 #. the trailing ... means it opens a window: keep it
 #, machine
 	Use another program...	മറ്റൊരു പ്രോഗ്രാം ഉപയോഗിക്കുക...
+#. text in phonesettings.rs
+#. the phone's Settings → Torrents: a switch: all torrents together upload at most half of the connection's upload speed, which MDM measures
+#, machine
+	Use at most half of my upload speed	എന്റെ അപ്‌ലോഡ് വേഗതയുടെ പരമാവധി പകുതി മാത്രം ഉപയോഗിക്കുക
+#. text in the Add torrent window
+#. Torrent settings: all torrents together upload at most half of the connection's upload speed, which MDM measures
+#, machine
+	Use at most half of my upload speed (measured automatically)	എന്റെ അപ്‌ലോഡ് വേഗതയുടെ പരമാവധി പകുതി മാത്രം ഉപയോഗിക്കുക (സ്വയമേവ കണക്കാക്കിയത്)
 #. text in the Batch download window; checkbox in the Batch download window; text in batchphone.rs; text in a dialog box; checkbox in a dialog box
 #, machine
 	Use authorization	അംഗീകാരം ഉപയോഗിക്കുക
@@ -8596,6 +9427,10 @@
 #. text in a dialog box
 #, machine
 	Use them for this torrent? What matches it is kept, the rest replaced.	ഈ ടോറൻ്റിനായി അവ ഉപയോഗിക്കണോ? പൊരുത്തപ്പെടുന്നവ നിലനിർത്തും, ബാക്കിയുള്ളവ മാറ്റിസ്ഥാപിക്കും.
+#. text in moved.rs
+#. button in the window that says a download went to another folder because its own can't be written: that folder becomes its category's folder
+#, machine
+	Use this folder from now on	ഇനി മുതൽ ഈ ഫോൾഡർ ഉപയോഗിക്കുക
 #. text in rssdlg.rs
 #. RSS feeds window, Download rules: the rule is on
 #, machine
@@ -8815,6 +9650,10 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Waiting for the queue...	ക്യൂവിനായി കാത്തിരിക്കുന്നു...
+#. text in torrent downloads
+#. a finished torrent's sharing in its progress window: it waits for the answer to "Keep sharing?"
+#, machine
+	Waiting for your answer	നിങ്ങളുടെ മറുപടിക്കായി കാത്തിരിക്കുന്നു
 #. message or event log entry in the main window
 #. the phone's message after Download later: the queue the download waits in
 #. {queue} = a queue name such as "Main queue" (keep the braces as they are)
@@ -8866,6 +9705,10 @@
 #. Options → Archives: a label before the list of where extracted files go
 #, machine
 	What an archive holds goes:	ഒരു ആർക്കൈവിൽ അടങ്ങിയിരിക്കുന്നത് പോകുന്നത്:
+#. text in crashui.rs
+#. crash report window: label above the exact data an automatic report sends (See what's sent)
+#, machine
+	What is sent automatically, exactly	കൃത്യമായി എന്താണ് സ്വയമേവ അയയ്ക്കുന്നത്
 #. text in batchphone.rs
 #. the phone's Batch download: the heading over what the * in the address becomes
 #, machine
@@ -8900,6 +9743,26 @@
 #. the phone's queue page: what happens when every download of the queue is done
 #, machine
 	When the queue is done	ക്യൂ പൂർത്തിയാകുമ്പോൾ
+#. text in settingsio.rs
+#. Import settings: what a changed setting does (the categories' folders)
+#, machine
+	Where downloads are saved	ഡൗൺലോഡുകൾ എവിടെയാണ് സംരക്ഷിക്കുന്നത്
+#. text in settingsio.rs
+#. Import settings: what a changed setting does (the proxy, DNS, site rules)
+#, machine
+	Where MDM's connections go	MDM-ന്റെ കണക്ഷനുകൾ എങ്ങോട്ടാണ് പോകുന്നത്
+#. text in settingsio.rs
+#. Import settings: what a changed setting does (the start download dialog)
+#, machine
+	Whether MDM asks before a download starts	ഡൗൺലോഡ് ആരംഭിക്കുന്നതിന് മുമ്പ് MDM ചോദിക്കണമോ എന്ന്
+#. text in settingsio.rs
+#. Import settings: what a changed setting does (the browser whose cookies yt-dlp reads)
+#, machine
+	Which browser's sign-ins yt-dlp uses	yt-dlp ഏത് ബ്രൗസറിന്റെ സൈൻ-ഇന്നുകളാണ് ഉപയോഗിക്കുന്നത്
+#. text in settingsio.rs
+#. Import settings: what a changed setting does (Click'n'Load and the sites allowed to use it)
+#, machine
+	Which sites may send links to MDM	ഏതൊക്കെ സൈറ്റുകൾക്കാണ് MDM-ലേക്ക് ലിങ്കുകൾ അയയ്ക്കാൻ അനുമതിയുള്ളത്
 #. text in phonesystem.rs
 #. the phone's Help page: a question
 #, machine
@@ -8919,10 +9782,18 @@
 #. Options → Accounts: Windows Credential Manager didn't answer, so the sign-ins stay in MDM's settings, encrypted so that only this Windows account can read them
 #, machine
 	Windows Credential Manager didn't answer, so sign-ins and passwords are kept in MDM's settings, encrypted for your Windows account.	Windows ക്രെഡൻഷ്യൽ മാനേജർ പ്രതികരിച്ചില്ല, അതിനാൽ സൈൻ-ഇന്നുകളും പാസ്‌വേഡുകളും നിങ്ങളുടെ Windows അക്കൗണ്ടിന് മാത്രം വായിക്കാനാകുന്ന വിധത്തിൽ എൻക്രിപ്റ്റ് ചെയ്ത് MDM-ന്റെ ക്രമീകരണങ്ങളിൽ സൂക്ഷിച്ചിരിക്കുന്നു.
+#. text in winupdate.rs
+#. Windows 7: Windows' own installer is installing the update (its window and the administrator prompt are Windows'); {kb} = its number
+#, machine
+	Windows is installing {kb}: follow its window.	Windows {kb} ഇൻസ്റ്റാൾ ചെയ്യുന്നു: അതിന്റെ വിൻഡോയിലെ നിർദ്ദേശങ്ങൾ പാലിക്കുക.
 #. text in a dialog box
 #. why the computer could not be put to sleep (fills {error})
 #, machine
 	Windows refused	Windows നിരസിച്ചു
+#. text in winupdate.rs
+#. Windows 7: Windows' installer says the update doesn't apply to this computer
+#, machine
+	Windows says {kb} isn't for this computer, so it wasn't installed.	{kb} ഈ കമ്പ്യൂട്ടറിനുള്ളതല്ല എന്ന് Windows അറിയിക്കുന്നു, അതിനാൽ ഇത് ഇൻസ്റ്റാൾ ചെയ്തില്ല.
 #. message or event log entry in the main window
 #. after ticking "Open magnet links and .torrent files with Mister Download Manager", when Windows' Default apps keeps another app; {apps}: their names. "MAGNET" as Windows' Default apps lists it
 #, machine
@@ -8987,11 +9858,27 @@
 #. the first start's helpers: download every missing helper (yt-dlp, ffmpeg, Node.js) at once (the recommended answer)
 #, machine
 	Yes, download them (recommended)	അതെ, അവ ഡൗൺലോഡ് ചെയ്യുക (ശുപാർശ ചെയ്യുന്നത്)
+#. message or event log entry in the main window
+#. "Keep sharing?" window: the button that keeps sharing finished torrents (recommended)
+#, machine
+	Yes, keep sharing	അതെ, പങ്കിടുന്നത് തുടരുക
 #. text in phone.rs
 #. the phone's download row: when it finished, yesterday; {time} = 10:42 or 10:42 AM
 #. {time} = a time of day (keep the braces as they are)
 #, machine
 	Yesterday {time}	ഇന്നലെ {time}
+#. text in torrent downloads
+#. a torrent's sharing in its progress window, while it downloads: MDM asks whether to keep sharing once it finishes (asked once)
+#, machine
+	You are asked when the download finishes	ഡൗൺലോഡ് പൂർത്തിയാകുമ്പോൾ നിങ്ങളോട് ചോദിക്കും
+#. message or event log entry in the main window
+#. "Keep sharing?" window on a phone, a point: where the answer can be changed later
+#, machine
+	You can change this any time in Settings → Torrents.	ക്രമീകരണങ്ങൾ → Torrents എന്നതിൽ നിങ്ങൾക്ക് എപ്പോൾ വേണമെങ്കിലും ഇത് മാറ്റാം.
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: where the answer can be changed later
+#, machine
+	You can change this any time in Torrent settings.	Torrent ക്രമീകരണങ്ങളിൽ നിങ്ങൾക്ക് എപ്പോൾ വേണമെങ്കിലും ഇത് മാറ്റാം.
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonesystem.rs
 #. {version} = a version number (keep the braces as they are)
 #, machine
@@ -9028,6 +9915,10 @@
 #. a download's error: the signed-in Google account may not download this Drive file
 #, machine
 	your Google account has no access to this file, or its owner turned off downloading	നിങ്ങളുടെ Google അക്കൗണ്ടിന് ഈ ഫയലിലേക്ക് ആക്‌സസ് ഇല്ല, അല്ലെങ്കിൽ അതിന്റെ ഉടമ ഡൗൺലോഡ് ചെയ്യുന്നത് ഓഫാക്കി
+#. text in crashui.rs
+#. crash report window, under the note box when reports are sent automatically: the note isn't public
+#, machine
+	Your note stays private: only MDM's developer reads it, it is never posted on GitHub.	നിങ്ങളുടെ കുറിപ്പ് സ്വകാര്യമായിരിക്കും: MDM ഡെവലപ്പർ മാത്രമേ ഇത് വായിക്കൂ, ഒരിക്കലും GitHub-ൽ പങ്കിടില്ല.
 #. text in helpers.rs
 #. Video helpers: the person's own gallery-dl is too old and not used; {version} = its version, {oldest} = the oldest MDM can use
 #. {version} = a version number (keep the braces as they are)
@@ -9038,6 +9929,9 @@
 #. {version} = a version number (keep the braces as they are)
 #, machine
 	Your own program: {path} ({version})	നിങ്ങളുടെ സ്വന്തം പ്രോഗ്രാം: {path} ({version})
+#. text in settingsnames.rs
+#, machine
+	Your own trackers	നിങ്ങളുടെ സ്വന്തം ട്രാക്കറുകൾ
 #. text in the Add torrent window
 #. Own trackers: above the multi-line box
 #, machine
@@ -9046,6 +9940,10 @@
 #. Video helpers: {path} = the system's yt-dlp, ffmpeg or gallery-dl
 #, machine
 	Your system's: {path}	നിങ്ങളുടെ സിസ്റ്റത്തിന്റേത്: {path}
+#. message or event log entry in the main window
+#. "Keep sharing?" window, its headline when several torrents finished
+#, machine
+	Your torrents have finished. Keep sharing them?	നിങ്ങളുടെ ടോറന്റുകൾ പൂർത്തിയായി. അവ പങ്കിടുന്നത് തുടരണോ?
 #. text in helpers.rs
 #, machine
 	YouTube makes yt-dlp run a piece of JavaScript before it lists its videos, and this computer has nothing to run it with. Node.js does.	YouTube, അതിന്റെ വീഡിയോകൾ ലിസ്റ്റ് ചെയ്യുന്നതിന് മുമ്പ് yt-dlp ഒരു JavaScript പ്രവർത്തിപ്പിക്കാൻ ആവശ്യപ്പെടുന്നു, ഇത് പ്രവർത്തിപ്പിക്കാൻ ഈ കമ്പ്യൂട്ടറിൽ ഒന്നുമില്ല. Node.js അത് ചെയ്യുന്നു.
@@ -9097,6 +9995,15 @@
 #. message or event log entry in the main window
 #, machine
 	yt-dlp is not installed (Tasks → Download video from a page installs it)	yt-dlp ഇൻസ്റ്റാൾ ചെയ്തിട്ടില്ല (ടാസ്‌ക്കുകൾ → ഒരു പേജിൽ നിന്ന് വീഡിയോ ഡൗൺലോഡ് ചെയ്യുക എന്നത് ഇൻസ്റ്റാൾ ചെയ്യുന്നു)
+#. text in winupdate.rs
+#. Windows 7: yt-dlp can't start without a Windows update this computer lacks; {kb} = its number (KB3063858)
+#, machine
+	yt-dlp needs a Windows update first: Microsoft's {kb}, which this Windows 7 doesn't have yet.	yt-dlp പ്രവർത്തിക്കാൻ ആദ്യം ഒരു Windows അപ്‌ഡേറ്റ് ആവശ്യമാണ്: ഈ Windows 7-ൽ ഇതുവരെ ലഭ്യമല്ലാത്ത Microsoft-ന്റെ {kb}.
+#. text in winupdate.rs
+#. the confirmation before MDM installs Microsoft's update on Windows 7; {kb} = its number (KB3063858)
+#. \\n starts a new line: break lines where they fit the translation
+#, machine
+	yt-dlp needs Microsoft's update {kb} for Windows 7. MDM downloads it from Microsoft, checks it, and opens Windows' own installer for it. Windows asks for administrator rights, and may need to restart the computer afterwards.\n\nInstall it?	Windows 7-ൽ yt-dlp പ്രവർത്തിക്കാൻ Microsoft-ന്റെ {kb} അപ്‌ഡേറ്റ് ആവശ്യമാണ്. MDM ഇത് Microsoft-ൽ നിന്ന് ഡൗൺലോഡ് ചെയ്ത്, പരിശോധിച്ച്, Windows-ന്റെ സ്വന്തം ഇൻസ്റ്റാളർ തുറക്കും. Windows അഡ്മിനിസ്ട്രേറ്റർ അനുമതി ചോദിക്കുകയും, അതിനുശേഷം കമ്പ്യൂട്ടർ പുനരാരംഭിക്കേണ്ടി വരികയും ചെയ്തേക്കാം.\n\nഇത് ഇൻസ്റ്റാൾ ചെയ്യണോ?
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites: the tooltip of its choices
 #, machine
@@ -9313,6 +10220,23 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	{i} of {n}	{n}-ൽ {i}
+#. text in winupdate.rs
+#. Windows 7: the update is installed, and Windows must restart before yt-dlp can start
+#, machine
+	{kb} is installed: restart the computer, then yt-dlp works.	{kb} ഇൻസ്റ്റാൾ ചെയ്തു: കമ്പ്യൂട്ടർ പുനരാരംഭിക്കുക, തുടർന്ന് yt-dlp പ്രവർത്തിക്കും.
+#. text in winupdate.rs
+#. Windows 7: the update is installed and yt-dlp can start
+#, machine
+	{kb} is installed: yt-dlp works now.	{kb} ഇൻസ്റ്റാൾ ചെയ്തു: yt-dlp ഇപ്പോൾ പ്രവർത്തിക്കുന്നു.
+#. text in winupdate.rs
+#. Windows 7: the person said No to Windows' administrator prompt or to the installer; nothing was installed
+#, machine
+	{kb} wasn't installed: Windows' prompt was answered No.	{kb} ഇൻസ്റ്റാൾ ചെയ്തില്ല: Windows-ന്റെ പ്രോംപ്റ്റിന് 'ഇല്ല' എന്ന് നൽകി.
+#. text in winupdate.rs
+#. Windows 7: the update couldn't be downloaded or installed; {error} = why
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	{kb} wasn't installed: {error}	{kb} ഇൻസ്റ്റാൾ ചെയ്തില്ല: {error}
 #. text in the Download video window
 #. in Download video's Sound list: a language's sound track that describes the picture for people who can't see it; {language} is the language's name
 #, machine
@@ -9357,6 +10281,11 @@
 #. {name} = a file name (keep the braces as they are)
 #, machine
 	{name} failed here, so it was not sent.	{name} ഇവിടെ പരാജയപ്പെട്ടു, അതിനാൽ ഇത് അയച്ചില്ല.
+#. message or event log entry in the main window
+#. "Keep sharing?" window, its headline: a torrent finished downloading; {name} = the torrent's name
+#. {name} = a file name (keep the braces as they are)
+#, machine
+	{name} has finished. Keep sharing it?	{name} പൂർത്തിയായി. ഇത് പങ്കിടുന്നത് തുടരണോ?
 #. text in extracting archives (a download's log, the Archive password window)
 #. in the "7-Zip needed" window: {name} is the archive's file name; 7-Zip is a program's name
 #. {name} = a file name (keep the braces as they are)
@@ -10230,6 +11159,10 @@ extension	No video or sound found on this page yet. Play it, then open this agai
 #, machine
 extension	No video to download here	ഇവിടെ ഡൗൺലോഡ് ചെയ്യാൻ വീഡിയോ ഒന്നുമില്ല
 #. text in the browser extension
+#. video overlay menu chip to download video without subtitles
+#, machine
+extension	None	ഒന്നുമില്ല
+#. text in the browser extension
 #. under the extension's name in the toolbar button's popup: the browser can't reach the app (why is said below it); short
 #, machine
 extension	Not connected	ബന്ധിപ്പിച്ചിട്ടില്ല
@@ -10462,6 +11395,10 @@ extension	Start Mister Download Manager	Mister Download Manager ആരംഭി�
 #, machine
 extension	Starting...	ആരംഭിക്കുന്നു...
 #. text in the browser extension
+#. video overlay menu filter label for subtitle track selection
+#, machine
+extension	Subtitles	സബ്‌ടൈറ്റിലുകൾ
+#. text in the browser extension
 #. link at the foot of the toolbar button's popup to the creator's GitHub Sponsors page (MDM is free; this is an optional donation)
 #, machine
 extension	Support MDM	MDM-നെ പിന്തുണയ്ക്കുക
@@ -10518,6 +11455,10 @@ extension	These are the downloads of the Mister Download Manager at {server}. Op
 #. why a download stayed with the browser: the app's Options don't capture downloads from this browser (its box is unticked in the list of browsers)
 #, machine
 extension	This browser isn't ticked in Options → General.	ഓപ്ഷനുകൾ → പൊതുവായത് എന്നതിൽ ഈ ബ്രൗസർ ടിക്ക് ചെയ്തിട്ടില്ല.
+#. text in the browser extension
+#. browser video download could not use the confirmed lookup; ask the user to select again instead of silently changing the format
+#, machine
+extension	This choice expired. Choose a quality again.	ഈ തിരഞ്ഞെടുപ്പ് കാലഹരണപ്പെട്ടു. വീണ്ടും ഒരു ഗുണമേന്മ തിരഞ്ഞെടുക്കുക.
 #. text in the browser extension
 #. choice under Send downloads to: the Mister Download Manager on this computer
 #, machine
@@ -11061,8 +12002,17 @@ menu	Dark Mode support	ഡാർക്ക് മോഡ് പിന്തുണ
 #, machine
 menu	Delete	ഇല്ലാതാക്കുക
 #. menu command in the main window
+#. verb: removes completed downloads whose files are missing from the list
+#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+#, machine
+menu	Delete &Missing	ഡിസ്കിൽ ഇല്ലാത്തവ &നീക്കം ചെയ്യുക
+#. menu command in the main window
 #, machine
 menu	Delete from queue	ക്യൂവിൽ നിന്ന് ഇല്ലാതാക്കുക
+#. menu command in the main window
+#. verb: removes completed downloads whose files are missing from the list
+#, machine
+menu	Delete Missing	ഡിസ്കിൽ ഇല്ലാത്തവ നീക്കം ചെയ്യുക
 #. menu command in the main window
 #. View → Draw with: a graphics system's name (Microsoft's), usually kept as is
 #, machine
@@ -11487,6 +12437,10 @@ toolbar	Delete	ഇല്ലാതാക്കുക
 #, machine
 toolbar	Delete Completed	പൂർത്തിയായവ ഇല്ലാതാക്കുക
 #. toolbar button in the main window
+#. verb: removes completed downloads whose files are missing from the list
+#, machine
+toolbar	Delete Missing	ഡിസ്കിൽ ഇല്ലാത്തവ നീക്കം ചെയ്യുക
+#. toolbar button in the main window
 #. plural noun: opens the Options window (settings)
 #, machine
 toolbar	Options	ഓപ്ഷനുകൾ
@@ -11535,3 +12489,7 @@ unit	{n} MB	{n} MB
 #. {n} = a number (keep the braces as they are)
 #, machine
 unit	{n} MB/sec	{n} MB/സെക്കൻഡ്
+#. message or event log entry in the main window
+#. the phone's empty Unfinished filter: under its title
+#, machine
+	Paused and waiting downloads show here.	താൽക്കാലികമായി നിർത്തിയതും കാത്തിരിക്കുന്നതുമായ ഡൗൺലോഡുകൾ ഇവിടെ കാണിക്കും.

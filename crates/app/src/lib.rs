@@ -13,6 +13,7 @@ mod clock;
 mod cnl;
 mod countries;
 mod crash;
+mod crashsend;
 mod crashui;
 mod debrid;
 mod defaultbrowser;
@@ -28,6 +29,8 @@ mod extension;
 mod extractq;
 mod fileclip;
 mod fileicons;
+mod filematch;
+mod filetreeview;
 mod find;
 mod finish;
 mod freshlink;
@@ -40,18 +43,24 @@ mod hold;
 mod hotkey;
 mod i18n;
 mod icons;
+mod interrupted;
 mod langpick;
 mod launch;
 mod linkparts;
 mod list;
 mod lookwatch;
+mod metered;
 mod model;
+mod mover;
 mod native;
+mod netcheck;
 mod netwatch;
 mod options;
 mod pacfetch;
 mod palette;
+mod phonefiletree;
 mod phonekit;
+mod phonesel;
 mod playlistdlg;
 mod preview;
 mod progress;
@@ -59,6 +68,7 @@ mod properties;
 mod queue;
 mod quota;
 mod recent;
+mod refreshdlg;
 mod regional;
 mod relocate;
 mod remote;
@@ -73,13 +83,21 @@ mod schemes;
 mod scrollbar;
 mod secrets;
 mod selection;
+mod selfcheck;
 mod settings;
+mod settingsio;
+// Each setting's name and its value in words, for the import review (#1891).
+mod settingsnames;
+mod sharecap;
+mod sharelimits;
 // The offer of Mesa's software renderer (#476): Windows only, where WARP draws without a card;
 // Linux and macOS have their own software OpenGL.
+mod moved;
 mod setup;
 mod sitewait;
 #[cfg(windows)]
 mod softgl;
+mod startcheck;
 mod store;
 mod sysprogress;
 mod theme;
@@ -121,6 +139,7 @@ mod whereis;
 #[cfg(windows)]
 mod win32;
 mod winui;
+mod winupdate;
 #[cfg(any(target_os = "linux", test))]
 mod xdgicons;
 mod zippreview;
@@ -171,6 +190,15 @@ pub fn app_picture() -> std::sync::Arc<egui::IconData> {
     .clone()
 }
 
+/// Hands off the person's computer: nothing opens in their browser, file manager or programs
+/// ([`launch`]). An off-screen run ([`offscreen`]) logs what would have opened instead, and so do
+/// this crate's own tests, which run on a computer someone is using: the expired-link tests
+/// opened their test server's `http://127.0.0.1:<port>/page` in that person's browser. (The
+/// clipboard needs no such rule: tests write only a private one, `win32::private_clipboard`.)
+pub fn hands_off() -> bool {
+    offscreen() || cfg!(test)
+}
+
 /// MDM_OFFSCREEN=1, for screenshots and checks (tools/lab/docs-shots.ps1): every window opens
 /// far off the screens, never takes the focus and has no taskbar button, and there is no tray
 /// icon and no sound, so nothing shows while it runs. The windows still draw, and PrintWindow
@@ -178,6 +206,14 @@ pub fn app_picture() -> std::sync::Arc<egui::IconData> {
 pub fn offscreen() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| std::env::var_os("MDM_OFFSCREEN").is_some_and(|v| v == "1"))
+}
+
+/// Pictures (MDM_TEST_ACTIVE): every window drawn as the focused one, title bars (winui::caption,
+/// win32::keep_from_foreground for the system's own) and all, though off-screen windows never
+/// have the focus. One switch, read once.
+pub fn test_active() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var_os("MDM_TEST_ACTIVE").is_some())
 }
 
 /// The clipboard's text, if any. Never read in an off-screen run ([`offscreen`]): its windows
@@ -325,6 +361,7 @@ fn write_clipboard(off: bool, text: String) -> Option<String> {
         tracing::info!("clipboard (off-screen, not copied): {text}");
         None
     } else {
+        clipboard::own_copy(&text);
         Some(text)
     }
 }
@@ -351,6 +388,27 @@ pub fn quiet(builder: egui::ViewportBuilder) -> egui::ViewportBuilder {
     } else {
         builder
     }
+}
+
+/// The most worker threads the runtime downloads run on starts (#2447). Tokio's default is one
+/// per logical core: 16 on a 16-core PC, 53 threads in all, idle. Downloads wait on the network
+/// and the disk (the disk's writes run on the runtime's blocking threads, apart from these).
+/// Measured there (10 HTTPS downloads of 100 MB at once from 127.0.0.1, then a 1 GB torrent from
+/// four seeders on 127.0.0.1, 5 interleaved runs each): 4 workers kept both at full speed, as
+/// fast as 16 (0.91 s and 2.56 s against 1.01 s and 2.58 s), with 12 fewer threads; 2 workers
+/// fell behind (4.47 s and 3.83 s).
+const RUNTIME_WORKERS: usize = 4;
+
+/// The runtime downloads, torrents, the remote control and the window's other background work
+/// run on: [`RUNTIME_WORKERS`] workers, or one per core when there are fewer. `TOKIO_WORKER_THREADS`
+/// still sets the number, as for any Tokio program.
+pub(crate) fn runtime() -> std::io::Result<tokio::runtime::Runtime> {
+    let mut builder = tokio::runtime::Builder::new_multi_thread();
+    if std::env::var_os("TOKIO_WORKER_THREADS").is_none() {
+        let cores = std::thread::available_parallelism().map_or(1, |n| n.get());
+        builder.worker_threads(RUNTIME_WORKERS.min(cores));
+    }
+    builder.enable_all().build()
 }
 
 /// How this start shows the main window (#226).
@@ -397,6 +455,11 @@ pub fn can_start_in_tray() -> bool {
 
 /// The desktop program (`main.rs`).
 pub fn main() -> std::process::ExitCode {
+    // Setup's check that MDM can run here (#2544): before anything of the app starts, so it
+    // opens no window and never touches the data folder.
+    if selfcheck::asked() {
+        return selfcheck::main();
+    }
     renderer::mark_start();
     // PAC's myIpAddress from the routing table, not a UDP socket (a firewall prompt, #35).
     #[cfg(windows)]
@@ -407,7 +470,11 @@ pub fn main() -> std::process::ExitCode {
     mdm_engine::naming::set_long_paths(win32::long_paths_enabled());
     // misterdownloadmanager-cli's commands (crates/cli): its launcher starts this program for
     // them. Nothing of the app's runs: no window, instance, crash monitor or crash log.
-    if let Some(cli) = mdm_cli::launched(std::env::args_os().collect()) {
+    // `misterdownloadmanager --version` (or `--help`) alone is the command line's too: it prints
+    // and ends, instead of starting the app with whatever data folder it was given (#2650: a
+    // `--version` started a second MDM, whose "can't open its windows" box came after the first).
+    let args_os: Vec<std::ffi::OsString> = std::env::args_os().collect();
+    if let Some(cli) = mdm_cli::launched(args_os.clone()).or_else(|| info_only(&args_os)) {
         // On a thread with room for the command line's parser: its many commands (clap's
         // derive) take more than the main thread's 1 MB on Windows in a debug build.
         let run = move || {
@@ -441,6 +508,12 @@ pub fn main() -> std::process::ExitCode {
     if std::env::args().nth(1).as_deref() == Some("--forget-sign-ins") {
         return secrets::forget_all();
     }
+    // The network notice's Unblock (#2545, netcheck.rs), started elevated: turns off the Windows
+    // Firewall rules that block this program's own outgoing connections, and nothing else.
+    #[cfg(windows)]
+    if std::env::args().nth(1).as_deref() == Some(netcheck::UNBLOCK) {
+        return netcheck::unblock_main();
+    }
     // The local time's offset, asked on a thread of its own from now on (#536).
     clock::start();
     // A server (#157): the app without a window.
@@ -460,6 +533,21 @@ pub fn main() -> std::process::ExitCode {
     // The log's last lines, still on their way to the file (its own thread, #513).
     mdm_crash::logs::flush(LOG_AT_THE_END);
     code
+}
+
+/// `--version`, `-V`, `--help` or `-h` as the program's only argument: the command line's (it
+/// prints and ends), not the app's (#2650).
+fn info_only(args: &[std::ffi::OsString]) -> Option<mdm_cli::Launch> {
+    let [_, only] = args else {
+        return None;
+    };
+    ["--version", "-V", "--help", "-h"]
+        .iter()
+        .any(|f| only == f)
+        .then(|| mdm_cli::Launch {
+            launcher: None,
+            args: vec![only.clone()],
+        })
 }
 
 /// How long MDM's end waits for its log's last lines (a disk that holds them longer loses them).
@@ -573,7 +661,7 @@ fn app() -> eframe::Result {
     let _ = mdm_ipc::serve(tx, move || wake());
 
     // Downloads run on a Tokio runtime; the UI thread only reads snapshots.
-    let rt = tokio::runtime::Runtime::new().expect("tokio runtime");
+    let rt = runtime().expect("tokio runtime");
     let handle = rt.handle().clone();
     // The list and settings, read before the window opens: it comes back where it was left.
     let loaded = store::load();
@@ -707,11 +795,15 @@ fn app() -> eframe::Result {
         renderer::overridden(&args).as_deref(),
         renderer::Known::read(),
     );
+    #[cfg(target_os = "macos")]
+    let menu_bar_only = start == Start::Session;
     let options = || eframe::NativeOptions {
         viewport: viewport.clone(),
         // Linux: X11 (XWayland) over Wayland when both are there, so menus open where clicked.
         #[cfg(target_os = "linux")]
         event_loop_builder: unix::event_loop_hook(),
+        #[cfg(target_os = "macos")]
+        event_loop_builder: menu_bar_only.then(unix::login_event_loop_hook),
         ..Default::default()
     };
     let result = renderer::run(APP_ID, &plan, options, move |cc| {
@@ -736,6 +828,13 @@ fn app() -> eframe::Result {
             loaded,
             start,
         )));
+        // MDM started itself again after its graphics device was lost (renderer.rs
+        // `start_again`, #2278): the downloads the last copy ran go on.
+        // Shared as running until the first tick starts them: a copy that ends before then
+        // hands them on again.
+        let interrupted = interrupted::take();
+        interrupted::share_running(interrupted.iter().copied());
+        app.borrow_mut().resume_at_start(interrupted);
         // The session's end saves as an Exit saves, and MDM ends. Windows (shut down, restart,
         // sign out, an installer's Restart Manager): before Windows is answered. Linux (logout,
         // shutdown): logind's SIGTERM at the next frame (`Shared::logic`, heard since the start:
@@ -770,8 +869,57 @@ fn app() -> eframe::Result {
         }
         Shared(app)
     });
+    // No way of drawing started: said in a message box, instead of an end without a word. In
+    // Windows 7's build OpenGL is the only way (no Direct3D 12 there, docs/windows-7.md), so it
+    // names the OpenGL 2.1 driver it needs; elsewhere Direct3D 12, its software renderer and
+    // OpenGL all failed, so it points at the graphics driver. The details are the last way's
+    // error, as the log has it.
+    #[cfg(windows)]
+    if let Err(e) = &result
+        && !renderer::drew()
+        && !offscreen()
+    {
+        #[cfg(target_vendor = "win7")]
+        let template = i18n::t(
+            // i18n: Windows 7: a message box when Mister Download Manager can't draw its windows at all: Windows 7 has only OpenGL for it, and this computer's graphics driver has no OpenGL 2.1 or later (a PC without its graphics card's driver, a virtual machine, Remote Desktop); {details} = the system's error, in English
+            "Mister Download Manager can't open its windows: on Windows 7 it needs a graphics driver with OpenGL 2.1 or later, and this computer's has none. Install your graphics card's driver (from its maker or Windows Update), then start Mister Download Manager again.\n\n{details}",
+        );
+        #[cfg(not(target_vendor = "win7"))]
+        let template = i18n::t(
+            // i18n: Windows 10 and 11: a message box when Mister Download Manager can't draw its windows at all: none of the ways it draws them (Direct3D 12, Windows' software renderer for it, OpenGL) started on this computer; {details} = the system's error, in English
+            "Mister Download Manager can't open its windows: none of the ways it draws them worked on this computer. Install or update your graphics card's driver (from its maker or Windows Update), then start Mister Download Manager again.\n\n{details}",
+        );
+        let details = short(&e.to_string(), 300);
+        // Windows 7's build (#2651): Mesa's llvmpipe offered first, when it isn't here yet (once
+        // here, the plan tried it, and this message says that failed too).
+        #[cfg(not(gpu))]
+        if renderer::mesa_dll().is_none() {
+            match softgl::offer_without_windows(&rt, &details) {
+                softgl::NoWindows::Installed => renderer::start_again("Mesa's llvmpipe installed"),
+                softgl::NoWindows::Done => {
+                    crash::clean_exit();
+                    return result;
+                }
+                softgl::NoWindows::NotOffered(why) => {
+                    tracing::info!("Mesa's software renderer isn't offered: {why}");
+                }
+            }
+        }
+        let text = i18n::fmt(template, &[("details", &details)]);
+        win32::message_box("Mister Download Manager", &text);
+    }
     crash::clean_exit();
     result
+}
+
+/// `text`'s first `max` characters, with "…" when it is longer (an error's details for a message
+/// box: OpenGL's can list a whole pixel format).
+#[cfg(windows)]
+fn short(text: &str, max: usize) -> String {
+    match text.char_indices().nth(max) {
+        Some((at, _)) => format!("{}…", &text[..at]),
+        None => text.to_owned(),
+    }
 }
 
 /// The app as eframe runs it, shared with the window's own messages: the session's end saves
@@ -871,6 +1019,31 @@ mod tests {
         assert_eq!(start_mode(false, true, false), Start::Minimized);
         assert_eq!(start_mode(false, false, true), Start::Shown);
         assert_eq!(start_mode(false, false, false), Start::Shown);
+    }
+
+    /// `--version` and `--help` alone print and end, as the command line's (#2650): they never
+    /// start the app; with anything else, or more, the program is the app's as before.
+    #[test]
+    fn version_and_help_alone_are_the_command_lines() {
+        let args = |a: &[&str]| -> Vec<std::ffi::OsString> { a.iter().map(Into::into).collect() };
+        for flag in ["--version", "-V", "--help", "-h"] {
+            let got = super::info_only(&args(&["mdm.exe", flag])).expect(flag);
+            assert_eq!(got.args, args(&[flag]));
+            assert_eq!(got.launcher, None);
+        }
+        assert!(super::info_only(&args(&["mdm.exe"])).is_none());
+        assert!(super::info_only(&args(&["mdm.exe", "/d", "https://example.com/a"])).is_none());
+        assert!(super::info_only(&args(&["mdm.exe", "--version", "/show", "options"])).is_none());
+        assert!(super::info_only(&args(&["mdm.exe", "/updated"])).is_none());
+    }
+
+    /// The "can't open its windows" message box's details: an error cut to its first characters.
+    #[test]
+    #[cfg(windows)]
+    fn a_long_error_is_cut_for_its_message_box() {
+        assert_eq!(super::short("abc", 3), "abc");
+        assert_eq!(super::short("abcd", 3), "abc…");
+        assert_eq!(super::short("ééé", 2), "éé…");
     }
 
     /// An off-screen run neither reads the clipboard (Add URL, Batch, the clipboard monitor…)
@@ -987,24 +1160,40 @@ mod tests {
                 // At least this long, all at once, and until each kind has done enough.
                 const MIN: std::time::Duration = std::time::Duration::from_secs(2);
                 const ENOUGH: u32 = 100;
-                // A deadlock breaker, never the time the check is about.
+                // A deadlock breaker, never the time the check is about: a kind still short of
+                // ENOUGH that hasn't moved for this long is stuck. It times the lack of
+                // progress, not the whole run: on a busy computer every use is slow (the run
+                // took over a minute beside 512 busy threads), never none.
                 const STUCK: std::time::Duration = std::time::Duration::from_secs(120);
                 let (reads, found, writes) =
                     (AtomicU32::new(0), AtomicU32::new(0), AtomicU32::new(0));
                 let all = std::sync::Barrier::new(6);
                 let start = std::sync::OnceLock::new();
+                // Each kind's count when it last moved, and when.
+                let moved = std::sync::Mutex::new(None::<[(u32, std::time::Instant); 2]>);
                 let done = || {
                     let start: &std::time::Instant = start.get_or_init(std::time::Instant::now);
-                    let elapsed = start.elapsed();
-                    assert!(
-                        elapsed < STUCK,
-                        "{} reads found a text, {} writes, in {elapsed:?}",
+                    let now = [
                         found.load(Ordering::Relaxed),
-                        writes.load(Ordering::Relaxed)
-                    );
-                    elapsed >= MIN
-                        && found.load(Ordering::Relaxed) > ENOUGH
-                        && writes.load(Ordering::Relaxed) > ENOUGH
+                        writes.load(Ordering::Relaxed),
+                    ];
+                    let mut moved = moved
+                        .lock()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner);
+                    let moved = moved.get_or_insert_with(|| now.map(|n| (n, *start)));
+                    for (kind, (count, at)) in moved.iter_mut().enumerate() {
+                        if now[kind] != *count {
+                            (*count, *at) = (now[kind], std::time::Instant::now());
+                        }
+                        assert!(
+                            *count > ENOUGH || at.elapsed() < STUCK,
+                            "{} reads found a text, {} writes; none more for {:?}",
+                            now[0],
+                            now[1],
+                            at.elapsed()
+                        );
+                    }
+                    start.elapsed() >= MIN && now.iter().all(|&n| n > ENOUGH)
                 };
                 std::thread::scope(|s| {
                     for who in 0..6 {

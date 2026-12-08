@@ -41,8 +41,8 @@ pub struct VideoAdd {
     /// The Subtitles choice to remember for the next video (settings.video_subs); none when
     /// the page had no subtitles to choose from (the last real choice stays).
     pub remember: Option<Subs>,
-    /// The browser's quality menu's look-up the choice was made from, for the download's first
-    /// run (videolookup.rs); none from this window, whose download looks the page up itself.
+    /// A lookup from the browser's quality menu or this window, for the download's first run
+    /// (videolookup.rs and the dialog's Helpers refresh).
     pub preloaded: Option<mdm_tools::video::Preloaded>,
     /// The user typed the file name (#1102): kept as typed; else it is the page's title, which
     /// is shortened to fit the path limits.
@@ -62,6 +62,31 @@ pub fn whole_seconds(length: Option<f64>) -> Option<u32> {
         .map(|s| s.round() as u32)
 }
 
+/// A helper change can alter only a selector's fallback after its exact format ID. Keep that
+/// exact choice when the ID and the visible stream it describes are still the same.
+fn same_refreshed_choice(old: &Choice, new: &Choice) -> bool {
+    old.selector == new.selector
+        || (old.selector.split('/').next() == new.selector.split('/').next()
+            && old.height == new.height
+            && old.fps == new.fps
+            && old.codec == new.codec
+            && old.range == new.range
+            && mdm_tools::resolve::is_compatible(old) == mdm_tools::resolve::is_compatible(new)
+            && mdm_tools::resolve::is_audio(old) == mdm_tools::resolve::is_audio(new)
+            && (!mdm_tools::resolve::is_audio(old) || old.ext == new.ext))
+}
+
+fn refreshed_choice_index(old: &Choice, choices: &[Choice]) -> Option<usize> {
+    choices
+        .iter()
+        .position(|choice| choice.selector == old.selector)
+        .or_else(|| {
+            choices
+                .iter()
+                .position(|choice| same_refreshed_choice(old, choice))
+        })
+}
+
 /// Which helper is being installed.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Tool {
@@ -69,6 +94,9 @@ enum Tool {
     Ffmpeg,
     /// The JavaScript runtime YouTube needs (#1448, #1470): MDM's own Node.js (#1570).
     JsRuntime,
+    /// Windows 7: Microsoft's update the yt-dlp built for Windows 7 needs (winupdate.rs), not a
+    /// helper: its button asks, then installs it with Windows' own installer.
+    WindowsUpdate,
 }
 
 impl Tool {
@@ -78,6 +106,7 @@ impl Tool {
             Tool::YtDlp => "yt-dlp",
             Tool::Ffmpeg => "ffmpeg",
             Tool::JsRuntime => "Node.js",
+            Tool::WindowsUpdate => "Windows",
         }
     }
 }
@@ -103,6 +132,8 @@ pub struct VideoDialog {
     sound: bool,
     name: String,
     lookup: Option<Slot<(Looked, Option<Declared>)>>,
+    /// A browser hover lookup reused when this dialog opens.
+    shared: Option<crate::videolookup::Shared>,
     /// yt-dlp's answer to the last Look up, as it gave it, for the download chosen from it
     /// (#2201): its first run starts from it instead of reading the page again
     /// (`mdm_tools::video::Preloaded`, as the browser's quality menu does).
@@ -126,7 +157,10 @@ pub struct VideoDialog {
     /// The address the choices were looked up for (an edited one needs Look up again).
     looked_up: String,
     video: Option<(Video, Vec<Choice>)>,
+    preloaded: Option<mdm_tools::video::Preloaded>,
     chosen: usize,
+    /// The user picked a quality; automatic defaults may move when helpers change.
+    quality_explicit: bool,
     /// First choice shown (the list scrolls by whole rows).
     /// The choices list's scroll and selection.
     rows: winui::RowList,
@@ -219,6 +253,21 @@ fn phone_buttons_extra(ctx: &egui::Context) -> f32 {
     }
 }
 
+/// The desktop's bottom row at the right: Download Now's, Later's and Cancel's (x, width), each
+/// as wide as its label in this language (#172), at [`VideoDialog::buttons_y`].
+fn bottom_buttons(p: &egui::Painter, ctx: &egui::Context) -> [(f32, f32); 3] {
+    let [now, later, cancel] = winui::buttons_to_right(
+        p,
+        width(ctx) - 11.0,
+        8.0,
+        &[("Download Now", 105.0), ("Later", 73.0), ("Cancel", 73.0)],
+        160.0,
+    )[..] else {
+        unreachable!("three buttons")
+    };
+    [now, later, cancel]
+}
+
 /// The row Split into chapters takes under Embed chapters when the two captions don't fit
 /// side by side in the interface's language: the window grows by it.
 const SPLIT_ROW: f32 = 19.0;
@@ -280,6 +329,7 @@ impl VideoDialog {
             folder,
             name: String::new(),
             lookup: None,
+            shared: None,
             info: None,
             declared: None,
             looking: None,
@@ -291,7 +341,9 @@ impl VideoDialog {
             tools: None,
             looked_up: String::new(),
             video: None,
+            preloaded: None,
             chosen: 0,
+            quality_explicit: false,
             rows: Default::default(),
             error: None,
             focused: false,
@@ -358,6 +410,11 @@ impl VideoDialog {
         self
     }
 
+    #[cfg(test)]
+    pub(crate) fn test_page(&self) -> &str {
+        &self.page
+    }
+
     /// Opened for `page` (Add URL was given a video's page, or the browser's button was
     /// clicked with `context`): looks it up at once.
     pub fn for_page(folder: PathBuf, page: &str, mut context: mdm_ipc::Command) -> Self {
@@ -380,13 +437,54 @@ impl VideoDialog {
         }
     }
 
+    /// Shares a recent browser lookup for this page and request context.
+    pub fn with_shared_lookup(
+        mut self,
+        shared: Option<(crate::videolookup::Shared, InfoSlot)>,
+    ) -> Self {
+        let Some((found, info)) = shared else {
+            return self;
+        };
+        enum State {
+            Looking,
+            Video(Video),
+            Retry,
+        }
+        let state = {
+            let found = found.lock().unwrap_or_else(|e| e.into_inner());
+            match &*found {
+                crate::videolookup::Found::Looking => State::Looking,
+                crate::videolookup::Found::Video(video, _) => State::Video(video.clone()),
+                crate::videolookup::Found::List | crate::videolookup::Found::Failed(_) => {
+                    State::Retry
+                }
+            }
+        };
+        match state {
+            State::Looking => {
+                self.info = Some(info);
+                self.auto_look = false;
+                self.looked_up = self.page.clone();
+                self.shared = Some(found);
+            }
+            State::Video(video) => {
+                self.info = Some(info);
+                self.auto_look = false;
+                self.looked_up = self.page.clone();
+                self.set_video(video);
+            }
+            State::Retry => {}
+        }
+        self
+    }
+
     /// What the window is busy with, for a status line (#2201): the video tool installed on
     /// its first use, or the page being looked up; None when it waits for the user.
     #[allow(dead_code)]
     pub fn stage(&self) -> Option<crate::model::Stage> {
         if self.install.is_some() {
             Some(crate::model::Stage::InstallingTool)
-        } else if self.lookup.is_some() {
+        } else if self.lookup.is_some() || self.shared.is_some() {
             Some(crate::model::Stage::GettingVideo)
         } else {
             None
@@ -403,14 +501,101 @@ impl VideoDialog {
     }
 
     /// The choices for a looked-up video: merged qualities when ffmpeg is there.
-    fn set_video(&mut self, mut v: Video) {
+    fn set_video(&mut self, v: Video) {
+        let merge = self.tools.get_or_insert_with(tools).2.is_some();
+        self.set_video_with_merge(v, merge);
+    }
+
+    /// Refresh an existing lookup after helper state changes, retaining the user's choice and
+    /// edits. A choice which disappeared is left unselected and cannot be added.
+    fn refresh_video(&mut self) {
+        let Some((v, old_choices)) = self.video.take() else {
+            return;
+        };
+        let selected = self
+            .quality_explicit
+            .then(|| old_choices.get(self.chosen).cloned())
+            .flatten();
+        let name = self.name.clone();
+        let auto_name = self.auto_name.clone();
+        let name_is_auto = !auto_name.is_empty() && name == auto_name;
+        let folder = self.folder.clone();
+        let sound = self.sound;
+        let part_on = self.part_on;
+        let part_from = self.part_from.clone();
+        let part_to = self.part_to.clone();
+        let part_exact = self.part_exact;
+        let selected_subs = self.chosen_subs();
+        self.set_video(v);
+        if !name_is_auto {
+            self.name = name;
+            self.auto_name = auto_name;
+        }
+        self.folder = folder;
+        self.sound = sound;
+        self.part_on = part_on;
+        self.part_from = part_from;
+        self.part_to = part_to;
+        self.part_exact = part_exact;
+        self.sub_pick = pick_for(&self.subs, &selected_subs);
+        self.embed = selected_subs.embed;
+
+        let offered = selected.as_ref().and_then(|selected| {
+            self.video
+                .as_ref()
+                .and_then(|(_, choices)| refreshed_choice_index(selected, choices))
+        });
+        let merge = self.tools.as_ref().is_some_and(|t| t.2.is_some());
+        if let Some(index) = offered {
+            self.chosen = index;
+            self.rows.selected = Some(index);
+            self.rows.show_row(index, 8);
+            // The cache is valid only for the same page and exact selector. A helper refresh
+            // may change the available qualities, but cannot make a different cached stream safe.
+            let selected_selector = self
+                .video
+                .as_ref()
+                .and_then(|(_, choices)| choices.get(index))
+                .map(|choice| choice.selector.as_str());
+            if self
+                .preloaded
+                .as_ref()
+                .is_some_and(|p| Some(p.selector.as_str()) != selected_selector || p.merge != merge)
+            {
+                self.preloaded = None;
+            }
+        } else if self.quality_explicit {
+            self.chosen = self.video.as_ref().map_or(0, |(_, choices)| choices.len());
+            self.rows.selected = None;
+            self.preloaded = None;
+            self.error = Some(
+                crate::i18n::t(
+                    "The selected quality is no longer available. Choose another quality.",
+                )
+                .into(),
+            );
+        } else {
+            self.rows.selected = Some(self.chosen);
+            self.preloaded = None;
+        }
+        if name_is_auto
+            && self
+                .video
+                .as_ref()
+                .is_some_and(|(_, choices)| choices.get(self.chosen).is_some())
+        {
+            self.name_from_choice();
+        }
+    }
+
+    fn set_video_with_merge(&mut self, mut v: Video, merge: bool) {
+        crate::videolookup::merge_external_subs(&mut v, &self.context.external_subs);
         // No page reader for this site: the page's own title rather than a hash (#345).
         if self.page.trim() == self.from_browser
             && let Some(title) = page_title(&self.context, &v, &self.page)
         {
             v.title = title.to_owned();
         }
-        let merge = self.tools.get_or_insert_with(tools).2.is_some();
         // Its sound's languages (#1961): the one Options prefers when it has it, else the
         // original; a language chosen here for an earlier look-up of it stays.
         let langs = mdm_tools::resolve::sound_languages(&v);
@@ -450,6 +635,32 @@ impl VideoDialog {
         }
         self.video = Some((v, choices));
         self.name_from_choice();
+    }
+
+    /// Seed the configured dialog with a browser choice already resolved by its lookup.
+    /// The cached lookup remains attached only while its original page and selector are chosen.
+    pub fn with_lookup(mut self, add: VideoAdd, video: Video) -> Option<Self> {
+        let preloaded = add.preloaded?;
+        if add.selector != preloaded.selector {
+            return None;
+        }
+        self.page = add.page.to_string();
+        self.looked_up = self.page.clone();
+        self.from_browser = self.page.clone();
+        self.context = add.context;
+        self.auto_look = false;
+        self.quality_explicit = true;
+        self.set_video_with_merge(video, preloaded.merge);
+        let (_, choices) = self.video.as_ref()?;
+        self.chosen = choices
+            .iter()
+            .position(|choice| choice.selector == add.selector)?;
+        self.rows.selected = Some(self.chosen);
+        self.rows.show_row(self.chosen, 8);
+        self.name_from_choice();
+        self.folder = add.dest.parent()?.display().to_string();
+        self.preloaded = Some(preloaded);
+        Some(self)
     }
 
     /// The sound language chosen (#1961), when the video has several.
@@ -636,6 +847,7 @@ impl VideoDialog {
         });
         if let Some(i) = found {
             self.chosen = i;
+            self.quality_explicit = true;
             // The list shows 8 rows.
             self.rows.show_row(i, 8);
             self.name_from_choice();
@@ -653,6 +865,31 @@ impl VideoDialog {
         self.phone = crate::app::phone::active(ctx);
         if let Some(clip) = self.clip.take() {
             self.fill_from_clipboard(&clip);
+        }
+        if let Some(shared) = &self.shared {
+            enum Action {
+                Wait,
+                Video(Video),
+                Retry,
+            }
+            let action = match &*shared.lock().unwrap_or_else(|e| e.into_inner()) {
+                crate::videolookup::Found::Looking => Action::Wait,
+                crate::videolookup::Found::Video(video, _) => Action::Video(video.clone()),
+                crate::videolookup::Found::List | crate::videolookup::Found::Failed(_) => {
+                    Action::Retry
+                }
+            };
+            match action {
+                Action::Wait => ctx.request_repaint_after(std::time::Duration::from_millis(50)),
+                Action::Video(video) => {
+                    self.shared = None;
+                    self.set_video(video);
+                }
+                Action::Retry => {
+                    self.shared = None;
+                    self.auto_look = true;
+                }
+            }
         }
         // Results from the background work.
         let looked = self.lookup.as_ref().and_then(|s| s.lock().unwrap().take());
@@ -710,9 +947,7 @@ impl VideoDialog {
                 Ok(_) if tool == Tool::JsRuntime => self.auto_look = true,
                 // With ffmpeg the qualities that need merging appear.
                 Ok(_) if tool == Tool::Ffmpeg => {
-                    if let Some((v, _)) = self.video.take() {
-                        self.set_video(v);
-                    }
+                    self.refresh_video();
                 }
                 Ok(_) => {}
             }
@@ -753,9 +988,7 @@ impl VideoDialog {
         {
             self.helpers = None;
             self.tools = None;
-            if let Some((v, _)) = self.video.take() {
-                self.set_video(v);
-            }
+            self.refresh_video();
         }
         let folder = crate::dialogs::resolve_path(&self.folder);
         let out = crate::dialogs::ensure_folder(ctx, &mut self.asking, out, &folder);
@@ -785,7 +1018,7 @@ impl VideoDialog {
         else {
             return None;
         };
-        let c = choices.get(self.chosen.min(choices.len().checked_sub(1)?))?;
+        let c = choices.get(self.chosen)?;
         let name = mdm_engine::naming::sanitize(self.name.trim());
         let part = self.part().ok()?;
         // Not the name the choice gave it (the page's title, with the part's words): the user's
@@ -826,19 +1059,31 @@ impl VideoDialog {
                 subs_for_choice(c, &chosen)
             },
             remember: (!self.subs.is_empty()).then_some(chosen),
-            // The look-up's own answer, for this very address and choice (#2201): not for a
-            // part (its run reads the page itself) nor the video a page declares (another
-            // address than the one looked up).
+            // The browser's look-up for this choice (#1114), else the window's own (#2201).
             preloaded: self
-                .info
+                .preloaded
                 .as_ref()
-                .filter(|_| part.is_none() && self.declared.is_none())
-                .filter(|_| self.looked_up == self.page.trim())
-                .map(|slot| Preloaded {
-                    slot: slot.clone(),
-                    selector: c.selector.clone(),
-                    label: c.label.clone(),
-                    merge: self.tools.as_ref().is_some_and(|t| t.2.is_some()),
+                .and_then(|preloaded| {
+                    (self.page.trim() == self.looked_up && preloaded.selector == c.selector).then(
+                        || mdm_tools::video::Preloaded {
+                            slot: preloaded.slot.clone(),
+                            selector: preloaded.selector.clone(),
+                            label: preloaded.label.clone(),
+                            merge: preloaded.merge,
+                        },
+                    )
+                })
+                .or_else(|| {
+                    self.info
+                        .as_ref()
+                        .filter(|_| part.is_none() && self.declared.is_none())
+                        .filter(|_| self.looked_up == self.page.trim())
+                        .map(|slot| Preloaded {
+                            slot: slot.clone(),
+                            selector: c.selector.clone(),
+                            label: c.label.clone(),
+                            merge: self.tools.as_ref().is_some_and(|t| t.2.is_some()),
+                        })
                 }),
             named,
             duration: whole_seconds(duration),
@@ -894,6 +1139,50 @@ impl VideoDialog {
         crate::dialogs::resolve_path(&self.folder)
     }
 
+    /// Why File name can't be downloaded as typed, checked as it is typed: its stem, with the
+    /// files saved beside it while it downloads, is past the folder's limit (#1102). None for a
+    /// playlist (its names are fitted) or a name that fits.
+    fn name_problem(&self) -> Option<String> {
+        if self.list.is_some() || self.name.trim().is_empty() {
+            return None;
+        }
+        let name = mdm_engine::naming::sanitize(self.name.trim());
+        // The name MDM gave (the page's title) is shortened to fit when it is added; a typed
+        // one is kept as typed, so it is the one checked.
+        if let Some((v, choices)) = &self.video
+            && let Some(c) = choices.get(self.chosen)
+        {
+            let given = file_name(&v.title, c);
+            let given = match self.part() {
+                Ok(Some(p)) => mdm_tools::part::named(&given, &p),
+                _ => given,
+            };
+            if name == mdm_engine::naming::sanitize(given.trim()) {
+                return None;
+            }
+        }
+        let stem = std::path::Path::new(&name)
+            .file_stem()
+            .map(|s| s.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        let dir = self.save_folder();
+        if mdm_engine::naming::stem_fits(&dir, &stem) {
+            return None;
+        }
+        let limits = mdm_engine::naming::Limits::here();
+        let over = match mdm_engine::naming::stem_room(&dir) {
+            Some(room) => limits.len(&stem).saturating_sub(room).max(1),
+            None => limits.len(&stem),
+        };
+        Some(crate::i18n::fmt(
+            // i18n: why Download Now is greyed in Download video (and the File name box is red): the name, with the temporary files saved beside it while it downloads, is longer than the system allows in this folder; {count} = how many characters to remove
+            crate::i18n::t(
+                "The file name is too long for this folder: shorten it by {count} characters",
+            ),
+            &[("count", &over.to_string())],
+        ))
+    }
+
     /// The file name, and Save to (#611), follow the choice, and the part's words its times
     /// (#1662).
     fn name_from_choice(&mut self) {
@@ -901,6 +1190,13 @@ impl VideoDialog {
             && let Some(c) = choices.get(self.chosen)
         {
             self.name = file_name(&v.title, c);
+            if self.error.as_deref()
+                == Some(crate::i18n::t(
+                    "The selected quality is no longer available. Choose another quality.",
+                ))
+            {
+                self.error = None;
+            }
             self.auto_name.clear();
             self.name_for_part();
         }
@@ -943,6 +1239,8 @@ impl VideoDialog {
                 Tool::YtDlp => mdm_tools::install_latest(&dir, &net, p).await,
                 Tool::Ffmpeg => mdm_tools::ffmpeg::install_latest(&dir, &net, p).await,
                 Tool::JsRuntime => mdm_tools::jsruntime::install_latest(&dir, &net, p).await,
+                // Never installed here: its button starts winupdate.rs.
+                Tool::WindowsUpdate => return,
             };
             let name = tool.name();
             // What failed and what to do (#816): wrapped in the empty list below. A phone has
@@ -992,7 +1290,7 @@ impl VideoDialog {
             edit.request_focus();
             self.focused = true;
         }
-        let busy = self.lookup.is_some() || self.install.is_some();
+        let busy = self.lookup.is_some() || self.shared.is_some() || self.install.is_some();
         let page_ok =
             url::Url::parse(self.page.trim()).is_ok_and(|u| matches!(u.scheme(), "http" | "https"));
         let can_look = page_ok && !busy && ytdlp.is_some();
@@ -1051,6 +1349,8 @@ impl VideoDialog {
             });
             self.lookup = Some(slot);
             self.looked_up = self.page.trim().to_owned();
+            self.quality_explicit = false;
+            self.preloaded = None;
             self.video = None;
             // A phone: the qualities' sheet opens over the page, its skeleton while it waits.
             self.qualities = self.phone;
@@ -1100,6 +1400,7 @@ impl VideoDialog {
             .as_ref()
             .filter(|(v, _)| ffmpeg.is_none() && mdm_tools::resolve::needs_merging(v))
             .and(offer.as_ref())
+            .filter(|(t, ..)| *t != Tool::WindowsUpdate)
             .map(|(_, _, msg)| *msg);
         if let Some(t) = installing {
             crate::torrentdlg::spinner(ui, pos2(o.x + 18.0, line_y - 4.0), 6.0);
@@ -1110,6 +1411,7 @@ impl VideoDialog {
                 Tool::JsRuntime => {
                     crate::i18n::t("Downloading and verifying Node.js (40 to 60 MB)...")
                 }
+                Tool::WindowsUpdate => "",
             };
             text(&p, o.x + 31.0, line_y, msg, winui::TEXT());
         } else if self.lookup.is_some() {
@@ -1163,14 +1465,25 @@ impl VideoDialog {
             if cut {
                 winui::full_on_hover(ui, rect, "video-title", &v.title);
             }
-        } else if let Some((_, _, msg)) = offer {
+        } else if let Some((tool, _, msg)) = offer {
+            // Windows 7's update: why, or how it stands (its failure in the error colour).
+            let (msg, color) = if tool == Tool::WindowsUpdate {
+                let color = if crate::winupdate::failed() {
+                    winui::ERROR()
+                } else {
+                    winui::MUTED()
+                };
+                (std::borrow::Cow::Owned(crate::winupdate::status()), color)
+            } else {
+                (std::borrow::Cow::Borrowed(msg), winui::MUTED())
+            };
             winui::fit(
                 ui,
                 &p,
                 o.x + 11.0,
                 line_y,
-                msg,
-                winui::MUTED(),
+                &msg,
+                color,
                 o.x + status_right,
                 "video-offer",
             );
@@ -1181,14 +1494,22 @@ impl VideoDialog {
                 ui,
                 r(o, x, 57.0, w, 21.0),
                 label,
-                ButtonKind::Normal,
+                if tool == Tool::WindowsUpdate && !crate::winupdate::offerable() {
+                    ButtonKind::Disabled
+                } else {
+                    ButtonKind::Normal
+                },
                 false,
                 None,
             )
             .clicked()
             && let Some(dir) = dir.clone()
         {
-            self.install(tool, dir, rt, ui.ctx());
+            if tool == Tool::WindowsUpdate {
+                crate::winupdate::start(rt, ui.ctx());
+            } else {
+                self.install(tool, dir, rt, ui.ctx());
+            }
         }
         // An error too long for its line, with no choices below it: read whole in their place.
         let error_in_list = self.video.is_none()
@@ -1297,6 +1618,7 @@ impl VideoDialog {
             }
             if let Some(i) = picked {
                 self.chosen = i;
+                self.quality_explicit = true;
                 self.name_from_choice();
             }
             // Wrapped in the empty list (#317).
@@ -1393,13 +1715,13 @@ impl VideoDialog {
                 ffmpeg.is_some(),
             );
         } else {
-            winui::edit(
-                ui,
-                r(o, bx, 284.0, (width(ui.ctx()) - 11.0) - bx, 21.0),
-                &mut self.name,
-                true,
-                false,
-            );
+            let name_rc = r(o, bx, 284.0, (width(ui.ctx()) - 11.0) - bx, 21.0);
+            let name_resp = winui::edit(ui, name_rc, &mut self.name, true, false);
+            // Checked as it is typed: a name too long is red and says why, before Download Now.
+            if let Some(problem) = self.name_problem() {
+                winui::error_frame(ui.painter(), name_rc);
+                name_resp.on_hover_text(problem);
+            }
             // The Sound row (#1961), for a video whose sound comes in several languages; the
             // rows under it go lower.
             if self.sound_row() > 0.0 {
@@ -1434,31 +1756,24 @@ impl VideoDialog {
         let chosen = match &self.list {
             Some(l) => l.chosen() > 0 && !listing,
             None => {
-                self.video.as_ref().is_some_and(|(_, c)| !c.is_empty())
+                self.video
+                    .as_ref()
+                    .is_some_and(|(_, choices)| choices.get(self.chosen).is_some())
                     && !self.name.trim().is_empty()
             }
         };
-        // Under Embed chapters, and under Split into chapters when it has a row of its own.
-        let buttons_y = BUTTONS_Y + self.split_row() + dy + COVER_ROW;
+        let buttons_y = self.buttons_y();
         // A part whose times can't be (#1662): said on Download Now.
         let part_problem = self.part().err();
-        let ready = chosen && !busy && !stale && part_problem.is_none();
+        let name_problem = self.name_problem();
+        let ready = chosen && !busy && !stale && part_problem.is_none() && name_problem.is_none();
         let kind = |default: bool| match (ready, default) {
             (false, _) => ButtonKind::Disabled,
             (true, true) => ButtonKind::Default,
             (true, false) => ButtonKind::Normal,
         };
-        // The bottom row, each button as wide as its label in this language (#172): Helpers at the
-        // left, as wide as the room before Download Now allows.
-        let [now_at, later_at, cancel_at] = winui::buttons_to_right(
-            &p,
-            width(ui.ctx()) - 11.0,
-            8.0,
-            &[("Download Now", 105.0), ("Later", 73.0), ("Cancel", 73.0)],
-            160.0,
-        )[..] else {
-            unreachable!("three buttons")
-        };
+        // The bottom row: Helpers at the left, as wide as the room before Download Now allows.
+        let [now_at, later_at, cancel_at] = bottom_buttons(&p, ui.ctx());
         let helpers_at = winui::buttons_from_left(
             &p,
             11.0,
@@ -1538,6 +1853,10 @@ impl VideoDialog {
             Some(problem) if chosen && !busy && !stale => {
                 winui::why_disabled(now, true, part_problem_text(problem))
             }
+            _ => now,
+        };
+        let now = match &name_problem {
+            Some(problem) if chosen && !busy && !stale => now.on_hover_text(problem),
             _ => now,
         };
         let now = now.clicked() || (ready && winui::enter_pressed(ui));
@@ -1850,6 +2169,15 @@ impl VideoDialog {
         ffmpeg: &Option<mdm_tools::Installed>,
     ) -> Option<(Tool, &'static str, &'static str)> {
         let runtime_note = self.runtime_note();
+        // Windows 7 without the update its yt-dlp needs: that first, while MDM's own yt-dlp (or
+        // none yet) is the one to run.
+        if crate::winupdate::needed()
+            && ytdlp
+                .as_ref()
+                .is_none_or(|i| dir.as_deref().is_some_and(|d| i.exe.starts_with(d)))
+        {
+            return Some((Tool::WindowsUpdate, crate::winupdate::button_label(), ""));
+        }
         match (ytdlp, ffmpeg) {
             (None, _) => Some((
                 Tool::YtDlp,
@@ -1932,6 +2260,7 @@ impl VideoDialog {
             && !busy
             && !stale
             && self.part().is_ok()
+            && self.name_problem().is_none()
     }
 
     /// On a phone, the qualities as a bottom sheet over the page (its options stay under it,
@@ -2317,6 +2646,12 @@ impl VideoDialog {
     /// as last drawn; a new window is hidden until its second frame, so it opens at its size).
     fn split_row(&self) -> f32 {
         if self.split_wraps { SPLIT_ROW } else { 0.0 }
+    }
+
+    /// The top of the bottom row of buttons as drawn: under Embed chapters and the cover's row,
+    /// lower by Split into chapters' row and the Sound row when they are shown.
+    fn buttons_y(&self) -> f32 {
+        BUTTONS_Y + self.split_row() + self.sound_row() + COVER_ROW
     }
 
     /// Part (#1662), under Subtitles: only from one time to another of the video or the sound.
@@ -2886,6 +3221,9 @@ pub(crate) fn look_up(
             v.set_size(size);
         }
     }
+    if let Looked::Video(v) = &mut looked {
+        server_sizes(rt, v);
+    }
     Ok((looked, declared))
 }
 
@@ -2921,6 +3259,9 @@ pub(crate) fn look_up_kept(
     {
         v.set_size(size);
     }
+    if let Ok(Looked::Video(v)) = &mut res {
+        server_sizes(rt, v);
+    }
     (res, kept)
 }
 
@@ -2933,6 +3274,8 @@ pub fn from_browser(c: &mdm_ipc::Command) -> mdm_tools::proc::FromBrowser {
         user_agent: c.user_agent.clone(),
         cookies: c.cookies.clone(),
         jar: c.cookie_jar.clone(),
+        google: c.google_account.clone(),
+        agent: Default::default(),
     }
 }
 
@@ -3007,6 +3350,62 @@ fn direct_size(
     rt.block_on(mdm_engine::probe(url, headers, &opts))
         .ok()?
         .size
+}
+
+/// How long the servers of a page's unsized formats are waited for, all together (#2199).
+const SIZES_WAIT: std::time::Duration = std::time::Duration::from_secs(6);
+/// The most formats asked about: a page with many is a stream's, whose sizes come otherwise.
+const SIZES_MAX: usize = 16;
+
+/// The sizes yt-dlp didn't say of a page's plain-file formats (#2199: Instagram's), asked of
+/// their servers with the headers yt-dlp would send, all at once and within [`SIZES_WAIT`]:
+/// the qualities then show their size instead of "size unknown". One that doesn't answer in
+/// time, or doesn't say, stays without.
+fn server_sizes(rt: &tokio::runtime::Handle, v: &mut mdm_tools::resolve::Video) {
+    use reqwest::header::{HeaderMap, HeaderName, HeaderValue};
+    let asks = v.sizes_to_ask();
+    if asks.is_empty() {
+        return;
+    }
+    let opts = crate::settings::own_net();
+    let found: Vec<(usize, u64)> = rt.block_on(async {
+        let mut set = tokio::task::JoinSet::new();
+        for (index, address, sent) in asks.into_iter().take(SIZES_MAX) {
+            let Ok(url) = url::Url::parse(&address) else {
+                continue;
+            };
+            let mut headers = HeaderMap::new();
+            let mut opts = opts.clone();
+            for (name, value) in sent {
+                if name.eq_ignore_ascii_case("user-agent") {
+                    opts.speak_as(value);
+                } else if let (Ok(n), Ok(v)) = (
+                    HeaderName::from_bytes(name.as_bytes()),
+                    HeaderValue::from_str(&value),
+                ) {
+                    headers.insert(n, v);
+                }
+            }
+            set.spawn(async move {
+                let size = mdm_engine::probe(url, headers, &opts).await.ok()?.size?;
+                Some((index, size))
+            });
+        }
+        let mut found = Vec::new();
+        let _ = tokio::time::timeout(SIZES_WAIT, async {
+            while let Some(done) = set.join_next().await {
+                if let Ok(Some(f)) = done {
+                    found.push(f);
+                }
+            }
+        })
+        .await;
+        set.abort_all();
+        found
+    });
+    for (index, size) in found {
+        v.set_format_size(index, size);
+    }
 }
 
 /// A browser's name as people know it, from yt-dlp's (`chrome`: Chrome).
@@ -3098,8 +3497,13 @@ pub(crate) fn lookup_error(
         // has no video: it is the sign-in that is missing (MDM's browser signs in, videophone.rs).
         && !(cfg!(target_os = "android") && asks_sign_in(&lower))
     {
-        // i18n: the Download video window: yt-dlp found no video on the page
-        "No video found on this page. Play the video, then use the Download video button over it."
+        if cfg!(target_os = "android") {
+            // i18n: the phone's Download video page: yt-dlp found no video on the page; "Video found" is the name of the button MDM's browser shows over a page that plays a video
+            "No video found on this page. Open it in MDM's browser, play the video, then tap Video found."
+        } else {
+            // i18n: the Download video window: yt-dlp found no video on the page
+            "No video found on this page. Play the video, then use the Download video button over it."
+        }
     } else if mdm_tools::proc::cut_short(e) {
         // i18n: the Download video window: the site's page came cut short or the connection dropped while yt-dlp read it (asked twice already)
         "The site stopped sending the page partway through. Check the connection and look the page up again in a moment."
@@ -3364,6 +3768,7 @@ mod tests {
             item.video = Some(crate::model::VideoSpec {
                 selector: "best".into(),
                 subs: Default::default(),
+                external_subs: Vec::new(),
                 parts: vec![],
                 named: false,
                 chapter_files: vec![],
@@ -3804,6 +4209,374 @@ mod tests {
         assert_eq!(page_title(&context, &known, frame), None);
     }
 
+    #[test]
+    fn a_browser_lookup_seeds_the_matching_choice_and_keeps_its_cache() {
+        const TALK: &str = r#"{"title":"A talk","formats":[
+            {"format_id":"140","ext":"m4a","vcodec":"none","acodec":"mp4a"},
+            {"format_id":"18","ext":"mp4","height":360,"vcodec":"avc1","acodec":"mp4a"},
+            {"format_id":"22","ext":"mp4","height":720,"vcodec":"avc1","acodec":"mp4a"}],
+            "subtitles":{"pt-PT":[{"name":"Portuguese"}]}}"#;
+        let video = mdm_tools::resolve::parse(TALK.as_bytes()).unwrap();
+        let page = url::Url::parse("https://video.example/talk").unwrap();
+        let context = mdm_ipc::Command {
+            referer: Some("https://browser.test/".into()),
+            ..Default::default()
+        };
+        let choices = mdm_tools::resolve::choices(&video, false);
+        for choice in [
+            choices.iter().find(|c| c.height == Some(360)).unwrap(),
+            choices
+                .iter()
+                .find(|c| mdm_tools::resolve::is_audio(c))
+                .unwrap(),
+        ] {
+            let folder = std::env::temp_dir().join("mdm-browser-video");
+            let slot = mdm_tools::video::InfoSlot::new(std::time::Instant::now());
+            let add = VideoAdd {
+                page: page.clone(),
+                selector: choice.selector.clone(),
+                dest: folder.join("custom.mp4"),
+                category: if mdm_tools::resolve::is_audio(choice) {
+                    Category::Music
+                } else {
+                    Category::Video
+                },
+                size: choice.size,
+                start_now: false,
+                context: context.clone(),
+                subs: Subs::default(),
+                remember: None,
+                preloaded: Some(mdm_tools::video::Preloaded {
+                    slot,
+                    selector: choice.selector.clone(),
+                    label: choice.label.clone(),
+                    merge: false,
+                }),
+                named: true,
+                duration: None,
+                part: None,
+            };
+            let (video_dir, music_dir) = dirs();
+            let saved = Subs {
+                langs: vec!["pt".into()],
+                automatic: false,
+                embed: true,
+            };
+            let d = VideoDialog::blank(video_dir)
+                .with_subs(saved.clone())
+                .with_music_folder(Some(music_dir))
+                .with_lookup(add, video.clone())
+                .unwrap();
+            assert_eq!(
+                d.video.as_ref().unwrap().1[d.chosen].selector,
+                choice.selector
+            );
+            if choice.height == Some(360) {
+                assert!(d.chosen > 0);
+            }
+            assert_eq!(d.page, page.as_str());
+            assert_eq!(d.context().referer, context.referer);
+            assert_eq!(d.folder, folder.display().to_string());
+            assert_eq!(d.pref, saved);
+            assert!(d.embed);
+            assert_eq!(d.chosen_subs().langs, vec!["pt-PT"]);
+            assert!(!d.auto_look);
+            assert!(d.lookup.is_none());
+            assert!(d.start_now.is_none());
+            assert_eq!(d.name, file_name(&video.title, choice));
+            let mut d = d;
+            d.name = "edited-name".into();
+            d.folder = std::env::temp_dir()
+                .join("edited-folder")
+                .display()
+                .to_string();
+            d.tools = Some((None, None, None));
+            d.refresh_video();
+            assert_eq!(
+                d.video.as_ref().unwrap().1[d.chosen].selector,
+                choice.selector
+            );
+            assert_eq!(d.name, "edited-name");
+            assert_eq!(
+                d.folder,
+                std::env::temp_dir()
+                    .join("edited-folder")
+                    .display()
+                    .to_string()
+            );
+            assert_eq!(d.pref, saved);
+            assert!(d.embed);
+            assert_eq!(d.chosen_subs().langs, vec!["pt-PT"]);
+            let VideoOut::One(out) = d.added().unwrap() else {
+                panic!("one video")
+            };
+            assert_eq!(out.dest.file_name().unwrap(), "edited-name");
+            assert_eq!(
+                out.dest.parent().unwrap(),
+                std::env::temp_dir().join("edited-folder")
+            );
+            assert!(out.preloaded.is_some());
+            if mdm_tools::resolve::is_audio(choice) {
+                assert!(out.subs.langs.is_empty());
+                assert!(!out.subs.embed);
+            } else {
+                assert_eq!(out.subs.langs, vec!["pt-PT"]);
+                assert!(out.subs.embed);
+            }
+            if mdm_tools::resolve::is_audio(choice) {
+                assert!(subs_for_choice(choice, &d.chosen_subs()).langs.is_empty());
+                let video_pick = d
+                    .video
+                    .as_ref()
+                    .unwrap()
+                    .1
+                    .iter()
+                    .position(|c| c.height == Some(360))
+                    .unwrap();
+                d.chosen = video_pick;
+                d.name_from_choice();
+                let VideoOut::One(switched) = d.added().unwrap() else {
+                    panic!("one video")
+                };
+                assert_eq!(switched.subs.langs, vec!["pt-PT"]);
+                assert!(switched.subs.embed);
+            }
+        }
+    }
+
+    #[test]
+    fn helper_refresh_disables_add_when_the_selected_selector_disappears() {
+        const WITH_720: &str = r#"{"title":"A talk","formats":[
+            {"format_id":"18","ext":"mp4","height":360,"vcodec":"avc1","acodec":"mp4a"},
+            {"format_id":"22","ext":"mp4","height":720,"vcodec":"avc1","acodec":"mp4a"}]}"#;
+        const WITHOUT_720: &str = r#"{"title":"A talk","formats":[
+            {"format_id":"18","ext":"mp4","height":360,"vcodec":"avc1","acodec":"mp4a"}]}"#;
+        let video = mdm_tools::resolve::parse(WITH_720.as_bytes()).unwrap();
+        let refreshed = mdm_tools::resolve::parse(WITHOUT_720.as_bytes()).unwrap();
+        let mut d = VideoDialog::blank(PathBuf::from("."));
+        d.tools = Some((None, None, None));
+        d.set_video_with_merge(video, false);
+        let selected = d
+            .video
+            .as_ref()
+            .unwrap()
+            .1
+            .iter()
+            .position(|c| c.height == Some(720))
+            .unwrap();
+        d.chosen = selected;
+        d.quality_explicit = true;
+        d.name = "edited-name".into();
+        d.folder = "edited-folder".into();
+        let old_choices = d.video.as_ref().unwrap().1.clone();
+        d.video = Some((refreshed, old_choices));
+        d.refresh_video();
+        assert_eq!(d.chosen, d.video.as_ref().unwrap().1.len());
+        assert!(d.rows.selected.is_none());
+        assert!(
+            d.video
+                .as_ref()
+                .unwrap()
+                .1
+                .iter()
+                .any(|c| c.height == Some(360))
+        );
+        assert_eq!(d.name, "edited-name");
+        assert_eq!(d.folder, "edited-folder");
+        assert!(d.added().is_none());
+    }
+
+    #[test]
+    fn helper_refresh_promotes_the_automatic_default_and_renames_it() {
+        const SPLIT: &str = r#"{"title":"A talk","formats":[
+            {"format_id":"18","ext":"mp4","height":360,"vcodec":"avc1","acodec":"mp4a"},
+            {"format_id":"v720","ext":"mp4","height":720,"vcodec":"avc1","acodec":"none"},
+            {"format_id":"a","ext":"m4a","vcodec":"none","acodec":"mp4a"}]}"#;
+        let video = mdm_tools::resolve::parse(SPLIT.as_bytes()).unwrap();
+        let mut d = VideoDialog::blank(PathBuf::from("."));
+        d.tools = Some((None, None, None));
+        d.set_video_with_merge(video, false);
+        let old = d.video.as_ref().unwrap().1[d.chosen].selector.clone();
+        assert!(!d.quality_explicit);
+        d.tools = Some((
+            None,
+            None,
+            Some(mdm_tools::Installed {
+                version: "test".into(),
+                exe: PathBuf::from("ffmpeg"),
+            }),
+        ));
+        d.refresh_video();
+        let (video, choices) = d.video.as_ref().unwrap();
+        assert_ne!(choices[d.chosen].selector, old);
+        assert_eq!(choices[d.chosen].height, Some(720));
+        assert_eq!(d.name, file_name(&video.title, &choices[d.chosen]));
+    }
+
+    #[test]
+    fn helper_refresh_keeps_an_explicit_quality_and_edited_name() {
+        const SPLIT: &str = r#"{"title":"A talk","formats":[
+            {"format_id":"18","ext":"mp4","height":360,"vcodec":"avc1","acodec":"mp4a"},
+            {"format_id":"v720","ext":"mp4","height":720,"vcodec":"avc1","acodec":"none"},
+            {"format_id":"a","ext":"m4a","vcodec":"none","acodec":"mp4a"}]}"#;
+        let video = mdm_tools::resolve::parse(SPLIT.as_bytes()).unwrap();
+        let mut d = VideoDialog::blank(PathBuf::from("."));
+        d.tools = Some((None, None, None));
+        d.set_video_with_merge(video, false);
+        let selected = d
+            .video
+            .as_ref()
+            .unwrap()
+            .1
+            .iter()
+            .position(|c| c.height == Some(360))
+            .unwrap();
+        assert_eq!(d.chosen, selected, "the default is 360p before ffmpeg");
+        d.pick("360p");
+        assert!(
+            d.quality_explicit,
+            "selecting the default row is explicit too"
+        );
+        d.name = "mine.mp4".into();
+        d.tools = Some((
+            None,
+            None,
+            Some(mdm_tools::Installed {
+                version: "test".into(),
+                exe: PathBuf::from("ffmpeg"),
+            }),
+        ));
+        d.refresh_video();
+        let choices = &d.video.as_ref().unwrap().1;
+        assert_eq!(choices[d.chosen].height, Some(360));
+        assert_eq!(d.name, "mine.mp4");
+    }
+
+    #[test]
+    fn helper_refresh_prefers_exact_selector_over_earlier_compatible_row() {
+        let old = Choice {
+            selector: "18/old-fallback".into(),
+            label: String::from("360p MP4 · H.264"),
+            ext: "mp4".into(),
+            height: Some(360),
+            codec: Some("H.264".into()),
+            ..Default::default()
+        };
+        let compatible = Choice {
+            selector: "18/compatible-fallback".into(),
+            label: format!("{} · 360p MP4 · H.264", mdm_tools::resolve::COMPATIBLE),
+            ..old.clone()
+        };
+        let refreshed = vec![compatible, old.clone()];
+        assert_eq!(refreshed_choice_index(&old, &refreshed), Some(1));
+    }
+
+    #[test]
+    fn helper_refresh_keeps_the_automatic_filename_for_an_explicit_audio_choice() {
+        const SPLIT: &str = r#"{"title":"A talk","duration":100,"formats":[
+            {"format_id":"18","ext":"mp4","height":360,"vcodec":"avc1","acodec":"mp4a"},
+            {"format_id":"v720","ext":"mp4","height":720,"vcodec":"avc1","acodec":"none"},
+            {"format_id":"a","ext":"m4a","vcodec":"none","acodec":"mp4a"}]}"#;
+        let video = mdm_tools::resolve::parse(SPLIT.as_bytes()).unwrap();
+        let mut d = VideoDialog::blank(PathBuf::from("."));
+        d.tools = Some((None, None, None));
+        d.set_video_with_merge(video, false);
+        let audio = d
+            .video
+            .as_ref()
+            .unwrap()
+            .1
+            .iter()
+            .position(mdm_tools::resolve::is_audio)
+            .unwrap();
+        d.chosen = audio;
+        d.quality_explicit = true;
+        d.name_from_choice();
+        let selected_name = d.name.clone();
+        d.tools = Some((
+            None,
+            None,
+            Some(mdm_tools::Installed {
+                version: "test".into(),
+                exe: PathBuf::from("ffmpeg"),
+            }),
+        ));
+        d.refresh_video();
+        let (video, choices) = d.video.as_ref().unwrap();
+        assert!(mdm_tools::resolve::is_audio(&choices[d.chosen]));
+        assert_eq!(d.name, selected_name);
+        assert_eq!(d.name, file_name(&video.title, &choices[d.chosen]));
+        let best_video = choices
+            .iter()
+            .find(|choice| choice.height == Some(720))
+            .unwrap();
+        assert_ne!(d.name, file_name(&video.title, best_video));
+    }
+
+    #[test]
+    fn helper_refresh_reapplies_part_times_to_its_automatic_filename() {
+        const SPLIT: &str = r#"{"title":"A talk","duration":100,"formats":[
+            {"format_id":"18","ext":"mp4","height":360,"vcodec":"avc1","acodec":"mp4a"},
+            {"format_id":"v720","ext":"mp4","height":720,"vcodec":"avc1","acodec":"none"},
+            {"format_id":"a","ext":"m4a","vcodec":"none","acodec":"mp4a"}]}"#;
+        let video = mdm_tools::resolve::parse(SPLIT.as_bytes()).unwrap();
+        let mut d = VideoDialog::blank(PathBuf::from("."));
+        d.tools = Some((None, None, None));
+        d.set_video_with_merge(video, false);
+        d.quality_explicit = true;
+        d.part_on = true;
+        d.part_from = "0:15".into();
+        d.part_to = "0:45".into();
+        d.name_from_choice();
+        assert!(d.name.contains("15s-45s"));
+        d.tools = Some((
+            None,
+            None,
+            Some(mdm_tools::Installed {
+                version: "test".into(),
+                exe: PathBuf::from("ffmpeg"),
+            }),
+        ));
+        d.refresh_video();
+        let (video, choices) = d.video.as_ref().unwrap();
+        let expected = mdm_tools::part::named(
+            &file_name(&video.title, &choices[d.chosen]),
+            &d.part().unwrap().unwrap(),
+        );
+        assert_eq!(d.name, expected);
+    }
+
+    #[test]
+    fn browser_lookup_rejects_a_selector_absent_from_its_metadata() {
+        const TALK: &str = r#"{"title":"A talk","formats":[{"format_id":"18","ext":"mp4","height":360,"vcodec":"avc1","acodec":"mp4a"}]}"#;
+        let video = mdm_tools::resolve::parse(TALK.as_bytes()).unwrap();
+        let add = VideoAdd {
+            page: url::Url::parse("https://video.example/talk").unwrap(),
+            selector: "missing".into(),
+            dest: PathBuf::from("/tmp/talk.mp4"),
+            category: Category::Video,
+            size: None,
+            start_now: false,
+            context: Default::default(),
+            subs: Subs::default(),
+            remember: None,
+            preloaded: Some(mdm_tools::video::Preloaded {
+                slot: mdm_tools::video::InfoSlot::new(std::time::Instant::now()),
+                selector: "missing".into(),
+                label: String::new(),
+                merge: false,
+            }),
+            named: false,
+            duration: None,
+            part: None,
+        };
+        assert!(
+            VideoDialog::blank(PathBuf::from("."))
+                .with_lookup(add, video)
+                .is_none()
+        );
+    }
+
     /// #622: a Dropbox page is titled with the file's name, extension and all; the video named
     /// by it got the choice's extension once more (`Episode 31.mp4.mp4`).
     #[test]
@@ -3911,6 +4684,122 @@ mod tests {
         d.looked_up = d.page.clone();
         d.set_video(mdm_tools::resolve::parse(SAMPLE.as_bytes()).unwrap());
         d
+    }
+
+    /// Run the dialog body in an in-memory egui frame; no native window or app queue is involved.
+    fn body_frame(
+        ctx: &egui::Context,
+        d: &mut VideoDialog,
+        rt: &tokio::runtime::Handle,
+        input: egui::RawInput,
+    ) -> Outcome<()> {
+        let mut outcome = Outcome::Open;
+        let mut out = ctx.run_ui(input, |ui| {
+            outcome = d.body(ui, Pos2::ZERO, rt);
+        });
+        out.textures_delta.clear();
+        outcome
+    }
+
+    /// The window's size in these frames: the whole dialog, its bottom row of buttons included.
+    fn frame_input(events: Vec<egui::Event>) -> egui::RawInput {
+        egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                Pos2::ZERO,
+                egui::vec2(600.0, BUTTONS_Y + 120.0),
+            )),
+            events,
+            ..Default::default()
+        }
+    }
+
+    /// A context drawing as the app does (its fonts), and the dialog's first frame drawn.
+    fn first_frame(d: &mut VideoDialog, rt: &tokio::runtime::Handle) -> egui::Context {
+        let ctx = egui::Context::default();
+        let mut fonts = egui::FontDefinitions::default();
+        winui::install_fonts(&mut fonts, None);
+        ctx.set_fonts(fonts);
+        body_frame(&ctx, d, rt, frame_input(Vec::new()));
+        ctx
+    }
+
+    /// Press and release the bottom row's button `i` (0 Download Now, 1 Later, 2 Cancel) at its
+    /// middle, where the body lays it out: what the release frame returns.
+    fn click_bottom_button(
+        ctx: &egui::Context,
+        d: &mut VideoDialog,
+        rt: &tokio::runtime::Handle,
+        i: usize,
+    ) -> Outcome<()> {
+        let (x, w) = bottom_buttons(&ctx.layer_painter(egui::LayerId::background()), ctx)[i];
+        let at = pos2(x + w / 2.0, d.buttons_y() + 10.5);
+        let button = |pressed| egui::Event::PointerButton {
+            pos: at,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: egui::Modifiers::default(),
+        };
+        let press = vec![egui::Event::PointerMoved(at), button(true)];
+        assert!(matches!(
+            body_frame(ctx, d, rt, frame_input(press)),
+            Outcome::Open
+        ));
+        body_frame(ctx, d, rt, frame_input(vec![button(false)]))
+    }
+
+    /// Cancel and Escape close a real looked-up dialog through its body action path.
+    #[test]
+    fn browser_dialog_cancel_and_escape_close_the_video_dialog_body() {
+        let rt = tokio::runtime::Builder::new_current_thread()
+            .build()
+            .unwrap();
+        let mut d = looked_up(false);
+        let ctx = first_frame(&mut d, rt.handle());
+        let escape = egui::Event::Key {
+            key: egui::Key::Escape,
+            physical_key: None,
+            pressed: true,
+            repeat: false,
+            modifiers: egui::Modifiers::default(),
+        };
+        assert!(matches!(
+            body_frame(&ctx, &mut d, rt.handle(), frame_input(vec![escape])),
+            Outcome::Closed
+        ));
+        let mut d = looked_up(false);
+        let ctx = first_frame(&mut d, rt.handle());
+        assert!(matches!(
+            click_bottom_button(&ctx, &mut d, rt.handle(), 2),
+            Outcome::Closed
+        ));
+        assert_eq!(d.start_now, None, "Cancel adds nothing");
+    }
+
+    /// Later follows the button path and preserves the chosen quality and edited destination.
+    #[test]
+    fn browser_dialog_later_keeps_quality_name_and_folder_and_sets_start_now_false() {
+        let rt = tokio::runtime::Builder::new_current_thread()
+            .build()
+            .unwrap();
+        let mut d = looked_up(false);
+        let (_, video) = rows(&d);
+        choose(&mut d, video);
+        d.name = "edited title".into();
+        let folder = std::env::temp_dir()
+            .join("video-dialog-later")
+            .display()
+            .to_string();
+        d.folder = folder.clone();
+        let selector = d.video.as_ref().unwrap().1[d.chosen].selector.clone();
+        let ctx = first_frame(&mut d, rt.handle());
+        assert!(matches!(
+            click_bottom_button(&ctx, &mut d, rt.handle(), 1),
+            Outcome::Done(())
+        ));
+        assert_eq!(d.video.as_ref().unwrap().1[d.chosen].selector, selector);
+        assert_eq!(d.name, "edited title");
+        assert_eq!(d.folder, folder);
+        assert_eq!(d.start_now, Some(false));
     }
 
     /// The choices' rows: (a sound-only one, a video one).
@@ -4184,6 +5073,81 @@ mod tests {
         assert!(choices[1].selector.starts_with("299+140/"));
     }
 
+    #[test]
+    fn browser_lookup_keeps_the_most_compatible_choice_through_helper_refresh() {
+        const TALK: &str = r#"{"title":"A talk","formats":[
+            {"format_id":"140","ext":"m4a","vcodec":"none","acodec":"mp4a.40.2"},
+            {"format_id":"701","ext":"mp4","height":2160,"vcodec":"av01.0.13M.10","acodec":"none"},
+            {"format_id":"299","ext":"mp4","height":1080,"vcodec":"avc1.64002A","acodec":"none"}]}"#;
+        let video = mdm_tools::resolve::parse(TALK.as_bytes()).unwrap();
+        let choices = mdm_tools::resolve::choices(&video, true);
+        let choice = choices
+            .iter()
+            .find(|choice| mdm_tools::resolve::is_compatible(choice))
+            .unwrap();
+        assert_eq!(choices[0].height, Some(2160));
+        assert_ne!(choices[0].selector, choice.selector);
+        assert!(choice.selector.starts_with("299+140/"));
+
+        let page = url::Url::parse("https://video.example/talk").unwrap();
+        let folder = std::env::temp_dir().join("mdm-browser-video");
+        let slot = mdm_tools::video::InfoSlot::new(std::time::Instant::now());
+        let add = VideoAdd {
+            page: page.clone(),
+            selector: choice.selector.clone(),
+            dest: folder.join("talk.mp4"),
+            category: Category::Video,
+            size: choice.size,
+            start_now: false,
+            context: Default::default(),
+            subs: Subs::default(),
+            remember: None,
+            preloaded: Some(mdm_tools::video::Preloaded {
+                slot,
+                selector: choice.selector.clone(),
+                label: choice.label.clone(),
+                merge: true,
+            }),
+            named: false,
+            duration: None,
+            part: None,
+        };
+        let ffmpeg = mdm_tools::Installed {
+            version: "test".into(),
+            exe: PathBuf::from("ffmpeg"),
+        };
+        let mut dialog = VideoDialog::blank(folder.clone());
+        dialog.tools = Some((None, None, Some(ffmpeg)));
+        let mut dialog = dialog.with_lookup(add, video).unwrap();
+
+        let selected = &dialog.video.as_ref().unwrap().1[dialog.chosen];
+        assert_eq!(selected.selector, choice.selector);
+        assert_eq!(dialog.preloaded.as_ref().unwrap().selector, choice.selector);
+        assert!(dialog.preloaded.as_ref().unwrap().merge);
+
+        dialog.show_part("0:15", "0:45", true);
+        dialog.name = "My edited clip.mp4".into();
+        dialog.refresh_video();
+        let selected = &dialog.video.as_ref().unwrap().1[dialog.chosen];
+        assert_eq!(selected.selector, choice.selector);
+        assert_eq!(dialog.preloaded.as_ref().unwrap().selector, choice.selector);
+        assert!(dialog.preloaded.as_ref().unwrap().merge);
+        assert!(dialog.part_on);
+        assert_eq!(dialog.part_from, "0:15");
+        assert_eq!(dialog.part_to, "0:45");
+        assert!(dialog.part_exact);
+        assert_eq!(dialog.name, "My edited clip.mp4");
+
+        let VideoOut::One(out) = dialog.added().unwrap() else {
+            panic!("one video")
+        };
+        assert_eq!(out.selector, choice.selector);
+        let cache = out.preloaded.unwrap();
+        assert_eq!(cache.selector, choice.selector);
+        assert_eq!(cache.label, choice.label);
+        assert!(cache.merge);
+    }
+
     /// #1961: a sound language by its own name, and English's when they differ; the original
     /// marked, an audio description said.
     #[test]
@@ -4365,5 +5329,22 @@ mod tests {
         desk.show_qualities(false, false);
         assert!(!desk.qualities);
         assert_eq!(desk.chosen, 0);
+    }
+
+    /// #1102: a typed name too long for its folder (with the files saved beside it while it
+    /// downloads) holds Download Now as it is typed, not failing once started; shortened, it goes.
+    #[test]
+    fn a_typed_name_too_long_holds_download_now() {
+        let mut d = looked_up(false);
+        let (_, video) = rows(&d);
+        choose(&mut d, video);
+        assert!(d.name_problem().is_none());
+        assert!(d.ready());
+        d.name = format!("{}.mp4", "x".repeat(240));
+        assert!(d.name_problem().is_some());
+        assert!(!d.ready());
+        d.name = format!("{}.mp4", "x".repeat(100));
+        assert!(d.name_problem().is_none());
+        assert!(d.ready());
     }
 }

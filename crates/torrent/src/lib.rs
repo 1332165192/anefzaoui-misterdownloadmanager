@@ -968,27 +968,73 @@ const PORT_TRIES: usize = 20;
 /// for TCP and UDP: the session before it, stopped, may still be letting its uTP socket go.
 const PORT_WAIT: Duration = Duration::from_secs(2);
 
-/// `port` on the listener `l`'s address (0: one the system gives for UDP), when it is free for
-/// TCP and UDP alike, tried as librqbit binds them (`librqbit::listen`: the TCP listener, then
-/// librqbit-utp's socket on the same number) and let go of at once for it.
-fn free_for_both(l: &ListenerOptions, port: u16) -> Option<u16> {
-    use librqbit_dualstack_sockets::{BindOpts, TcpListener, UdpSocket};
-    // librqbit's own address: every IPv4 address for an IPv4-only session on every address.
-    let ip = match l.listen_addr.ip() {
+/// How many ports a session whose port MDM picked tries before it keeps TCP alone (#1589):
+/// between the pick and librqbit's own binds (its TCP listener, then uTP's socket on the same
+/// number) another program can take the port for UDP. Until the last try librqbit is told to
+/// fail then (`require_utp`, MDM's rqbit fork) instead of going on without uTP, silently for the
+/// session's whole run, and the session starts again on another port; the last try may keep
+/// TCP alone, as before.
+const UTP_TRIES: usize = 3;
+
+/// The address the session's listeners bind on: the listener's own, with every IPv4 address for
+/// an IPv4-only session on every one.
+fn listener_ip(l: &ListenerOptions) -> std::net::IpAddr {
+    match l.listen_addr.ip() {
         std::net::IpAddr::V6(v6) if l.ipv4_only && v6.is_unspecified() => {
             std::net::IpAddr::V4(Ipv4Addr::UNSPECIFIED)
         }
         ip => ip,
-    };
+    }
+}
+
+/// `port` on the listener `l`'s address (0: one the system gives, read back), when it is free
+/// for TCP and UDP alike, tried as librqbit binds them (`librqbit::listen`: the TCP listener,
+/// then librqbit-utp's socket on the same number) and let go of at once for it. A system-given
+/// port is asked of the TCP side, or of UDP's with `from_udp` ([`port_for_both`] takes turns,
+/// #1589): on Windows each allocator can hand out numbers in a range the system has taken from
+/// the other (Hyper-V's, WSL's — `netsh int ipv4 show excludedportrange`, and those move as
+/// they start and stop), and a whole run of [`PORT_TRIES`] picks from one side alone could find
+/// nothing.
+fn free_for_both(l: &ListenerOptions, port: u16, from_udp: bool) -> Option<u16> {
+    use librqbit_dualstack_sockets::{BindOpts, UdpSocket};
     // Without the adapter's device: a port free without it is free with it.
-    let udp = UdpSocket::bind_udp((ip, port).into(), BindOpts::default()).ok()?;
-    let port = udp.bind_addr().port();
-    let tcp = BindOpts {
-        request_dualstack: !l.ipv4_only,
-        ..BindOpts::default()
-    };
-    TcpListener::bind_tcp((ip, port).into(), tcp).ok()?;
+    let ip = listener_ip(l);
+    let dualstack = !l.ipv4_only;
+    if port != 0 || from_udp {
+        let udp = UdpSocket::bind_udp((ip, port).into(), BindOpts::default()).ok()?;
+        let port = udp.bind_addr().port();
+        tcp_free(ip, port, dualstack)?;
+        return Some(port);
+    }
+    let port = tcp_free(ip, 0, dualstack)?;
+    UdpSocket::bind_udp((ip, port).into(), BindOpts::default()).ok()?;
     Some(port)
+}
+
+/// The TCP port `port` (0: one the system gives) bound on `ip` as librqbit's listener binds it,
+/// dual-stack on IPv6's every address unless `dualstack` is false (a plain IPv6 bind is IPv6
+/// only on Windows, and a port another program has on IPv4 would probe free), and let go of at
+/// once: the port, when it was free. Without the address reuse `librqbit-dualstack-sockets` sets
+/// on every TCP socket, on Windows (#1589): there a bind with it takes a port another socket
+/// that set it too is listening on (another of MDM's sessions), so a probe with it saw such a
+/// port as free, and two sessions could pick the same one. Elsewhere the reuse only lets a bind
+/// take a port whose last connections are still closing (as librqbit's own bind and Rust's
+/// `TcpListener` do), never one something listens on: kept, or the port of the session just
+/// stopped would probe taken for a minute.
+fn tcp_free(ip: std::net::IpAddr, port: u16, dualstack: bool) -> Option<u16> {
+    use socket2::{Domain, Socket, Type};
+    let addr = SocketAddr::new(ip, port);
+    let socket = Socket::new(Domain::for_address(addr), Type::STREAM, None).ok()?;
+    #[cfg(not(windows))]
+    socket.set_reuse_address(true).ok()?;
+    if ip.is_ipv6() {
+        socket
+            .set_only_v6(!(dualstack && ip.is_unspecified()))
+            .ok()?;
+    }
+    socket.bind(&addr.into()).ok()?;
+    socket.listen(1).ok()?;
+    Some(socket.local_addr().ok()?.as_socket()?.port())
 }
 
 /// A port the listener `l` can have for TCP and uTP (UDP) alike (#1384). librqbit binds TCP
@@ -996,16 +1042,46 @@ fn free_for_both(l: &ListenerOptions, port: u16) -> Option<u16> {
 /// is taken for UDP (another program's socket: TCP and UDP ports are handed out apart; a range
 /// Windows keeps for UDP only), it goes on without uTP for the whole session, saying so in its
 /// log only, and the peers that take only uTP are never reached. `l`'s own port when that is free
-/// for both; else (or with port 0) one the system gives for UDP that TCP has free too. None when
-/// none was found.
+/// for both; else (or with port 0) one the system gives for TCP, read back, that UDP has free
+/// too (#1589). None when none was found.
 fn port_for_both(l: &ListenerOptions) -> Option<u16> {
     let asked = l.listen_addr.port();
     if asked != 0
-        && let Some(port) = free_for_both(l, asked)
+        && let Some(port) = free_for_both(l, asked, false)
     {
         return Some(port);
     }
-    (0..PORT_TRIES).find_map(|_| free_for_both(l, 0))
+    (0..PORT_TRIES).find_map(|i| free_for_both(l, 0, i % 2 == 1))
+}
+
+/// Tests only: what happens in the moment between the port's pick and librqbit's own binds
+/// ([`Torrents::start`]), for the session whose state folder it is: another program taking the
+/// port for UDP there, as in #1589.
+#[cfg(test)]
+mod gap {
+    use std::path::{Path, PathBuf};
+    use std::sync::{Arc, Mutex};
+
+    type Hook = Arc<dyn Fn(u16) + Send + Sync>;
+    static HOOKS: Mutex<Vec<(PathBuf, Hook)>> = Mutex::new(Vec::new());
+
+    /// Run `f` with the port each time the session of `state` is about to bind it.
+    pub(crate) fn on(state: &Path, f: impl Fn(u16) + Send + Sync + 'static) {
+        HOOKS.lock().unwrap().push((state.to_owned(), Arc::new(f)));
+    }
+
+    pub(crate) fn reached(state: &Path, port: u16) {
+        let hooks: Vec<Hook> = HOOKS
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|(s, _)| s == state)
+            .map(|(_, f)| f.clone())
+            .collect();
+        for f in hooks {
+            f(port);
+        }
+    }
 }
 
 impl Torrents {
@@ -1053,9 +1129,10 @@ impl Torrents {
             .and_then(|p| url::Url::from_file_path(p).ok())
             .map(|u| u.to_string());
         let guard = tracker_http::Guard::new(cfg.proxy.as_deref());
-        let opts = |port: u16| SessionOptions {
+        // `require_utp`: uTP's bind failing fails the start, so another port is tried (#1589).
+        let opts = |port: u16, require_utp: bool| SessionOptions {
             dht: dht(),
-            listen: listener(&cfg, port),
+            listen: listener(&cfg, port).map(|l| ListenerOptions { require_utp, ..l }),
             connect: cfg.proxy.clone().map(|proxy| ConnectionOptions {
                 proxy_url: Some(proxy),
                 ..Default::default()
@@ -1139,7 +1216,7 @@ impl Torrents {
             Some((port, l)) => {
                 let deadline = std::time::Instant::now() + PORT_WAIT;
                 loop {
-                    let free = free_for_both(&l, port).is_some();
+                    let free = free_for_both(&l, port, false).is_some();
                     if free || std::time::Instant::now() >= deadline {
                         break free;
                     }
@@ -1171,18 +1248,41 @@ impl Torrents {
             },
             (None, None) => for_both(0).unwrap_or(0),
         };
-        let session = match Session::new_with_opts(output.clone(), opts(port)).await {
-            // The port picked taken since (another program has it now): any other one. A port
-            // set in Torrent settings is kept, and its error says why.
-            Err(e) if cfg.port.is_none() && port != 0 => {
-                tracing::warn!("torrents: can't listen on port {port} ({e:#}); taking another one");
-                Session::new_with_opts(output, opts(for_both(0).unwrap_or(0))).await
+        // The session, with its uTP made sure of (#1589): a port free for both when it was
+        // picked can be taken for UDP in the moment before librqbit binds it (another program,
+        // or a parallel session's own pick in a test run full of them), and librqbit would then
+        // keep TCP alone, without uTP, silently for the session's whole run. (It can't be held
+        // until then: librqbit binds its own UDP.) So a port MDM picked is asked with uTP
+        // required, and a start that fails on it (uTP's bind, or the port taken for TCP since)
+        // tries another, UTP_TRIES ports in all; the last keeps TCP alone if it must, as before.
+        // A port set in Torrent settings is kept as asked for (warned above): TCP alone while
+        // UDP can't have it, never moved away from.
+        let picked = cfg.port.is_none();
+        let mut port = port;
+        let mut try_ = 1;
+        let session = loop {
+            let last = !picked || try_ == UTP_TRIES;
+            #[cfg(test)]
+            gap::reached(&cfg.state_dir, port);
+            match Session::new_with_opts(output.clone(), opts(port, !last)).await {
+                Ok(started) => break started,
+                Err(e) if !last => {
+                    tracing::warn!(
+                        "torrents: can't listen on port {port} for TCP and uTP ({e:#}); taking another one"
+                    );
+                    port = for_both(0).unwrap_or(0);
+                    try_ += 1;
+                    if try_ == UTP_TRIES {
+                        tracing::warn!(
+                            "torrents: last port tried; the session keeps TCP alone if uTP can't have it"
+                        );
+                    }
+                }
+                // With its causes: "error starting listeners: error binding: …" says why (an
+                // adapter's address gone, #143).
+                Err(e) => return Err(engine(format!("{e:#}"))),
             }
-            started => started,
-        }
-        // With its causes: "error starting listeners: error binding: …" says why (an adapter's
-        // address gone, #143).
-        .map_err(|e| engine(format!("{e:#}")))?;
+        };
         log_network(&session, saved_nodes, listening && cfg.utp);
         if let (true, None, Some(addr)) = (listening, cfg.port, session.listen_addr())
             && saved != Some(addr.port())
@@ -3645,6 +3745,13 @@ mod tests {
     /// only, uTP left off for the session: the saved one is left for one free for both, whose
     /// UDP the session then holds. Before, CI runners' sessions met a UDP port taken now and
     /// then and never reached a peer on uTP.
+    /// #1589: the port the session moves to was once picked by asking UDP for a number and
+    /// probing TCP on it, and on Windows the UDP allocator's numbers can run through a range
+    /// the system has taken from TCP (Hyper-V's, WSL's, which move as they start and stop) —
+    /// every probe failed, and the choice fell back to this test's saved port, taken for UDP:
+    /// "the port taken for UDP was kept", once in a full run. Picked from the TCP side now
+    /// (`free_for_both`), and a session that still loses uTP is started again on another port
+    /// (`UTP_TRIES`), so the port this test reads is one uTP really holds.
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn a_port_taken_for_udp_is_left_for_one_free_for_both() {
         let tmp = tempfile::tempdir().unwrap();
@@ -3668,6 +3775,73 @@ mod tests {
         );
         t.stop().await;
         drop(taken);
+    }
+
+    /// #1589: the port picked was free for TCP and UDP, and another program took it for UDP in
+    /// the moment before librqbit bound it (here, held in that gap and kept, as the issue's
+    /// script did). librqbit then listened on TCP alone, without uTP, for the whole session, and
+    /// MDM's check after the start (a UDP bind there failing) took the other program's socket
+    /// for uTP's. With uTP required, that start fails, and the session listens on another port,
+    /// where uTP itself holds UDP.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn a_port_taken_for_udp_in_the_gap_is_left_for_another() {
+        let tmp = tempfile::tempdir().unwrap();
+        let state = tmp.path().join("s");
+        std::fs::create_dir_all(&state).unwrap();
+        let held: Arc<std::sync::Mutex<Option<std::net::UdpSocket>>> = Default::default();
+        let hold = held.clone();
+        super::gap::on(&state, move |port| {
+            let mut held = hold.lock().unwrap();
+            if held.is_none() && port != 0 {
+                *held = Some(std::net::UdpSocket::bind((Ipv4Addr::LOCALHOST, port)).unwrap());
+            }
+        });
+        let t = Torrents::start(offline(&state)).await.unwrap();
+        let taken = held
+            .lock()
+            .unwrap()
+            .as_ref()
+            .expect("a port was picked and held in the gap")
+            .local_addr()
+            .unwrap()
+            .port();
+        let got = t.listen_addr().expect("listens").port();
+        assert_ne!(got, taken, "the port taken for UDP in the gap was kept");
+        assert!(
+            std::net::UdpSocket::bind((Ipv4Addr::LOCALHOST, got)).is_err(),
+            "uTP listens on {got}"
+        );
+        t.stop().await;
+    }
+
+    /// #1589: the TCP probe once bound with the address reuse the socket library sets, as
+    /// librqbit's own listeners do, and on Windows reuse, where both sockets set it, lets a bind
+    /// take a port another of MDM's sessions is listening on. A port a parallel session held
+    /// probed as free, and two sessions could take the same number, the second's uTP left off
+    /// for its whole run. The probe binds without the reuse now, and refuses it. (Linux refused
+    /// it either way: there the test holds as well.)
+    #[tokio::test]
+    async fn a_port_another_program_listens_on_is_not_free() {
+        use librqbit_dualstack_sockets::{BindOpts, TcpListener};
+        let l = ListenerOptions {
+            mode: ListenerMode::TcpAndUtp,
+            listen_addr: (std::net::IpAddr::V4(Ipv4Addr::LOCALHOST), 0).into(),
+            ipv4_only: true,
+            ..Default::default()
+        };
+        // Held as a parallel session holds it: through the socket library, with the options
+        // librqbit's listener gives it (the library adds the reuse to every TCP socket).
+        let held = TcpListener::bind_tcp(
+            (std::net::IpAddr::V4(Ipv4Addr::LOCALHOST), 0).into(),
+            BindOpts {
+                request_dualstack: !l.ipv4_only,
+                reuseport: false,
+                ..BindOpts::default()
+            },
+        )
+        .unwrap();
+        let port = held.bind_addr().port();
+        assert_eq!(free_for_both(&l, port, false), None);
     }
 
     /// #650: the DHT starts from several public routers, not librqbit's two alone; a test's
@@ -4349,6 +4523,144 @@ mod tests {
 
         leecher.remove(&h2, false).await.unwrap();
         authorized_storage::remove_parts(&session, &h2).unwrap();
+        authorized_storage::forget(&session, &h2);
+        seeder.stop().await;
+        leecher.stop().await;
+    }
+
+    /// #2247: a file unticked while it downloads gets nothing more written to it but the parts
+    /// of the pieces it shares with a ticked neighbour (its first and its last): the pieces in
+    /// flight for it at the untick are dropped, their chunks let go. Before, the piece being
+    /// fetched for it (here a whole one in its middle, slowed to 64 KiB/s) still went in.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn a_file_unticked_while_it_downloads_gets_no_more_of_its_own_pieces() {
+        let tmp = tempfile::tempdir().unwrap();
+        let src = tmp.path().join("seed").join("set");
+        std::fs::create_dir_all(&src).unwrap();
+        let a: Vec<u8> = (0..300_001u32).map(|i| (i % 251) as u8 | 1).collect();
+        let b: Vec<u8> = (0..400_003u32).map(|i| (i % 13) as u8 + 1).collect();
+        let c: Vec<u8> = (0..300_007u32).map(|i| (i % 7) as u8 + 1).collect();
+        for (name, bytes) in [("a.bin", &a), ("b.bin", &b), ("c.bin", &c)] {
+            std::fs::write(src.join(name), bytes).unwrap();
+        }
+        let torrent = make_torrent(&src).await;
+        let seeder = Torrents::start(offline(&tmp.path().join("s1")))
+            .await
+            .unwrap();
+        let meta = seeder
+            .metadata(
+                &Source::File(torrent.clone()),
+                Duration::from_secs(10),
+                None,
+            )
+            .await
+            .unwrap();
+        let hash = seeder
+            .add(&torrent, &src, None, Vec::new(), false)
+            .await
+            .unwrap();
+        let deadline = std::time::Instant::now() + Duration::from_secs(20);
+        while seeder.stats(&hash).unwrap().phase != Phase::Finished {
+            assert!(std::time::Instant::now() < deadline);
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+        let addr = seeder.listen_addr().unwrap();
+        let index = |name: &str| {
+            meta.files
+                .iter()
+                .position(|f| f.path.ends_with(name))
+                .unwrap()
+        };
+        let (ia, ib, ic) = (index("a.bin"), index("b.bin"), index("c.bin"));
+        let mut offsets = Vec::new();
+        let mut at = 0u64;
+        for f in &meta.files {
+            offsets.push(at);
+            at += f.size;
+        }
+        let mut config = offline(&tmp.path().join("s2"));
+        config.require_authorization = true;
+        let session = config.state_dir.join("session");
+        let leecher = Torrents::start(config).await.unwrap();
+        let out = meta.folder_in(&tmp.path().join("got"));
+        std::fs::create_dir_all(&out).unwrap();
+        let make = |i: usize| {
+            let path = out.join(&meta.files[i].path);
+            authorized_storage::PreparedFile {
+                index: i,
+                file: std::fs::OpenOptions::new()
+                    .read(true)
+                    .write(true)
+                    .create(true)
+                    .truncate(false)
+                    .open(&path)
+                    .unwrap(),
+                path,
+            }
+        };
+        authorized_storage::authorize_parted(
+            &session,
+            &meta.info_hash,
+            &out,
+            authorized_storage::Prepared {
+                files: vec![make(ia), make(ib), make(ic)],
+                ..Default::default()
+            },
+            Arc::new(|| Err(std::io::ErrorKind::PermissionDenied.into())),
+        );
+        // Slow enough that a piece of b.bin is in flight when it is unticked.
+        leecher.set_download_limit(Some(64 * 1024));
+        let h2 = leecher
+            .add(&torrent, &out, Some(vec![ia, ib, ic]), vec![addr], false)
+            .await
+            .unwrap();
+        let bpath = out.join(&meta.files[ib].path);
+        // Unticked a little into b.bin (a.bin has 300 001 bytes).
+        let deadline = std::time::Instant::now() + Duration::from_secs(60);
+        loop {
+            let s = leecher.stats(&h2).unwrap();
+            // Downloading: while it checks the files it was given, `done` counts that check.
+            if s.phase == Phase::Downloading && s.done >= 400_000 {
+                break;
+            }
+            assert!(std::time::Instant::now() < deadline, "{s:?}");
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        leecher
+            .choose(&h2, &[ia, ic].into_iter().collect())
+            .await
+            .unwrap();
+        let before = std::fs::read(&bpath).unwrap();
+        leecher.set_download_limit(None);
+        let deadline = std::time::Instant::now() + Duration::from_secs(60);
+        while leecher.stats(&h2).unwrap().phase != Phase::Finished {
+            assert!(std::time::Instant::now() < deadline);
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+        // c.bin is whole: the ticked files lost nothing.
+        assert_eq!(std::fs::read(out.join(&meta.files[ic].path)).unwrap(), c);
+        let after = std::fs::read(&bpath).unwrap();
+        let piece = 16 * 1024u64;
+        let base = offsets[ib];
+        let mut changed = std::collections::BTreeSet::new();
+        for (i, (x, y)) in before
+            .iter()
+            .chain(std::iter::repeat(&0u8))
+            .zip(after.iter())
+            .enumerate()
+        {
+            if x != y {
+                changed.insert((base + i as u64) / piece);
+            }
+        }
+        // Only b.bin's first and last pieces are shared (with a.bin and c.bin).
+        let (first, last) = (base / piece, (base + b.len() as u64 - 1) / piece);
+        assert!(!base.is_multiple_of(piece) && !(base + b.len() as u64).is_multiple_of(piece));
+        assert!(
+            changed.iter().all(|p| *p == first || *p == last),
+            "pieces of b.bin written after its untick: {changed:?} (shared: {first}, {last})"
+        );
+        leecher.remove(&h2, false).await.unwrap();
         authorized_storage::forget(&session, &h2);
         seeder.stop().await;
         leecher.stop().await;

@@ -85,6 +85,14 @@ struct GoneLook {
 /// How a finished file is looked at for [`GoneLook`] (`model::finished_file_gone`; a test's).
 type GoneCheck = std::sync::Arc<dyn Fn(&std::path::Path) -> bool + Send + Sync>;
 
+/// Only the browser's intercepted file name identifies a response. A command-line /f is the
+/// user's choice of where to save it and does not change a download's identity.
+fn captured_name(cmd: &ipc::Command) -> Option<&str> {
+    cmd.name
+        .as_deref()
+        .filter(|name| cmd.browser_handoff && !name.is_empty())
+}
+
 /// [`DupStep`] for Options' `action` when `found` is the download already there and whether its
 /// finished file is gone (#342).
 fn duplicate_step(action: u8, found: Option<(u64, bool)>) -> DupStep {
@@ -470,6 +478,15 @@ fn menu_answer(step: DupStep, start_now: bool) -> &'static str {
     }
 }
 
+/// What Delete Missing looks at the disk for (#2574).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum MissingScanFor {
+    /// Which entries to name in the question.
+    Ask,
+    /// Yes pressed: which of them to take off the list (a file back meanwhile keeps its entry).
+    Remove,
+}
+
 /// Menu, toolbar and context-menu commands.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Cmd {
@@ -493,6 +510,7 @@ enum Cmd {
     /// The phone's summary card: every paused or failed download goes on (Pause all's other side).
     ResumeAll,
     DeleteCompleted,
+    DeleteMissing,
     /// Start / stop a queue (index into `App::queues`).
     StartQueue(usize),
     StopQueue(usize),
@@ -571,6 +589,8 @@ enum Cmd {
     ChooseLanguage,
     Open,
     OpenWith,
+    /// Play an unfinished file: its download goes on in order, and its part file opens.
+    Preview,
     /// Android's share sheet for a finished download's file (only offered there: the desktop's
     /// systems have no such sheet MDM can call the same way).
     ShareFile,
@@ -610,8 +630,17 @@ enum Cmd {
     TorrentInOrder,
     TorrentEndsFirst,
     TorrentAddTrackers,
+    /// Right-click → Torrent → Share limits... (#2738): its own share limits and what happens
+    /// when one is reached.
+    TorrentShareLimits,
     TorrentFiles,
+    /// Right-click → Torrent → Details... (#2800): the torrent's window (its progress window), finished
+    /// or not; on a phone its page.
+    TorrentWindow,
     TorrentCopyMagnet,
+    /// Right-click → Torrent → Save .torrent file as...: a copy of the .torrent MDM keeps for it
+    /// (a magnet's once its file list is known).
+    TorrentSaveFile,
     /// Right-click → Send to → a paired MDM (#2141), by its id (8 hex digits, as a number):
     /// the list may change between the menu and the click.
     SendTo(u32),
@@ -721,9 +750,6 @@ fn halt_saved(
     before == Some(LiveState::Recording) || after == Some(LiveState::Saving)
 }
 
-/// A file move's answer, from its thread.
-type MoveDone = std::sync::mpsc::Receiver<Result<(), String>>;
-
 /// An unfinished download's move (#1739), from its thread: where the download is now (its new
 /// place, or its old one when the move failed or was undone) and why it didn't move.
 struct PartsMoved {
@@ -736,6 +762,32 @@ struct PartsMoved {
 /// Whether Move/Rename can take a download now ([`Item::move_refused`]).
 fn can_move(i: &Item) -> bool {
     i.move_refused().is_none()
+}
+
+/// A finished torrent's move, around its files (`mover::Around`): the files that are still MDM's
+/// own, found before they move, are recorded at their new place once there (a copy to another
+/// drive gives each another volume and index). None for any other download.
+fn torrent_around(torrent: Option<crate::torrents::TorrentSpec>) -> Option<crate::mover::Around> {
+    let spec = torrent.filter(|t| t.ownership.is_some())?;
+    Some(Box::new(move |from: &std::path::Path| {
+        let data = crate::torrents::state_dir()?;
+        let ours = spec
+            .ownership
+            .as_ref()?
+            .verified(&data, &spec.folder, from)
+            .ok()?;
+        let whole = spec.folder == from;
+        Some(Box::new(move |to: &std::path::Path| {
+            let folder = if whole {
+                to.to_owned()
+            } else {
+                to.parent().unwrap_or(to).to_owned()
+            };
+            if let Some(owner) = spec.ownership.as_ref() {
+                let _ = owner.rebind(&data, &ours, &folder, to);
+            }
+        }) as Box<dyn FnOnce(&std::path::Path) + Send>)
+    }))
 }
 
 fn torrent_shares_folder(item: &Item) -> bool {
@@ -805,14 +857,17 @@ fn place_in(
     name: &str,
     taken: &mut std::collections::HashSet<PathBuf>,
 ) -> PathBuf {
-    let (stem, ext) = match name.rfind('.') {
-        Some(i) if i > 0 => (&name[..i], &name[i..]),
-        _ => (name, ""),
+    // Shortened to the folder's path limit before it is numbered: numbering the whole name and
+    // shortening it after cut " (n)" off again on every try, for ever.
+    let fitted = mdm_engine::naming::fit_name(dir, name).unwrap_or_else(|| name.to_owned());
+    let (stem, ext) = match fitted.rfind('.') {
+        Some(i) if i > 0 => (&fitted[..i], &fitted[i..]),
+        _ => (fitted.as_str(), ""),
     };
-    let mut at = mdm_engine::naming::destination(dir, name);
+    let mut at = mdm_engine::naming::unique_path(dir, &fitted);
     let mut n = 1u32;
     while !taken.insert(at.clone()) {
-        at = mdm_engine::naming::destination(dir, &format!("{stem} ({n}){ext}"));
+        at = mdm_engine::naming::unique_path(dir, &format!("{stem} ({n}){ext}"));
         n += 1;
     }
     at
@@ -1256,16 +1311,147 @@ pub(crate) mod phonetorrent;
 #[path = "aria2.rs"]
 pub(crate) mod aria2;
 
-/// Hidden to the tray, the window's memory is given back 2 s after it hid (its last frames done),
-/// again 2 minutes after it hid (the clock's ticks page some back in, about 5 MB in the first
-/// minute, and the process takes 4 MB more once, about 2 minutes after start), then every
-/// 10 minutes while it stays hidden. `done` is how many times it was given back since hiding.
+/// Out of sight (hidden to the tray, or minimized, and no other window open: #72, #2446), the
+/// window's memory is given back [`TRIM_QUIET`] after it went (its last frames done, and never
+/// within 5 s of the click that took it away), again 2 minutes after (the clock's ticks page some
+/// back in, about 5 MB in the first minute, and the process takes 4 MB more once, about 2 minutes
+/// after start), then every 10 minutes while it stays out of sight. `done` is how many times it
+/// was given back since.
 fn next_trim(done: u32) -> Duration {
     match done {
-        0 => Duration::from_secs(2),
-        1 => Duration::from_secs(118),
+        0 => TRIM_QUIET,
+        1 => Duration::from_secs(115),
         _ => Duration::from_secs(600),
     }
+}
+
+/// How long every window of MDM's must have been out of sight, with no command from outside
+/// either, before its memory is given back (#2446): the pages a click or a window that comes back
+/// needs are then not taken away under it.
+const TRIM_QUIET: Duration = Duration::from_secs(5);
+
+/// Out of sight, the memory is given back again this long after the last download ended
+/// (#2446): what the downloads paged in (buffers, connections) is unused then.
+const TRIM_AFTER_DOWNLOADS: Duration = Duration::from_secs(20);
+
+/// When to give the windows' memory back to the system (#72, #2446), looked at with each tick
+/// ([`Trim::step`]): only while every window of MDM's is out of sight (hidden to the tray, or
+/// minimized, no other window open), so no visible window is ever trimmed, downloading or not;
+/// on the schedule of [`next_trim`], and [`TRIM_AFTER_DOWNLOADS`] after the downloads end; never
+/// within [`TRIM_QUIET`] of the windows going or of a command from outside.
+#[derive(Debug, Default)]
+struct Trim {
+    /// Since when every window is out of sight (a command from outside counts as a new start).
+    since: Option<Instant>,
+    /// When to give the memory back next.
+    next: Option<Instant>,
+    /// How many times it was given back since the windows went.
+    done: u32,
+    /// Whether a download ran at the last look.
+    running: bool,
+}
+
+impl Trim {
+    /// A tick at `now`: every window out of sight (`away`), a command from outside handled
+    /// (`commanded`), a download running (`running`). True: give the memory back now.
+    fn step(&mut self, now: Instant, away: bool, commanded: bool, running: bool) -> bool {
+        let ended = std::mem::replace(&mut self.running, running) && !running;
+        if !away {
+            self.since = None;
+            self.next = None;
+            return false;
+        }
+        if self.since.is_none() {
+            self.done = 0;
+            self.next = Some(now + next_trim(0));
+        }
+        if commanded || self.since.is_none() {
+            self.since = Some(now);
+        }
+        if ended {
+            let after = now + TRIM_AFTER_DOWNLOADS;
+            self.next = Some(self.next.map_or(after, |t| t.min(after)));
+        }
+        let quiet = self
+            .since
+            .is_some_and(|t| now.duration_since(t) >= TRIM_QUIET);
+        if !quiet || self.next.is_none_or(|t| now < t) {
+            return false;
+        }
+        self.done += 1;
+        self.next = Some(now + next_trim(self.done));
+        true
+    }
+}
+
+/// Minimize to the notification area off Windows (#63): how long a change to minimized must
+/// still read minimized before the window goes there. Brought back from the taskbar or the tray,
+/// the window may read minimized for a frame or two (KDE, X11 and XWayland, #1405).
+#[cfg_attr(windows, allow(dead_code))]
+const MINIMIZED_FOR: Duration = Duration::from_millis(400);
+
+/// Minimize to the notification area off Windows (#63), from the frames the app runs: Windows
+/// catches the minimize command itself (`win32::main_minimize_to_tray`). A change to minimized
+/// hides the window once it still reads minimized [`MINIMIZED_FOR`] later. A stale reading, as
+/// when the window comes back from the taskbar or the tray (#1405: the window showed and vanished
+/// again), is gone by then. Kept in the window's temporary data ([`minimize_watch`]).
+#[derive(Clone, Copy, Debug, Default)]
+#[cfg_attr(windows, allow(dead_code))]
+struct MinimizeWatch {
+    /// The last frame read minimized.
+    was: bool,
+    /// When a change to minimized was read, while it still reads minimized (None: no change
+    /// waiting, or the window already hidden for it).
+    since: Option<Instant>,
+}
+
+/// What a frame does about Minimize to the notification area ([`MinimizeWatch::frame`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(windows, allow(dead_code))]
+enum MinimizeStep {
+    Nothing,
+    /// Into the notification area now.
+    Hide,
+    /// Read it again this long from now (a frame must run then, even with nothing to draw).
+    Recheck(Duration),
+}
+
+#[cfg_attr(windows, allow(dead_code))]
+impl MinimizeWatch {
+    /// One frame: `minimized` as the window reads now, `wanted` whether Minimize goes to the
+    /// notification area now (the option on, a tray icon to come back from).
+    fn frame(&mut self, wanted: bool, minimized: bool, now: Instant) -> MinimizeStep {
+        let was = std::mem::replace(&mut self.was, minimized);
+        if !minimized || !wanted {
+            self.since = None;
+            return MinimizeStep::Nothing;
+        }
+        if !was {
+            self.since = Some(now);
+        }
+        match self.since {
+            Some(at) if now.duration_since(at) >= MINIMIZED_FOR => {
+                self.since = None;
+                MinimizeStep::Hide
+            }
+            Some(at) => MinimizeStep::Recheck(MINIMIZED_FOR - now.duration_since(at)),
+            None => MinimizeStep::Nothing,
+        }
+    }
+
+    /// The window shown again ([`App::show_window`]): a reading of minimized that is left over
+    /// from before is no change to it (AntoMay's idea in #1405). Once a frame reads it shown, a
+    /// new Minimize goes to the notification area again.
+    fn shown(&mut self) {
+        self.was = true;
+        self.since = None;
+    }
+}
+
+/// Where the main window keeps its [`MinimizeWatch`].
+#[cfg_attr(windows, allow(dead_code))]
+fn minimize_watch() -> egui::Id {
+    egui::Id::unique("main-was-minimized")
 }
 
 /// Started with the session (#226), the window waits hidden until the notification area is
@@ -1275,6 +1461,47 @@ fn next_trim(done: u32) -> Duration {
 /// counted from MDM's icon (from the start while it has none), the window still hidden,
 /// before it shows minimized.
 const TRAY_GRACE: Duration = Duration::from_secs(30);
+
+/// The main window's place as saved (`App::remember_layout`): the top-left corner of its frame,
+/// where the start puts it back (lib.rs, `with_position`, which X11's window managers read as
+/// the frame's place). Its client area's place less the frame around it (`frame`, as the window
+/// manager says it) where that is known, else egui's outer position: on GNOME, some starts read
+/// that as the client area's place (winit's copy of the frame at 0), and each such start moved
+/// the window down by its title bar (#2418).
+fn frame_origin(outer: egui::Pos2, inner: egui::Pos2, frame: Option<egui::Vec2>) -> egui::Pos2 {
+    frame.map_or(outer, |f| inner - f)
+}
+
+/// Linux, X11 and XWayland: the window manager's frame around the main window (left and top, in
+/// points at `ppp`) for its `inner` and `outer` rects, for [`frame_origin`]. `kept` holds the last
+/// one the window manager said, used while the rects stay the same; else read (`read`,
+/// `unix::main_window_frame`). Only a frame the window manager said is kept: a window not
+/// managed yet reads as in no frame, and an error as unknown, for that look only (kept, such a
+/// reading was saved as the place for as long as the window didn't move, #2418).
+#[cfg(target_os = "linux")]
+fn main_frame(
+    kept: &mut Option<(egui::Rect, egui::Rect, egui::Vec2)>,
+    inner: egui::Rect,
+    outer: egui::Rect,
+    ppp: f32,
+    read: impl FnOnce() -> Option<crate::unix::MainFrame>,
+) -> Option<egui::Vec2> {
+    if let Some((i, o, frame)) = *kept
+        && i == inner
+        && o == outer
+    {
+        return Some(frame);
+    }
+    *kept = None;
+    match read()? {
+        crate::unix::MainFrame::Said(left, top) => {
+            let frame = egui::vec2(left as f32, top as f32) / ppp;
+            *kept = Some((inner, outer, frame));
+            Some(frame)
+        }
+        crate::unix::MainFrame::Unframed => Some(egui::Vec2::ZERO),
+    }
+}
 
 /// How long after the main window loses focus a tray toggle still counts it as in
 /// front (#520): clicking the icon makes the taskbar the foreground window first,
@@ -1325,7 +1552,9 @@ fn at_login(since: Duration, icon: Option<Duration>, host: bool) -> AtLogin {
     }
 }
 
-/// Hand the memory the process isn't using now back to the system (#72).
+/// Hand the memory the process isn't using now back to the system (#72, #2446): Windows empties
+/// the working set (`win32::trim_working_set`); glibc's Linux gives the heap's free pages back
+/// (`unix::trim_heap`); macOS and the other allocators return them by themselves.
 fn trim_memory() {
     #[cfg(windows)]
     crate::win32::trim_working_set();
@@ -1406,6 +1635,17 @@ struct Healing {
     error: Option<String>,
 }
 
+/// A download whose folder refused it, asked off the window's thread where it can go instead
+/// (#2544, [`App::move_if_unwritable`]): the place and the new path, or none (it fails as it did).
+type RelocateSlot = Arc<Mutex<Option<Option<(PathBuf, PathBuf)>>>>;
+
+/// A download being given another folder (#2544): the answer, its own folder, its error.
+struct Relocating {
+    slot: RelocateSlot,
+    dir: PathBuf,
+    error: Option<String>,
+}
+
 pub struct App {
     rt: tokio::runtime::Handle,
     items: Vec<Item>,
@@ -1418,6 +1658,9 @@ pub struct App {
     list_view: View,
     /// The download Move/Rename's dialog is for (winui::start_pick answers later).
     move_rename_for: Option<u64>,
+    /// The torrent (its info hash) whose .torrent Save .torrent file as... saves (winui::start_pick
+    /// answers later).
+    save_torrent_for: Option<String>,
     /// A phone's Move/Rename sheet while it is open (phoneforms.rs).
     phone_move: Option<phoneforms::MoveSheet>,
     /// The downloads Move/Rename's folder dialog is for, several selected (#333).
@@ -1442,6 +1685,15 @@ pub struct App {
     a11y_lang: &'static str,
     /// Maximized as last seen (the saved size is the restored window's, not the screen's).
     maximized: Option<bool>,
+    /// Linux, X11 and XWayland: the main window was left maximized; it is maximized again at the
+    /// first frame, once the window manager has it (`unix::remaximize_main_window`, #2418).
+    #[cfg(target_os = "linux")]
+    remaximize_at_start: bool,
+    /// Linux: the main window waited to be maximized again when the layout was last looked at
+    /// (`remember_layout`): the frame after the wait ends is skipped too, as its reading of the
+    /// window was taken before the wait ended.
+    #[cfg(target_os = "linux")]
+    remaximize_seen: bool,
     all_open: bool,
     unfinished_open: bool,
     finished_open: bool,
@@ -1491,6 +1743,17 @@ pub struct App {
     /// The browser extension's offer (extension.rs), and whether this run has weighed it.
     extension: Option<crate::extension::Extension>,
     extension_weighed: bool,
+    /// What MDM needs, asked at every start (startcheck.rs, #2544): started at the first tick,
+    /// headless too (it logs); its windows wait for the first start's questions.
+    start_check: Option<crate::startcheck::StartCheck>,
+    /// Downloads that went to another folder because theirs can't be written (#2544): their
+    /// notices, one at a time.
+    moved_notices: std::collections::VecDeque<crate::moved::Notice>,
+    /// Downloads moved so once already this run (never twice: a second refusal is an error).
+    moved_downloads: std::collections::HashSet<u64>,
+    /// Downloads whose folder refused them, while another is looked for off the window's thread
+    /// ([`Relocating`]); they count as running meanwhile, as `healing`'s do.
+    relocating: HashMap<u64, Relocating>,
     /// Mesa's software renderer's offer (softgl.rs, #476: Windows, where WARP draws), the list
     /// read for the start's offer, and whether this run has weighed it.
     #[cfg(windows)]
@@ -1597,6 +1860,8 @@ pub struct App {
     confirm_category_delete: Option<dialogs::DeleteCategory>,
     /// File Properties windows, one per download.
     properties: Vec<crate::properties::Properties>,
+    /// Refresh download address waiting windows (#1744), one per download.
+    refresh_addrs: Vec<crate::refreshdlg::RefreshDialog>,
     /// Verify checksum windows, one per download.
     checksums: Vec<crate::checksum::ChecksumDialog>,
     batch: Option<crate::batch::Batch>,
@@ -1614,6 +1879,9 @@ pub struct App {
     torrent_settings: Option<crate::torrentdlg::TorrentSettings>,
     /// The phone's page stack over its tabs (phone.rs), the top one last.
     phone_pages: Vec<phone::PhonePage>,
+    /// The page of the stack that went back, drawn going out over the one under it until it
+    /// has gone (phone.rs).
+    phone_leaving: Option<phone::PhonePage>,
     /// The phone's snackbar (Pause all's, with Undo), while it shows.
     phone_snack: Option<crate::phonekit::Snack>,
     /// What the phone's snackbar's action undoes (phonedl.rs).
@@ -1622,6 +1890,7 @@ pub struct App {
     phone_trash: Option<phonedl::Trash>,
     /// The phone's delete sheet, its more-options sheet and its sort dialog (phonedl.rs).
     phone_delete: Option<phonedl::DeleteAsk>,
+    phone_sign_in: Option<phonedl::SignIn>,
     phone_more: bool,
     /// Selection mode's ⋮ sheet, for the first download picked, and the submenu shown as a
     /// choice dialog (its commands) (phonedl.rs).
@@ -1635,6 +1904,8 @@ pub struct App {
     phone_new_queue: Option<(crate::phonekit::Dialog, Vec<u64>)>,
     /// Right-click → Torrent → Add trackers… (#39).
     add_trackers: Option<crate::torrentdlg::AddTrackers>,
+    /// Right-click → Torrent → Share limits... (#2738).
+    share_limits: Option<crate::sharelimits::ShareLimits>,
     torrent_files: Option<crate::torrentfiles::TorrentFiles>,
     /// RSS feeds and their download rules (#39, rss.rs), kept in rss.json; the window; the
     /// feeds being fetched; what the fetches and look-ups sent back (`rss_tick`).
@@ -1651,8 +1922,25 @@ pub struct App {
     /// What each torrent sent, run after run (`torrent_accounts`), when last counted (whole
     /// seconds), and when its totals last made the list be saved.
     accountant: crate::torrents::Accountant,
+    /// Each downloading torrent's bytes as last seen, when they last grew, and whether its event
+    /// log said it stalled (#2738, `queue::Member::Stalled`).
+    torrent_stall: std::collections::HashMap<String, (u64, Instant, bool)>,
     account_at: Instant,
     account_saved: Instant,
+    /// What all torrents sent, in all, this run (`torrent_accounts`): the automatic upload
+    /// cap's measure (#2577, `share_cap`).
+    upload_sent: u64,
+    /// The automatic upload cap (#2577): half the measured upload speed, and its clock.
+    share_cap: crate::sharecap::UploadCap,
+    share_clock: Instant,
+    /// Whether the connection is metered (#2577), and the finished torrents paused for it.
+    metered: crate::metered::Watch,
+    metered_gate: crate::metered::Gate,
+    /// The finished torrents are to be shared as MDM starts, once the connection is known not
+    /// to be metered (`share_tick`).
+    share_pending: bool,
+    /// "Keep sharing?" (#2577), open: the finished torrents it is about, by item id.
+    share_ask: Option<ShareAsk>,
     /// Each running torrent's bytes from peers as last seen (by item id), and the torrents'
     /// smoothed speed with when it was measured (`torrent_speed`, for the global cap).
     torrent_fetched: HashMap<u64, u64>,
@@ -1697,6 +1985,15 @@ pub struct App {
     /// Whether finished downloads' files are still where they were saved, for the browser
     /// popup's list and the automation API's (#1496).
     on_disk: crate::recent::OnDisk,
+    /// Lazy cached check of whether completed downloads' files are missing on disk (#2574).
+    missing: crate::recent::MissingFiles,
+    /// Delete Missing's look at the disk under way (#2574): for the question, or, Yes pressed,
+    /// once more just before the entries go.
+    missing_scan: Option<(MissingScanFor, crate::recent::MissingScan)>,
+    /// Last observed main-window focus state, to refresh visible completed rows on refocus (#2574).
+    last_window_focused: Option<bool>,
+    /// Set on an unfocused -> focused transition and consumed after the next list draw (#2574).
+    recheck_visible_on_focus: bool,
     /// Options → Proxy / Socks → Network adapter (#35): the watch, the route seen last frame, and
     /// the downloads stopped because it changed, to start again when it allows.
     netwatch: crate::netwatch::NetWatch,
@@ -1704,6 +2001,9 @@ pub struct App {
     /// set up from (so they are set up again only when that changes).
     debrid: mdm_debrid::Debrid,
     debrid_from: u64,
+    /// The latest setup of the accounts (`debrid_tick`): a setup made off the window's thread
+    /// applies only while it is still the latest.
+    debrid_setup: Arc<Mutex<u64>>,
     route: mdm_engine::Route,
     adapter_paused: Vec<u64>,
     /// Videos and galleries (#708): yt-dlp and gallery-dl take a speed limit only as they start
@@ -1722,6 +2022,11 @@ pub struct App {
     last_find: Option<crate::find::Query>,
     /// A message with OK: its window title and message: "Cannot find …", an export that failed…
     notice: Option<(&'static str, String)>,
+    /// Why connections fail (#2545, netcheck.rs): the failures waiting for a cause, the check
+    /// running, the causes already told this run.
+    netcheck: crate::netcheck::Watch,
+    /// Its notice: the cause found and the steps for it, while open.
+    netcheck_notice: Option<crate::netcheck::Notice>,
     /// The first private-window download came (#1581): the notice saying they are kept, and
     /// where to turn that off, waits for the message window to be free (`App::private_added`).
     private_notice: bool,
@@ -1730,8 +2035,9 @@ pub struct App {
     importing: crate::transfer::Importing,
     /// Why the last save of the download list failed (told once per reason).
     save_failed: Option<String>,
-    /// Finished files being moved (Move/Rename, Properties → Move): where to, and the answer.
-    moving: Vec<(u64, PathBuf, MoveDone)>,
+    /// Downloads being moved to another folder, their names picked and finished files moved
+    /// beside the window, in order (`mover.rs`).
+    mover: crate::mover::Mover,
     /// Unfinished downloads whose part file and resume state are being moved (#1739), or whose
     /// move MDM's end cut short is being settled: where each is once done.
     moving_parts: Vec<(u64, std::sync::mpsc::Receiver<PartsMoved>)>,
@@ -1749,8 +2055,10 @@ pub struct App {
     /// Renames on completion being checked beside the window first ([`RenameCheck`]): the
     /// name asked for, and the answer to come.
     rename_checks: Vec<(u64, String, std::sync::mpsc::Receiver<RenameCheck>)>,
-    /// A finished queue asked to turn the computer off: the countdown, cancellable.
-    turn_off: Option<dialogs::TurnOffCountdown>,
+    /// A queue's or a download's "when done" (hang up, exit, turn the computer off), asked for
+    /// and not done yet: it waits for the downloads still running or finishing, then (Turn off)
+    /// counts down; cancellable throughout (#2535).
+    turn_off: Option<dialogs::WhenDoneCountdown>,
     /// The global speed cap shared by every download (Speed Limiter settings).
     global: std::sync::Arc<mdm_engine::limiter::Limiter>,
     /// Connection caps learned per host, shared by every download.
@@ -1774,10 +2082,8 @@ pub struct App {
     /// as in front.
     tray_last_focused: Option<Instant>,
     hidden: bool,
-    /// Hidden to the tray: when to hand the window's memory back to the system next (#72), and
-    /// how many times it was since the window hid.
-    trim_when_hidden: Option<Instant>,
-    trims_since_hidden: u32,
+    /// When to give the windows' memory back to the system, out of sight (#72, #2446).
+    trim: Trim,
     /// Started with the session or from the browser (#226, #1333): hidden until the notification
     /// area is known ([`at_login`]): when, whether started from the browser host, when MDM's
     /// tray icon was first seen, and when it was last looked at.
@@ -1792,6 +2098,7 @@ pub struct App {
     /// Add batch download from clipboard (#709): its read, until it answers.
     batch_clip: Option<crate::clipboard::Prefill>,
     confirm_delete: Option<dialogs::ConfirmDelete>,
+    confirm_delete_missing: Option<dialogs::ConfirmDeleteMissing>,
     /// The Columns dialog (header right-click).
     columns_dialog: Option<dialogs::Columns>,
     /// Queue right-click → Delete, asking first: the queue and the question.
@@ -1820,12 +2127,20 @@ pub struct App {
     zoom: f32,
     /// The main window was brought inside the screen after the start (scale::fit_window).
     fitted: bool,
+    /// Linux, X11 and XWayland: the window manager's frame around the main window (left and
+    /// top, in points) as it said it for these inner and outer rects ([`main_frame`],
+    /// `remember_layout`): read again when they change, or when it hadn't said.
+    #[cfg(target_os = "linux")]
+    frame_read: Option<(egui::Rect, egui::Rect, egui::Vec2)>,
     /// View → Theme's choices (#45), and the number of the theme watcher's answer they come from
     /// (`lookwatch::theme_files`: taken again when it changes).
     theme_list: Vec<crate::themefile::Entry>,
     theme_files_seen: u64,
     /// When `logic`'s every-2-seconds work last ran (crash state, torrents, #174).
     ticked: Option<Instant>,
+    /// The downloads the last copy ran when it started this one again after its graphics device
+    /// was lost (#2278, `crate::interrupted`): they go on at the first tick.
+    interrupted: Vec<u64>,
     /// The main window's caption matches the mode.
     caption_set: bool,
     /// Windows: whether the main window's title bar is ours (a style theme's, #45), as applied
@@ -1860,6 +2175,16 @@ pub struct App {
     healing: HashMap<u64, Healing>,
     /// The downloads started again after that: a second such failure stands.
     heal_retry: std::collections::HashSet<u64>,
+    /// Preview (#1682): each download whose preview link is out, under the file name it was
+    /// made for; the link goes once the download finishes, is renamed, moved or removed.
+    previews: Vec<(u64, PathBuf)>,
+    /// Torrents Preview switched to Download in order: switched back once they finish.
+    preview_order: Vec<u64>,
+    /// What Preview made for downloads taken off the list (`Item::preview_made`), still to
+    /// remove: a player holds it open (Windows), so it is tried again every few seconds. Kept
+    /// on the disk too ([`save_preview_leftovers`]): what MDM closed on goes at the next start.
+    preview_leftovers: Vec<PathBuf>,
+    preview_sweep_at: Instant,
     /// The yt-dlp or gallery-dl version each video or gallery last started with.
     started_with: HashMap<u64, String>,
     /// Stopped by hand while they could have run: a running queue leaves them alone until
@@ -2001,6 +2326,62 @@ fn torrent_file_path(s: &str) -> bool {
         Ok(u) => u.scheme().len() == 1,
         Err(_) => true,
     }
+}
+
+/// The most of a .url file read: Explorer's own are a few lines, so a file grown past this is
+/// not one, and is not read on the window's thread.
+const SHORTCUT_LIMIT: u64 = 64 * 1024;
+
+/// The address a Windows Internet Shortcut (.url) dropped on MDM names (#2684): read from its
+/// `[InternetShortcut]` section, to go the way a dropped link does. `None`: not a .url file,
+/// one that can't be read, or one with no address in it, so the file itself goes on as before.
+fn shortcut_address(s: &str) -> Option<String> {
+    use std::io::Read as _;
+    let path = std::path::Path::new(s.trim().trim_matches('"'));
+    if !path
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("url"))
+    {
+        return None;
+    }
+    let mut bytes = Vec::new();
+    std::fs::File::open(path)
+        .ok()?
+        .take(SHORTCUT_LIMIT + 1)
+        .read_to_end(&mut bytes)
+        .ok()?;
+    if bytes.len() as u64 > SHORTCUT_LIMIT {
+        return None;
+    }
+    let url = internet_shortcut_url(&crate::transfer::list_text(&bytes))?;
+    // Only an address MDM downloads (http, https, ftp, a magnet link). Anything else in a
+    // shortcut (a `file://` link, a path on this computer) is ignored, as before (#2684): a
+    // shortcut never stands in for a local list or .torrent file nobody dropped.
+    let downloadable = url::Url::parse(&url).is_ok_and(|u| mdm_engine::supported(&u))
+        || mdm_torrent::Source::magnet(&url).is_some();
+    downloadable.then_some(url)
+}
+
+/// The `URL=` line of a Windows Internet Shortcut's text: the first one in its
+/// `[InternetShortcut]` section, as Explorer writes it, trimmed; `None` when the section or the
+/// line isn't there. Sections and keys are taken without case, as Windows reads them.
+fn internet_shortcut_url(text: &str) -> Option<String> {
+    let mut section = "";
+    for line in text.lines() {
+        let line = line.trim();
+        if let Some(name) = line.strip_prefix('[').and_then(|l| l.strip_suffix(']')) {
+            section = name.trim();
+        } else if section.eq_ignore_ascii_case("InternetShortcut")
+            && let Some((key, value)) = line.split_once('=')
+            && key.trim().eq_ignore_ascii_case("URL")
+        {
+            let url = value.trim();
+            if !url.is_empty() {
+                return Some(url.to_owned());
+            }
+        }
+    }
+    None
 }
 
 /// The Google Drive file whose player the browser's video button was clicked over (#34, #758):
@@ -2410,6 +2791,8 @@ impl App {
         start: crate::Start,
     ) -> Self {
         let settings = loaded.settings;
+        let share_cap = crate::sharecap::UploadCap::new(settings.torrent_upload_measured.clone());
+        let extracts = crate::extractq::Extracts::new(settings.hide_auto_7zip_notice);
         // Torrent settings from the start: a command at the first frame (a magnet link Windows
         // started MDM for) may start the session before the clock's first `torrent_tick`.
         let torrent_host = crate::torrents::Host::new(
@@ -2484,6 +2867,14 @@ impl App {
             finished_open,
             queues_open,
             maximized: None,
+            // Maximized when it was left: winit asks as it makes the window, before GNOME's
+            // mutter manages it, which drops the ask (#2418). Asked again once it has it.
+            #[cfg(target_os = "linux")]
+            remaximize_at_start: settings.window_maximized
+                && !crate::offscreen()
+                && !matches!(start, crate::Start::Session | crate::Start::Hidden),
+            #[cfg(target_os = "linux")]
+            remaximize_seen: false,
             a11y_lang: "",
             ui_ctx: ctx.clone(),
             tree_keys: false,
@@ -2494,6 +2885,7 @@ impl App {
             menubar_at: 0,
             toolbar_at: 0,
             move_rename_for: None,
+            save_torrent_for: None,
             phone_move: None,
             move_many_for: Vec::new(),
             list_view: view,
@@ -2510,6 +2902,10 @@ impl App {
             shown_existing: None,
             extension: None,
             extension_weighed: false,
+            start_check: None,
+            moved_notices: Default::default(),
+            moved_downloads: Default::default(),
+            relocating: HashMap::new(),
             #[cfg(windows)]
             soft_gl: None,
             #[cfg(windows)]
@@ -2550,7 +2946,7 @@ impl App {
             grabber: None,
             link_parts: Default::default(),
             assistive_checked: None,
-            extracts: Default::default(),
+            extracts,
             tests: Default::default(),
             tests_resumed: false,
             refetching: Vec::new(),
@@ -2575,6 +2971,7 @@ impl App {
             after_stop: Vec::new(),
             confirm_category_delete: None,
             properties: Vec::new(),
+            refresh_addrs: Vec::new(),
             checksums: Vec::new(),
             batch: None,
             video_dlg: None,
@@ -2585,10 +2982,12 @@ impl App {
             torrent_closed: false,
             torrent_settings: None,
             phone_pages: Vec::new(),
+            phone_leaving: None,
             phone_snack: None,
             phone_snack_undo: Default::default(),
             phone_trash: None,
             phone_delete: None,
+            phone_sign_in: None,
             phone_more: false,
             phone_pick_more: None,
             phone_pick_sub: None,
@@ -2596,6 +2995,7 @@ impl App {
             phone_folder_ask: None,
             phone_new_queue: None,
             add_trackers: None,
+            share_limits: None,
             torrent_files: None,
             rss: Default::default(),
             rss_dlg: None,
@@ -2604,8 +3004,16 @@ impl App {
             torrent_resync: HashMap::new(),
             torrent_idle_since: None,
             accountant: Default::default(),
+            torrent_stall: Default::default(),
             account_at: Instant::now(),
             account_saved: Instant::now(),
+            upload_sent: 0,
+            share_cap,
+            share_clock: Instant::now(),
+            metered: Default::default(),
+            metered_gate: Default::default(),
+            share_pending: false,
+            share_ask: None,
             torrent_fetched: HashMap::new(),
             torrent_speed: (0.0, Instant::now()),
             torrent_cap: (None, Instant::now()),
@@ -2627,9 +3035,14 @@ impl App {
             cnl,
             free_space: Default::default(),
             on_disk: Default::default(),
+            missing: Default::default(),
+            missing_scan: None,
+            last_window_focused: None,
+            recheck_visible_on_focus: false,
             netwatch: Default::default(),
             debrid: Default::default(),
             debrid_from: 0,
+            debrid_setup: Default::default(),
             route: mdm_engine::Route::Any,
             adapter_paused: Vec::new(),
             helper_rates: HashMap::new(),
@@ -2639,11 +3052,16 @@ impl App {
             find: None,
             last_find: None,
             notice: None,
+            netcheck: Default::default(),
+            netcheck_notice: None,
             private_notice: false,
             file_confirmation: None,
             importing: Default::default(),
             save_failed: None,
-            moving: Vec::new(),
+            mover: {
+                let ctx = ctx.clone();
+                crate::mover::Mover::new(move || ctx.request_repaint())
+            },
             moving_parts: Vec::new(),
             renaming: Vec::new(),
             rename_checks: Vec::new(),
@@ -2662,9 +3080,7 @@ impl App {
             tray_last_focused: None,
             // Started with the session (#226) or from host (#1333): hidden from the first frame.
             hidden: matches!(start, crate::Start::Session | crate::Start::Hidden),
-            trim_when_hidden: matches!(start, crate::Start::Session | crate::Start::Hidden)
-                .then(|| Instant::now() + next_trim(0)),
-            trims_since_hidden: 0,
+            trim: Trim::default(),
             tray_wait: matches!(start, crate::Start::Session | crate::Start::Hidden)
                 .then(Instant::now),
             tray_wait_browser: start == crate::Start::Hidden,
@@ -2673,6 +3089,7 @@ impl App {
             exiting: false,
             headless: false,
             confirm_delete: None,
+            confirm_delete_missing: None,
             columns_dialog: None,
             confirm_queue_delete: None,
             confirm_redownload: None,
@@ -2688,10 +3105,13 @@ impl App {
             theme_checked: None,
             zoom: 1.0,
             fitted: false,
+            #[cfg(target_os = "linux")]
+            frame_read: None,
             // The built-ins until the watcher's first look at the themes folder (#719).
             theme_list: crate::themefile::list_in(None, None),
             theme_files_seen: 0,
             ticked: None,
+            interrupted: Vec::new(),
             caption_set: false,
             // The system's title bar is the frame's own: nothing to apply for it.
             drawn_frame: Some(false),
@@ -2710,6 +3130,10 @@ impl App {
             keeper: Default::default(),
             healing: HashMap::new(),
             heal_retry: Default::default(),
+            previews: Vec::new(),
+            preview_order: Vec::new(),
+            preview_leftovers: load_preview_leftovers(),
+            preview_sweep_at: Instant::now(),
             started_with: HashMap::new(),
             stopped_by_hand: Default::default(),
             saved_by_hand: Default::default(),
@@ -2763,7 +3187,7 @@ impl App {
                 "Clear all filters",
                 Cmd::ClearFilters,
             )
-        } else if !self.items.is_empty()
+        } else if self.has_downloads()
             && phone::active(&self.ui_ctx)
             && matches!(
                 self.view,
@@ -2791,7 +3215,7 @@ impl App {
                     // i18n: the phone's empty Unfinished filter: its title
                     crate::i18n::mark("Nothing unfinished"),
                     // i18n: the phone's empty Unfinished filter: under its title
-                    crate::i18n::mark("Paused and waiting downloads show here."),
+                    crate::i18n::mark("Paused, waiting and failed downloads show here."),
                     "Show all downloads",
                     Cmd::ShowAll,
                 ),
@@ -2804,7 +3228,7 @@ impl App {
                     Cmd::ShowAll,
                 ),
             }
-        } else if !self.items.is_empty() {
+        } else if self.has_downloads() {
             (
                 // i18n: title in the empty download list (this category or queue has no downloads)
                 "No downloads here",
@@ -3054,6 +3478,48 @@ impl App {
             private: it
                 .private_mark(self.settings.keep_private_downloads)
                 .map(|m| m.tip().to_owned()),
+            missing: self.is_item_missing(it),
+        }
+    }
+
+    fn track_window_focus(&mut self, ctx: &egui::Context) {
+        let now_focused = ctx.input(|i| i.viewport().focused);
+        if self.last_window_focused == Some(false) && now_focused == Some(true) {
+            self.recheck_visible_on_focus = true;
+            ctx.request_ui_pass(egui::ViewportId::ROOT);
+        }
+        if now_focused.is_some() {
+            self.last_window_focused = now_focused;
+        }
+    }
+
+    fn is_item_missing(&self, it: &Item) -> bool {
+        it.status == Status::Complete && !it.moved_away && self.missing.is_missing(&it.dest)
+    }
+
+    /// Trigger lazy background checks for unseen visible completed rows, or refresh all visible
+    /// completed rows once after an unfocused -> focused window transition (#2574).
+    fn check_visible_missing(
+        &mut self,
+        ids: &[u64],
+        visible: std::ops::Range<usize>,
+        ctx: &egui::Context,
+    ) {
+        let recheck = std::mem::take(&mut self.recheck_visible_on_focus);
+        let paths: Vec<PathBuf> = visible
+            .filter_map(|idx| ids.get(idx))
+            .filter_map(|id| self.items.iter().find(|it| it.id == *id))
+            .filter(|it| it.status == Status::Complete && !it.moved_away)
+            .map(|it| it.dest.clone())
+            .collect();
+        if paths.is_empty() {
+            return;
+        }
+        let refs: Vec<&std::path::Path> = paths.iter().map(PathBuf::as_path).collect();
+        if recheck {
+            self.missing.invalidate_and_request(&refs, &self.rt, ctx);
+        } else {
+            self.missing.request_unseen(&refs, &self.rt, ctx);
         }
     }
 
@@ -3119,10 +3585,8 @@ impl App {
         match view {
             View::All => true,
             View::Cat(c) => i.category == c,
-            // The phone has its own Failed filter: a failed download isn't "unfinished" there.
-            View::Unfinished(c) if phone::active(&self.ui_ctx) => {
-                !matches!(i.status, Status::Complete | Status::Error) && in_cat(c)
-            }
+            // A failed download is unfinished too (its Resume goes on), on a phone as well, which
+            // also has a Failed filter of its own (#2481).
             View::Unfinished(c) => i.status != Status::Complete && in_cat(c),
             View::Active => i.live.is_some(),
             // A finished archive whose test found it damaged is a failure too (not a success).
@@ -3472,6 +3936,7 @@ impl App {
         item.referer = context.referer.clone().filter(|r| !r.is_empty());
         // The page it was started from (#607), whole: Refresh download address opens it.
         item.page = context.page_url.clone().filter(|p| !p.is_empty());
+        item.browser_file_name = captured_name(&context).map(str::to_owned);
         item.private_window = context.private;
         let private = context.private;
         item.context = context;
@@ -3497,6 +3962,42 @@ impl App {
             self.settings.private_notice_shown = true;
             // A server (#157) has no screen to say it on.
             self.private_notice = kept && !self.headless;
+        }
+    }
+
+    /// The network check's news (#2545, netcheck.rs): the failures of MDM's own requests (the
+    /// update check) handed to it, and the causes it found: each download it explains gets the
+    /// cause on its error line, and a cause's first time this run opens its notice (the phone:
+    /// the message sheet).
+    fn network_check(&mut self, ctx: &egui::Context) {
+        for (url, symptom) in crate::netcheck::take_noted() {
+            self.netcheck.failed(None, &url, symptom);
+        }
+        for found in self.netcheck.poll(ctx) {
+            for id in &found.ids {
+                if let Some(item) = self.items.iter_mut().find(|i| i.id == *id)
+                    && item.status == Status::Error
+                    && let Some(error) = &item.error
+                {
+                    item.error = Some(crate::netcheck::with_cause(error, &found.cause));
+                    self.dirty = true;
+                }
+            }
+            if !found.show || self.headless {
+                continue;
+            }
+            let notice = crate::netcheck::Notice::new(found.cause);
+            if phone::active(ctx) {
+                if self.notice.is_none() {
+                    self.notice = Some((
+                        // i18n: the window's title (#2545): why MDM can't connect to servers, and what to do
+                        crate::i18n::mark("Why MDM can't connect"),
+                        notice.text(),
+                    ));
+                }
+            } else if self.netcheck_notice.is_none() {
+                self.netcheck_notice = Some(notice);
+            }
         }
     }
 
@@ -3557,7 +4058,9 @@ impl App {
     /// torrent session with it; what was stopped so starts again once the route lets it.
     /// Each frame (#44): the debrid accounts set up again when they, or MDM's network settings
     /// (the API calls take the same proxy, DNS and adapter), changed; then the services' host
-    /// lists read, off the window's thread. No account: no request at all.
+    /// lists read. Off the window's thread, the client too (#2640): making one reads the
+    /// system's certificates, which a slow disk held for 8 s with the window waiting. No
+    /// account: no client and no request at all.
     fn debrid_tick(&mut self) {
         use std::hash::{Hash, Hasher};
         let mut h = std::collections::hash_map::DefaultHasher::new();
@@ -3579,19 +4082,33 @@ impl App {
             .filter(|a| a.enabled)
             .filter_map(crate::settings::DebridAccount::account)
             .collect();
-        let Ok(http) = crate::debrid::http() else {
-            return;
+        // This setup is the latest: one still being made goes nowhere.
+        let setup = {
+            let mut latest = self.debrid_setup.lock().unwrap();
+            *latest += 1;
+            *latest
         };
-        let any = !accounts.is_empty();
-        self.debrid.set_accounts(accounts, http);
-        if any {
-            let debrid = self.debrid.clone();
-            self.rt.spawn(async move {
-                if let Err(e) = debrid.refresh_hosts().await {
-                    tracing::warn!("debrid host lists: {e:?}");
-                }
-            });
+        if accounts.is_empty() {
+            self.debrid.clear();
+            return;
         }
+        let (debrid, latest) = (self.debrid.clone(), self.debrid_setup.clone());
+        self.rt.spawn(async move {
+            let made = tokio::task::spawn_blocking(crate::debrid::http).await;
+            let Ok(Ok(http)) = made else {
+                return;
+            };
+            {
+                let latest = latest.lock().unwrap();
+                if *latest != setup {
+                    return;
+                }
+                debrid.set_accounts(accounts, http);
+            }
+            if let Err(e) = debrid.refresh_hosts().await {
+                tracing::warn!("debrid host lists: {e:?}");
+            }
+        });
     }
 
     /// Which account downloads go through (#44), for the windows that show and change it.
@@ -3660,8 +4177,10 @@ impl App {
     /// when Torrent settings say so or their network settings changed.
     /// What each torrent sent and how long it shared, added to its `TorrentSpec` (librqbit
     /// counts only the current run); and the own upload limit of those sharing without a `Run`
-    /// (a `Run` sets its own). Saved with the list at most every 10 s.
-    fn torrent_accounts(&mut self) {
+    /// (a `Run` sets its own). Saved with the list at most every 10 s. Each finished torrent's
+    /// sharing now for its row (#2577, `Item::sharing`); what it gives: the finished torrents
+    /// being shared now, by info hash.
+    fn torrent_accounts(&mut self) -> Vec<String> {
         let now = Instant::now();
         let dt = now.duration_since(self.account_at).as_secs();
         // Whole seconds only: the rest carries to the next tick.
@@ -3675,20 +4194,39 @@ impl App {
                 i.torrent_check = None;
             }
             crate::torrents::clear_live(self.items.iter_mut().filter_map(|i| i.torrent.as_mut()));
-            return;
+            for i in self.items.iter_mut() {
+                i.sharing = crate::torrents::ShareNow::Off;
+            }
+            return Vec::new();
         };
         let limits = self.settings.sharing_limits();
+        let mut sharing_now = Vec::new();
+        // Finished torrents whose own share limit takes them off the list (#2738): id, with
+        // their files, and the limit.
+        let mut share_removals: Vec<(u64, bool, crate::torrents::Reached)> = Vec::new();
         let mut changed = false;
         let mut hashes = std::collections::HashSet::new();
+        // Torrents that just went without data long enough: noted after the loop (#2738).
+        let mut stalled = Vec::new();
         for i in self.items.iter_mut() {
             let Some(spec) = i.torrent.as_mut() else {
                 continue;
             };
             hashes.insert(spec.hash.clone());
+            // Only a downloading torrent can stall; started again, it counts from then.
+            if i.status != Status::Downloading {
+                self.torrent_stall.remove(&spec.hash);
+            }
             // As last read: the window's thread never waits on librqbit (#693).
             let Some(st) = t.seen(&spec.hash) else {
-                // Out of the session (released when it finished): no check is running.
+                // Out of the session (released when it finished): no check is running, and
+                // nothing to follow after a change of files that let it go (a finished one
+                // given more files, #2800): the session isn't kept up for it.
                 i.torrent_check = None;
+                if !self.torrent_host.busy(&spec.hash) {
+                    self.torrent_resync.remove(&spec.hash);
+                }
+                i.sharing = crate::torrents::ShareNow::Off;
                 spec.peers = 0;
                 spec.up_speed = 0.0;
                 continue;
@@ -3699,15 +4237,36 @@ impl App {
                 .then_some((st.checked.unwrap_or(st.done), st.total));
             let sent = self.accountant.sent(&spec.hash, st.uploaded);
             if sent > 0 {
+                // Sending again: its time without uploading starts over (#2738).
+                spec.idle_secs = 0;
                 spec.uploaded += sent;
+                self.upload_sent += sent;
                 changed = true;
             }
             // The peers it has now, for the list's "Peers" column (#357). Not a reason to save:
             // it changes as peers come and go, and the next tick brings the list up to date.
             spec.peers = st.peers_live;
             spec.up_speed = st.up_speed;
+            // No data for a while (#2738): its queue starts the next download (`member_of`),
+            // said once in its event log; data again and it holds its place again.
+            if i.status == Status::Downloading && st.phase != mdm_torrent::Phase::Checking {
+                let e = self
+                    .torrent_stall
+                    .entry(spec.hash.clone())
+                    .or_insert((st.done, now, false));
+                if e.0 != st.done {
+                    *e = (st.done, now, false);
+                } else if !e.2 && now.duration_since(e.1) >= queue::stall_after() {
+                    e.2 = true;
+                    stalled.push(i.id);
+                    changed = true;
+                }
+            }
             if st.phase == mdm_torrent::Phase::Finished && dt > 0 {
                 spec.seeded_secs += dt;
+                if sent == 0 {
+                    spec.idle_secs += dt;
+                }
                 changed = true;
             }
             // Torrent settings' seeding limits: a finished torrent over one stops being shared
@@ -3716,20 +4275,53 @@ impl App {
             if st.phase == mdm_torrent::Phase::Finished
                 && let Some(why) = crate::torrents::sharing_limit_reached(spec, st.done, limits)
             {
-                let (t2, hash) = (t.clone(), spec.hash.clone());
-                self.rt.spawn(async move {
-                    let _ = t2.release(&hash).await;
-                });
+                // Its own choice (#2738): off the list (its files too, as chosen and asked
+                // then), after this pass; else sharing stops and it stays.
+                match crate::torrents::share_end(spec) {
+                    crate::torrents::ShareEnd::Stop => {
+                        let (t2, hash) = (t.clone(), spec.hash.clone());
+                        self.rt.spawn(async move {
+                            let _ = t2.release(&hash).await;
+                        });
+                    }
+                    crate::torrents::ShareEnd::Remove => share_removals.push((i.id, false, why)),
+                    crate::torrents::ShareEnd::RemoveWithFiles => {
+                        share_removals.push((i.id, true, why));
+                    }
+                }
                 stopped = Some(why);
+                self.metered_gate.forget(&spec.hash);
                 changed = true;
             }
+            // Its row says whether it shares now, and why not when it waits (#2577).
+            use crate::torrents::ShareNow;
+            let asking = self
+                .share_ask
+                .as_ref()
+                .is_some_and(|a| a.ids.contains(&i.id));
+            i.sharing = match st.phase {
+                _ if i.status != Status::Complete || stopped.is_some() => ShareNow::Off,
+                // Waiting for "Keep sharing?" (its pause may not have landed yet): not shared.
+                _ if asking => ShareNow::Asking,
+                mdm_torrent::Phase::Finished => {
+                    sharing_now.push(spec.hash.clone());
+                    ShareNow::On {
+                        stops_at: spec.share.map_or(limits.ratio, |s| s.limits().ratio),
+                    }
+                }
+                mdm_torrent::Phase::Paused if self.metered_gate.holds(&spec.hash) => {
+                    ShareNow::Metered
+                }
+                _ => ShareNow::Off,
+            };
             let (hash, up) = (spec.hash.clone(), spec.upload_limit);
-            let stop_after_recheck = !self.settings.torrent_keep_sharing
+            let stop_after_recheck = !self.settings.shares_finished()
                 || crate::torrents::sharing_limit_reached(spec, st.done, limits).is_some();
             if i.live.is_none() {
                 let _ = t.set_torrent_limits(&hash, None, up);
             }
             if let Some(why) = stopped {
+                tracing::info!("torrents: a seeding limit stopped a torrent's sharing: {why:?}");
                 i.note(sharing_stopped_note(why));
             }
             // After a Recheck or a change of files (`torrent_outcomes`), once the session has
@@ -3774,19 +4366,362 @@ impl App {
             }
         }
         self.accountant.keep(&hashes);
+        self.torrent_stall.retain(|h, _| hashes.contains(h));
+        let mins = queue::stall_after().as_secs().div_ceil(60);
+        for i in self.items.iter_mut().filter(|i| stalled.contains(&i.id)) {
+            i.note(crate::i18n::tn(
+                mins,
+                // i18n: event log entry: a torrent got no data for {n} minutes (no peers, or none sending); it keeps looking, and its queue may start the next download meanwhile
+                "No data for {n} minute: it keeps looking for peers, and its queue may start the next download meanwhile",
+                "No data for {n} minutes: it keeps looking for peers, and its queue may start the next download meanwhile",
+            ));
+        }
+        for (id, files, why) in share_removals {
+            // Busy with an action, it stays until the next pass.
+            let hash = self
+                .items
+                .iter()
+                .find(|i| i.id == id)
+                .and_then(|i| i.torrent.as_ref())
+                .map(|t| t.hash.clone())
+                .unwrap_or_default();
+            if self.torrent_host.busy(&hash) {
+                continue;
+            }
+            tracing::info!(
+                "torrents: a share limit ({why:?}) takes {id} off the list{}",
+                if files { " with its files" } else { "" }
+            );
+            self.remove_downloads(&[id], files);
+        }
         if changed && self.account_saved.elapsed() >= Duration::from_secs(10) {
             self.account_saved = now;
             self.dirty = true;
         }
+        sharing_now
+    }
+
+    /// Every 2 s (#2577): sharing's guard rails. The upload limit for all torrents (Torrent
+    /// settings' own and the automatic cap at half the measured upload speed, the lower);
+    /// sharing paused while the connection is metered and going on once it isn't; the finished
+    /// torrents shared as MDM started once the connection is known.
+    fn share_tick(&mut self, sharing_now: &[String]) {
+        // Switched in Torrent settings while "Keep sharing?" was open: that is the answer.
+        if self.settings.torrent_share_asked
+            && let Some(ask) = self.share_ask.take()
+        {
+            self.ask_share(ask.ids);
+        }
+        let (net, answered) = self.metered.now();
+        let metered =
+            self.settings.torrent_metered_pause && net.as_ref().is_some_and(|n| n.metered);
+        // The upload limit: the person's own, and the automatic cap (#2577).
+        let own = self.settings.torrent_upload_limit();
+        let network = crate::metered::network_key(net.as_ref().map_or("", |n| n.network.as_str()));
+        let auto = if self.settings.torrent_upload_auto {
+            let unix = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0, |d| d.as_secs() as i64);
+            self.share_cap.tick(crate::sharecap::Input {
+                now: self.share_clock.elapsed().as_secs_f64(),
+                unix,
+                sent: self.upload_sent,
+                sharing: !sharing_now.is_empty() && !metered,
+                network: &network,
+                own,
+            })
+        } else {
+            None
+        };
+        if let Some(kept) = self.share_cap.take_changed() {
+            self.settings.torrent_upload_measured = kept;
+            self.dirty = true;
+        }
+        self.torrent_host
+            .set_upload(crate::sharecap::combine(own, auto));
+        // Metered: sharing pauses; not any more: what it paused goes on.
+        let acts = self.metered_gate.step(metered, sharing_now);
+        if !acts.pause.is_empty() {
+            self.torrent_host.hold_sharing(&self.rt, acts.pause, false);
+        }
+        if !acts.resume.is_empty() {
+            // Finished and not waiting for "Keep sharing?".
+            let asking = self
+                .share_ask
+                .as_ref()
+                .map_or(&[][..], |a| a.ids.as_slice());
+            let shared: std::collections::HashSet<&str> = self
+                .items
+                .iter()
+                .filter(|i| i.status == Status::Complete && !asking.contains(&i.id))
+                .filter_map(|i| i.torrent.as_ref().map(|t| t.hash.as_str()))
+                .collect();
+            let resume: Vec<String> = acts
+                .resume
+                .into_iter()
+                .filter(|h| shared.contains(h.as_str()))
+                .collect();
+            self.torrent_host.hold_sharing(&self.rt, resume, true);
+        }
+        // The finished torrents MDM shares as it starts: once the connection is known, and not
+        // while it is metered.
+        if self.share_pending && answered && !metered {
+            self.share_pending = false;
+            if self.settings.shares_finished() {
+                self.torrent_host.set_sharing(
+                    &self.rt,
+                    self.session_hashes(),
+                    self.complete_torrents(),
+                    true,
+                );
+            }
+        }
+    }
+
+    /// "Keep sharing?" (#2577) about `ids`, finished torrents waiting, not shared: opened, or
+    /// those added to the one open. Answered once (`Settings::torrent_share_asked`).
+    fn ask_share(&mut self, ids: Vec<u64>) {
+        if ids.is_empty() {
+            return;
+        }
+        if self.settings.torrent_share_asked {
+            // Answered meanwhile (in Torrent settings): they follow the answer.
+            let hashes = self.hashes_of(&ids);
+            if !self.settings.shares_finished() {
+                self.release_torrents(hashes);
+            } else if self.metered_gate.paused() {
+                self.metered_gate.keep(hashes);
+            } else {
+                self.torrent_host.hold_sharing(&self.rt, hashes, true);
+            }
+            return;
+        }
+        match &mut self.share_ask {
+            Some(ask) => {
+                for id in ids {
+                    if !ask.ids.contains(&id) {
+                        ask.ids.push(id);
+                    }
+                }
+            }
+            None => {
+                self.share_ask = Some(ShareAsk { ids, seen: false });
+            }
+        }
+        tracing::info!("torrents: finished, asked whether to keep sharing");
+    }
+
+    /// "Keep sharing?" in plain words (#2577): what sharing is, and the guard rails Torrent
+    /// settings have now (the limit it stops at, the upload it may use, metered connections).
+    fn share_choice(&self, ask: &ShareAsk, phone: bool) -> dialogs::Choice {
+        let s = &self.settings;
+        let names: Vec<&str> = self
+            .items
+            .iter()
+            .filter(|i| ask.ids.contains(&i.id))
+            .map(|i| i.file_name.as_str())
+            .collect();
+        let heading = match names.as_slice() {
+            [one] => crate::i18n::fmt(
+                // i18n: "Keep sharing?" window, its headline: a torrent finished downloading; {name} = the torrent's name
+                crate::i18n::t("{name} has finished. Keep sharing it?"),
+                &[("name", &crate::i18n::isolate(one))],
+            ),
+            // i18n: "Keep sharing?" window, its headline when several torrents finished
+            _ => crate::i18n::t("Your torrents have finished. Keep sharing them?").to_owned(),
+        };
+        let body = crate::i18n::t(
+            // i18n: "Keep sharing?" window: what sharing a finished torrent means, for someone who never used torrents
+            "Sharing sends pieces of what you downloaded to other people who are downloading the same torrent, the way you got it from them.",
+        )
+        .to_owned();
+        let mut points = Vec::new();
+        let limits = s.sharing_limits();
+        points.push(match (limits.ratio, limits.secs) {
+            (Some(r), _) if (r - 1.0).abs() < 0.005 => crate::i18n::t(
+                // i18n: "Keep sharing?" window, a point: sharing stops by itself at a share ratio of 1.00 (sent as much as downloaded)
+                "It stops by itself once it has sent as much as you downloaded (a share ratio of 1.00).",
+            )
+            .to_owned(),
+            (Some(r), _) => crate::i18n::fmt(
+                // i18n: "Keep sharing?" window, a point: sharing stops by itself at the share ratio set in Torrent settings; {ratio} = e.g. 2.00 (sent ÷ downloaded)
+                crate::i18n::t("It stops by itself at a share ratio of {ratio} (sent ÷ downloaded)."),
+                &[("ratio", &crate::i18n::decimal(r, 2))],
+            ),
+            (None, Some(secs)) => crate::i18n::fmt(
+                // i18n: "Keep sharing?" window, a point: sharing stops by itself after the time set in Torrent settings; {time} = e.g. 1 hour(s) 15 min
+                crate::i18n::t("It stops by itself after sharing for {time}."),
+                &[("time", &model::time(secs as f64))],
+            ),
+            // i18n: "Keep sharing?" window, a point: no limit is set, sharing goes on until the user stops it
+            (None, None) => crate::i18n::t("It goes on until you stop it.").to_owned(),
+        });
+        if s.torrent_upload_auto {
+            points.push(
+                crate::i18n::t(
+                    // i18n: "Keep sharing?" window, a point: MDM measures the connection's upload speed and lets torrents use at most half of it
+                    "It uses at most half of your upload speed, so browsing and calls stay fast.",
+                )
+                .to_owned(),
+            );
+        } else if let Some(own) = s.torrent_upload_limit() {
+            points.push(crate::i18n::fmt(
+                // i18n: "Keep sharing?" window, a point: the upload limit set in Torrent settings; {speed} = e.g. 100 KB/sec
+                crate::i18n::t("It uploads at most {speed}."),
+                &[("speed", &model::rate(own as f64))],
+            ));
+        }
+        if s.torrent_metered_pause {
+            points.push(
+                if cfg!(target_os = "android") {
+                    // i18n: "Keep sharing?" window on a phone, a point: sharing happens on Wi-Fi only
+                    crate::i18n::t("It shares over Wi-Fi only, never over mobile data.")
+                } else {
+                    // i18n: "Keep sharing?" window, a point: sharing pauses on metered connections (mobile data, a phone's hotspot, a Wi-Fi marked as metered)
+                    crate::i18n::t(
+                        "It pauses on mobile data, hotspots and other metered connections.",
+                    )
+                }
+                .to_owned(),
+            );
+        }
+        points.push(
+            if phone {
+                // i18n: "Keep sharing?" window on a phone, a point: where the answer can be changed later
+                crate::i18n::t("You can change this any time in Settings → Torrents.")
+            } else {
+                // i18n: "Keep sharing?" window, a point: where the answer can be changed later
+                crate::i18n::t("You can change this any time in Torrent settings.")
+            }
+            .to_owned(),
+        );
+        dialogs::Choice {
+            id: "keep-sharing",
+            // i18n: the "Keep sharing?" window's title (asked once, the first time a torrent finishes)
+            title: crate::i18n::mark("Sharing torrents"),
+            heading,
+            body,
+            points,
+            // i18n: "Keep sharing?" window: the button that keeps sharing finished torrents (recommended)
+            yes: crate::i18n::mark("Yes, keep sharing"),
+            // i18n: "Keep sharing?" window: the button that stops sharing finished torrents
+            no: crate::i18n::mark("No, don't share"),
+            seen: ask.seen,
+        }
+    }
+
+    /// The info hashes of the torrents `ids`.
+    fn hashes_of(&self, ids: &[u64]) -> Vec<String> {
+        self.items
+            .iter()
+            .filter(|i| ids.contains(&i.id))
+            .filter_map(|i| i.torrent.as_ref().map(|t| t.hash.clone()))
+            .collect()
+    }
+
+    /// Take finished torrents out of the session: they stop being shared.
+    fn release_torrents(&mut self, hashes: Vec<String>) {
+        for h in &hashes {
+            self.metered_gate.forget(h);
+        }
+        let Some(t) = self.torrent_host.get() else {
+            return;
+        };
+        self.rt.spawn(async move {
+            for h in hashes {
+                let _ = t.release(&h).await;
+            }
+        });
+    }
+
+    /// "Keep sharing?" answered: yes (true), no (false), or closed unanswered (None: these
+    /// torrents aren't shared, and the question comes again next time).
+    fn share_answered(&mut self, answer: Option<bool>) {
+        let Some(ask) = self.share_ask.take() else {
+            return;
+        };
+        let hashes = self.hashes_of(&ask.ids);
+        match answer {
+            Some(yes) => {
+                tracing::info!(
+                    "torrents: keep sharing finished torrents: {}",
+                    if yes { "yes" } else { "no" }
+                );
+                self.settings.torrent_keep_sharing = yes;
+                self.settings.torrent_share_asked = true;
+                self.dirty = true;
+                if yes {
+                    // Those waiting go on in the session; the others finished before are
+                    // shared too, as "Keep sharing" does; not while the connection is metered
+                    // (`share_tick` shares them once it isn't).
+                    if self.metered_gate.paused() {
+                        self.metered_gate.keep(hashes);
+                        self.share_pending = true;
+                    } else {
+                        self.torrent_host.hold_sharing(&self.rt, hashes, true);
+                        self.torrent_host.set_sharing(
+                            &self.rt,
+                            self.session_hashes(),
+                            self.complete_torrents(),
+                            true,
+                        );
+                    }
+                } else {
+                    self.release_torrents(hashes);
+                }
+            }
+            None => {
+                tracing::info!("torrents: keep sharing not answered: not shared, asked again");
+                self.release_torrents(hashes);
+            }
+        }
+    }
+
+    /// Stop sharing finished torrents by hand (the list's Stop): out of the session, and not
+    /// shared again for a metered connection's end.
+    fn stop_sharing(&mut self, ids: &[u64]) {
+        let hashes: Vec<String> = self
+            .items
+            .iter()
+            .filter(|i| ids.contains(&i.id) && i.live.is_none() && i.sharing.stoppable())
+            .filter_map(|i| i.torrent.as_ref().map(|t| t.hash.clone()))
+            .collect();
+        if hashes.is_empty() {
+            return;
+        }
+        for i in self.items.iter_mut().filter(|i| ids.contains(&i.id)) {
+            if i.sharing.stoppable() {
+                i.sharing = crate::torrents::ShareNow::Off;
+                // i18n: event log entry, past tense: the user stopped sharing a finished torrent
+                i.note(crate::i18n::t("Sharing stopped"));
+            }
+        }
+        self.release_torrents(hashes);
+        self.dirty = true;
     }
 
     fn torrent_tick(&mut self) {
         let cfg = crate::torrents::state_dir().and_then(|d| self.settings.torrent_config(d));
         self.torrent_host.set_config(cfg);
-        self.torrent_host
-            .set_upload(self.settings.torrent_upload_limit());
         self.torrent_outcomes();
-        self.torrent_accounts();
+        // Finished, never asked: "Keep sharing?" (one question for all of them), before their
+        // rows are read, so none counts as shared meanwhile.
+        let waiting = self.torrent_host.take_waiting();
+        if !waiting.is_empty() {
+            let ids: Vec<u64> = self
+                .items
+                .iter()
+                .filter(|i| {
+                    i.torrent
+                        .as_ref()
+                        .is_some_and(|t| waiting.contains(&t.hash))
+                })
+                .map(|i| i.id)
+                .collect();
+            self.ask_share(ids);
+        }
+        let sharing_now = self.torrent_accounts();
+        self.share_tick(&sharing_now);
         self.rss_tick();
         if !self.settings.torrent_blocklist.trim().is_empty() {
             crate::torrents::refresh_blocklist(
@@ -3800,11 +4735,15 @@ impl App {
                 .refresh(&self.rt, self.settings.public_trackers_list());
             self.public_list_to_torrents();
         }
-        let sharing = self.settings.torrent_keep_sharing
+        // Sharing, paused for a metered connection, or waiting for "Keep sharing?": the
+        // session holds them.
+        let sharing = (self.settings.shares_finished()
             && self
                 .items
                 .iter()
-                .any(|i| i.torrent.is_some() && i.status == Status::Complete);
+                .any(|i| i.torrent.is_some() && i.status == Status::Complete))
+            || self.share_ask.is_some()
+            || self.items.iter().any(|i| i.sharing.stoppable());
         // A torrent being checked (a Recheck of one that isn't running, its action still going,
         // or its result not read yet) needs the session too: stopped as idle after a minute,
         // the check died where it was and the list said "Checking 17%" for good.
@@ -3905,13 +4844,31 @@ impl App {
             "phone-settings" => {
                 self.phone_pages.clear();
                 phone::set_tab(ctx, phone::Tab::Settings);
+                // `phone-settings:transfer:import:<file>` and `transfer:paste` (#1891): Export
+                // and import with that file's or the clipboard's import read, as a pick or a
+                // paste there would (off-screen, the clipboard is MDM_TEST_CLIPBOARD's file).
+                let (tab, then) = tab.split_once(':').unwrap_or((tab, ""));
                 if tab == "language" {
                     self.phone_pages
                         .push(phone::PhonePage::Language(Default::default()));
                 } else if let Some(sec) = phonesettings::Section::named(tab) {
-                    self.phone_pages.push(phone::PhonePage::Settings(
-                        phonesettings::SettingsPage::new(sec),
-                    ));
+                    let mut page = phonesettings::SettingsPage::new(sec);
+                    if let Some(t) = page.transfer.as_deref_mut() {
+                        match then.split_once(':').unwrap_or((then, "")) {
+                            // Off-screen test copies only, as options:import:<file>.
+                            ("import", path) if !path.is_empty() && crate::offscreen() => {
+                                t.io.pending = Some(crate::settingsio::start_review(
+                                    ctx,
+                                    &self.settings,
+                                    None,
+                                    Some(path.into()),
+                                ));
+                            }
+                            ("paste", _) => t.io.paste(),
+                            _ => {}
+                        }
+                    }
+                    self.phone_pages.push(phone::PhonePage::Settings(page));
                 }
             }
             // Zip preview (#1775) from the newest Download File Info, as its Preview opens it.
@@ -4024,6 +4981,14 @@ impl App {
                 winui::open_combo_for_shot(tab);
                 ctx.request_repaint();
             }
+            // Off-screen test copies: `select-text:<part>` (or `<part>@<from>-<to>`, in
+            // characters) selects the read-only value holding <part> in the windows' next draw,
+            // as a double-click or a drag on it does (D2527's shots; a posted click has no pointer
+            // position by the time it is seen).
+            "select-text" if crate::offscreen() => {
+                winui::select_text_for_shot(tab);
+                ctx.request_repaint();
+            }
             // Add torrent with its magnet box empty, as the toolbar's Add magnet link opens it.
             "add-magnet" => self.run(Cmd::AddMagnet, None, ctx),
             // Off-screen test copies: Download later's queue selection panel for the first
@@ -4034,6 +4999,9 @@ impl App {
             // Off-screen test copies: Downloads complete's summary of the list's finished and
             // failed downloads, as a batch's group shows it (#2008's shots of its failed lines).
             // A download's windows on the phone (agent B's screenshots and checks).
+            // Why MDM can't connect (#2545): the notice for MDM_TEST_NETCHECK's made-up cause
+            // (netcheck.rs `forced`), else Avast blocking MDM.
+            "netcheck" => self.netcheck_notice = Some(crate::netcheck::shown_for_test()),
             "limit-notice" => {
                 self.limit_notice =
                     Some(dialogs::LimitNotice::new(100, 3, Duration::from_secs(3600)))
@@ -4080,8 +5048,12 @@ impl App {
             }
             // The first download's: Add trackers (a torrent), its right-click menu.
             "add-trackers" if first.is_some() => self.run(Cmd::TorrentAddTrackers, first, ctx),
+            // The first download's Torrent → Share limits... (a torrent).
+            "share-limits" if first.is_some() => self.run(Cmd::TorrentShareLimits, first, ctx),
             // The first download's Torrent → Files... (a torrent).
             "torrent-files" if first.is_some() => self.run(Cmd::TorrentFiles, first, ctx),
+            // The first download's Torrent → Save .torrent file as... (MDM_TEST_SAVE_AS answers).
+            "save-torrent" if first.is_some() => self.run(Cmd::TorrentSaveFile, first, ctx),
             // rss:rules opens it on its Download rules tab.
             "rss" => self.run(Cmd::RssFeeds(tab == "rules"), None, ctx),
             // menu:torrent opens it with its Torrent submenu open (menu:sendto, Send to). A
@@ -4240,6 +5212,39 @@ impl App {
                 ]));
             }
             "extension" => self.extension = Some(crate::extension::Extension::new()),
+            // The start's check asked again, its windows shown as at a start (a data folder
+            // whose `tools` is a file shows the helpers' folder's); `startcheck:<cause>`, the
+            // helpers' folder's window for that cause (not-writable, noexec, no-data-folder).
+            "startcheck" if tab.is_empty() => {
+                self.start_check = Some(crate::startcheck::StartCheck::start(
+                    ctx,
+                    self.settings.moved_places.clone(),
+                ))
+            }
+            "startcheck" => self.start_check = Some(crate::startcheck::StartCheck::sample(tab)),
+            // What went elsewhere (moved.rs): `moved:helpers`, `moved:portable`, or
+            // `moved:download` (the list's first download, sample folders).
+            "moved" if tab == "download" => {
+                if let Some(i) = self.items.first() {
+                    let dir = i
+                        .dest
+                        .parent()
+                        .map(std::path::Path::to_path_buf)
+                        .unwrap_or_default();
+                    let place = mdm_ipc::writable::download_places()
+                        .into_iter()
+                        .next()
+                        .unwrap_or_default();
+                    self.moved_notices.push_back(crate::moved::Notice::download(
+                        i.id,
+                        &i.file_name,
+                        i.category,
+                        &dir,
+                        &place,
+                    ));
+                }
+            }
+            "moved" => self.start_check = Some(crate::startcheck::StartCheck::sample_notice(tab)),
             // The Safari row's "How to Add" steps, open (screenshots).
             "safari-steps" => {
                 let mut offer = crate::extension::Extension::new();
@@ -4276,6 +5281,7 @@ impl App {
             }
             "speedlimit" => self.run(Cmd::LimiterSettings, None, ctx),
             "properties" if first.is_some() => self.run(Cmd::Properties, first, ctx),
+            "refresh-address" if first.is_some() => self.run(Cmd::RefreshAddress, first, ctx),
             // Its Connection... window too (#1778's screenshots and checks).
             "properties-connection" if first.is_some() => {
                 self.run(Cmd::Properties, first, ctx);
@@ -4304,6 +5310,7 @@ impl App {
                 }
             }
             "delete-completed" => self.run(Cmd::DeleteCompleted, None, ctx),
+            "delete-missing" => self.run(Cmd::DeleteMissing, None, ctx),
             // File Properties' Refresh download address on the first download, OK pressed:
             // `properties-address:<address>` (checks of a slow disk: the window never waits for
             // its resume state to be rewritten).
@@ -4466,6 +5473,15 @@ impl App {
                 // Remote → aria2 RPC... (#2171).
                 if tab == "aria2" {
                     self.options = self.options.take().map(|o| o.with_aria2_window());
+                }
+                // Export / Import settings (#1891): options:settings opens it, options:paste
+                // reviews the clipboard's text (off-screen: MDM_TEST_CLIPBOARD's file),
+                // options:import:<file> that file and options:export:<file> saves them there,
+                // as a pick there would. A file named on the command channel only in off-screen
+                // test copies (the checks' runs): a person picks the file in its dialog.
+                if matches!(tab, "settings" | "paste" | "import" | "export") {
+                    let path = if crate::offscreen() { category } else { "" };
+                    self.options = self.options.take().map(|o| o.with_transfer(ctx, tab, path));
                 }
             }
             _ => {}
@@ -4659,7 +5675,10 @@ impl App {
         let torrent = |u: &url::Url| {
             crate::torrents::is_torrent_url(u, cmd.name.as_deref(), cmd.mime.as_deref())
         };
-        if !cmd.silent && (torrent(&url) || final_url.as_ref().is_some_and(torrent)) {
+        if !self.settings.torrent_save_file
+            && !cmd.silent
+            && (torrent(&url) || final_url.as_ref().is_some_and(torrent))
+        {
             let parts = self.request_parts(&url, None, &cmd, crate::debrid::browser_started(&cmd));
             self.show_for_dialog(ctx);
             self.open_torrent_dialog_with(
@@ -4706,10 +5725,12 @@ impl App {
         }
         // A fresh address for a download waiting for one (its link expired): that download goes
         // on from it, rather than a second row starting over.
-        if self.take_fresh_address(&url, &cmd) {
+        if self.take_fresh_address(&url, &cmd, ctx) {
             return;
         }
-        if !self.duplicate_gate(&url, || Pending::Command(Box::new(cmd.clone()))) {
+        if !self.duplicate_gate(&url, captured_name(&cmd), || {
+            Pending::Command(Box::new(cmd.clone()))
+        }) {
             return;
         }
         // Options → Downloads → "Show start download dialog" off: start (or only queue) at once.
@@ -4726,7 +5747,7 @@ impl App {
                 .category
                 .as_deref()
                 .and_then(|k| Category::all().into_iter().find(|c| c.key() == k))
-                .unwrap_or_else(|| Category::of(&name));
+                .unwrap_or_else(|| Category::of_download(&name, url.as_str(), &cmd));
             let queue = cmd
                 .queue
                 .as_deref()
@@ -5079,19 +6100,61 @@ impl App {
 
     /// Start or resume a download; `show` opens its progress dialog (IDM's default), unless
     /// Options → Downloads → Customize "Download progress" dialog turned it off (#1041).
+    /// A confirmed Rename (`Item::rename_on_complete`) of a download with nothing of its own on
+    /// the disk yet becomes its name now: there is no file to rename later, and the name it has
+    /// may be the reason it can't start (too long for its folder, #1102). A torrent, a gallery
+    /// and the files of a ZIP keep theirs (their names are folders or the server's).
+    fn rename_before_start(&mut self, id: u64) {
+        let confirmed = self
+            .progress
+            .iter_mut()
+            .find(|p| p.id == id)
+            .and_then(Progress::take_confirmed_rename);
+        let Some(item) = self.item(id) else { return };
+        if let Some(confirmed) = confirmed {
+            item.rename_on_complete = confirmed;
+        }
+        if item.downloaded > 0
+            || item.torrent.is_some()
+            || item.gallery.is_some()
+            || item.zip.is_some()
+            || item.remote.is_some()
+            || item.owns_resume_state()
+        {
+            return;
+        }
+        let Some(desired) = item.rename_on_complete.take() else {
+            return;
+        };
+        let name =
+            crate::deferred_rename::build_renamed_file_name(&item.file_name, &desired, false);
+        let name = mdm_engine::naming::sanitize(&name);
+        item.dest = item.dest.with_file_name(&name);
+        item.file_name = name;
+        if let Some(video) = item.video.as_mut() {
+            video.named = true;
+        }
+        if item.status == Status::Error {
+            item.error = None;
+        }
+        self.dirty = true;
+    }
+
     fn start(&mut self, id: u64, show: bool) {
         let show = show && self.settings.show_progress;
         self.stopped_by_hand.remove(&id);
         // Queues never start one whose saving failed (`member_of`): this is the user's start.
         self.saved_by_hand.remove(&id);
         let rt = self.rt.clone();
+        let moving = self.mover.is_moving(id);
         let Some(item) = self.item(id) else { return };
         // A finished gallery may start again: it fetches the files not there yet (#58).
         if item.live.is_some() || (item.status == Status::Complete && item.gallery.is_none()) {
             return;
         }
-        // Its files are being moved (#1739): it starts once they are at their place.
-        if item.move_from.is_some() {
+        // Its files are being moved (#1739), or its new name picked (`mover.rs`): it starts
+        // once they are at their place.
+        if item.move_from.is_some() || moving {
             return;
         }
         // From a site this edition doesn't download from (edition.rs), however it was added (a
@@ -5117,6 +6180,9 @@ impl App {
             self.dirty = true;
             return;
         }
+        // A rename typed while it has nothing on the disk yet (one that failed at 0%, its name
+        // too long for its folder, #1102): taken as it starts, not only once it completes.
+        self.rename_before_start(id);
         // A video from a page: yt-dlp, not the engine.
         if self.item(id).is_some_and(|i| i.video.is_some()) {
             self.start_video(id, show);
@@ -5532,6 +6598,11 @@ impl App {
     /// window (#1170).
     fn remove_downloads(&mut self, ids: &[u64], files: bool) {
         let before = self.shown_ids();
+        let removed_paths: Vec<PathBuf> = ids
+            .iter()
+            .filter_map(|id| self.items.iter().find(|i| i.id == *id))
+            .map(|i| i.dest.clone())
+            .collect();
         self.extracts.forget(ids);
         self.tests.forget(ids);
         let doomed = ids
@@ -5539,6 +6610,11 @@ impl App {
             .filter_map(|id| self.take_off_list(*id, files))
             .collect();
         self.deleter.delete(doomed);
+        for p in removed_paths {
+            if !self.items.iter().any(|i| i.dest == p) {
+                self.missing.forget(&p);
+            }
+        }
         let after = self.shown_ids();
         // A phone (phone.rs) picks nothing after a removal: the row after isn't what the person
         // picked, and selection mode ends with nothing picked. The desktop picks it, as Explorer.
@@ -5583,10 +6659,11 @@ impl App {
     /// the session deletes). No disk here: the files are handed back, for [`crate::deleter`],
     /// their place held from now on.
     fn take_off_list(&mut self, id: u64, files: bool) -> Option<crate::deleter::Doomed> {
-        // Not while it runs, nor while its files are being moved (#1739).
-        if !self
-            .item(id)
-            .is_some_and(|i| i.live.is_none() && i.move_from.is_none())
+        // Not while it runs, nor while its files are being moved (#1739, `mover.rs`).
+        if self.mover.is_moving(id)
+            || !self
+                .item(id)
+                .is_some_and(|i| i.live.is_none() && i.move_from.is_none())
         {
             return None;
         }
@@ -5632,6 +6709,13 @@ impl App {
                 later,
             ));
         }
+        // What Preview made for it still goes (#1682), the row gone.
+        if let Some(i) = self.items.iter_mut().find(|i| i.id == id)
+            && !i.preview_made.is_empty()
+        {
+            self.preview_leftovers.append(&mut i.preview_made);
+            save_preview_leftovers(&self.preview_leftovers);
+        }
         self.items.retain(|i| i.id != id);
         for q in &mut self.queues {
             q.items.retain(|i| *i != id);
@@ -5643,7 +6727,7 @@ impl App {
     }
 
     /// Delete / Remove / Delete All Completed: asks first whether only the list entries go or
-    /// the files too. The box starts unticked every time; `files` ticks it for this once
+    /// the files too. Only an all-unfinished selection recalls its last choice; `files` ticks it
     /// (Shift+Delete, Remove with files). With "Don't show this dialog again" ticked, a plain
     /// Delete only takes the downloads off the list, never their files; Shift+Delete still asks,
     /// as nothing leaves the disk unasked (#1563). Running downloads are left alone.
@@ -5658,7 +6742,10 @@ impl App {
             .collect();
         let Some(first) = gone.first() else { return };
         if self.settings.confirm_delete || files {
-            let one = gone.len() == 1;
+            let unfinished_choice = gone
+                .iter()
+                .all(|i| i.status != Status::Complete)
+                .then_some(self.settings.delete_unfinished_files);
             // A finished file goes with a ticked box: the window says how many (#1563).
             let finished = gone
                 .iter()
@@ -5667,7 +6754,7 @@ impl App {
             self.confirm_delete = Some(dialogs::ConfirmDelete::new(
                 gone.iter().map(|i| i.id).collect(),
                 first.file_name.clone(),
-                one && first.status != Status::Complete,
+                unfinished_choice,
                 files,
                 finished,
             ));
@@ -5677,11 +6764,28 @@ impl App {
         }
     }
 
-    /// The delete question answered Yes: the downloads go, with their files if its box was
-    /// ticked this time (never remembered, #1563); "Don't show this dialog again" turns the
-    /// question off.
-    fn confirmed_delete(&mut self, ids: &[u64], files: bool, dont_show: bool) {
-        self.remove_downloads(ids, files);
+    /// Yes in the desktop delete question. Only its ordinary, all-unfinished choice is saved.
+    fn confirmed_delete(&mut self, files: bool, dont_show: bool) {
+        let Some(question) = self.confirm_delete.take() else {
+            return;
+        };
+        if question.remember_unfinished {
+            // A queue can finish a download while the question is open. Show the new selection
+            // before deleting any finished file under the unfinished-download preference.
+            if question
+                .ids
+                .iter()
+                .any(|&id| self.item(id).is_some_and(|i| i.status == Status::Complete))
+            {
+                if files {
+                    self.ask_delete(question.ids, false);
+                    return;
+                }
+            } else {
+                self.settings.delete_unfinished_files = files;
+            }
+        }
+        self.remove_downloads(&question.ids, files);
         if dont_show {
             self.settings.confirm_delete = false;
         }
@@ -5696,6 +6800,110 @@ impl App {
             .map(|i| i.id)
             .collect();
         self.ask_delete(done, false);
+    }
+
+    /// Delete Missing (#2574): every finished download (not one moved away, none running) whose
+    /// file is gone from a folder that is there (`model::finished_file_gone`: an unplugged drive
+    /// or an offline share never counts), looked at off the window's thread; then always the
+    /// question with how many (never skipped, never the files: there are none).
+    fn delete_missing(&mut self, ctx: &egui::Context) {
+        if self.missing_scan.is_some() || self.confirm_delete_missing.is_some() {
+            return;
+        }
+        let candidates = self.missing_candidates(None);
+        if candidates.is_empty() {
+            self.no_missing_notice();
+            return;
+        }
+        self.missing_scan = Some((
+            MissingScanFor::Ask,
+            crate::recent::MissingFiles::scan_all(candidates, &self.rt, ctx),
+        ));
+    }
+
+    /// The downloads Delete Missing may take off the list (#2574), all or `only` these, with
+    /// where their files were saved.
+    fn missing_candidates(&self, only: Option<&[u64]>) -> Vec<(u64, PathBuf)> {
+        self.items
+            .iter()
+            .filter(|i| i.status == Status::Complete && !i.moved_away && i.live.is_none())
+            .filter(|i| only.is_none_or(|ids| ids.contains(&i.id)))
+            .map(|i| (i.id, i.dest.clone()))
+            .collect()
+    }
+
+    fn no_missing_notice(&mut self) {
+        self.notice = Some((
+            // i18n: title of the notice when Delete Missing finds no finished download whose file is gone
+            crate::i18n::mark("Delete Missing"),
+            // i18n: message when Delete Missing finds no finished download whose file is gone
+            crate::i18n::t("No missing downloads found.").to_owned(),
+        ));
+    }
+
+    /// Each frame: Delete Missing's look at the disk, once it answers (#2574).
+    fn poll_missing_scan(&mut self) {
+        let Some((_, rx)) = &self.missing_scan else {
+            return;
+        };
+        let results = match rx.try_recv() {
+            Ok(results) => results,
+            Err(std::sync::mpsc::TryRecvError::Empty) => return,
+            Err(std::sync::mpsc::TryRecvError::Disconnected) => Vec::new(),
+        };
+        let Some((purpose, _)) = self.missing_scan.take() else {
+            return;
+        };
+        let updates: Vec<(PathBuf, bool)> = results
+            .iter()
+            .map(|(_, path, gone)| (path.clone(), *gone))
+            .collect();
+        self.missing.set_known(&updates);
+        // Still a finished download, at the same place, not moved away nor started again while
+        // the disk was looked at.
+        let ids: Vec<u64> = results
+            .into_iter()
+            .filter(|(_, _, gone)| *gone)
+            .filter(|(id, path, _)| {
+                self.items.iter().any(|i| {
+                    i.id == *id
+                        && i.dest == *path
+                        && i.status == Status::Complete
+                        && !i.moved_away
+                        && i.live.is_none()
+                })
+            })
+            .map(|(id, _, _)| id)
+            .collect();
+        match purpose {
+            MissingScanFor::Ask if ids.is_empty() => self.no_missing_notice(),
+            MissingScanFor::Ask => {
+                self.confirm_delete_missing = Some(dialogs::ConfirmDeleteMissing::new(ids));
+            }
+            // Yes: only the entries whose file is still gone now (one back since stays). The
+            // list only: no file is touched.
+            MissingScanFor::Remove => {
+                if !ids.is_empty() {
+                    self.remove_downloads(&ids, false);
+                }
+            }
+        }
+    }
+
+    /// Yes in Delete Missing's question (#2574): the disk is looked at once more, off the
+    /// window's thread, and only the entries whose file is still gone are taken off the list.
+    fn confirmed_delete_missing(&mut self, ctx: &egui::Context) {
+        let Some(question) = self.confirm_delete_missing.take() else {
+            return;
+        };
+        let candidates = self.missing_candidates(Some(question.ids.as_slice()));
+        if candidates.is_empty() {
+            return;
+        }
+        self.missing_scan = Some((
+            MissingScanFor::Remove,
+            crate::recent::MissingFiles::scan_all(candidates, &self.rt, ctx),
+        ));
     }
 
     /// The global cap's rate now: on, and (if asked) only while the user is active (input in
@@ -5836,29 +7044,80 @@ impl App {
         #[cfg(target_os = "linux")]
         crate::unix::withdraw_main_window();
         self.hidden = true;
-        self.start_trimming();
+        #[cfg(target_os = "macos")]
+        if self.settings.hide_dock_on_close
+            && self
+                .tray
+                .as_ref()
+                .is_some_and(|t| t.icon_now() == crate::tray::Icon::There)
+        {
+            crate::unix::macos_show_in_dock(false);
+        }
     }
 
-    /// Hidden, the window's memory sits unused until it shows again: give it back to the system
-    /// (#72), on the schedule of `next_trim`. Windows pages it back in from RAM when it's touched
-    /// again. Both ways into the tray (closing the window, and Minimize when it goes there).
-    fn start_trimming(&mut self) {
-        self.trims_since_hidden = 0;
-        self.trim_when_hidden = Some(Instant::now() + next_trim(0));
+    /// Out of sight, the windows' memory sits unused until one shows again: it goes back to the
+    /// system when [`Trim`] says (#72, #2446). `away`: every window of MDM's out of sight now
+    /// (`crash::out_of_sight`); `commanded`: a command from outside came in at this tick.
+    /// Windows pages the memory back in from RAM when it's touched again.
+    fn trim_tick(&mut self, away: bool, commanded: bool) {
+        let running = self.items.iter().any(|i| i.status == Status::Downloading);
+        if self.trim.step(Instant::now(), away, commanded, running) {
+            tracing::debug!(
+                "out of sight: memory given back (#{}, downloads running: {running})",
+                self.trim.done
+            );
+            trim_memory();
+        }
     }
 
     /// The window back from the tray (or from minimized), in front.
     fn show_window(&mut self, ctx: &egui::Context) {
         // Asked for (a second launch, the tray icon): no start with the session or browser to settle.
         self.tray_wait = None;
-        self.trim_when_hidden = None;
+        #[cfg(target_os = "macos")]
+        if self.hidden {
+            crate::unix::macos_show_in_dock(true);
+        }
+        #[cfg(target_os = "linux")]
+        let was_hidden = self.hidden;
         self.hidden = false;
         // The freeze watchdog: from here a stall is seen (no longer the computer's, #1126).
         crate::crash::hidden(false);
+        // The first frames may still read it minimized: no change to minimized (#1405).
+        #[cfg(not(windows))]
+        ctx.data_mut(|d| {
+            d.get_temp_mut_or_default::<MinimizeWatch>(minimize_watch())
+                .shown();
+        });
         ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
         ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
+        // X11 and XWayland: the window manager forgot the window was maximized when it was taken
+        // out of the window list (EWMH drops a withdrawn window's state; KDE Plasma and GNOME
+        // brought it back from the tray at its maximized size but no longer maximized, #2418).
+        // Maximized again as it was last seen (the saved state for a start in the tray), once
+        // the window manager has it back (`unix::remaximize_main_window`); on Wayland's own
+        // windows, asked now.
+        #[cfg(target_os = "linux")]
+        if was_hidden
+            && !crate::offscreen()
+            && self.maximized.unwrap_or(self.settings.window_maximized)
+            && !crate::unix::remaximize_main_window("shown from the notification area")
+        {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Maximized(true));
+        }
         crate::dialogs::focus(ctx, egui::ViewportId::ROOT);
         ctx.request_repaint();
+    }
+
+    /// Linux, X11 and XWayland: at the first frame, the main window left maximized is maximized
+    /// again once the window manager has it (`unix::remaximize_main_window`, #2418): GNOME's
+    /// mutter dropped winit's ask, made with the window before mutter managed it. On Wayland's
+    /// own windows winit's ask is the one.
+    #[cfg(target_os = "linux")]
+    fn remaximize_tick(&mut self) {
+        if std::mem::take(&mut self.remaximize_at_start) {
+            crate::unix::remaximize_main_window("started maximized");
+        }
     }
 
     /// Global shortcut (#558): show and focus the window when hidden, minimized, or behind
@@ -5961,16 +7220,32 @@ impl App {
                 self.tray_wait = None;
             }
             AtLogin::Minimize => {
+                // At macOS login the Dock can reopen the app even if the menu bar is unavailable.
+                #[cfg(target_os = "macos")]
+                if !self.tray_wait_browser {
+                    crate::unix::macos_show_in_dock(true);
+                    self.tray_wait = None;
+                    tracing::info!("{why}: menu bar unavailable; window stays hidden");
+                    return;
+                }
                 tracing::info!(
                     "{why}: no notification area within {} s of the icon: minimized ({} ms on)",
                     TRAY_GRACE.as_secs(),
                     since.as_millis()
                 );
                 self.tray_wait = None;
-                self.trim_when_hidden = None;
+                #[cfg(target_os = "macos")]
+                crate::unix::macos_show_in_dock(true);
                 self.hidden = false;
                 ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
                 ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true));
+                // X11 and XWayland: left maximized, maximized again once the window manager has
+                // it, minimized (KDE Plasma keeps it for when it is restored), as at a show from
+                // the tray: it started hidden, and came back unmaximized (#2418).
+                #[cfg(target_os = "linux")]
+                if !crate::offscreen() && self.maximized.unwrap_or(self.settings.window_maximized) {
+                    crate::unix::remaximize_main_window("shown minimized, no notification area");
+                }
             }
         }
     }
@@ -6052,6 +7327,8 @@ impl App {
             ctx.request_ui_pass(egui::ViewportId::ROOT);
         }
         if let Some(t) = &self.tray {
+            #[cfg(target_os = "macos")]
+            t.set_panel(self.settings.tray_panel);
             let mut tip = match self.activity() {
                 Some(a) => format!("{}\n{a}", crate::MAIN_TITLE),
                 None => crate::MAIN_TITLE.to_owned(),
@@ -6084,7 +7361,19 @@ impl App {
                 .items
                 .iter()
                 .filter(|i| i.live.is_some())
-                .map(|i| (i.id, i.file_name.clone()))
+                .map(|i| {
+                    #[cfg(target_os = "macos")]
+                    let name = {
+                        let name = crate::tray::short(&i.file_name);
+                        match i.fraction() {
+                            Some(f) => format!("{name}  {}", crate::i18n::percent(f, 0)),
+                            None => name,
+                        }
+                    };
+                    #[cfg(not(target_os = "macos"))]
+                    let name = i.file_name.clone();
+                    (i.id, name)
+                })
                 .collect();
             t.set_downloads(&running);
         }
@@ -6100,7 +7389,6 @@ impl App {
                 "hidden, and the shell has no tray icon of MDM's: back in the taskbar, minimized"
             );
             self.hidden = false;
-            self.trim_when_hidden = None;
             ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
             ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true));
         }
@@ -6115,6 +7403,10 @@ impl App {
             tracing::info!("tray: {c:?}");
             let cmd = match c {
                 TrayCmd::Show => {
+                    #[cfg(target_os = "macos")]
+                    if !crate::offscreen() {
+                        crate::unix::macos_unhide_app();
+                    }
                     self.show_window(ctx);
                     continue;
                 }
@@ -6135,6 +7427,7 @@ impl App {
                     }
                     continue;
                 }
+                TrayCmd::Click(..) if cfg!(target_os = "macos") => continue, // AppKit opened the native menu.
                 TrayCmd::Click(..) => {
                     let minimized = ctx.input(|i| i.viewport().minimized == Some(true));
                     // Behind other windows it still reads as shown: only hide when
@@ -6170,10 +7463,25 @@ impl App {
                 TrayCmd::Options => Cmd::Options,
                 TrayCmd::Exit => Cmd::Exit,
                 TrayCmd::ShowDownload(id) => {
-                    self.open_item(id);
+                    if self.item(id).is_some_and(|i| i.live.is_some()) {
+                        #[cfg(target_os = "macos")]
+                        if !crate::offscreen() {
+                            crate::unix::macos_unhide_app();
+                        }
+                        self.open_item(id);
+                        ctx.request_ui_pass(egui::ViewportId::ROOT);
+                    }
                     continue;
                 }
             };
+            #[cfg(target_os = "macos")]
+            if matches!(
+                cmd,
+                Cmd::AddUrl | Cmd::Batch | Cmd::BatchClipboard | Cmd::Options | Cmd::Scheduler
+            ) {
+                crate::unix::macos_unhide_app();
+                ctx.request_ui_pass(egui::ViewportId::ROOT);
+            }
             self.run(cmd, None, ctx);
         }
         // Closing hides the window in the tray; downloads and queues go on. When the shell says it
@@ -6183,7 +7491,7 @@ impl App {
         // closing closes, as any window's does: Options' "Keep running when closing the window"
         // off, no tray at all, or Linux with no tray host (#59: a hidden window couldn't come
         // back, and one that merely minimized could never be closed). macOS (#1125): the window
-        // closes into the Dock, as Mac apps' do, and a click on MDM's icon there brings it back.
+        // stays reachable through the Dock when the menu bar cannot host the icon.
         // Asked to quit (`quit`: File → Exit, Cmd+Q, MDM → Quit, Exit when done…), the close quits
         // whatever the option.
         if ctx.input(|i| i.viewport().close_requested()) {
@@ -6203,12 +7511,10 @@ impl App {
             };
             let taskbar = cfg!(not(target_os = "linux"));
             match crate::tray::on_close(quitting, keep, tray, icon, taskbar, dock) {
-                OnClose::Hide if dock => {
-                    tracing::info!("close: hidden; MDM's icon in the Dock brings it back");
-                    ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
-                    self.hide_to_tray(ctx);
-                }
                 OnClose::Hide => {
+                    #[cfg(target_os = "macos")]
+                    tracing::info!("close: hiding the main window");
+                    #[cfg(not(target_os = "macos"))]
                     tracing::info!("close: hidden to the notification area (tray icon: {icon:?})");
                     ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
                     self.hide_to_tray(ctx);
@@ -6224,6 +7530,8 @@ impl App {
                 }
             }
         }
+        #[cfg(target_os = "linux")]
+        self.remaximize_tick();
         // Options → General → "Minimize to the notification area" (#63): Minimize hides the
         // window there too, where a tray shows the icon. Wayland can't hide a window: there it
         // stays minimized, in the dock, as it was.
@@ -6243,13 +7551,19 @@ impl App {
         // Elsewhere: on the change to minimized (brought back, the window may still read
         // minimized for a frame or two). It is seen at the next frame the app runs; macOS doesn't
         // report it at all while running (egui#3494), so there Minimize stays in the Dock.
+        // A change to minimized is confirmed a moment later (`MinimizeWatch`): read just as the
+        // window came back, it was stale, and hid the window again at once (#1405).
         #[cfg(not(windows))]
         let minimize = {
             let minimized = ctx.input(|i| i.viewport().minimized == Some(true));
-            let was = egui::Id::unique("main-was-minimized");
-            let was_minimized = ctx.data(|d| d.get_temp::<bool>(was)).unwrap_or(false);
-            ctx.data_mut(|d| d.insert_temp(was, minimized));
-            wanted && minimized && !was_minimized
+            let step = ctx.data_mut(|d| {
+                d.get_temp_mut_or_default::<MinimizeWatch>(minimize_watch())
+                    .frame(wanted, minimized, Instant::now())
+            });
+            if let MinimizeStep::Recheck(after) = step {
+                ctx.request_repaint_after(after);
+            }
+            step == MinimizeStep::Hide
         };
         if minimize && !self.hidden {
             tracing::info!("minimized to the notification area");
@@ -6258,17 +7572,22 @@ impl App {
             #[cfg(target_os = "linux")]
             crate::unix::withdraw_main_window();
             self.hidden = true;
-            self.start_trimming();
         }
         // Hidden, the window gets no paint messages: keep the clock (queues, scheduler,
         // download limits) running.
         if self.hidden {
-            ctx.request_repaint_after(Duration::from_secs(1));
-            if self.trim_when_hidden.is_some_and(|t| Instant::now() >= t) {
-                trim_memory();
-                self.trims_since_hidden += 1;
-                self.trim_when_hidden = Some(Instant::now() + next_trim(self.trims_since_hidden));
+            // macOS, hidden: the Dock icon shows (#1125) unless the user asked to hide it and the
+            // menu bar shows MDM's icon, the way back. A start at login begins without it (no
+            // Dock tile bouncing as the session opens) and gets it here once the menu bar answered.
+            #[cfg(target_os = "macos")]
+            if self.tray_wait.is_none() {
+                let icon_there = self
+                    .tray
+                    .as_ref()
+                    .is_some_and(|t| t.icon() == crate::tray::Icon::There);
+                crate::unix::macos_show_in_dock(!(self.settings.hide_dock_on_close && icon_there));
             }
+            ctx.request_repaint_after(Duration::from_secs(1));
         }
     }
 
@@ -6296,12 +7615,14 @@ impl App {
     /// Options → General → "Offer to download links copied to the clipboard": a newly copied
     /// link to a listed file type (Options → File types) is handled as if a browser had sent
     /// it, so Download File Info opens with it (unless that window is turned off). Only read,
-    /// never written; on by default.
+    /// never written; on by default. Also watches while a Refresh download address window is open
+    /// (#1744).
     fn watch_clipboard(&mut self, ctx: &egui::Context) {
         // Looked at off the window's thread (clipboard.rs): the program that owns the clipboard
         // may hang, and a read that waits for it took the window with it (#418). The watch wakes
         // the window only for a newly copied text: an idle MDM draws no frame for it (#847).
-        let on = self.settings.clipboard_autostart;
+        let refreshing = !self.refresh_addrs.is_empty();
+        let on = self.settings.clipboard_autostart || refreshing;
         crate::clipboard::watch(on);
         let Some(text) = crate::clipboard::copied().filter(|_| on) else {
             return;
@@ -6317,6 +7638,36 @@ impl App {
         };
         // Not offered when this edition doesn't download from its site (edition.rs).
         if crate::edition::refused(url.as_str()).is_some() {
+            return;
+        }
+        if refreshing && mdm_engine::supported(&url) {
+            let target_id = self
+                .refresh_addrs
+                .iter()
+                .find(|d| {
+                    let vid = dialogs::dialog_viewport(
+                        &crate::refreshdlg::RefreshDialog::viewport_id(d.id),
+                    );
+                    ctx.input_for(vid, |i| i.viewport().focused) == Some(true)
+                })
+                .or_else(|| self.refresh_addrs.last())
+                .map(|d| d.id);
+            // Only a link that may well be the same file is caught by itself: from the same
+            // site as the download or its page, or under its name. Any other copied link is
+            // left to the clipboard's usual handling; **Paste link** takes any.
+            if let Some(id) = target_id
+                && self
+                    .items
+                    .iter()
+                    .find(|i| i.id == id)
+                    .is_some_and(|i| maybe_same_file(i, &url))
+            {
+                tracing::info!("clipboard: a newly copied link, checked for refresh on {id}");
+                self.start_refresh_check(id, url, crate::refreshdlg::Source::Clipboard, ctx);
+                return;
+            }
+        }
+        if !self.settings.clipboard_autostart {
             return;
         }
         let name = mdm_engine::naming::file_name(None, &url);
@@ -6339,6 +7690,38 @@ impl App {
         }
     }
 
+    /// Share limits... answered (#2738): torrent `id` keeps `share` (None: Torrent settings'
+    /// limits). The tick stops it once over one; raised, a finished torrent under them again is
+    /// shared again (when finished torrents are shared).
+    fn set_share_limits(&mut self, id: u64, share: Option<crate::torrents::OwnShare>) {
+        let Some(item) = self.items.iter_mut().find(|i| i.id == id) else {
+            return;
+        };
+        let Some(spec) = item.torrent.as_mut() else {
+            return;
+        };
+        if spec.share == share {
+            return;
+        }
+        spec.share = share;
+        tracing::info!("torrents: share limits of {id}: {share:?}");
+        item.note(match share {
+            // i18n: event log entry: the torrent's share limits are Torrent settings' for all torrents again
+            None => crate::i18n::t("Share limits: those in Torrent settings").to_owned(),
+            // i18n: event log entry: the torrent got share limits of its own (Share limits...)
+            Some(_) => crate::i18n::t("Share limits: its own").to_owned(),
+        });
+        self.dirty = true;
+        if self.settings.shares_finished() {
+            self.torrent_host.set_sharing(
+                &self.rt,
+                self.session_hashes(),
+                self.complete_torrents(),
+                true,
+            );
+        }
+    }
+
     /// Torrent settings' choice taken: the network for the next session, the upload limit and
     /// the seeding limits at once, sharing, and (`assoc_too`: the desktop's window) the
     /// file associations.
@@ -6346,10 +7729,16 @@ impl App {
         let crate::torrentdlg::TorrentChoice {
             share,
             assoc,
+            save_torrent_file,
             net,
             upload,
             seeding,
+            guards,
         } = choice;
+        self.settings.torrent_save_file = save_torrent_file;
+        // #2577: the automatic upload cap (torrent_tick applies it) and metered connections.
+        self.settings.torrent_upload_auto = guards.upload_auto;
+        self.settings.torrent_metered_pause = guards.metered;
         // The network: the next torrent session takes it (torrent_tick).
         net.apply(&mut self.settings);
         // The upload limit: at once (torrent_tick sets it on the session).
@@ -6366,6 +7755,7 @@ impl App {
         s.torrent_stop_minutes_on = seeding.minutes_on;
         s.torrent_stop_minutes = seeding.minutes;
         if share
+            && self.settings.shares_finished()
             && share == self.settings.torrent_keep_sharing
             && before != self.settings.sharing_limits()
         {
@@ -6376,8 +7766,10 @@ impl App {
                 true,
             );
         }
+        // Switched here: the person chose, and is never asked (#2577).
         if share != self.settings.torrent_keep_sharing {
             self.settings.torrent_keep_sharing = share;
+            self.settings.torrent_share_asked = true;
             self.torrent_host.set_sharing(
                 &self.rt,
                 self.session_hashes(),
@@ -6466,14 +7858,13 @@ impl App {
         // Moved into the folder it is already in: nothing to do (it became "a (1).zip").
         let move_to = c
             .move_to
-            .filter(|dir| item.dest.parent() != Some(dir.as_path()))
-            .map(|dir| mdm_engine::naming::destination(&dir, &item.file_name));
+            .filter(|dir| item.dest.parent() != Some(dir.as_path()));
         if rerouted || readdressed.is_some() {
             self.rewrite_state(c.id, rerouted, readdressed);
         }
         self.dirty = true;
-        if let Some(target) = move_to {
-            self.start_move(c.id, target);
+        if let Some(dir) = move_to {
+            self.move_many_to(vec![c.id], dir);
         }
     }
 
@@ -6514,7 +7905,15 @@ impl App {
     /// The engine checks the address gives the same file as it resumes. True when it was taken.
     /// Only the browser's own hand-off (`Command::browser_handoff`); not a private window's
     /// download (nor a private row's: its cookies stay its own), a form's, or a paired device's.
-    fn take_fresh_address(&mut self, url: &url::Url, cmd: &ipc::Command) -> bool {
+    ///
+    /// When a Refresh download address window is open for that download (#1744), the candidate
+    /// address is verified before replacing the old URL and resuming.
+    fn take_fresh_address(
+        &mut self,
+        url: &url::Url,
+        cmd: &ipc::Command,
+        ctx: &egui::Context,
+    ) -> bool {
         // The browser's own hand-off (the native host's command), not what a command carries: a
         // script's add (`mdm add --cookie`, MCP `add_download`) is a download of its own.
         let from_browser = cmd.browser_handoff && !cmd.remote && !cmd.private && cmd.post.is_none();
@@ -6537,26 +7936,173 @@ impl App {
         let Some(id) = crate::freshlink::waiting_for(&self.items, &offer) else {
             return false;
         };
+        let source = crate::refreshdlg::Source::Browser(Box::new(cmd.clone()));
+        if self.refresh_addrs.iter().any(|r| r.id == id) {
+            self.start_refresh_check(id, url.clone(), source, ctx);
+            return true;
+        }
+        self.apply_fresh_address(id, url.clone(), None, source)
+    }
+
+    /// Open (or bring back) the Refresh download address waiting window (#1744) for download
+    /// `id`, mark it waiting, and open its source web page in the browser when known.
+    fn open_refresh_address(&mut self, id: u64, ctx: &egui::Context) {
+        let Some(item) = self.items.iter().find(|i| i.id == id) else {
+            return;
+        };
+        if item.live.is_some()
+            || item.status == Status::Complete
+            || item.torrent.is_some()
+            || item.remote.is_some()
+            || item.video.is_some()
+            || item.gallery.is_some()
+            || item.zip.is_some()
+        {
+            return;
+        }
+        let page = item.web_page().map(str::to_owned);
+        if let Some(item) = self.item(id) {
+            if !item.waits_for_address {
+                // i18n: event log: after Refresh download address, the download waits for the browser's next download of the same file, whose address it takes
+                item.note(crate::i18n::t("Waiting for a new address from the browser"));
+            }
+            item.waits_for_address = true;
+            self.dirty = true;
+        }
+        if self.refresh_addrs.iter().any(|r| r.id == id) {
+            dialogs::raise(
+                ctx,
+                dialogs::dialog_viewport(&crate::refreshdlg::RefreshDialog::viewport_id(id)),
+            );
+            return;
+        }
+        if let Some(page_url) = &page {
+            crate::launch::open_page(page_url);
+        }
+        if let Some(item) = self.items.iter().find(|i| i.id == id) {
+            self.refresh_addrs
+                .push(crate::refreshdlg::RefreshDialog::new(item, page));
+            crate::clipboard::watch(true);
+        }
+    }
+
+    /// Check a candidate fresh address (`url`, from browser or clipboard) in the background
+    /// against download `id`'s saved state before replacing its address.
+    fn start_refresh_check(
+        &mut self,
+        id: u64,
+        url: url::Url,
+        source: crate::refreshdlg::Source,
+        ctx: &egui::Context,
+    ) {
+        let Some(item) = self.items.iter().find(|i| i.id == id) else {
+            return;
+        };
+        let (context, direct) = match &source {
+            crate::refreshdlg::Source::Browser(cmd) => (
+                (**cmd).clone(),
+                item.direct || crate::debrid::browser_started(cmd),
+            ),
+            crate::refreshdlg::Source::Clipboard => {
+                let mut c = item.context.clone();
+                c.final_url = None;
+                c.post = None;
+                if !same_site(&url, &item.url) {
+                    c.cookies = None;
+                }
+                (c, item.direct)
+            }
+        };
+        // The download's sign-in and its own headers go only to its own site: a link from
+        // another site is asked as it is (its site's rules and Sites Logins still apply).
+        let ours = same_site(&url, &item.url);
+        let login = item.login.as_ref().filter(|_| ours);
+        let mut own = item.own.clone();
+        if !ours {
+            own.headers.clear();
+        }
+        let RequestParts {
+            mut headers,
+            mut opts,
+        } = self.request_parts(&url, login, &context, direct);
+        let limit = self.settings.connection_limit();
+        crate::requestedit::apply_own(&own, &mut headers, &mut opts, limit);
+        let state_file = Some(mdm_engine::state::state_path(&item.dest));
+        let expected_type = item.context.mime.clone();
+        let rt = self.rt.clone();
+        if let Some(dlg) = self.refresh_addrs.iter_mut().find(|d| d.id == id) {
+            dlg.start_check(
+                &rt,
+                ctx,
+                url,
+                source,
+                headers,
+                opts,
+                state_file,
+                expected_type,
+            );
+        }
+    }
+
+    /// Put a new address (`url`, from the browser add-on or clipboard) in place of download `id`'s
+    /// expired one, update its resume state, and resume.
+    fn apply_fresh_address(
+        &mut self,
+        id: u64,
+        url: url::Url,
+        kept: Option<mdm_engine::KeptAnswer>,
+        source: crate::refreshdlg::Source,
+    ) -> bool {
         let Some(item) = self.item(id) else {
             return false;
         };
-        item.note(crate::i18n::fmt(
-            // i18n: event log: the browser's new download of the same file gave a download that waited for a new address (its link had expired) its address, and it goes on from there; {host} = the new address's server
-            crate::i18n::t("New address from the browser ({host}): going on from it"),
-            &[("host", &crate::i18n::ltr(url.host_str().unwrap_or("?")))],
-        ));
-        // The browser's request for the new address goes with it from now on, as a new
-        // download's does (`push_item`).
-        item.context = cmd.clone();
-        item.set_referer(cmd.referer.clone());
-        if let Some(page) = page {
-            item.page = Some(page.to_owned());
-        }
-        if crate::debrid::browser_started(cmd) {
-            item.direct = true;
+        let host = crate::i18n::ltr(url.host_str().unwrap_or("?"));
+        match source {
+            crate::refreshdlg::Source::Browser(cmd) => {
+                item.note(crate::i18n::fmt(
+                    // i18n: event log: the browser's new download of the same file gave a download that waited for a new address (its link had expired) its address, and it goes on from there; {host} = the new address's server
+                    crate::i18n::t("New address from the browser ({host}): going on from it"),
+                    &[("host", &host)],
+                ));
+                // The browser's request for the new address goes with it from now on, as a new
+                // download's does (`push_item`).
+                let page = cmd
+                    .page_url
+                    .as_deref()
+                    .filter(|p| !p.is_empty())
+                    .map(str::to_owned);
+                if let Some(name) = captured_name(&cmd) {
+                    item.browser_file_name = Some(name.to_owned());
+                }
+                item.context = *cmd;
+                item.set_referer(item.context.referer.clone());
+                if let Some(page) = page {
+                    item.page = Some(page);
+                }
+                if crate::debrid::browser_started(&item.context) {
+                    item.direct = true;
+                }
+            }
+            crate::refreshdlg::Source::Clipboard => {
+                item.note(crate::i18n::fmt(
+                    // i18n: event log: a link copied to the clipboard gave a download that waited for a new address its address, and it goes on from there; {host} = the new address's server
+                    crate::i18n::t("New address from the clipboard ({host}): going on from it"),
+                    &[("host", &host)],
+                ));
+                item.context.final_url = None;
+                item.context.post = None;
+                if !same_site(&url, &item.url) {
+                    // Its cookies and sign-in were the old site's.
+                    item.context.cookies = None;
+                    item.login = None;
+                }
+            }
         }
         take_address(item, url.clone());
-        self.rewrite_state(id, false, Some(url.clone()));
+        if let Some(k) = kept {
+            self.kept_answers.insert(id, k);
+        }
+        self.rewrite_state(id, false, Some(url));
         if let Some(item) = self.items.iter().find(|i| i.id == id) {
             for p in self.properties.iter_mut().filter(|p| p.id == id) {
                 p.readdressed(item);
@@ -6567,10 +8113,14 @@ impl App {
         true
     }
 
-    /// Move a download to `target` (its name too): a finished file moves on a thread of its
-    /// own (a copy to another drive takes a while), one not started just takes the new place.
-    /// A failure says why.
+    /// Move a download to `target` (its name too, from Save As): a finished file moves beside
+    /// the window, after the moves asked before it (`mover.rs`), `target` held from now on; one
+    /// of MDM's own engine that isn't finished takes its part file and resume state along
+    /// (#1739); another not started just takes the new place. A failure says why.
     fn start_move(&mut self, id: u64, target: PathBuf) {
+        if self.mover.is_moving(id) {
+            return;
+        }
         let Some(item) = self.item(id) else { return };
         if torrent_shares_folder(item) {
             self.notice = Some((
@@ -6598,59 +8148,199 @@ impl App {
         }
         if item.status != Status::Complete {
             if item.downloaded == 0 {
-                // Not started, or started and stopped before a byte came: the empty files MDM
-                // made for it at the old place are removed (only those it made), the new place
-                // takes the torrent.
-                if let Some(spec) = torrent.filter(|t| t.ownership.is_some()) {
-                    let (old_dest, old_folder) = (item.dest.clone(), spec.folder.clone());
-                    let protected = self.claimed_paths(Some(id));
-                    std::thread::spawn(move || {
-                        if let (Some(data), Some(owner)) =
-                            (crate::torrents::state_dir(), spec.ownership.as_ref())
-                        {
-                            let _ = owner.delete(
-                                &data,
-                                &old_folder,
-                                &old_dest,
-                                !spec.create_subfolder,
-                                &protected,
-                            );
-                        }
-                    });
-                }
+                let old = item.dest.clone();
+                self.forget_empty_torrent_files(id, torrent.as_ref(), &old);
                 let Some(item) = self.item(id) else { return };
                 take_place(item, target);
                 self.dirty = true;
             }
             return;
         }
-        let (tx, rx) = std::sync::mpsc::channel();
         let from = item.dest.clone();
-        let to = target.clone();
         item.note(crate::i18n::t("Moving the file..."));
+        // Held from now (memory only): nothing of this process takes the name while the move
+        // waits its turn.
+        let hold = mdm_engine::naming::reserve(&target);
+        self.mover.submit(vec![crate::mover::Step::Exact {
+            id,
+            from,
+            to: target,
+            hold,
+            around: torrent_around(torrent),
+        }]);
+    }
+
+    /// A torrent not started, or stopped before a byte came, that moves: the empty files MDM made
+    /// for it at its old place `old` are removed (only those it made), beside the window; the new
+    /// place takes the torrent.
+    fn forget_empty_torrent_files(
+        &self,
+        id: u64,
+        torrent: Option<&crate::torrents::TorrentSpec>,
+        old: &std::path::Path,
+    ) {
+        let Some(spec) = torrent.filter(|t| t.ownership.is_some()).cloned() else {
+            return;
+        };
+        let (old_dest, old_folder) = (old.to_owned(), spec.folder.clone());
+        let protected = self.claimed_paths(Some(id));
         std::thread::spawn(move || {
-            // The files that are still MDM's own, found before they move: a copy to another
-            // drive gives each another volume and index, and only those are recorded again.
-            let record = torrent.as_ref().and_then(|spec| {
-                let owner = spec.ownership.as_ref()?;
-                let data = crate::torrents::state_dir()?;
-                let ours = owner.verified(&data, &spec.folder, &from).ok()?;
-                Some((owner, data, ours, spec.folder == from))
-            });
-            let moved = crate::relocate::move_file(&from, &to, &crate::relocate::Disk::REAL);
-            if moved.is_ok()
-                && let Some((owner, data, ours, whole)) = record
+            if let (Some(data), Some(owner)) =
+                (crate::torrents::state_dir(), spec.ownership.as_ref())
             {
-                let folder = if whole {
-                    to.clone()
-                } else {
-                    to.parent().unwrap_or(&to).to_owned()
-                };
-                let _ = owner.rebind(&data, &ours, &folder, &to);
+                let _ = owner.delete(
+                    &data,
+                    &old_folder,
+                    &old_dest,
+                    !spec.create_subfolder,
+                    &protected,
+                );
             }
-            let _ = tx.send(moved);
         });
-        self.moving.push((id, target, rx));
+    }
+
+    /// The rows in `dir` but `ids` (lowercase): their paths, and the stems of those whose names
+    /// are settled (a video named before its folder was looked at is numbered as it starts). A
+    /// move into `dir` keeps apart from them.
+    fn listed_in(
+        &self,
+        dir: &std::path::Path,
+        ids: &[u64],
+    ) -> (
+        std::collections::HashSet<String>,
+        std::collections::HashSet<String>,
+    ) {
+        let there = || {
+            self.items
+                .iter()
+                .filter(|i| i.dest.parent() == Some(dir) && !ids.contains(&i.id))
+        };
+        let files = there()
+            .map(|i| i.dest.to_string_lossy().to_lowercase())
+            .collect();
+        let stems = there()
+            .filter(|i| !i.number_at_start)
+            .filter_map(|i| i.dest.file_stem())
+            .map(|s| s.to_string_lossy().to_lowercase())
+            .collect();
+        (files, stems)
+    }
+
+    /// Move `ids` into `dir` under their own names, `dir` never read on the window's thread: a
+    /// finished file and an unfinished download of MDM's own engine get their free name there
+    /// beside the window, in order, and move (`mover.rs`, [`Self::move_parts_to`]); an unstarted
+    /// video, torrent or gallery takes `dir` at once, under a name apart from the other rows
+    /// there, and its numbered name past `dir`'s files a moment later. Why one of them couldn't
+    /// move, if one couldn't.
+    fn move_into_folder(&mut self, ids: &[u64], dir: PathBuf) -> Option<&'static str> {
+        use crate::mover::Step;
+        let (listed_files, listed_stems) = self.listed_in(&dir, ids);
+        let mut taken_files = listed_files.clone();
+        let mut taken_stems: std::collections::HashSet<String> = self
+            .items
+            .iter()
+            .filter(|i| i.dest.parent() == Some(dir.as_path()) && !ids.contains(&i.id))
+            .filter_map(|i| i.dest.file_stem())
+            .map(|s| s.to_string_lossy().to_lowercase())
+            .collect();
+        let mut batch = Vec::new();
+        let mut stay = None;
+        for &id in ids {
+            let Some(item) = self.items.iter().find(|i| i.id == id) else {
+                continue;
+            };
+            if let Some(why) = item.move_refused() {
+                stay = stay.or(Some(why));
+                continue;
+            }
+            if self.mover.is_moving(id) || item.dest.parent() == Some(dir.as_path()) {
+                continue;
+            }
+            let (name, from, torrent) = (
+                item.file_name.clone(),
+                item.dest.clone(),
+                item.torrent.clone(),
+            );
+            let (complete, engine) = (item.status == Status::Complete, item.engine_file());
+            let video = item.video.as_ref().map(|v| v.named);
+            if let Some(spec) = &torrent {
+                crate::torrents::revoke_grant(&spec.hash);
+            }
+            if complete || engine {
+                // Kept out of the names the unstarted rows below take at once.
+                let guess = crate::mover::guess_file_in(&dir, &name, &mut taken_files);
+                if let Some(s) = guess.file_stem() {
+                    taken_stems.insert(s.to_string_lossy().to_lowercase());
+                }
+            }
+            if complete {
+                if let Some(item) = self.item(id) {
+                    item.note(crate::i18n::t("Moving the file..."));
+                }
+                batch.push(Step::InFolder {
+                    id,
+                    from,
+                    dir: dir.clone(),
+                    name,
+                    listed: listed_files.clone(),
+                    around: torrent_around(torrent),
+                });
+                continue;
+            }
+            if engine {
+                batch.push(Step::Choose {
+                    id,
+                    from,
+                    dir: dir.clone(),
+                    name,
+                    listed: listed_files.clone(),
+                    folder_move: true,
+                });
+                continue;
+            }
+            // Not started (`move_refused` let it through): it takes `dir` now, apart from the
+            // other rows there; its numbered name past `dir`'s files comes once `dir` is read.
+            self.forget_empty_torrent_files(id, torrent.as_ref(), &from);
+            let asked = match video {
+                Some(named) => {
+                    let p = crate::mover::guess_video_in(&dir, &name, named, &mut taken_stems);
+                    taken_files.insert(p.to_string_lossy().to_lowercase());
+                    p
+                }
+                None => {
+                    let p = crate::mover::guess_file_in(&dir, &name, &mut taken_files);
+                    if let Some(s) = p.file_stem() {
+                        taken_stems.insert(s.to_string_lossy().to_lowercase());
+                    }
+                    p
+                }
+            };
+            let Some(item) = self.item(id) else { continue };
+            let guessed = item.name_from_url;
+            take_place(item, asked.clone());
+            // Another folder alone keeps the server's say.
+            item.name_from_url = guessed;
+            if video.is_some() {
+                // Numbered on past the folder's files again as it starts (#1232): a file of its
+                // stem may come there in between, and yt-dlp would take it as its own (#32).
+                item.number_at_start = true;
+            }
+            batch.push(Step::Place {
+                id,
+                asked,
+                dir: dir.clone(),
+                name,
+                video,
+                listed: if video.is_some() {
+                    listed_stems.clone()
+                } else {
+                    listed_files.clone()
+                },
+            });
+        }
+        self.mover.submit(batch);
+        self.dirty = true;
+        stay
     }
 
     /// The list handed to its saver now, not at the next second's save: written on the saver's
@@ -6677,7 +8367,8 @@ impl App {
 
     /// Move unfinished download `id` to `target` (#1739): its part file and resume state, beside
     /// the window, so it resumes there from where it was. Its new name is numbered past what is
-    /// there, as a new download's is. Crash-safe: the row names both places, and the list is on
+    /// there, as a new download's is, looked at beside the window too (`mover.rs`), then
+    /// [`Self::move_parts_to`]. Crash-safe: the row names both places, and the list is on
     /// the disk with them, before a file moves (`relocate`); until the move is done it doesn't
     /// start and says "Moving...". A failure says why, and the download stays where it was.
     fn move_parts(&mut self, id: u64, target: PathBuf) {
@@ -6691,16 +8382,45 @@ impl App {
         let (Some(dir), Some(name)) = (target.parent(), target.file_name()) else {
             return;
         };
-        let target = mdm_engine::naming::destination(dir, &name.to_string_lossy());
+        let (from, dir) = (item.dest.clone(), dir.to_owned());
+        let name = name.to_string_lossy().into_owned();
+        let (listed, _) = self.listed_in(&dir, &[id]);
+        self.mover.submit(vec![crate::mover::Step::Choose {
+            id,
+            from,
+            dir,
+            name,
+            listed,
+            folder_move: false,
+        }]);
+    }
+
+    /// [`Self::move_parts`] once its new name `target` is picked and held (`hold_new`) beside the
+    /// window.
+    fn move_parts_to(
+        &mut self,
+        id: u64,
+        target: PathBuf,
+        hold_new: mdm_engine::naming::Reservation,
+        folder_move: bool,
+    ) {
+        let Some(item) = self.items.iter().find(|i| i.id == id) else {
+            return;
+        };
+        if let Some(why) = item.move_refused() {
+            self.notice = Some(cant_move_notice(why));
+            return;
+        }
+        let Some(dir) = target.parent().map(std::path::Path::to_path_buf) else {
+            return;
+        };
+        let dir = dir.as_path();
         let old = item.dest.clone();
         if target == old {
             return;
         }
         // Both names held while it moves: nothing of this process takes either meanwhile (its
         // old one may still be held by its run letting go: then that run holds it).
-        let Some(hold_new) = mdm_engine::naming::reserve(&target) else {
-            return;
-        };
         let hold_old = mdm_engine::naming::reserve(&old);
         // It ran once (its folder was made then), or has bytes in: a folder of it that isn't
         // there now is a drive away, not one still to be made.
@@ -6709,7 +8429,12 @@ impl App {
         let folder = crate::i18n::ltr(&dir.display().to_string());
         let Some(item) = self.item(id) else { return };
         item.move_from = Some(old.clone());
+        let guessed = item.name_from_url;
         take_place(item, target.clone());
+        if folder_move {
+            // Another folder alone keeps the server's say, numbered or not.
+            item.name_from_url = guessed;
+        }
         // What was read of its state at start was at its old place.
         item.state_here = None;
         item.note(crate::i18n::fmt(
@@ -6850,41 +8575,101 @@ impl App {
         }
     }
 
-    /// Moves that finished: the download takes its new place, or the user is told why not.
+    /// Moves that are done beside the window (`mover.rs`): each applied ([`Self::apply_move`]).
     fn poll_moves(&mut self) {
-        let mut done = Vec::new();
-        self.moving.retain(|(id, target, rx)| match rx.try_recv() {
-            Ok(r) => {
-                done.push((*id, target.clone(), r));
-                false
-            }
-            Err(std::sync::mpsc::TryRecvError::Empty) => true,
-            Err(_) => false,
-        });
-        for (id, target, r) in done {
-            match r {
-                Ok(()) => {
-                    if let Some(item) = self.item(id) {
-                        take_place(item, target.clone());
-                    }
-                    for c in &mut self.complete {
-                        if c.id == id {
-                            c.path = target.clone();
-                        }
-                    }
-                    self.dirty = true;
+        for out in self.mover.take() {
+            self.apply_move(out);
+        }
+    }
+
+    /// A move done beside the window: a moved file's row takes its new place, or the user is
+    /// told why not; an unfinished download's picked name starts its move; an unstarted row
+    /// takes its numbered name. Each only while the row is still the one that was moved (a row
+    /// taken off the list, started or changed meanwhile keeps what it is).
+    fn apply_move(&mut self, out: crate::mover::Outcome) {
+        use crate::mover::Outcome;
+        match out {
+            Outcome::Moved {
+                id,
+                from,
+                result: Ok(target),
+            } => {
+                let Some(item) = self.item(id) else {
+                    tracing::info!(
+                        "move: {} moved to {}; its row was taken off the list meanwhile",
+                        from.display(),
+                        target.display()
+                    );
+                    return;
+                };
+                if item.dest != from || item.status != Status::Complete || item.live.is_some() {
+                    tracing::warn!(
+                        "move: {} moved to {}; its row changed meanwhile and stays as it is",
+                        from.display(),
+                        target.display()
+                    );
+                    return;
                 }
-                Err(e) => {
-                    if let Some(item) = self.item(id) {
-                        item.note(crate::i18n::t("The file could not be moved"));
+                let old = item.dest.clone();
+                take_place(item, target.clone());
+                self.missing.invalidate(&old);
+                self.missing.invalidate(&target);
+                for c in &mut self.complete {
+                    if c.id == id {
+                        c.path = target.clone();
                     }
-                    self.notice = Some((
-                        crate::i18n::mark("Move/Rename"),
-                        crate::i18n::fmt(
-                            crate::i18n::t("The file could not be moved: {error}"),
-                            &[("error", &e)],
-                        ),
-                    ));
+                }
+                self.dirty = true;
+            }
+            Outcome::Moved {
+                id, result: Err(e), ..
+            } => {
+                tracing::warn!("move: download {id} not moved: {e}");
+                if let Some(item) = self.item(id) {
+                    item.note(crate::i18n::t("The file could not be moved"));
+                }
+                self.notice = Some((
+                    crate::i18n::mark("Move/Rename"),
+                    crate::i18n::fmt(
+                        crate::i18n::t("The file could not be moved: {error}"),
+                        &[("error", &e)],
+                    ),
+                ));
+            }
+            Outcome::Chosen {
+                id,
+                from,
+                to,
+                hold: crate::mover::Held(hold),
+                folder_move,
+            } => {
+                let still = self.items.iter().any(|i| {
+                    i.id == id
+                        && i.dest == from
+                        && i.status != Status::Complete
+                        && i.live.is_none()
+                        && i.engine_file()
+                });
+                if let (true, Some(hold)) = (still, hold) {
+                    self.move_parts_to(id, to, hold, folder_move);
+                }
+            }
+            Outcome::Placed { id, asked, to } => {
+                let waiting = self.video_places.waiting(id);
+                if let Some(item) = self.items.iter_mut().find(|i| i.id == id)
+                    && !waiting
+                    && item.live.is_none()
+                    && item.status != Status::Complete
+                    && item.downloaded == 0
+                    && item.dest == asked
+                    && to != item.dest
+                {
+                    // Only the name the row shows: a video's is numbered on again as it starts
+                    // (`number_at_start` kept, #1232).
+                    let guessed = item.name_from_url;
+                    take_place(item, to);
+                    item.name_from_url = guessed;
+                    self.dirty = true;
                 }
             }
         }
@@ -7052,7 +8837,7 @@ impl App {
             initial_to,
             hold,
             is_dir,
-            self.settings.torrent_keep_sharing,
+            self.settings.shares_finished(),
             tx,
         ) {
             Ok(()) => {
@@ -7091,8 +8876,11 @@ impl App {
         match r {
             Ok(actual_to) => {
                 if let Some(item) = self.item(id) {
+                    let old = item.dest.clone();
                     item.rename_on_complete = None;
                     take_place(item, actual_to.clone());
+                    self.missing.invalidate(&old);
+                    self.missing.invalidate(&actual_to);
                 }
                 for c in &mut self.complete {
                     if c.id == id {
@@ -7132,6 +8920,92 @@ impl App {
     }
 
     /// Retry queued deferred torrent renames once `torrent_host` is free, and apply finished ones.
+    /// Preview's leftovers (#1682): a download's preview link goes once it finishes, is renamed
+    /// or moved (its file is no longer the one previewed) or is removed, so a removed download's
+    /// data isn't kept on the disk by the link; a torrent's Download in order, that Preview
+    /// switched on, is switched off again once it finishes.
+    fn poll_previews(&mut self) {
+        if self.previews.is_empty()
+            && self.preview_order.is_empty()
+            && self.preview_leftovers.is_empty()
+            && self.items.iter().all(|i| i.preview_made.is_empty())
+        {
+            return;
+        }
+        let ended: Vec<(u64, PathBuf)> = self
+            .previews
+            .iter()
+            .filter(|(id, file)| {
+                !self.items.iter().any(|i| {
+                    i.id == *id && i.status != Status::Complete && preview_file(i) == *file
+                })
+            })
+            .cloned()
+            .collect();
+        self.previews.retain(|p| !ended.contains(p));
+        for (id, file) in ended {
+            // Finished while a player held its part file: the engine couldn't rename it, and
+            // left the file a second name of it (or a copy); that part is Preview's too, and
+            // goes once the player lets go.
+            let part = mdm_engine::naming::part_path(&file);
+            if let Some(i) = self.items.iter_mut().find(|i| i.id == id)
+                && i.status == Status::Complete
+                && !i.preview_made.contains(&part)
+                && part.exists()
+            {
+                i.preview_made.push(part);
+                self.dirty = true;
+            }
+        }
+        // What Preview made for a download whose preview is over (after a start: what a crash
+        // left) goes, by its exact name; what a player still holds open (Windows) goes once it
+        // lets go.
+        if Instant::now() >= self.preview_sweep_at {
+            self.preview_sweep_at = Instant::now() + Duration::from_secs(5);
+            let active = &self.previews;
+            for i in &mut self.items {
+                if i.preview_made.is_empty() || active.iter().any(|(id, _)| *id == i.id) {
+                    continue;
+                }
+                let before = i.preview_made.len();
+                i.preview_made
+                    .retain(|f| dialogs::clear_preview_leftover(f));
+                self.dirty |= i.preview_made.len() != before;
+            }
+            let before = self.preview_leftovers.len();
+            self.preview_leftovers
+                .retain(|f| dialogs::clear_preview_leftover(f));
+            if self.preview_leftovers.len() != before {
+                save_preview_leftovers(&self.preview_leftovers);
+            }
+        }
+        let items = &self.items;
+        let unfinished = |id: u64| {
+            items
+                .iter()
+                .find(|i| i.id == id)
+                .filter(|i| i.status != Status::Complete)
+        };
+        let mut finished = Vec::new();
+        self.preview_order.retain(|id| {
+            if unfinished(*id).is_some() {
+                return true;
+            }
+            finished.push(*id);
+            false
+        });
+        for id in finished {
+            let in_order = self
+                .items
+                .iter()
+                .find(|i| i.id == id)
+                .and_then(|i| Some(i.torrent.as_ref()?.in_order));
+            if in_order == Some(true) {
+                self.toggle_torrent_order(id, true);
+            }
+        }
+    }
+
     fn poll_deferred_torrent_renames(&mut self) {
         if !self.deferred_torrent_queue.is_empty() {
             let queued = std::mem::take(&mut self.deferred_torrent_queue);
@@ -7225,15 +9099,25 @@ impl App {
         let dir = self.settings.save_dir(Category::Video, &self.downloads);
         let music = (!Category::Music.deleted())
             .then(|| self.settings.save_dir(Category::Music, &self.downloads));
-        match page {
-            Some((page, cmd)) => crate::videodlg::VideoDialog::for_page(dir, page, cmd),
-            None => crate::videodlg::VideoDialog::new(dir),
-        }
-        .with_subs(self.settings.video_subs.clone())
-        .with_chapters(self.settings.video_chapters)
-        .with_split_chapters(self.settings.video_split_chapters)
-        .with_cover(self.settings.video_cover)
-        .with_music_folder(music)
+        let merge = mdm_tools::tools_dir()
+            .as_deref()
+            .and_then(mdm_tools::ffmpeg::installed)
+            .is_some();
+        let (dialog, shared) = match page {
+            Some((page, cmd)) => (
+                crate::videodlg::VideoDialog::for_page(dir, page, cmd.clone()),
+                self.lookups
+                    .for_dialog(page, &cmd, merge, std::time::Instant::now()),
+            ),
+            None => (crate::videodlg::VideoDialog::new(dir), None),
+        };
+        dialog
+            .with_subs(self.settings.video_subs.clone())
+            .with_chapters(self.settings.video_chapters)
+            .with_split_chapters(self.settings.video_split_chapters)
+            .with_cover(self.settings.video_cover)
+            .with_music_folder(music)
+            .with_shared_lookup(shared)
     }
 
     /// Download video from a page → Download Now / Later; or the browser's quality menu's
@@ -7256,6 +9140,7 @@ impl App {
         // kept as typed (#1102). The folder is read beside the window (`video_place`): the row
         // shows the name as given until then, and a start waits for it.
         let dest = mdm_engine::naming::stem_guess(&folder, &name, add.named);
+        let external_subs = add.context.external_subs.clone();
         let id = self.push_item(
             add.page,
             dest,
@@ -7271,6 +9156,7 @@ impl App {
             item.video = Some(model::VideoSpec {
                 selector: add.selector,
                 subs: add.subs,
+                external_subs,
                 parts: Vec::new(),
                 named: add.named,
                 chapter_files: Vec::new(),
@@ -7333,14 +9219,18 @@ impl App {
 
     /// The browser's quality menu over a video (crates/nmhost, videolookup.rs): a look-up
     /// started (answered at once, yt-dlp on a thread of its own), a question about one, or the
-    /// choice made there, added as Download video's Download Now adds it: MDM's window stays
-    /// where it is, the download's progress window opens (Options' "only add to the queue":
-    /// into the main queue instead, with no queue panel either).
-    fn quality_menu(&mut self, cmd: &ipc::Command) -> ipc::api::VideoLookupAnswer {
+    /// choice made there. With "Show start download dialog", the choice opens Download video's
+    /// native dialog; otherwise it is added according to Options.
+    fn quality_menu(
+        &mut self,
+        cmd: &ipc::Command,
+        ctx: &egui::Context,
+    ) -> ipc::api::VideoLookupAnswer {
         use ipc::api::{VideoLookupAnswer, lookup};
         if menu_needs_window(cmd, self.headless) {
             return VideoLookupAnswer::of(lookup::USE_WINDOW);
         }
+        self.lookups.set_sub_pref(self.settings.video_subs.clone());
         let now = Instant::now();
         if let Some(ask) = &cmd.video_lookup {
             let Some(tool) = mdm_tools::tools_dir()
@@ -7357,12 +9247,22 @@ impl App {
         let Some(pick) = &cmd.video_pick else {
             return VideoLookupAnswer::of(lookup::USE_WINDOW);
         };
+        // Leave an already-open dialog (and any edits in it) alone. Do this before taking the
+        // browser's one-use lookup so it can retry once the dialog is closed.
+        // A silent hand-over (`/n`, as every other command takes it) never waits for the window.
+        let confirm = self.settings.show_start_dialog && !cmd.silent;
+        if confirm && self.video_dlg.is_some() {
+            dialogs::raise(ctx, dialogs::dialog_viewport("video-page"));
+            return VideoLookupAnswer::of(lookup::BUSY);
+        }
         let folder = self.settings.save_dir(Category::Video, &self.downloads);
         // A sound-only choice saves in Music, as in the Download video window (#611).
         let music = (!Category::Music.deleted())
             .then(|| self.settings.save_dir(Category::Music, &self.downloads));
         let start_now = !self.settings.only_add_to_queue;
-        let add = self.lookups.pick(pick, cmd.private, now).and_then(|p| {
+        let picked = self.lookups.pick(pick, cmd.private, now);
+        let add = picked.and_then(|p| {
+            let video = p.video.clone();
             crate::videolookup::video_add(
                 p,
                 &folder,
@@ -7370,12 +9270,26 @@ impl App {
                 start_now,
                 &self.settings.video_subs,
             )
+            .map(|add| (add, video))
         });
-        let Some(add) = add else {
+        let Some((add, video)) = add else {
             return VideoLookupAnswer::of(lookup::USE_WINDOW);
         };
-        // Its category's folder, made when it isn't there yet (the window asks first; the
-        // choice was made in the browser): beside the window, as its start makes it too.
+        if confirm {
+            let dialog = self.video_dialog(None).with_lookup(add, video);
+            let Some(dialog) = dialog else {
+                return VideoLookupAnswer::of(lookup::USE_WINDOW);
+            };
+            self.show_for_dialog(ctx);
+            self.video_dlg = Some(dialog);
+            // Quality picks expect a reply, so tick's ordinary-command unhide does not run.
+            #[cfg(all(target_os = "macos", not(test)))]
+            if !crate::offscreen() {
+                crate::unix::macos_unhide_app();
+            }
+            return VideoLookupAnswer::of(lookup::SENT);
+        }
+        // The direct path creates its folder off the window thread, as download startup does.
         if let Some(dir) = add.dest.parent().map(std::path::Path::to_path_buf) {
             crate::launch::spawn("video folder", move || {
                 let _ = std::fs::create_dir_all(dir);
@@ -7424,6 +9338,7 @@ impl App {
                 item.video = Some(model::VideoSpec {
                     selector: add.selector.clone(),
                     subs: Default::default(),
+                    external_subs: Vec::new(),
                     parts: Vec::new(),
                     named: false,
                     chapter_files: Vec::new(),
@@ -7444,7 +9359,7 @@ impl App {
             self.queue_later(ids.clone(), self.settings.queue_panel_later);
         }
         self.dirty = true;
-        eprintln!(
+        tracing::info!(
             "playlist: {} downloads added in {} ms",
             ids.len(),
             started.elapsed().as_millis()
@@ -7544,6 +9459,7 @@ impl App {
             item.size,
             &crate::videodlg::from_item(item),
             &spec.subs,
+            spec.external_subs.clone(),
             preloaded,
             engine,
             Some(mark_hook(&item.url, item.context.referer.as_deref())),
@@ -7751,7 +9667,7 @@ impl App {
             .iter()
             .filter(|i| {
                 i.status != Status::Complete
-                    || (self.settings.torrent_keep_sharing
+                    || (self.settings.shares_finished()
                         && i.torrent.as_ref().is_some_and(|spec| {
                             crate::torrents::sharing_limit_reached(spec, i.downloaded, limits)
                                 .is_none()
@@ -7841,6 +9757,7 @@ impl App {
                 remote,
                 self.torrent_host.clone(),
                 self.session_hashes(),
+                self.torrent_hashes(),
                 self.downloads.clone(),
                 self.settings.category_dirs.clone(),
                 &self.rt,
@@ -8225,6 +10142,8 @@ impl App {
                 in_order: add.in_order,
                 ends_first: true,
                 public_list,
+                share: None,
+                idle_secs: 0,
             });
         }
         if let Some(item) = self.items.iter().find(|i| i.id == id)
@@ -8267,7 +10186,10 @@ impl App {
 
     /// Start a torrent: the session adds or resumes it.
     fn start_torrent(&mut self, id: u64, show: bool) {
-        let auto_share = self.settings.torrent_keep_sharing;
+        let (auto_share, asked) = (
+            self.settings.shares_finished(),
+            self.settings.torrent_share_asked,
+        );
         let known = self.session_hashes();
         let limit = self.settings.speed_limit();
         let (host, rt) = (self.torrent_host.clone(), self.rt.clone());
@@ -8279,7 +10201,14 @@ impl App {
             || item
                 .size
                 .is_some_and(|size| size > 0 && item.downloaded >= size);
-        let share = auto_share || already_complete;
+        // Never asked (#2577): once finished it waits, not shared, for "Keep sharing?".
+        let share = if auto_share || already_complete {
+            crate::torrents::Sharing::Keep
+        } else if !asked {
+            crate::torrents::Sharing::Ask
+        } else {
+            crate::torrents::Sharing::Stop
+        };
         // Its own remembered limit first, as a file download's (#39).
         let limit = item.own_limit.or(limit);
         if item.torrent.is_none() {
@@ -8624,6 +10553,8 @@ impl App {
     fn choose_files(&mut self, id: u64, files: Vec<usize>, all: bool, size: u64) {
         let Some(item) = self.item(id) else { return };
         let live = item.live.is_some();
+        let complete = item.status == Status::Complete;
+        let shared = matches!(item.sharing, crate::torrents::ShareNow::On { .. });
         let Some(spec) = item.torrent.as_mut() else {
             return;
         };
@@ -8645,12 +10576,26 @@ impl App {
             "{n} files chosen to download",
         );
         item.note(note);
+        let change = files_change(live, complete, shared, gains);
+        if change.reopens {
+            // A finished torrent given more files (#2800) isn't finished any more: paused, as a
+            // paused one given files is, the files it has kept; Resume downloads the new ones.
+            item.status = Status::Stopped;
+            item.note(crate::i18n::t(
+                // i18n: event log entry: a finished torrent's Files tab got more files ticked; it waits, paused, and Resume downloads them
+                "No longer complete: Resume downloads the files ticked now",
+            ));
+            self.stopped_by_hand.insert(id);
+        } else if complete && !live {
+            // Files unticked on a finished one: what it keeps is all there (nothing is deleted).
+            item.downloaded = size;
+        }
         self.dirty = true;
         self.torrent_act(
             id,
             crate::torrents::Act::Choose {
                 files,
-                pause: !live && gains,
+                pause: change.pause,
             },
         );
     }
@@ -8775,7 +10720,8 @@ impl App {
         let mut ids = Vec::new();
         for url in added.urls {
             let name = mdm_engine::naming::file_name(None, &url);
-            let category = Category::of(&name);
+            let host = crate::model::site_host(None, None, url.as_str());
+            let category = Category::of_site(&name, host.as_deref());
             let dir = match &added.folder {
                 Some(folder) => folder.clone(),
                 None => self.settings.save_dir(category, &self.downloads),
@@ -8819,7 +10765,7 @@ impl App {
         if !cmd.remote
             && (cmd.video_lookup.is_some() || cmd.video_poll.is_some() || cmd.video_pick.is_some())
         {
-            return line(&self.quality_menu(cmd));
+            return line(&self.quality_menu(cmd, ctx));
         }
         // The browser popup's list and its buttons (#1496, its native host asks): whatever the
         // automation API's switch, and never for a paired device.
@@ -9226,7 +11172,7 @@ impl App {
             }
         }
         let name = mdm_engine::naming::sanitize(&mdm_engine::naming::file_name(None, &url));
-        let category = category.unwrap_or_else(|| Category::of(&name));
+        let category = category.unwrap_or_else(|| Category::of_download(&name, url.as_str(), &cmd));
         let dir = self.settings.save_dir(category, &self.downloads);
         // Numbered on as it starts if the name is taken then (#743): no disk here.
         let dest = mdm_engine::naming::guess(&dir, &name);
@@ -9561,6 +11507,7 @@ impl App {
                 line(&serde_json::json!({ "dir": dir }))
             }
             ipc::Received::Placed { path, size, from } => {
+                self.missing.invalidate(&path);
                 let name = path
                     .file_name()
                     .map(|n| n.to_string_lossy().into_owned())
@@ -9695,7 +11642,7 @@ impl App {
         }
     }
 
-    /// The automation API's actions on downloads by id: pause one running, start one stopped,
+    /// The automation API's actions on downloads by id: pause one running (or stop a finished torrent's sharing), start one stopped,
     /// queued or failed (or a finished gallery), remove one (its file kept) or delete it with its file; one that runs
     /// is paused first by the caller.
     fn act(
@@ -9727,10 +11674,16 @@ impl App {
                 continue;
             };
             let running = item.live.is_some();
+            // A finished torrent being shared: pause stops its sharing, as Stop does (#2577).
+            let sharing = !running && item.sharing.stoppable();
             // As Resume: a finished gallery may start again (#58).
             let startable = running || item.can_start();
             let why = match action {
                 "start" | "remove" | "delete" if busy => Some("busy"),
+                "pause" if sharing => {
+                    self.stop_sharing(&[id]);
+                    None
+                }
                 "pause" if !running => Some("not running"),
                 "pause" => {
                     self.stop_by_hand(id);
@@ -9795,6 +11748,50 @@ impl App {
         }
         self.apply_speed_limit();
         self.dirty = true;
+    }
+
+    /// What View sets, changed in the settings by other means than its menu (imported settings,
+    /// #1891), made to show: the language, the theme, dark mode, the interface's size, font and
+    /// text, each as its View command does it. `before`: the settings as they were.
+    pub(crate) fn follow_look(&mut self, before: &Settings, ctx: &egui::Context) {
+        let now = self.settings.clone();
+        if now.language != before.language {
+            crate::i18n::set_lang(now.language.as_deref());
+            crate::theme::language_fonts(ctx);
+            if let Some(tray) = &self.tray {
+                tray.relabel();
+            }
+            self.settings.language_asked = true;
+        }
+        if now.theme != before.theme && crate::theme::pick(&now.theme, ctx) {
+            crate::theme::apply_theme(ctx);
+            crate::theme::apply_mode(ctx);
+            self.caption_set = false;
+        }
+        if now.theme != before.theme
+            || now.dark_mode_support != before.dark_mode_support
+            || now.always_dark != before.always_dark
+        {
+            self.theme_checked = None;
+        }
+        if now.interface_size != before.interface_size {
+            crate::scale::set(ctx, now.interface_size);
+        }
+        if now.interface_text_size != before.interface_text_size {
+            crate::theme::set_text_size(ctx, now.interface_text_size);
+        }
+        #[cfg(windows)]
+        if now.smooth_text != before.smooth_text {
+            crate::theme::set_smooth_text(ctx, now.smooth_text);
+        }
+        if now.interface_font != before.interface_font {
+            // Read as View → Font reads a pick: saved once it is in use (a file that can't be
+            // read says so, and the font in use stays).
+            self.settings.interface_font = before.interface_font.clone();
+            self.set_interface_font(now.interface_font.clone(), true, ctx);
+        }
+        self.dirty = true;
+        ctx.request_repaint();
     }
 
     /// Options → Sounds: play the sound for event `i` (complete, failed, queue started,
@@ -9898,7 +11895,11 @@ impl App {
         // A video waiting for its place to start (videoplace.rs) runs, for its queue, and so does
         // one waiting for a newer helper (#1544).
         // So does one whose files are being moved (#1739): it starts once they are there.
-        if self.video_places.waiting(id) || self.healing.contains_key(&id) || i.move_from.is_some()
+        if self.video_places.waiting(id)
+            || self.healing.contains_key(&id)
+            || self.relocating.contains_key(&id)
+            || i.move_from.is_some()
+            || self.mover.is_moving(id)
         {
             return Member::Running;
         }
@@ -9908,6 +11909,8 @@ impl App {
             // was): stopped by the user, not failed; a retry would record over it.
             Status::Error if self.saved_by_hand.contains(&id) => Member::Held,
             Status::Queued | Status::Stopped => Member::Waiting,
+            // A torrent that gets no data doesn't hold its queue's place (#2738).
+            Status::Downloading if self.torrent_stalled(i, now) => Member::Stalled,
             Status::Downloading => Member::Running,
             // Its archive is tested before it counts as done (#1661).
             Status::Complete if i.testing => Member::Running,
@@ -9918,6 +11921,17 @@ impl App {
                 Member::Failed { at, tries }
             }
         }
+    }
+
+    /// A downloading torrent that got no data for `queue::stall_after()` (#2738).
+    fn torrent_stalled(&self, i: &Item, now: Instant) -> bool {
+        i.torrent
+            .as_ref()
+            .and_then(|t| self.torrent_stall.get(&t.hash))
+            .is_some_and(|(_, since, _)| {
+                now.checked_duration_since(*since)
+                    .is_some_and(|d| d >= queue::stall_after())
+            })
     }
 
     /// Scheduler times, then start what running queues allow (notes/ENGINE.md §5).
@@ -10055,12 +12069,33 @@ impl App {
     }
 
     /// A queue's, or a download's (its progress window's Options on completion), "when done":
-    /// hang up, turn the computer off (a countdown first), or exit.
+    /// hang up, turn the computer off (a countdown first), or exit. Each waits until no
+    /// download is still running or finishing (#2535, [`Self::busy_downloads`]): a download's
+    /// own one fired as that one finished and cut off the others, and a queue's now waits for
+    /// the downloads outside it too. The wait and the countdown are one window
+    /// ([`dialogs::WhenDoneCountdown`]); a second "when done" meanwhile joins it.
     fn when_done(&mut self, w: crate::queue::WhenDone) {
+        if !(w.hang_up || w.exit || w.turn_off.is_some()) {
+            return;
+        }
+        tracing::info!(
+            "when done: {w:?}, once the {} downloads running or finishing are done",
+            self.busy_downloads()
+        );
+        match &mut self.turn_off {
+            Some(t) => t.join(w),
+            None => self.turn_off = Some(dialogs::WhenDoneCountdown::new(w)),
+        }
+        self.ui_ctx.request_repaint();
+    }
+
+    /// A "when done" whose wait (and countdown) is over: hang up, then turn the computer off,
+    /// or exit. A shutdown ends MDM as Windows' own does, saved as Exit saves it (#1156).
+    fn when_done_now(&mut self, w: crate::queue::WhenDone, ctx: &egui::Context) {
         // Ends dial-up (RAS) connections; nothing happens without one. Windows only: macOS and
         // Linux have no dial-up command to call.
         #[cfg(windows)]
-        if w.hang_up {
+        if w.hang_up && !dialogs::power_held_for_test("hang up") {
             crate::launch::spawn("rasdial", move || {
                 let _ = std::process::Command::new("rasdial")
                     .arg("/disconnect")
@@ -10068,12 +12103,42 @@ impl App {
             });
         }
         if let Some(mode) = w.turn_off {
-            self.turn_off = Some(dialogs::TurnOffCountdown::new(mode, w.force));
+            tracing::info!("when done: turn off ({mode:?})");
+            dialogs::turn_off(mode, w.force);
         } else if w.exit {
             tracing::info!("when done: exit");
-            let ctx = self.ui_ctx.clone();
-            self.quit(&ctx);
+            self.quit(ctx);
         }
+    }
+
+    /// How many downloads are still running or finishing (#2535): their engine runs (its last
+    /// bytes written, flushed and the file named included) or is about to, or a step MDM takes
+    /// after it isn't over: its archive's test (#1661) or the re-fetch of its damaged parts, a newer helper
+    /// looked for to try it again (#1544), its rename on completion, its archive's extraction,
+    /// its file or part file being moved, or a send to a paired device. Failed, stopped and
+    /// queued downloads aren't. Every "when done" waits until there are none.
+    fn busy_downloads(&self) -> usize {
+        let mut ids: std::collections::HashSet<u64> = self
+            .items
+            .iter()
+            .filter(|i| {
+                // Started, its place being looked at first (videoplace.rs), or its part file
+                // moving before it goes on (#1739): running, as for its queue.
+                i.live.is_some() || self.video_places.waiting(i.id) || i.move_from.is_some()
+            })
+            .map(|i| i.id)
+            .collect();
+        ids.extend(self.tests.holding());
+        ids.extend(self.refetching.iter().map(|(id, _)| *id));
+        ids.extend(self.healing.keys().copied());
+        ids.extend(self.renaming.iter().map(|(id, _)| *id));
+        ids.extend(self.rename_checks.iter().map(|(id, _, _)| *id));
+        // Not `deferred_torrent_queue`: a rename waiting for the torrent engine is saved in the
+        // list and runs after a restart, so it never holds the computer on all night.
+        ids.extend(self.extracts.busy_ids());
+        ids.extend(self.mover.moving_ids());
+        ids.extend(self.moving_parts.iter().map(|(id, _)| *id));
+        ids.len() + self.send_jobs.len()
     }
 
     /// Files dragged out of Download complete (#869) or the list (#1210) that the drop target
@@ -10089,13 +12154,17 @@ impl App {
             dragged_from,
         } in dialogs::dragged_out()
         {
+            let missing = self.missing.clone();
             let Some(item) = self.item(id).filter(|i| i.dest == from) else {
                 continue;
             };
+            let old = item.dest.clone();
             match &out {
                 dialogs::DraggedOut::Moved(to) => {
                     tracing::info!("drag out: download {id} moved with its file");
                     take_place(item, to.clone());
+                    missing.invalidate(&old);
+                    missing.invalidate(to);
                     let folder = to.parent().unwrap_or(to).display().to_string();
                     let note = match dragged_from {
                         DraggedFrom::Complete => {
@@ -10111,6 +12180,7 @@ impl App {
                 dialogs::DraggedOut::MovedAway => {
                     tracing::info!("drag out: download {id}'s file moved where MDM can't follow");
                     item.moved_away = true;
+                    missing.invalidate(&old);
                     item.note(match dragged_from {
                         DraggedFrom::Complete => crate::i18n::t(
                             "Dragged out of Download complete and moved to a place MDM couldn't learn",
@@ -10143,7 +12213,16 @@ impl App {
         };
         if i.status == Status::Complete {
             crate::dialogs::open_download(&i.dest, i.moved_away);
-        } else if !self.progress.iter().any(|p| p.id == id) {
+        } else {
+            self.open_window(id);
+        }
+    }
+
+    /// A download's progress window: opened, back from the notification area, or brought to
+    /// the front. A torrent's is its window, finished or not (#2800: its files, peers and
+    /// sharing): double click and right-click → Torrent → Details... open it once finished too.
+    fn open_window(&mut self, id: u64) {
+        if !self.progress.iter().any(|p| p.id == id) {
             self.progress
                 .push(Progress::new(id, self.settings.show_complete));
         } else if let Some(p) = self.progress.iter_mut().find(|p| p.id == id && p.hidden) {
@@ -10177,6 +12256,8 @@ impl App {
             Cmd::AddUrl => self.add_url = Some(AddUrl::from_clipboard(&self.settings.url_history)),
             Cmd::Exit => self.quit(ctx),
             Cmd::Stop => {
+                // A finished torrent being shared: its sharing stops (#2577).
+                self.stop_sharing(&many);
                 for id in many {
                     if self.item(id).is_some_and(|i| i.live.is_some()) {
                         self.stop_by_hand(id);
@@ -10186,6 +12267,12 @@ impl App {
             Cmd::Remove => self.ask_delete(many, false),
             Cmd::RemoveWithFiles => self.ask_delete(many, true),
             Cmd::Resume => {
+                if let [id] = many.as_slice()
+                    && phone::active(ctx)
+                    && self.phone_ask_sign_in(*id)
+                {
+                    return;
+                }
                 for id in many {
                     if self.item(id).is_some_and(|i| i.can_start()) {
                         self.start(id, true);
@@ -10205,12 +12292,12 @@ impl App {
                 }
             }
             Cmd::DeleteCompleted => self.delete_completed(),
+            Cmd::DeleteMissing => self.delete_missing(ctx),
             Cmd::StartQueue(q) => self.start_queue(q),
             Cmd::StopQueue(q) => self.stop_queue(q),
             Cmd::Browse(c) => {
                 let dir = self.settings.category_dir(c, &self.downloads);
-                let _ = std::fs::create_dir_all(&dir);
-                crate::launch::open(dir);
+                crate::launch::open_folder(dir);
             }
             Cmd::DoubleClickOpen(open) => {
                 self.settings.double_click_open = open;
@@ -10312,8 +12399,7 @@ impl App {
             }
             Cmd::OpenThemesFolder => {
                 if let Some(dir) = crate::themefile::dir() {
-                    let _ = std::fs::create_dir_all(&dir);
-                    crate::launch::open(dir);
+                    crate::launch::open_folder(dir);
                 }
             }
             Cmd::AddThemeFile => {
@@ -10322,11 +12408,12 @@ impl App {
                 // i18n: the kind of file View → Theme → Add a theme file lists: MDM's themes (TOML, JSON), Base16 schemes (YAML) and pywal's colors.json
                 let kinds = crate::i18n::t("Themes and colour schemes").to_owned();
                 let all = crate::i18n::t("All files").to_owned();
-                // Where pywal writes its colours, when it has: the first place to look.
-                let start = crate::themefile::pywal_file()
-                    .filter(|p| p.is_file())
-                    .and_then(|p| p.parent().map(std::path::Path::to_path_buf));
                 winui::start_pick(&self.ui_ctx, "app-theme-file", move || {
+                    // Where pywal writes its colours, when it has: the first place to look
+                    // (looked at on the dialog's thread, not the window's).
+                    let start = crate::themefile::pywal_file()
+                        .filter(|p| p.is_file())
+                        .and_then(|p| p.parent().map(std::path::Path::to_path_buf));
                     let dialog = crate::winui::file_dialog(&title);
                     let dialog = match start {
                         Some(dir) => dialog.set_directory(dir),
@@ -10438,38 +12525,57 @@ impl App {
                 }
             }
             Cmd::RefreshAddress => {
-                // As IDM: the page the link came from opens, so a fresh link can be taken
-                // there; Properties takes the new address and the download resumes from it.
-                // The page the browser started it from, whole, not its Referer, which is often
-                // the site's home page alone (#607); the Referer when that isn't known.
-                // Until it starts again, it waits for a new address: the browser's next download
-                // of the same file gives it one (`take_fresh_address`).
                 if let Some(id) = target {
-                    let page = self
-                        .items
-                        .iter()
-                        .find(|i| i.id == id)
-                        .and_then(|i| i.web_page().map(str::to_owned));
-                    if let Some(item) = self
-                        .item(id)
-                        .filter(|i| i.live.is_none() && i.status != Status::Complete)
-                    {
-                        if !item.waits_for_address {
-                            // i18n: event log: after Refresh download address, the download waits for the browser's next download of the same file, whose address it takes
-                            item.note(crate::i18n::t("Waiting for a new address from the browser"));
-                        }
-                        item.waits_for_address = true;
-                        self.dirty = true;
-                    }
-                    if let Some(page) = page {
-                        crate::launch::open(page);
-                    }
-                    self.properties(id);
+                    self.open_refresh_address(id, ctx);
                 }
             }
             Cmd::OpenWith => {
                 if let Some(d) = dest {
                     dialogs::open_download_with(&d, moved_away);
+                }
+            }
+            Cmd::Preview => {
+                // A torrent: its files are on the disk under their own names; Download in order
+                // (#39) brings the start (and the ends, a video's index) first.
+                let torrent = target.and_then(|id| {
+                    let i = self.items.iter().find(|i| i.id == id)?;
+                    let t = i.torrent.as_ref()?;
+                    Some((id, crate::torrents::preview_file(t), t.in_order))
+                });
+                if let Some((id, file, in_order)) = torrent {
+                    // Only its own video or sound file (#1682).
+                    if let Some(file) = file {
+                        if !in_order {
+                            self.toggle_torrent_order(id, true);
+                            self.preview_order.push(id);
+                        }
+                        dialogs::preview_torrent(file);
+                    }
+                } else if let Some((i, file)) = target
+                    .and_then(|id| self.items.iter_mut().find(|i| i.id == id))
+                    .and_then(|i| previewable_file(i).map(|f| (i, f)))
+                {
+                    if let Some(l) = &i.live {
+                        l.dl.set_sequential();
+                    }
+                    // The link's name is Preview's only when it made it before or it is free:
+                    // what it makes is recorded with the download, and only that is removed.
+                    let link = dialogs::preview_link_of(&file)
+                        .filter(|l| i.preview_made.contains(l) || !l.exists());
+                    if let Some(l) = &link
+                        && !i.preview_made.contains(l)
+                    {
+                        i.preview_made.push(l.clone());
+                        self.dirty = true;
+                    }
+                    if !self
+                        .previews
+                        .iter()
+                        .any(|(id, f)| *id == i.id && *f == file)
+                    {
+                        self.previews.push((i.id, file.clone()));
+                    }
+                    dialogs::preview_download(&file, link.is_some());
                 }
             }
             Cmd::ShareFile => {
@@ -10611,10 +12717,37 @@ impl App {
                         Some(crate::torrentdlg::AddTrackers::new(i.id, &i.file_name));
                 }
             }
+            Cmd::TorrentShareLimits => {
+                let found = target.and_then(|id| self.items.iter().find(|i| i.id == id));
+                if let Some((i, spec)) = found.and_then(|i| Some(i).zip(i.torrent.as_ref())) {
+                    self.share_limits = Some(crate::sharelimits::ShareLimits::new(
+                        i.id,
+                        &i.file_name,
+                        spec.share,
+                        self.settings.sharing_limits(),
+                    ));
+                }
+            }
             Cmd::TorrentFiles => {
                 if let Some(item) = target.and_then(|id| self.items.iter().find(|i| i.id == id)) {
-                    self.torrent_files =
-                        crate::torrentfiles::TorrentFiles::new(item, &self.torrent_host);
+                    self.torrent_files = crate::torrentfiles::TorrentFiles::new(
+                        item,
+                        &self.torrent_host,
+                        &self.rt,
+                        ctx,
+                    );
+                }
+            }
+            Cmd::TorrentWindow => {
+                if let Some(id) = target.filter(|id| self.item(*id).is_some()) {
+                    if phone::active(ctx) {
+                        // A phone: the torrent's page, as a tap on its row opens it.
+                        self.phone_pages.push(phone::PhonePage::Torrent(
+                            phonetorrent::TorrentPage::new(id),
+                        ));
+                    } else {
+                        self.open_window(id);
+                    }
                 }
             }
             Cmd::SendTo(id) => {
@@ -10643,6 +12776,12 @@ impl App {
                     let link =
                         crate::torrents::magnet_of(&spec.hash).unwrap_or_else(|| url.to_string());
                     crate::copy_text(ctx, link);
+                }
+            }
+            Cmd::TorrentSaveFile => {
+                let found = target.and_then(|id| self.items.iter().find(|i| i.id == id));
+                if let Some((item, spec)) = found.and_then(|i| Some(i).zip(i.torrent.as_ref())) {
+                    self.save_torrent_file(item.file_name.clone(), spec.hash.clone());
                 }
             }
             Cmd::OpenTorrentFile => {
@@ -10816,13 +12955,53 @@ impl App {
         }
     }
 
+    /// Pull completed Refresh download address checks and apply verified matches.
+    fn poll_refresh_addrs(&mut self, ctx: &egui::Context) {
+        let mut verified = Vec::new();
+        let mut clipboard_urls = Vec::new();
+        let mut open_pages = Vec::new();
+        let items = &self.items;
+        self.refresh_addrs.retain_mut(|dlg| {
+            let Some(item) = items.iter().find(|i| i.id == dlg.id) else {
+                dlg.mark_gone();
+                return false;
+            };
+            if item.live.is_some() || item.status == Status::Complete || !item.waits_for_address {
+                dlg.mark_gone();
+                return false;
+            }
+            if let Some(v) = dlg.poll_ready() {
+                verified.push(v);
+                return false;
+            }
+            if let Some(url) = dlg.take_clipboard_url() {
+                clipboard_urls.push((dlg.id, url));
+            }
+            if let Some(page) = dlg.take_open_page() {
+                open_pages.push(page);
+            }
+            true
+        });
+        for page in open_pages {
+            crate::launch::open_page(&page);
+        }
+        for (id, url) in clipboard_urls {
+            self.start_refresh_check(id, url, crate::refreshdlg::Source::Clipboard, ctx);
+        }
+        for v in verified {
+            self.apply_fresh_address(v.id, v.url, v.kept.map(|k| *k), v.source);
+        }
+    }
+
     /// Pull engine progress into the rows; open "Download complete" when one finishes.
     fn poll(&mut self, ctx: &egui::Context) {
         self.poll_moves();
         self.poll_part_moves();
         self.poll_dragged_out();
         self.poll_deferred_torrent_renames();
-        if !self.moving.is_empty()
+        self.poll_refresh_addrs(ctx);
+        self.poll_previews();
+        if self.mover.has_moves()
             || !self.moving_parts.is_empty()
             || !self.renaming.is_empty()
             || !self.rename_checks.is_empty()
@@ -10847,6 +13026,7 @@ impl App {
                     Status::Complete => {
                         // Downloaded again: its file is where MDM saved it.
                         i.moved_away = false;
+                        self.missing.invalidate(&i.dest);
                         finished.push(i.id);
                     }
                     Status::Error => failed.push(i.id),
@@ -10860,7 +13040,10 @@ impl App {
         self.poll_tests(&mut finished, ctx);
         // A video or gallery whose helper seems out of date: a newer one first (#1544).
         failed.retain(|id| !self.heal_if_outdated(*id, ctx));
+        // A folder that can't be written: another that can, and on it goes (#2544).
+        failed.retain(|id| !self.move_if_unwritable(*id, ctx));
         failed.extend(self.healed(ctx));
+        failed.extend(self.relocated(ctx));
         for id in &finished {
             self.heal_retry.remove(id);
             self.interactive_starts.remove(id);
@@ -10880,6 +13063,19 @@ impl App {
                 ));
             }
         }
+        // A connection that failed: the network check weighs why (#2545).
+        for id in &failed {
+            if let Some(snap) = self
+                .items
+                .iter()
+                .find(|i| i.id == *id)
+                .and_then(|i| i.snap.as_ref())
+                && let Some(symptom) = snap.failure.as_ref().and_then(crate::netcheck::of_engine)
+            {
+                self.netcheck.failed(Some(*id), &snap.url, symptom);
+            }
+        }
+        self.network_check(ctx);
         let now = Instant::now();
         self.check_limits(now);
         if !finished.is_empty() {
@@ -10992,12 +13188,18 @@ impl App {
             ctx.request_repaint_after(progress::SHOWN_WHOLE.saturating_sub(now.duration_since(at)));
         }
         if any_live {
-            // The list redraws as its progress clock ticks (every 250 ms), not a fixed
-            // 250 ms after this frame: a figure read on one tick is never left waiting
-            // for the next tick after the one it missed (#1441).
-            ctx.request_repaint_after(model::until_progress_tick(now));
-            // The speeds shown change on their own clock (#1176): a frame as it ticks.
-            ctx.request_repaint_after(model::until_shown(now));
+            if crate::renderer::on_processor() {
+                // Drawn on the processor (WARP, llvmpipe): once a second, on a tick of both
+                // clocks below (#2637).
+                ctx.request_repaint_after(model::until_on_processor_tick(now));
+            } else {
+                // The list redraws as its progress clock ticks (every 250 ms), not a fixed
+                // 250 ms after this frame: a figure read on one tick is never left waiting
+                // for the next tick after the one it missed (#1441).
+                ctx.request_repaint_after(model::until_progress_tick(now));
+                // The speeds shown change on their own clock (#1176): a frame as it ticks.
+                ctx.request_repaint_after(model::until_shown(now));
+            }
             // The list's progress figures, every 30 s while something runs: after a crash the
             // rows show about where each download was (torrents keep their own resume data,
             // files their state file; this is only what the list shows).
@@ -11172,6 +13374,138 @@ impl App {
         true
     }
 
+    /// A download that failed because its folder can't be written (no permission, a read-only
+    /// drive; moved.rs `unwritable`), before it got any data: started again in the first of the
+    /// usual places that a test write proves (mdm_ipc::writable: Downloads\Mister Download
+    /// Manager, then Documents), once, and said calmly (moved.rs) with what to do next time.
+    /// Every place failed, or data already there: it fails as it did. The folders are asked on a
+    /// thread of their own (a share may take its time; no frame waits for a disk), the download
+    /// waiting as running meanwhile ([`App::relocated`] goes on). Returns whether it waits.
+    fn move_if_unwritable(&mut self, id: u64, ctx: &egui::Context) -> bool {
+        if self.moved_downloads.contains(&id) || self.relocating.contains_key(&id) {
+            return false;
+        }
+        let Some(item) = self.items.iter().find(|i| i.id == id) else {
+            return false;
+        };
+        let Some(dir) = item.dest.parent().map(std::path::Path::to_path_buf) else {
+            return false;
+        };
+        let Some(e) = item.snap.as_ref().and_then(|s| s.failure.as_ref()) else {
+            return false;
+        };
+        if item.downloaded > 0 || item.video.is_some() || item.gallery.is_some() {
+            return false;
+        }
+        if !crate::moved::may_be_unwritable(e) {
+            return false;
+        }
+        let slot: RelocateSlot = Arc::default();
+        let (out, wake) = (slot.clone(), ctx.clone());
+        let (asked, name) = (dir.clone(), item.file_name.clone());
+        self.rt.spawn_blocking(move || {
+            let found = crate::moved::elsewhere(id, &asked, &name);
+            *out.lock().unwrap_or_else(|e| e.into_inner()) = Some(found);
+            wake.request_repaint();
+        });
+        let Some(item) = self.item(id) else {
+            return false;
+        };
+        let error = item.error.take();
+        item.status = Status::Downloading;
+        self.relocating.insert(id, Relocating { slot, dir, error });
+        self.dirty = true;
+        true
+    }
+
+    /// The downloads whose folder refused them (#2544): started again in the place found, said
+    /// calmly (moved.rs), else failed as they did (returned, for the failures' bookkeeping). A
+    /// download stopped or removed meanwhile is left as it is.
+    fn relocated(&mut self, ctx: &egui::Context) -> Vec<u64> {
+        let done: Vec<(u64, Option<(PathBuf, PathBuf)>)> = self
+            .relocating
+            .iter()
+            .filter_map(|(id, r)| {
+                let mut s = r.slot.lock().unwrap_or_else(|e| e.into_inner());
+                s.take().map(|found| (*id, found))
+            })
+            .collect();
+        if !self.relocating.is_empty() {
+            ctx.request_repaint_after(Duration::from_millis(250));
+        }
+        let mut failed = Vec::new();
+        for (id, found) in done {
+            let Some(r) = self.relocating.remove(&id) else {
+                continue;
+            };
+            if found.is_some() {
+                self.moved_downloads.insert(id);
+            }
+            let Some(item) = self.item(id) else {
+                continue;
+            };
+            if item.live.is_some() || item.status != Status::Downloading {
+                continue;
+            }
+            let Some((place, dest)) = found else {
+                item.status = Status::Error;
+                item.error = r.error;
+                failed.push(id);
+                self.dirty = true;
+                continue;
+            };
+            tracing::info!("download {id}: saving to {} instead", dest.display());
+            item.note(crate::i18n::fmt(
+                // i18n: a download's log: its folder can't be written, so it goes on in another folder; {folder} = that folder
+                crate::i18n::t("This folder can't be written: saving to {folder} instead"),
+                &[(
+                    "folder",
+                    &crate::i18n::ltr(&crate::dialogs::display_path(&place)),
+                )],
+            ));
+            item.dest = dest;
+            let (name, category) = (item.file_name.clone(), item.category);
+            self.moved_notices.push_back(crate::moved::Notice::download(
+                id, &name, category, &r.dir, &place,
+            ));
+            self.dirty = true;
+            self.start(id, false);
+        }
+        failed
+    }
+
+    /// The notices of downloads that went elsewhere, one at a time (#2544).
+    fn moved_notices(&mut self, ctx: &egui::Context) {
+        let Some(n) = self.moved_notices.front_mut() else {
+            return;
+        };
+        match n.show(ctx) {
+            Outcome::Open => {}
+            Outcome::Closed | Outcome::Done(None) => {
+                self.moved_notices.pop_front();
+            }
+            Outcome::Done(Some(answer)) => {
+                self.moved_notices.pop_front();
+                match answer {
+                    crate::moved::Answer::UseFromNow { category, dir } => {
+                        if self
+                            .settings
+                            .keep_category_dir(category, &dir, &self.downloads)
+                        {
+                            tracing::info!(
+                                "{} saves into {} from now on",
+                                category.key(),
+                                dir.display()
+                            );
+                            self.dirty = true;
+                        }
+                    }
+                    crate::moved::Answer::Change { id } => self.move_many(vec![id]),
+                }
+            }
+        }
+    }
+
     /// The downloads whose newer helper was looked for (#1544): started again with it when one
     /// was found, else failed as they did (returned, for the failures' bookkeeping). A download
     /// stopped or removed meanwhile is left as it is.
@@ -11230,9 +13564,11 @@ impl App {
         failed
     }
 
-    /// Stopped while a newer helper was being looked for (#1544): it stays stopped.
+    /// Stopped while a newer helper was being looked for (#1544), or another folder (#2544): it
+    /// stays stopped.
     fn stop_healing(&mut self, id: u64) {
-        if self.healing.remove(&id).is_some()
+        let waited = self.healing.remove(&id).is_some() | self.relocating.remove(&id).is_some();
+        if waited
             && let Some(item) = self.item(id)
             && item.live.is_none()
         {
@@ -11278,6 +13614,16 @@ impl App {
         }
         if let Some(i) = self.items.iter().find(|i| i.id == id) {
             self.complete.push(Complete::of(i));
+            #[cfg(target_os = "macos")]
+            self.wake_completion_window();
+        }
+    }
+
+    #[cfg(target_os = "macos")]
+    fn wake_completion_window(&self) {
+        if self.hidden && !self.headless {
+            crate::unix::macos_unhide_app();
+            self.ui_ctx.request_ui_pass(egui::ViewportId::ROOT);
         }
     }
 
@@ -11294,6 +13640,7 @@ impl App {
             || i.status == Status::Downloading
             || self.quota.held.contains(&i.id)
             || self.healing.contains_key(&i.id)
+            || self.relocating.contains_key(&i.id)
         {
             return Standing::Pending;
         }
@@ -11359,6 +13706,8 @@ impl App {
                         &s.failed,
                         &self.items,
                     ));
+                    #[cfg(target_os = "macos")]
+                    self.wake_completion_window();
                 }
             }
         }
@@ -11424,6 +13773,59 @@ impl App {
         }
     }
 
+    fn toolbar_buttons(&self) -> [(Icon, &'static str, bool, Cmd); 12] {
+        let picked = self.chosen(None);
+        // A finished torrent being shared stops too (#2577).
+        let running = picked
+            .iter()
+            .any(|i| i.live.is_some() || i.sharing.stoppable());
+        let resumable = picked.iter().any(|i| i.can_start());
+        let deletable = picked.iter().any(|i| i.live.is_none());
+        let can_stop_all = self.can_stop_all();
+        let any_complete = self.items.iter().any(|i| i.status == Status::Complete);
+        [
+            (Icon::AddUrl, "Add URL", true, Cmd::AddUrl),
+            (Icon::AddTorrent, "Add Torrent", true, Cmd::OpenTorrentFile),
+            // i18n: verb: continue the selected downloads
+            (Icon::Resume, "Resume", resumable, Cmd::Resume),
+            // i18n: verb: stop the selected downloads
+            (Icon::Stop, "Stop", running, Cmd::Stop),
+            (Icon::StopAll, "Stop All", can_stop_all, Cmd::StopAll),
+            // i18n: verb: delete the selected downloads
+            (Icon::Delete, "Delete", deletable, Cmd::Remove),
+            (
+                Icon::DeleteCompleted,
+                "Delete Completed",
+                any_complete,
+                Cmd::DeleteCompleted,
+            ),
+            // i18n: verb: removes completed downloads whose files are missing from the list
+            (
+                Icon::DeleteMissing,
+                "Delete Missing",
+                any_complete,
+                Cmd::DeleteMissing,
+            ),
+            // i18n: plural noun: opens the Options window (settings)
+            (Icon::Options, "Options", true, Cmd::Options),
+            // i18n: noun: the tool that starts and stops queues on time
+            (Icon::Scheduler, "Scheduler", true, Cmd::Scheduler),
+            (
+                Icon::StartQueue,
+                "Start Queue",
+                // The button acts on the main queue (the others: its arrow, the menus).
+                self.queues.first().is_some_and(|q| !q.running),
+                Cmd::StartQueue(0),
+            ),
+            (
+                Icon::StopQueue,
+                "Stop Queue",
+                self.queues.first().is_some_and(|q| q.running),
+                Cmd::StopQueue(0),
+            ),
+        ]
+    }
+
     // ---- menus -----------------------------------------------------------------------------
 
     /// IDM 6.42's menus (notes/ui-spec/menus.md); unbuilt features are greyed out.
@@ -11431,7 +13833,10 @@ impl App {
         use MenuEntry::{Item as I, Sep, Sub};
         let sel = self.selected_item();
         let picked = self.chosen(None);
-        let running = picked.iter().any(|i| i.live.is_some());
+        // A finished torrent being shared stops too (#2577).
+        let running = picked
+            .iter()
+            .any(|i| i.live.is_some() || i.sharing.stoppable());
         let resumable = picked.iter().any(|i| i.can_start());
         let deletable = picked.iter().any(|i| i.live.is_none());
         let can_stop_all = self.can_stop_all();
@@ -11525,6 +13930,13 @@ impl App {
                 I(
                     "&Delete All Completed",
                     Cmd::DeleteCompleted,
+                    self.items.iter().any(|i| i.status == Status::Complete),
+                    false,
+                ),
+                // i18n: verb: removes completed downloads whose files are missing from the list
+                I(
+                    "Delete &Missing",
+                    Cmd::DeleteMissing,
                     self.items.iter().any(|i| i.status == Status::Complete),
                     false,
                 ),
@@ -11902,6 +14314,10 @@ impl App {
                         Why::NoAdapter => off("No graphics card here has a driver for it"),
                         // i18n: View → Draw with: a greyed note under "… didn't start here"; why: the window stayed empty, so MDM started again with OpenGL
                         Why::NoFirstFrame => off("Its first frame didn't show within 10 seconds"),
+                        // i18n: View → Draw with: a greyed note under "… didn't start here"; why: MDM's window froze inside the graphics card's driver while it drew with that graphics system ("it": Direct3D), so MDM draws with OpenGL now
+                        Why::FrozeInDriver => {
+                            off("The window froze inside the graphics driver with it")
+                        }
                         // i18n: View → Draw with: a greyed note under "… didn't start here"; why: MDM crashed or was closed while starting with it
                         Why::EndedEarly => off("Its last start ended before its first frame"),
                         // i18n: View → Draw with: a greyed note under "… didn't start here"; why: the graphics card stopped working twice (a driver update or reset)
@@ -12210,6 +14626,13 @@ impl App {
                 self.items.iter().any(|i| i.status == Status::Complete),
                 false,
             ),
+            // i18n: verb: removes completed downloads whose files are missing from the list
+            I(
+                "Delete &Missing",
+                Cmd::DeleteMissing,
+                self.items.iter().any(|i| i.status == Status::Complete),
+                false,
+            ),
         ]
     }
 
@@ -12225,7 +14648,9 @@ impl App {
         let done = it.is_some_and(|i| i.status == Status::Complete);
         let live = it.is_some_and(|i| i.live.is_some());
         let any = !chosen.is_empty();
-        let any_live = chosen.iter().any(|i| i.live.is_some());
+        let any_live = chosen
+            .iter()
+            .any(|i| i.live.is_some() || i.sharing.stoppable());
         let any_resumable = chosen.iter().any(|i| i.can_start());
         let any_idle = chosen.iter().any(|i| i.live.is_none());
         let all_done = any && chosen.iter().all(|i| i.status == Status::Complete);
@@ -12265,10 +14690,31 @@ impl App {
             .iter()
             .any(|i| crate::archtest::testable(i) && !i.testing && !self.extracts.extracting(i.id));
         let torrent = it.and_then(|i| i.torrent.as_ref().map(|t| (i, t)));
+        let refreshable = !live
+            && !done
+            && it.is_some_and(|i| {
+                i.torrent.is_none()
+                    && i.remote.is_none()
+                    && i.video.is_none()
+                    && i.gallery.is_none()
+                    && i.zip.is_none()
+            });
+        // Only what a player shows before it is complete (#1682): a video or a sound file.
+        let previewable = it.is_some_and(|i| {
+            !done
+                && i.video.is_none()
+                && i.downloaded > 0
+                && match &i.torrent {
+                    Some(t) => crate::torrents::preview_file(t).is_some(),
+                    None => previewable_file(i).is_some(),
+                }
+        });
         let mut entries = vec![
             // i18n: verb: opens the downloaded file
             I("Open", Cmd::Open, done, false),
             I("Open with...", Cmd::OpenWith, done, false),
+            // i18n: verb: plays a file that is still downloading (it then downloads in order)
+            I("Preview", Cmd::Preview, previewable, false),
             // A torrent's folder is there while it downloads (#354).
             I(
                 "Open folder",
@@ -12288,7 +14734,7 @@ impl App {
             I(
                 "Refresh download address",
                 Cmd::RefreshAddress,
-                sel && !live && !done,
+                refreshable,
                 false,
             ),
             I("Verify checksum...", Cmd::VerifyChecksum, sel, false),
@@ -12301,6 +14747,13 @@ impl App {
             I("Remove", Cmd::Remove, any_idle, false),
             // i18n: verb: removes the download from the list and its file from the disk
             I("Remove with files", Cmd::RemoveWithFiles, any_idle, false),
+            // i18n: verb: removes completed downloads whose files are missing from the list
+            I(
+                "Delete Missing",
+                Cmd::DeleteMissing,
+                self.items.iter().any(|i| i.status == Status::Complete),
+                false,
+            ),
             Sep,
             Sub(
                 if in_queue {
@@ -12361,6 +14814,8 @@ impl App {
                         mdm_torrent::Phase::Downloading | mdm_torrent::Phase::Finished
                     )
                 });
+            // A magnet's .torrent is kept once its file list is known: greyed before.
+            let kept = crate::torrents::torrent_file(&spec.hash).is_some_and(|f| f.is_file());
             let at = entries
                 .iter()
                 .position(|e| matches!(e, I(_, Cmd::VerifyChecksum, _, _)))
@@ -12374,6 +14829,8 @@ impl App {
                     vec![
                         // i18n: right-click → Torrent submenu: open the selected torrent's file list
                         I("Files...", Cmd::TorrentFiles, true, false),
+                        // i18n: right-click → Torrent submenu: open the selected torrent's own window (its files, peers, trackers, pieces and sharing), also once it has finished
+                        I("Details...", Cmd::TorrentWindow, true, false),
                         Sep,
                         // i18n: right-click → Torrent: read every piece of the torrent's files again and check it
                         I(
@@ -12385,6 +14842,8 @@ impl App {
                         // i18n: right-click → Torrent: ask the torrent's trackers for peers again now
                         I("Reannounce", Cmd::TorrentReannounce, !busy && going, false),
                         I("Add trackers...", Cmd::TorrentAddTrackers, !busy, false),
+                        // i18n: right-click → Torrent: a window for the torrent's own share limits (share ratio, time shared) and what happens when one is reached
+                        I("Share limits...", Cmd::TorrentShareLimits, true, false),
                         Sep,
                         // i18n: right-click → Torrent, a choice with a check mark: download the torrent's files from their start, to watch a video while it downloads
                         I(
@@ -12402,6 +14861,13 @@ impl App {
                         ),
                         Sep,
                         I("Copy magnet link", Cmd::TorrentCopyMagnet, true, false),
+                        // i18n: right-click → Torrent: save a copy of the torrent's .torrent file (its list of files and pieces) where the user chooses
+                        I(
+                            "Save .torrent file as...",
+                            Cmd::TorrentSaveFile,
+                            kept,
+                            false,
+                        ),
                     ],
                 ),
             );
@@ -12742,7 +15208,8 @@ impl App {
             ];
             let bar = caption::title_bar(ui, rect, crate::MAIN_TITLE, &buttons);
             if let Some(h) = self.main_hwnd {
-                // The sizing frame above the bar (Windows 11, #208) in the bar's colour.
+                // The frame's caption colour the bar's (Windows 11): the bar itself reaches the
+                // window's top edge (win32::sizable_client).
                 crate::win32::caption_colour(h, [bar.top.r(), bar.top.g(), bar.top.b()]);
                 let ppp = ui.ctx().pixels_per_point();
                 let px = |r: egui::Rect| {
@@ -13075,46 +15542,7 @@ impl App {
         }
 
         // Toolbar — full labels (IDM truncates "Delete Co...", "Start Qu...": user decision).
-        let picked = self.chosen(None);
-        let running = picked.iter().any(|i| i.live.is_some());
-        let resumable = picked.iter().any(|i| i.can_start());
-        let deletable = picked.iter().any(|i| i.live.is_none());
-        let can_stop_all = self.can_stop_all();
-        let any_complete = self.items.iter().any(|i| i.status == Status::Complete);
-        let buttons = [
-            (Icon::AddUrl, "Add URL", true, Cmd::AddUrl),
-            (Icon::AddTorrent, "Add Torrent", true, Cmd::OpenTorrentFile),
-            // i18n: verb: continue the selected downloads
-            (Icon::Resume, "Resume", resumable, Cmd::Resume),
-            // i18n: verb: stop the selected downloads
-            (Icon::Stop, "Stop", running, Cmd::Stop),
-            (Icon::StopAll, "Stop All", can_stop_all, Cmd::StopAll),
-            // i18n: verb: delete the selected downloads
-            (Icon::Delete, "Delete", deletable, Cmd::Remove),
-            (
-                Icon::DeleteCompleted,
-                "Delete Completed",
-                any_complete,
-                Cmd::DeleteCompleted,
-            ),
-            // i18n: plural noun: opens the Options window (settings)
-            (Icon::Options, "Options", true, Cmd::Options),
-            // i18n: noun: the tool that starts and stops queues on time
-            (Icon::Scheduler, "Scheduler", true, Cmd::Scheduler),
-            (
-                Icon::StartQueue,
-                "Start Queue",
-                // The button acts on the main queue (the others: its arrow, the menus).
-                self.queues.first().is_some_and(|q| !q.running),
-                Cmd::StartQueue(0),
-            ),
-            (
-                Icon::StopQueue,
-                "Stop Queue",
-                self.queues.first().is_some_and(|q| q.running),
-                Cmd::StopQueue(0),
-            ),
-        ];
+        let buttons = self.toolbar_buttons();
         let tb: Vec<(Icon, &str, bool)> = buttons.iter().map(|(i, l, e, _)| (*i, *l, *e)).collect();
         let tb_keys = (self.toolbar_keys && free).then_some(self.toolbar_at);
         // The preview pane's toggle at the band's end (#1368), its picture on the pane's side.
@@ -13296,6 +15724,7 @@ impl App {
             &mut self.icons,
             &tip,
         );
+        self.check_visible_missing(&ids, r.visible_rows.clone(), &ctx);
         if self.list.has_keys() {
             self.tree_keys = false;
             self.toolbar_keys = false;
@@ -13307,14 +15736,18 @@ impl App {
         if let Some(i) = r.properties {
             self.properties(ids[i]);
         }
-        // A finished download: Open or Properties (IDM's default), as the context menu sets.
+        // A finished download: Open or Properties (IDM's default), as the context menu sets; a
+        // finished torrent's Properties is its torrent window (#2800), as a running one's is.
         if let Some(i) = r.double_clicked {
             let id = ids[i];
             let complete = self
                 .items
                 .iter()
-                .any(|it| it.id == id && it.status == Status::Complete);
-            if complete && !self.settings.double_click_open {
+                .find(|it| it.id == id)
+                .and_then(|it| (it.status == Status::Complete).then_some(it.torrent.is_some()));
+            if complete == Some(true) && !self.settings.double_click_open {
+                self.open_window(id);
+            } else if complete.is_some() && !self.settings.double_click_open {
                 self.properties(id);
             } else {
                 self.open_item(id);
@@ -13397,15 +15830,15 @@ impl App {
         if chosen.is_none() && self.popup.is_none() && self.open_menu.is_none() {
             let (find, next, add, clip) = ctx.input_mut(|i| {
                 (
-                    i.consume_key(egui::Modifiers::COMMAND, egui::Key::F),
+                    consume_command_key(i, egui::Key::F),
                     i.consume_key(egui::Modifiers::NONE, egui::Key::F3),
-                    i.consume_key(egui::Modifiers::COMMAND, egui::Key::N),
-                    i.consume_key(egui::Modifiers::COMMAND, egui::Key::B),
+                    consume_command_key(i, egui::Key::N),
+                    consume_command_key(i, egui::Key::B),
                 )
             });
             // Ctrl+M as IDM; F2 as renaming in Explorer.
             if ctx.input_mut(|i| {
-                i.consume_key(egui::Modifiers::COMMAND, egui::Key::M)
+                consume_command_key(i, egui::Key::M)
                     || i.consume_key(egui::Modifiers::NONE, egui::Key::F2)
             }) {
                 chosen = Some((Cmd::MoveRename, None));
@@ -13509,7 +15942,9 @@ impl App {
             ctx,
         )
         .with_one_folder(self.settings.one_folder);
-        fi.remember = self.settings.change_folder_on_last;
+        // A folder the command line gave (`/p`, #2633) doesn't become the category's unless
+        // ticked: it is a script's choice, not the user's.
+        fi.remember = self.settings.change_folder_on_last && !fi.folder_given();
         fi.folders = self.settings.folder_history.clone();
         fi.nth = dialogs::Nth::free(self.file_infos.iter().map(|f| f.nth));
         if fi.nth != dialogs::Nth::FIRST {
@@ -13652,8 +16087,23 @@ impl App {
     /// Options → Downloads → "If a duplicate download link is added": true when adding `url`
     /// goes on now. 0 asks (`pending` waits), 1 adds it with a numbered name, 2 replaces the
     /// download already there, 3 opens that one (finished) or resumes it.
-    fn duplicate_gate(&mut self, url: &url::Url, pending: impl FnOnce() -> Pending) -> bool {
-        match self.duplicate_of(|i| i.url == *url, false) {
+    fn duplicate_gate(
+        &mut self,
+        url: &url::Url,
+        name: Option<&str>,
+        pending: impl FnOnce() -> Pending,
+    ) -> bool {
+        let same = |i: &Item| {
+            i.url == *url
+                && match (name, i.browser_file_name.as_deref()) {
+                    (Some(new), Some(old)) => new == old,
+                    // A list saved before #2244 has only the local name. A positively identified
+                    // browser download with a different name should not overwrite that older file.
+                    (Some(new), None) if i.direct && i.page.is_some() => new == i.file_name,
+                    _ => true,
+                }
+        };
+        match self.duplicate_of(same, false) {
             DupStep::Add | DupStep::Replace(..) => true,
             DupStep::Existing(_) => false,
             DupStep::Ask(dup) => {
@@ -13751,7 +16201,7 @@ impl App {
         match pending {
             Pending::Command(cmd) => self.handle_command(*cmd, ctx),
             Pending::Url(new) => {
-                if self.duplicate_gate(&new.url, || {
+                if self.duplicate_gate(&new.url, None, || {
                     Pending::Url(dialogs::NewUrl {
                         url: new.url.clone(),
                         login: new.login.clone(),
@@ -13988,7 +16438,19 @@ impl App {
             let v = i.viewport();
             (v.outer_rect, v.inner_rect, v.maximized, v.minimized)
         });
-        if minimized == Some(true) {
+        // Minimized or in the notification area, the window's state isn't the layout: X11's
+        // window manager forgets a withdrawn window was maximized (#2418). Nor while it waits
+        // to be maximized again (`unix::remaximize_main_window`), nor in the frame after: its
+        // reading was taken at the frame's start, and the wait may have ended since (the size
+        // the window came back at, unmaximized, was saved as its size).
+        #[cfg(target_os = "linux")]
+        let settling = {
+            let pending = crate::unix::remaximize_pending();
+            std::mem::replace(&mut self.remaximize_seen, pending) || pending
+        };
+        #[cfg(not(target_os = "linux"))]
+        let settling = false;
+        if minimized == Some(true) || self.hidden || settling {
             return;
         }
         if let Some(m) = maximized {
@@ -14001,9 +16463,22 @@ impl App {
         if self.maximized == Some(false)
             && let (Some(outer), Some(inner)) = (outer, inner)
         {
+            // Linux, X11: the frame as the window manager says it, not winit's copy (#2418).
+            #[cfg(target_os = "linux")]
+            let frame = main_frame(
+                &mut self.frame_read,
+                inner,
+                outer,
+                ctx.pixels_per_point(),
+                crate::unix::main_window_frame,
+            );
+            #[cfg(not(target_os = "linux"))]
+            let frame = None;
+            let origin = frame_origin(outer.min, inner.min, frame);
+            let s = &mut self.settings;
             let rect = [
-                (outer.min.x * zoom).round() as i32,
-                (outer.min.y * zoom).round() as i32,
+                (origin.x * zoom).round() as i32,
+                (origin.y * zoom).round() as i32,
                 (inner.width() * zoom).round() as i32,
                 (inner.height() * zoom).round() as i32,
             ];
@@ -14074,9 +16549,16 @@ impl App {
     }
 
     /// Links or files dropped (on the main window, on the drop target): one address, a magnet
-    /// link or a .torrent file goes the usual way (Download File Info, Add torrent); several
-    /// addresses, or a list file (.txt, .ef2, .htm, .csv), show in Import to tick first.
+    /// link, a .torrent file or a Windows Internet Shortcut (.url) naming one goes the usual
+    /// way (Download File Info, Add torrent); several addresses, or a list file (.txt, .ef2,
+    /// .htm, .csv), show in Import to tick first.
     fn dropped(&mut self, items: Vec<String>, ctx: &egui::Context) {
+        // A .url dragged off the desktop or out of Favorites names its address inside (#2684):
+        // go on as if that address itself had been dropped.
+        let items: Vec<String> = items
+            .into_iter()
+            .map(|s| shortcut_address(&s).unwrap_or(s))
+            .collect();
         let list_file = |s: &str| {
             let p = std::path::Path::new(s);
             p.is_file()
@@ -14192,6 +16674,39 @@ impl App {
             let ids = std::mem::take(&mut self.move_many_for);
             self.move_many_to(ids, dir);
         }
+        if let Some(to) = winui::picked(ctx, "app-save-torrent")
+            && let Some(hash) = self.save_torrent_for.take()
+            && let Err(e) = crate::torrents::export_torrent(&hash, &to)
+        {
+            tracing::warn!("save the .torrent of {hash} to {}: {e}", to.display());
+            self.notice = Some((
+                // i18n: a message's window title: saving a torrent's .torrent file failed
+                crate::i18n::mark("Save .torrent file"),
+                crate::i18n::fmt(
+                    // i18n: a message: the torrent's .torrent file could not be written where the user chose; {error} is the system's reason
+                    crate::i18n::t("The .torrent file could not be saved: {error}"),
+                    &[("error", &e.to_string())],
+                ),
+            ));
+        }
+    }
+
+    /// Right-click → Torrent → Save .torrent file as... (#2738): the system's Save dialog, named
+    /// after the torrent, in the Downloads folder; the copy is written when it is answered
+    /// (`poll_picks`).
+    fn save_torrent_file(&mut self, name: String, hash: String) {
+        let title = crate::i18n::t("Save .torrent file").to_owned();
+        let dir = self.downloads.clone();
+        self.save_torrent_for = Some(hash);
+        winui::start_pick(&self.ui_ctx, "app-save-torrent", move || {
+            // Off-screen test runs have no Save dialog to answer: that file.
+            if let Some(file) = std::env::var_os("MDM_TEST_SAVE_AS") {
+                return Some(PathBuf::from(file));
+            }
+            let file = crate::torrents::torrent_file_name(&name);
+            let picked = crate::winui::save_dialog(&title, &dir, &file).save_file()?;
+            Some(crate::winui::saved_name(&file, &picked))
+        });
     }
 
     /// View → Theme → Add a theme file, answered: the file copied into the themes folder and
@@ -14339,6 +16854,7 @@ impl App {
                 s.category_dirs.clone(),
                 s.grabber_hide_pages,
                 s.extract_delete,
+                s.grabber_size.map(|[w, h]| [w as f32, h as f32]),
             )
         });
         grabber.set_one_folder(s.one_folder);
@@ -14388,7 +16904,8 @@ impl App {
                 let Ok(url) = url::Url::parse(&d.url) else {
                     continue;
                 };
-                let category = Category::of(&name);
+                let host = crate::model::site_host(None, d.referer.as_deref(), url.as_str());
+                let category = Category::of_site(&name, host.as_deref());
                 let dir = if pk.folder.as_os_str().is_empty() {
                     self.settings.save_dir(category, &self.downloads)
                 } else {
@@ -14626,10 +17143,13 @@ impl App {
     /// ([`Item::can_redownload`]: torrents re-check their data instead; a video's file is
     /// yt-dlp's to replace, a gallery's files gallery-dl's).
     fn can_redownload(&self, id: u64) -> bool {
-        self.items
-            .iter()
-            .find(|i| i.id == id)
-            .is_some_and(Item::can_redownload)
+        // Not while it moves (`mover.rs`): the move would land on the new download's place.
+        !self.mover.is_moving(id)
+            && self
+                .items
+                .iter()
+                .find(|i| i.id == id)
+                .is_some_and(Item::can_redownload)
     }
 
     /// Download again from the start: the partial state goes; a finished file is replaced when
@@ -14667,7 +17187,9 @@ impl App {
         item.refetched = false;
         // So is what its server's checksum said of it (#2064).
         item.checksum_warning = None;
+        let dest = item.dest.clone();
         item.note(crate::i18n::t("Downloading again from the start"));
+        self.missing.invalidate(&dest);
         self.tests.forget(&[id]);
         self.dirty = true;
         self.deleter.delete(vec![doomed]);
@@ -14772,26 +17294,10 @@ impl App {
         });
     }
 
-    /// The several downloads' new folder: each that can go goes there, under its own name.
+    /// The several downloads' new folder: each that can go goes there, under its own name,
+    /// without reading `dir` on the window's thread.
     fn move_many_to(&mut self, ids: Vec<u64>, dir: PathBuf) {
-        let mut taken = std::collections::HashSet::new();
-        let mut stay = None;
-        for id in ids {
-            let Some(item) = self.items.iter().find(|i| i.id == id) else {
-                continue;
-            };
-            if let Some(why) = item.move_refused() {
-                stay = stay.or(Some(why));
-                continue;
-            }
-            if item.dest.parent() == Some(dir.as_path()) {
-                continue;
-            }
-            let target = place_in(&dir, &item.file_name, &mut taken);
-            self.start_move(id, target);
-        }
-        self.dirty = true;
-        if let Some(why) = stay {
+        if let Some(why) = self.move_into_folder(&ids, dir) {
             self.notice = Some(cant_move_notice(why));
         }
     }
@@ -14820,6 +17326,23 @@ impl App {
     /// runs (it was at most once a week). A new version's window comes to the front, as apps
     /// announce theirs. Not in off-screen test runs (their windows stay as asked).
     fn auto_update_check(&mut self, ctx: &egui::Context) {
+        // Windows 7's copy on Windows 10 or later (docs/windows-7.md): once, at the time of the
+        // check at start, the offer to switch to the regular copy, in Check for updates' window
+        // (its list and settings stay). Off-screen test runs only with their own feed, as below.
+        if crate::update::offers_switch()
+            && !self.settings.win7_switch_asked
+            && self.updates.is_none()
+            && crate::edition::UPDATE_CHECK
+            && self.started.elapsed() >= crate::help::CHECK_AFTER_START
+            && (!crate::offscreen() || std::env::var_os("MDM_UPDATE_FEED").is_some())
+        {
+            tracing::info!("Windows 7's copy on a newer Windows: offering the regular copy");
+            self.settings.win7_switch_asked = true;
+            self.dirty = true;
+            self.updates = Some(crate::help::Updates::switch(&self.rt, ctx));
+            self.raise_updates = true;
+            self.updates_auto = true;
+        }
         let now = chrono::Utc::now().timestamp();
         let first = self.update_checked_this_run.is_none()
             && self.started.elapsed() >= crate::help::CHECK_AFTER_START;
@@ -15070,8 +17593,38 @@ impl App {
                 Outcome::Closed => self.extension = None,
             }
         }
+        // What the start's check found missing (startcheck.rs), one window at a time: after the
+        // first start's questions, never on a server, and it waits during a full-screen app.
+        if !self.headless
+            && self.lang_picker.is_none()
+            && self.setup.is_none()
+            && self.settings.language_asked
+            && self.settings.helpers_asked
+            && let Some(check) = &mut self.start_check
+            && check.waiting(
+                &mut self.settings.start_checks_off,
+                &mut self.settings.moved_places,
+                &mut self.dirty,
+            )
+            && self
+                .hold
+                .lets(crate::hold::PopUp::StartCheck, Instant::now())
+            && let Some(off) = check.show(ctx)
+        {
+            tracing::info!("start check: {off}'s window turned off (Don't show this again)");
+            self.settings.start_checks_off.push(off.to_owned());
+            self.dirty = true;
+        }
+        if !self.headless {
+            self.moved_notices(ctx);
+        }
         #[cfg(windows)]
         self.software_renderer_offer(ctx);
+        if let Some(d) = &mut self.netcheck_notice
+            && !matches!(d.show(ctx), Outcome::Open)
+        {
+            self.netcheck_notice = None;
+        }
         if let Some(d) = &mut self.about
             && !matches!(d.show(ctx), Outcome::Open)
         {
@@ -15225,7 +17778,15 @@ impl App {
         }
         self.grabber_checks(ctx);
         if let Some(d) = &mut self.grabber {
-            match d.show(ctx) {
+            let outcome = d.show(ctx);
+            // The size the user gives the window (#714), for its next opening; kept as it
+            // changes (saved at most once a second), so quitting with it open keeps it too.
+            let size = d.size.map(|v| v.round() as u32);
+            if self.settings.grabber_size != Some(size) {
+                self.settings.grabber_size = Some(size);
+                self.dirty = true;
+            }
+            match outcome {
                 Outcome::Open => {}
                 Outcome::Closed => self.grabber = None,
                 Outcome::Done((start, packages)) => {
@@ -15256,9 +17817,18 @@ impl App {
         if self.extracts.needs_7zip.is_some()
             && self.hold.lets(crate::hold::PopUp::SevenZip, now)
             && let Some(d) = &mut self.extracts.needs_7zip
-            && !matches!(d.show(ctx), Outcome::Open)
         {
-            self.extracts.needs_7zip = None;
+            match d.show(ctx) {
+                Outcome::Open => {}
+                Outcome::Done(mute) => {
+                    if mute {
+                        self.settings.hide_auto_7zip_notice = true;
+                        self.dirty = true;
+                    }
+                    self.extracts.needs_7zip = None;
+                }
+                Outcome::Closed => self.extracts.needs_7zip = None,
+            }
         }
         // A damaged archive (#1661): Redownload downloads it (every volume) again.
         if self.tests.damaged.is_some()
@@ -15380,8 +17950,12 @@ impl App {
                     self.add_url = None;
                     self.open_torrent_dialog(Some(new.url.to_string()), ctx);
                 }
-                // A .torrent's address (#39): Add torrent fetches it and shows what it holds.
-                Outcome::Done(new) if crate::torrents::is_torrent_url(&new.url, None, None) => {
+                // A .torrent's address (#39): Add torrent fetches it and shows what it holds,
+                // unless Torrent settings say to save `.torrent` links as normal downloads (#1958).
+                Outcome::Done(new)
+                    if !self.settings.torrent_save_file
+                        && crate::torrents::is_torrent_url(&new.url, None, None) =>
+                {
                     self.add_url = None;
                     let parts = self.request_parts(
                         &new.url,
@@ -15423,7 +17997,7 @@ impl App {
                 Outcome::Done(new) => {
                     self.add_url = None;
                     let url = new.url.clone();
-                    if self.duplicate_gate(&url, || {
+                    if self.duplicate_gate(&url, None, || {
                         Pending::Url(dialogs::NewUrl {
                             url: new.url.clone(),
                             login: new.login.clone(),
@@ -15439,10 +18013,15 @@ impl App {
                 Outcome::Open => {}
                 Outcome::Closed => self.confirm_delete = None,
                 Outcome::Done((files, dont_show)) => {
-                    let ids = std::mem::take(&mut d.ids);
-                    self.confirm_delete = None;
-                    self.confirmed_delete(&ids, files, dont_show);
+                    self.confirmed_delete(files, dont_show);
                 }
+            }
+        }
+        if let Some(d) = &mut self.confirm_delete_missing {
+            match d.show(ctx) {
+                Outcome::Open => {}
+                Outcome::Closed => self.confirm_delete_missing = None,
+                Outcome::Done(()) => self.confirmed_delete_missing(ctx),
             }
         }
         if let Some(d) = &mut self.columns_dialog {
@@ -15468,13 +18047,20 @@ impl App {
         {
             self.limit_notice = None;
         }
-        if let Some(t) = &mut self.turn_off {
-            match t.show(ctx) {
-                Outcome::Open => {}
-                Outcome::Closed => self.turn_off = None,
-                Outcome::Done(()) => {
-                    t.execute();
-                    self.turn_off = None;
+        if self.turn_off.is_some() {
+            let busy = self.busy_downloads();
+            if let Some(t) = &mut self.turn_off {
+                match t.show(ctx, busy) {
+                    Outcome::Open => {}
+                    Outcome::Closed => {
+                        tracing::info!("when done: cancelled");
+                        self.turn_off = None;
+                    }
+                    Outcome::Done(()) => {
+                        let w = t.when_done();
+                        self.turn_off = None;
+                        self.when_done_now(w, ctx);
+                    }
                 }
             }
         }
@@ -15519,7 +18105,7 @@ impl App {
         for id in files_requested {
             if let Some(item) = self.items.iter().find(|i| i.id == id) {
                 self.torrent_files =
-                    crate::torrentfiles::TorrentFiles::new(item, &self.torrent_host);
+                    crate::torrentfiles::TorrentFiles::new(item, &self.torrent_host, &self.rt, ctx);
             }
         }
         let mut hashes = Vec::new();
@@ -15546,6 +18132,65 @@ impl App {
                 item.checksum = Some(h);
                 self.dirty = true;
             }
+        }
+        let mut refresh_pages = Vec::new();
+        let mut refresh_clipboard = Vec::new();
+        let mut refresh_cancelled = Vec::new();
+        let mut refresh_props = Vec::new();
+        let mut refresh_verified = Vec::new();
+        let items = &self.items;
+        self.refresh_addrs.retain_mut(|dlg| {
+            let Some(item) = items.iter().find(|i| i.id == dlg.id) else {
+                dlg.mark_gone();
+                return false;
+            };
+            if item.live.is_some() || item.status == Status::Complete || !item.waits_for_address {
+                dlg.mark_gone();
+                return false;
+            }
+            match dlg.show(ctx) {
+                crate::refreshdlg::Action::Open => {
+                    if let Some(page) = dlg.take_open_page() {
+                        refresh_pages.push(page);
+                    }
+                    if let Some(url) = dlg.take_clipboard_url() {
+                        refresh_clipboard.push((dlg.id, url));
+                    }
+                    true
+                }
+                crate::refreshdlg::Action::Cancelled => {
+                    refresh_cancelled.push(dlg.id);
+                    false
+                }
+                crate::refreshdlg::Action::Properties => {
+                    refresh_props.push(dlg.id);
+                    false
+                }
+                crate::refreshdlg::Action::Apply(verified) => {
+                    refresh_verified.push(verified);
+                    false
+                }
+            }
+        });
+        for page in refresh_pages {
+            crate::launch::open_page(&page);
+        }
+        for (id, url) in refresh_clipboard {
+            self.start_refresh_check(id, url, crate::refreshdlg::Source::Clipboard, ctx);
+        }
+        for id in refresh_cancelled {
+            if let Some(item) = self.item(id)
+                && item.waits_for_address
+            {
+                item.waits_for_address = false;
+                self.dirty = true;
+            }
+        }
+        for id in refresh_props {
+            self.properties(id);
+        }
+        for v in refresh_verified {
+            self.apply_fresh_address(v.id, v.url, v.kept.map(|k| *k), v.source);
         }
         if let Some(f) = &mut self.find {
             match f.show(ctx) {
@@ -15616,13 +18261,27 @@ impl App {
                 #[cfg(unix)]
                 crate::unix::set_torrent_handlers(true);
             }
-            if self.settings.torrent_keep_sharing {
-                self.torrent_host.set_sharing(
-                    &self.rt,
-                    self.session_hashes(),
-                    self.complete_torrents(),
-                    true,
-                );
+            // The finished torrents are shared once the connection is known not to be metered
+            // (`share_tick`, #2577). Sharing on but never asked (a list from before #2577 that
+            // had it on, or "Keep sharing?" closed unanswered): asked now.
+            if self.settings.shares_finished() {
+                self.share_pending = true;
+            } else if self.settings.torrent_keep_sharing && !self.settings.torrent_share_asked {
+                let ids: Vec<u64> = self.complete_torrents().iter().map(|j| j.id).collect();
+                self.ask_share(ids);
+            }
+        }
+        // "Keep sharing?" (#2577): a torrent finished, never asked.
+        if let Some(ask) = &self.share_ask {
+            let mut choice = self.share_choice(ask, phone::active(ctx));
+            let out = choice.show(ctx);
+            if let Some(ask) = &mut self.share_ask {
+                ask.seen = choice.seen;
+            }
+            match out {
+                Outcome::Open => {}
+                Outcome::Done(yes) => self.share_answered(Some(yes)),
+                Outcome::Closed => self.share_answered(None),
             }
         }
         if let Some(t) = &mut self.torrent_settings {
@@ -15673,6 +18332,17 @@ impl App {
                             url,
                         });
                     self.open_torrent_dialog_with(Some(link), remote, ctx);
+                }
+            }
+        }
+        if let Some(d) = &mut self.share_limits {
+            match d.show(ctx) {
+                Outcome::Open => {}
+                Outcome::Closed => self.share_limits = None,
+                Outcome::Done(share) => {
+                    let id = d.id;
+                    self.share_limits = None;
+                    self.set_share_limits(id, share);
                 }
             }
         }
@@ -15737,6 +18407,18 @@ impl App {
                     true
                 }
             };
+            // In the list already: Add trackers gives it the new ones (#2738).
+            let give = self.torrent_dlg.as_mut().and_then(|t| t.take_trackers());
+            if let Some((hash, list)) = give
+                && let Some(id) = self
+                    .items
+                    .iter()
+                    .find(|i| i.torrent.as_ref().is_some_and(|s| s.hash == hash))
+                    .map(|i| i.id)
+            {
+                tracing::info!("add torrent: {} new trackers for {hash}", list.len());
+                self.torrent_act(id, crate::torrents::Act::AddTrackers(list));
+            }
             if closed {
                 self.torrent_dlg = None;
                 self.torrent_closed = true;
@@ -15849,7 +18531,13 @@ impl App {
                 Outcome::Done(new) => {
                     let new = Settings::merge_changes(&self.settings, &d.from, &new);
                     self.options = None;
+                    let before = self.settings.clone();
                     self.apply_options(new);
+                    // Imported settings (#1891) may change the look, which View sets elsewhere,
+                    // and the speed limiter's or the torrents' sharing, which their own dialogs
+                    // set: what runs follows, as after the phone's pages.
+                    self.follow_look(&before, ctx);
+                    self.follow_running(&before);
                 }
             }
         }
@@ -16075,7 +18763,22 @@ impl App {
         for p in &mut self.progress {
             p.phone_covered = covered.contains(&p.id);
             p.limit = limits.get(&p.id).copied();
-            p.keep_sharing = self.settings.torrent_keep_sharing;
+            if let Some(it) = self
+                .items
+                .iter()
+                .find(|i| i.id == p.id && i.torrent.is_some())
+            {
+                p.sharing = crate::torrents::sharing_row(
+                    it.sharing,
+                    it.status == Status::Complete,
+                    self.settings.shares_finished(),
+                    self.settings.torrent_share_asked,
+                    it.torrent
+                        .as_ref()
+                        .and_then(|t| t.share)
+                        .map_or(self.settings.sharing_limits().ratio, |s| s.limits().ratio),
+                );
+            }
             if p.host.is_none() {
                 p.host = Some(self.torrent_host.clone());
             }
@@ -16255,6 +18958,28 @@ impl App {
     }
 }
 
+/// What a change of a torrent's files does to it (`App::choose_files`, #39, #2800).
+#[derive(Debug, PartialEq, Eq)]
+struct FilesChange {
+    /// The session holds it paused: nothing downloads out of sight.
+    pause: bool,
+    /// A finished one given more files: not finished any more, paused (Resume downloads them).
+    reopens: bool,
+}
+
+/// One rule for every torrent not running in the list (`live`: it has a run): given files
+/// (`gains`), it is held paused, a finished one too (it leaves Complete), and Resume fetches them;
+/// only files taken away, it stays as it was: a finished one shared now (`shared`) goes on
+/// sharing, any other stays out of the transfers (before #2800 one the session didn't hold was
+/// added to it unpaused, which shared a finished torrent whose sharing had stopped). A running
+/// one takes the change in its run.
+fn files_change(live: bool, complete: bool, shared: bool, gains: bool) -> FilesChange {
+    FilesChange {
+        pause: !live && (gains || !shared),
+        reopens: !live && complete && gains,
+    }
+}
+
 /// The wall clock, in unix seconds (a snooze's end, #741).
 fn unix_now() -> i64 {
     chrono::Utc::now().timestamp()
@@ -16323,8 +19048,15 @@ fn alt_alone_released(events: &[egui::Event], down: &mut bool, alone: &mut bool)
                 *alone = false;
             }
             egui::Event::WindowFocused(false) => {
+                // Alt+Tab away: Windows lets go of Alt for the window as it loses the focus
+                // (winit's ModifiersChanged comes just before Focused(false)), with no other key
+                // seen (the system keeps the Tab). When the press, that release and the focus
+                // loss come in one pass (a slow frame: llvmpipe, Windows 7), the release isn't
+                // Alt alone: it opened the first menu in a window without the focus, and the menu
+                // stayed over the other program (#2658).
                 *down = false;
                 *alone = false;
+                released = false;
             }
             _ => {}
         }
@@ -16361,6 +19093,12 @@ impl eframe::App for App {
         // The windows asked to the front that show now (dialogs::focus).
         #[cfg(windows)]
         crate::dialogs::focus_pending(ctx);
+        // A window lifted over another app that closed: that app gets the keyboard back
+        // (macOS). Here, not in `ui`, which doesn't run while the main window is minimized.
+        #[cfg(target_os = "macos")]
+        if !crate::offscreen() {
+            crate::unix::macos_step_back_if_lifted();
+        }
         crate::renderer::own_work_end();
     }
 
@@ -16375,6 +19113,9 @@ impl App {
         // The freeze watchdog times this as it times `ui` (crash.rs): a command or the clock
         // that hangs is reported too, minimized or not (#202).
         crate::crash::logic_begin();
+        // Windows' "Animation effects" followed (#2188).
+        #[cfg(windows)]
+        crate::theme::follow_motion(ctx);
         // A menu open while the main window hides (to the tray) or minimizes would stay on the
         // screen: its windows are the app's, not the window's (chrome::popup), and no pass
         // draws or closes them once the window is hidden. Closed here, as Windows' menus close
@@ -16391,8 +19132,15 @@ impl App {
         // nobody (#1126, #1481).
         let windows = ctx.input(|i| i.raw.viewports.len());
         let minimized = !self.hidden && windows <= 1 && main_minimized(ctx);
-        crate::crash::hidden(crate::crash::out_of_sight(self.hidden, minimized, windows));
+        let away = crate::crash::out_of_sight(self.hidden, minimized, windows);
+        crate::crash::hidden(away);
         crate::crash::armed();
+        if self.start_check.is_none() {
+            self.start_check = Some(crate::startcheck::StartCheck::start(
+                ctx,
+                self.settings.moved_places.clone(),
+            ));
+        }
         crate::crash::step(crate::crash::Step::Commands);
         let mut handled = false;
         // A command that may open a window (not a question answered at once).
@@ -16467,10 +19215,22 @@ impl App {
         self.limit_restart_tick();
         self.debrid_tick();
         crate::crash::step(crate::crash::Step::Downloads);
+        // What the last copy ran when its graphics device was lost goes on (#2278).
+        self.resume_pending();
+        // What runs now, for a copy that ends to start again (renderer.rs `start_again`): the
+        // downloads aren't the window's, and go on in the next copy.
+        crate::interrupted::share_running(
+            self.items
+                .iter()
+                .filter(|i| i.status == Status::Downloading)
+                .map(|i| i.id),
+        );
         // What was read and looked at beside the window: resume states, videos' places.
         self.apply_state_reads();
         self.apply_video_places();
         self.apply_gone_looks(ctx);
+        self.track_window_focus(ctx);
+        self.poll_missing_scan();
         self.poll(ctx);
         crate::crash::step(crate::crash::Step::RemoteTorrents);
         self.poll_remote_torrents();
@@ -16539,6 +19299,10 @@ impl App {
             } else {
                 ctx.request_repaint_after(after);
             }
+        }
+        // Out of sight, the memory goes back to the system (#2446); a server has no windows.
+        if !self.headless {
+            self.trim_tick(away, handled);
         }
         ctx.request_repaint_after(Duration::from_secs(2));
         crate::crash::logic_end();
@@ -16707,7 +19471,7 @@ impl App {
                 .clone()
                 .unwrap_or_else(|| crate::model::browser_guess(&url, &context));
             let name = mdm_engine::naming::sanitize(&name);
-            let category = Category::of(&name);
+            let category = Category::of_download(&name, url.as_str(), &context);
             let dir = self.settings.save_dir(category, &self.downloads);
             // Numbered on as it starts if the name is taken then (#743): no disk here.
             let dest = mdm_engine::naming::guess(&dir, &name);
@@ -16806,12 +19570,22 @@ impl App {
         for item in &mut self.items {
             item.freeze_active(exit_us);
         }
+        // Android ends the app itself (the activity closed, the app swiped away, the app without
+        // a screen a queue's alarm started, opened): the queues running go on at the next start
+        // (#2515), with what was downloading.
+        #[cfg(target_os = "android")]
+        crate::interrupted::note_queues(
+            &self
+                .queues
+                .iter()
+                .filter(|q| q.running)
+                .map(|q| q.name.clone())
+                .collect::<Vec<_>>(),
+        );
         // The longest first: the downloads save while the rest is done.
         let stopping = self.stop_for_the_end();
-        // Android ends the app itself (the activity closed, the app swiped away): what was
-        // downloading goes on at the next start.
         #[cfg(target_os = "android")]
-        crate::android::note_interrupted(&stopping);
+        crate::interrupted::note(&stopping);
         // yt-dlp, gallery-dl and all they started end, and none starts any more (#1301: on
         // Linux and macOS nothing else ends them with MDM).
         mdm_tools::proc::end_all();
@@ -16820,6 +19594,15 @@ impl App {
                 d.saturating_duration_since(Instant::now()).min(cap)
             })
         };
+        // Moves under way (`mover.rs`): none begins now, the one moving may land for a moment,
+        // then none does, so the list written below says where every file is. A name picked
+        // for an unfinished download's move that hasn't begun: it stays where it is.
+        self.mover.finish(left(Duration::from_secs(2)));
+        for out in self.mover.take() {
+            if !matches!(out, crate::mover::Outcome::Chosen { .. }) {
+                self.apply_move(out);
+            }
+        }
         // Let any rename on completion under way finish and update `item.dest` before saving.
         for (id, rx) in std::mem::take(&mut self.renaming) {
             if let Ok((r, sharing_error)) = rx.recv_timeout(left(Duration::from_secs(2))) {
@@ -16893,9 +19676,23 @@ impl App {
         }
     }
 
-    /// Android: the downloads that were running when the app last ended (android.rs
-    /// `take_interrupted`) start again (a start reads its own resume state, as Resume's does).
-    #[cfg(target_os = "android")]
+    /// The downloads the last copy ran as it started this one again (lib.rs, after a lost
+    /// graphics device: `crate::interrupted`), to resume at the first tick.
+    pub fn resume_at_start(&mut self, ids: Vec<u64>) {
+        self.interrupted = ids;
+    }
+
+    /// [`App::resume_at_start`]'s downloads start again, once.
+    fn resume_pending(&mut self) {
+        if !self.interrupted.is_empty() {
+            let ids = std::mem::take(&mut self.interrupted);
+            self.resume_interrupted(&ids);
+        }
+    }
+
+    /// The downloads that were running when MDM last ended without stopping them
+    /// (`crate::interrupted`: Android's ends, a lost graphics device's start again) start again
+    /// (a start reads its own resume state, as Resume's does).
     pub(crate) fn resume_interrupted(&mut self, ids: &[u64]) {
         let mut over = Vec::new();
         for &id in ids {
@@ -16905,7 +19702,9 @@ impl App {
                     over.push(crate::i18n::isolate(&it.file_name));
                 }
                 tracing::info!("download {id}: running when the app last ended, resumed");
-                self.start(id, true);
+                // As it ran: a desktop's progress windows aren't opened again (a start nobody
+                // asked for); the phone's start shows nothing more.
+                self.start(id, cfg!(target_os = "android"));
             }
         }
         if let Some(first) = over.first() {
@@ -16972,6 +19771,14 @@ fn ended(state: &mdm_engine::download::State) -> bool {
     matches!(state, State::Done | State::Failed | State::Cancelled)
 }
 
+/// "Keep sharing?" open (#2577, `App::share_choice`): the finished torrents it is about, by
+/// item id, each waiting not shared.
+pub(crate) struct ShareAsk {
+    pub ids: Vec<u64>,
+    /// Clicked once: no longer above other programs' windows (`dialogs::Choice::seen`).
+    pub seen: bool,
+}
+
 /// The event log's line when a seeding limit stops a torrent's sharing.
 fn sharing_stopped_note(why: crate::torrents::Reached) -> String {
     match why {
@@ -16983,6 +19790,11 @@ fn sharing_stopped_note(why: crate::torrents::Reached) -> String {
         crate::torrents::Reached::Time(s) => crate::i18n::fmt(
             // i18n: event log entry, past tense: a finished torrent stopped being shared to others after the time set in Torrent settings; {time} = e.g. 1 hour(s) 15 min
             crate::i18n::t("Sharing stopped after sharing for {time}"),
+            &[("time", &model::time(s as f64))],
+        ),
+        crate::torrents::Reached::Idle(s) => crate::i18n::fmt(
+            // i18n: event log entry, past tense: a finished torrent stopped being shared after sending nothing to anyone for the time set in its Share limits; {time} = e.g. 30 min
+            crate::i18n::t("Sharing stopped after sending nothing for {time}"),
             &[("time", &model::time(s as f64))],
         ),
     }
@@ -17017,11 +19829,75 @@ fn share(cap: u64, other: f64) -> u64 {
     rest.max(half).max(1024)
 }
 
+/// `a` and `b` are of the same site (`freshlink::site`): a download's sign-in, cookies and own
+/// headers go to its own site only.
+fn same_site(a: &url::Url, b: &url::Url) -> bool {
+    let site = crate::freshlink::site(a);
+    site.is_some() && site == crate::freshlink::site(b)
+}
+
+/// A copied `url` may well be waiting download `item`'s new link (Refresh download address,
+/// #1744): from the download's site or its page's, or under its file name.
+fn maybe_same_file(item: &Item, url: &url::Url) -> bool {
+    let page = item.web_page().and_then(|p| url::Url::parse(p).ok());
+    same_site(url, &item.url)
+        || page.is_some_and(|p| same_site(url, &p))
+        || mdm_engine::naming::file_name(None, url) == item.file_name
+}
+
+#[cfg(test)]
+mod refresh_link_tests {
+    use super::*;
+
+    fn url(s: &str) -> url::Url {
+        url::Url::parse(s).unwrap()
+    }
+
+    /// A download's sign-in goes to its own site only; a copied link is caught by itself only
+    /// when it may well be the same file.
+    #[test]
+    fn a_copied_link_is_caught_only_when_it_may_be_the_same_file() {
+        let mut item = Item::new(
+            1,
+            url("https://s1.files.example/dl/pack.zip?sig=old"),
+            PathBuf::from("pack.zip"),
+            Category::Compressed,
+        );
+        item.page = Some("https://www.example.org/get/pack".into());
+        assert!(same_site(
+            &url("https://s9.files.example/x"),
+            &url("https://files.example/y")
+        ));
+        assert!(!same_site(
+            &url("https://files.example.evil.test/x"),
+            &url("https://files.example/y")
+        ));
+        // Same site as the download, as its page, or its name.
+        assert!(maybe_same_file(
+            &item,
+            &url("https://s2.files.example/dl/x?sig=new")
+        ));
+        assert!(maybe_same_file(
+            &item,
+            &url("https://cdn.example.org/a/b?t=1")
+        ));
+        assert!(maybe_same_file(
+            &item,
+            &url("https://cdn.other.test/pack.zip")
+        ));
+        // Anything else copied meanwhile is left alone.
+        assert!(!maybe_same_file(
+            &item,
+            &url("https://news.other.test/story.html")
+        ));
+    }
+}
+
 /// The address a newly copied text is, for the clipboard watch: the text itself, or the address
 /// wrapped in a `thunder://`, `flashget://` or `qqdl://` link (#1782), so the download is
 /// offered, and stored, under the address it really comes from. `None`: not an address, or a
 /// wrapped link without an address MDM downloads inside.
-fn copied_address(text: String) -> Option<(String, url::Url)> {
+pub(crate) fn copied_address(text: String) -> Option<(String, url::Url)> {
     let text = match crate::transfer::unwrapped(&text) {
         crate::transfer::Wrapped::No => text,
         crate::transfer::Wrapped::Address(inner) => inner,
@@ -17309,6 +20185,7 @@ mod same_name_tests {
         video.video = Some(crate::model::VideoSpec {
             selector: "b".into(),
             subs: Default::default(),
+            external_subs: Vec::new(),
             parts: Vec::new(),
             named: false,
             chapter_files: Vec::new(),
@@ -17650,6 +20527,7 @@ mod duplicate_tests {
         item.video = Some(model::VideoSpec {
             selector: SELECTOR.into(),
             subs: Default::default(),
+            external_subs: Vec::new(),
             parts: Vec::new(),
             named: false,
             chapter_files: Vec::new(),
@@ -17680,6 +20558,7 @@ mod duplicate_tests {
         item.video = Some(model::VideoSpec {
             selector: SELECTOR.into(),
             subs: Default::default(),
+            external_subs: Vec::new(),
             parts: Vec::new(),
             named: false,
             chapter_files: Vec::new(),
@@ -17799,6 +20678,7 @@ mod duplicate_tests {
         item.video = Some(model::VideoSpec {
             selector: SELECTOR.into(),
             subs: Default::default(),
+            external_subs: Vec::new(),
             parts: Vec::new(),
             named: false,
             chapter_files: Vec::new(),
@@ -17877,6 +20757,7 @@ mod duplicate_tests {
         item.video = Some(model::VideoSpec {
             selector: SELECTOR.into(),
             subs: Default::default(),
+            external_subs: Vec::new(),
             parts: Vec::new(),
             named: false,
             chapter_files: Vec::new(),
@@ -18048,6 +20929,7 @@ mod duplicate_tests {
         i.video = Some(model::VideoSpec {
             selector: SELECTOR.into(),
             subs: Default::default(),
+            external_subs: Vec::new(),
             parts: Vec::new(),
             named: false,
             chapter_files: Vec::new(),
@@ -18226,6 +21108,201 @@ mod add_batch_tests {
             loaded,
             crate::Start::Shown,
         ))
+    }
+
+    /// Seed a real completed browser lookup without starting yt-dlp.
+    fn seed_video_lookup(app: &mut App) -> (String, usize, String) {
+        let ask = ipc::VideoLookup {
+            address: "https://videos.test/watch?v=1".into(),
+            title: Some("A test film".into()),
+            store_id: None,
+        };
+        let cmd = ipc::Command {
+            page_url: Some("https://videos.test/watch?v=1".into()),
+            ..Default::default()
+        };
+        let now = std::time::Instant::now();
+        let job = app.lookups.begin(&ask, &cmd, false, now).unwrap();
+        let video = mdm_tools::resolve::parse(
+            br#"{"title":"A test film","formats":[
+            {"format_id":"v720","ext":"mp4","height":720,"vcodec":"avc1","acodec":"mp4a"},
+            {"format_id":"v360","ext":"mp4","height":360,"vcodec":"avc1","acodec":"mp4a"}]}"#,
+        )
+        .unwrap();
+        let choices = mdm_tools::resolve::choices(&video, false);
+        let index = choices.iter().position(|c| c.height == Some(360)).unwrap();
+        let selector = choices[index].selector.clone();
+        *job.found.lock().unwrap() = crate::videolookup::Found::Video(video, choices);
+        let token = job.token.clone();
+        drop(job);
+        (token, index, selector)
+    }
+
+    #[test]
+    fn browser_pick_opens_native_dialog_and_preserves_token_while_busy() {
+        let mut app = app();
+        let root =
+            std::env::temp_dir().join(format!("mdm-browser-pick-{}", mdm_ipc::random_token()));
+        app.downloads = root.clone();
+        app.settings.category_dirs = vec![
+            (
+                Category::Video.key().into_owned(),
+                root.join("video").display().to_string(),
+            ),
+            (
+                Category::Music.key().into_owned(),
+                root.join("music").display().to_string(),
+            ),
+        ];
+        app.settings.show_start_dialog = true;
+        app.hidden = true;
+        let (token, choice, _) = seed_video_lookup(&mut app);
+        let before = app.items.len();
+        let ctx = egui::Context::default();
+        let pick = ipc::VideoPick {
+            token: token.clone(),
+            choice,
+            store_id: None,
+            sub_lang: None,
+            sub_auto: None,
+        };
+        let first = app.quality_menu(
+            &ipc::Command {
+                video_pick: Some(pick.clone()),
+                ..Default::default()
+            },
+            &ctx,
+        );
+        assert_eq!(first.state, ipc::api::lookup::SENT);
+        assert!(app.video_dlg.is_some());
+        assert_eq!(app.items.len(), before);
+        assert!(!root.exists());
+
+        app.handle_command(
+            ipc::Command {
+                video_page: Some("https://videos.test/watch?v=another".into()),
+                ..Default::default()
+            },
+            &ctx,
+        );
+        assert_eq!(
+            app.video_dlg.as_ref().unwrap().test_page(),
+            "https://videos.test/watch?v=another",
+            "an ordinary page button opens the page it requested"
+        );
+
+        let (retry_token, retry_choice, _) = seed_video_lookup(&mut app);
+        let second = app.quality_menu(
+            &ipc::Command {
+                video_pick: Some(ipc::VideoPick {
+                    token: retry_token.clone(),
+                    choice: retry_choice,
+                    store_id: None,
+                    sub_lang: None,
+                    sub_auto: None,
+                }),
+                ..Default::default()
+            },
+            &ctx,
+        );
+        assert_eq!(second.state, ipc::api::lookup::BUSY);
+        assert_eq!(
+            app.video_dlg.as_ref().unwrap().test_page(),
+            "https://videos.test/watch?v=another",
+            "a busy quality-menu pick leaves the dialog alone"
+        );
+        let retry = app.lookups.poll(&retry_token, std::time::Instant::now());
+        assert_eq!(retry.state, ipc::api::lookup::READY);
+        assert_eq!(app.items.len(), before);
+        assert!(!root.exists());
+    }
+
+    #[test]
+    fn a_silent_pick_skips_the_window_even_when_it_is_on() {
+        let mut app = app();
+        let root = tempfile::tempdir().unwrap();
+        app.downloads = root.path().to_path_buf();
+        app.settings.category_dirs = vec![(
+            Category::Video.key().into_owned(),
+            root.path().join("video").display().to_string(),
+        )];
+        app.settings.show_start_dialog = true;
+        app.settings.only_add_to_queue = true;
+        app.queues = vec![Queue::new("Main download queue", false)];
+        let (token, choice, _) = seed_video_lookup(&mut app);
+        let answer = app.quality_menu(
+            &ipc::Command {
+                video_pick: Some(ipc::VideoPick {
+                    token,
+                    choice,
+                    store_id: None,
+                    sub_lang: None,
+                    sub_auto: None,
+                }),
+                silent: true,
+                ..Default::default()
+            },
+            &egui::Context::default(),
+        );
+        assert_eq!(answer.state, ipc::api::lookup::QUEUED);
+        assert!(app.video_dlg.is_none(), "`/n` opens no window");
+        assert_eq!(app.items.len(), 1);
+    }
+
+    #[test]
+    fn browser_pick_without_dialog_adds_selected_quality_to_main_queue() {
+        let mut app = app();
+        let root = tempfile::tempdir().unwrap();
+        app.downloads = root.path().to_path_buf();
+        app.settings.category_dirs = vec![
+            (
+                Category::Video.key().into_owned(),
+                root.path().join("video").display().to_string(),
+            ),
+            (
+                Category::Music.key().into_owned(),
+                root.path().join("music").display().to_string(),
+            ),
+        ];
+        app.settings.show_start_dialog = false;
+        app.settings.only_add_to_queue = true;
+        app.settings.queue_panel_later = true;
+        app.queues = vec![Queue::new("Main download queue", false)];
+
+        let (token, choice, selector) = seed_video_lookup(&mut app);
+        let answer = app.quality_menu(
+            &ipc::Command {
+                video_pick: Some(ipc::VideoPick {
+                    token,
+                    choice,
+                    store_id: None,
+                    sub_lang: None,
+                    sub_auto: None,
+                }),
+                ..Default::default()
+            },
+            &egui::Context::default(),
+        );
+
+        assert_eq!(answer.state, ipc::api::lookup::QUEUED);
+        assert!(
+            app.video_dlg.is_none(),
+            "the silent browser pick opens no dialog"
+        );
+        assert_eq!(app.items.len(), 1);
+        let item = &app.items[0];
+        assert_eq!(item.status, Status::Queued);
+        assert_eq!(item.category, Category::Video);
+        assert_eq!(
+            item.video.as_ref().map(|video| video.selector.as_str()),
+            Some(selector.as_str()),
+            "the selected 360p format must be kept"
+        );
+        assert_eq!(app.queues[0].items, [item.id]);
+        assert!(
+            app.queue_pick.is_none(),
+            "the browser pick asks no queue panel"
+        );
     }
 
     fn added(folder: Option<&std::path::Path>) -> crate::batch::Added {
@@ -18424,13 +21501,13 @@ mod add_checksum_tests {
 
 #[cfg(test)]
 mod trim_tests {
-    use super::next_trim;
-    use std::time::Duration;
+    use super::{Trim, next_trim};
+    use std::time::{Duration, Instant};
 
-    /// The tray gives memory back 2 s after hiding, 2 minutes after hiding, then every
-    /// 10 minutes (#72).
+    /// Out of sight, memory goes back 5 s after the windows went, 2 minutes after, then every
+    /// 10 minutes (#72, #2446).
     #[test]
-    fn hidden_memory_is_given_back_at_2_s_2_min_then_every_10_min() {
+    fn hidden_memory_is_given_back_at_5_s_2_min_then_every_10_min() {
         let mut at = Duration::ZERO;
         let times: Vec<u64> = (0..4)
             .map(|done| {
@@ -18438,7 +21515,165 @@ mod trim_tests {
                 at.as_secs()
             })
             .collect();
-        assert_eq!(times, [2, 120, 720, 1320]);
+        assert_eq!(times, [5, 120, 720, 1320]);
+    }
+
+    /// The seconds, ticking every second for `secs` from `t0`, at which [`Trim`] gives the
+    /// memory back; `away`, `commanded` and `running` say each second's state.
+    fn trims(
+        trim: &mut Trim,
+        t0: Instant,
+        secs: std::ops::Range<u64>,
+        away: impl Fn(u64) -> bool,
+        commanded: impl Fn(u64) -> bool,
+        running: impl Fn(u64) -> bool,
+    ) -> Vec<u64> {
+        secs.filter(|&s| {
+            trim.step(
+                t0 + Duration::from_secs(s),
+                away(s),
+                commanded(s),
+                running(s),
+            )
+        })
+        .collect()
+    }
+
+    /// #2446: never while a window shows, downloading or not; out of sight, 5 s after the
+    /// windows went and never within 5 s of a command; again 20 s after the downloads end.
+    #[test]
+    fn memory_goes_back_out_of_sight_only_and_not_after_input() {
+        let t0 = Instant::now();
+        // A window in sight, a download running or not: never.
+        let mut trim = Trim::default();
+        assert!(trims(&mut trim, t0, 0..900, |_| false, |_| false, |s| s < 300).is_empty());
+        // Minimized or in the tray at 10 s: at 15 s, then 2 minutes after it went.
+        let mut trim = Trim::default();
+        let got = trims(&mut trim, t0, 0..200, |s| s >= 10, |_| false, |_| false);
+        assert_eq!(got, [15, 130]);
+        // A command from outside at 13 s: not before 18 s.
+        let mut trim = Trim::default();
+        let got = trims(&mut trim, t0, 0..20, |s| s >= 10, |s| s == 13, |_| false);
+        assert_eq!(got, [18]);
+        // Out of sight from 0 s, downloading until 60 s: at 5 s, then 20 s after the end.
+        let mut trim = Trim::default();
+        let got = trims(&mut trim, t0, 0..100, |_| true, |_| false, |s| s < 60);
+        assert_eq!(got, [5, 80]);
+        // Back in sight at 30 s, out again at 40 s: the schedule starts again.
+        let mut trim = Trim::default();
+        let got = trims(
+            &mut trim,
+            t0,
+            0..60,
+            |s| !(30..40).contains(&s),
+            |_| false,
+            |_| false,
+        );
+        assert_eq!(got, [5, 45]);
+    }
+}
+
+#[cfg(test)]
+mod minimize_watch_tests {
+    use super::{MINIMIZED_FOR, MinimizeStep, MinimizeWatch};
+    use std::time::{Duration, Instant};
+
+    const STEP: Duration = Duration::from_millis(16);
+
+    /// A Minimize goes to the notification area once it still reads minimized a moment later,
+    /// and only once: the frames that follow leave the hidden window alone.
+    #[test]
+    fn a_minimize_hides_once_it_lasts() {
+        let mut w = MinimizeWatch::default();
+        let t = Instant::now();
+        assert_eq!(w.frame(true, false, t), MinimizeStep::Nothing);
+        assert_eq!(
+            w.frame(true, true, t + STEP),
+            MinimizeStep::Recheck(MINIMIZED_FOR)
+        );
+        assert_eq!(
+            w.frame(true, true, t + STEP + MINIMIZED_FOR),
+            MinimizeStep::Hide
+        );
+        assert_eq!(
+            w.frame(true, true, t + STEP * 2 + MINIMIZED_FOR),
+            MinimizeStep::Nothing
+        );
+    }
+
+    /// #1405: brought back from the taskbar, the first frame read minimized (stale) and the
+    /// window vanished again. A reading of minimized that is gone by the next frame hides nothing,
+    /// and a real Minimize after it still does.
+    #[test]
+    fn a_stale_minimized_after_a_restore_hides_nothing() {
+        let mut w = MinimizeWatch::default();
+        let t = Instant::now();
+        // Minimized with no frame run meanwhile: the first frame is the one after the restore.
+        assert!(matches!(w.frame(true, true, t), MinimizeStep::Recheck(_)));
+        assert_eq!(w.frame(true, false, t + STEP), MinimizeStep::Nothing);
+        assert_eq!(
+            w.frame(true, false, t + MINIMIZED_FOR * 2),
+            MinimizeStep::Nothing
+        );
+        let later = t + Duration::from_secs(5);
+        assert!(matches!(
+            w.frame(true, true, later),
+            MinimizeStep::Recheck(_)
+        ));
+        assert_eq!(
+            w.frame(true, true, later + MINIMIZED_FOR),
+            MinimizeStep::Hide
+        );
+    }
+
+    /// #1405 (AntoMay's idea): shown again from the tray, the window's first frames may still
+    /// read minimized; that is no new Minimize. Once it reads shown, the next Minimize hides it.
+    #[test]
+    fn shown_from_the_tray_is_no_new_minimize() {
+        let mut w = MinimizeWatch::default();
+        let t = Instant::now();
+        w.frame(true, true, t);
+        assert_eq!(w.frame(true, true, t + MINIMIZED_FOR), MinimizeStep::Hide);
+        // Hidden: withdrawn, it reads not minimized.
+        assert_eq!(
+            w.frame(true, false, t + Duration::from_secs(1)),
+            MinimizeStep::Nothing
+        );
+        w.shown();
+        let back = t + Duration::from_secs(2);
+        for i in 0..40 {
+            assert_eq!(w.frame(true, true, back + STEP * i), MinimizeStep::Nothing);
+        }
+        assert_eq!(
+            w.frame(true, false, back + STEP * 40),
+            MinimizeStep::Nothing
+        );
+        let again = back + Duration::from_secs(3);
+        assert!(matches!(
+            w.frame(true, true, again),
+            MinimizeStep::Recheck(_)
+        ));
+        assert_eq!(
+            w.frame(true, true, again + MINIMIZED_FOR),
+            MinimizeStep::Hide
+        );
+    }
+
+    /// Off (the option unticked, or no tray icon): a Minimize stays in the taskbar, and turning
+    /// it on while minimized hides nothing (only a change to minimized does).
+    #[test]
+    fn off_or_turned_on_while_minimized_hides_nothing() {
+        let mut w = MinimizeWatch::default();
+        let t = Instant::now();
+        assert_eq!(w.frame(false, true, t), MinimizeStep::Nothing);
+        assert_eq!(
+            w.frame(false, true, t + MINIMIZED_FOR),
+            MinimizeStep::Nothing
+        );
+        assert_eq!(
+            w.frame(true, true, t + MINIMIZED_FOR * 3),
+            MinimizeStep::Nothing
+        );
     }
 }
 
@@ -18807,6 +22042,8 @@ mod deferred_rename_guard_tests {
             in_order: false,
             ends_first: true,
             public_list: 0,
+            share: None,
+            idle_secs: 0,
         });
         assert!(
             !can_move(&item),
@@ -18865,6 +22102,8 @@ mod deferred_rename_guard_tests {
             in_order: false,
             ends_first: false,
             public_list: 0,
+            share: None,
+            idle_secs: 0,
         });
 
         let pack_dir = downloads.join("PackFolder");
@@ -18884,6 +22123,8 @@ mod deferred_rename_guard_tests {
             in_order: false,
             ends_first: false,
             public_list: 0,
+            share: None,
+            idle_secs: 0,
         });
 
         let items = vec![part1, standalone_rar, single_torrent, folder_torrent];
@@ -19085,6 +22326,11 @@ mod access_key_tests {
         }
         // The progress window's tab row and a read-only field have a menu of one item each.
         levels("text box".into(), &crate::winui::text_box_menu(), &mut out);
+        levels(
+            "read-only text".into(),
+            &crate::winui::readonly_text_menu(),
+            &mut out,
+        );
         out
     }
 
@@ -19097,7 +22343,7 @@ mod access_key_tests {
         let mut by_key: Vec<Clash> = Vec::new();
         for l in &level.labels {
             let shown = match lang {
-                Some(lang) => crate::i18n::i18n().tc(lang, level.context, l),
+                Some(lang) => crate::i18n::i18n_with(lang).tc(lang, level.context, l),
                 None => l,
             };
             let Some(key) = access_key(shown) else {
@@ -19238,6 +22484,134 @@ mod alt_key_tests {
             &mut alone
         ));
         assert!(!alt_alone_released(&[alt(false)], &mut down, &mut alone));
+        // Alt+Tab away in one pass, as Windows and winit give it: Alt down, its release as the
+        // window loses the focus, then the focus loss; the Tab never reaches the window (#2658).
+        let tab_away = [
+            alt(true),
+            key(Key::AltLeft, true),
+            alt(false),
+            Event::WindowFocused(false),
+        ];
+        assert!(!alt_alone_released(&tab_away, &mut down, &mut alone));
+        // In two passes the focus count makes the release stale ([`App::frame`]'s epoch).
+        assert!(!alt_alone_released(&[alt(true)], &mut down, &mut alone));
+        assert!(!alt_alone_released(
+            &[alt(false), Event::WindowFocused(false)],
+            &mut down,
+            &mut alone
+        ));
+    }
+}
+
+/// Consumes `key` pressed with [`egui::Modifiers::COMMAND`] alone, leaving macOS `Ctrl+Cmd+<key>`
+/// (such as `Ctrl+Cmd+F` full screen) and `Cmd+Shift` / `Cmd+Alt` unconsumed (#2735).
+fn consume_command_key(i: &mut egui::InputState, key: egui::Key) -> bool {
+    let mut consumed = false;
+    i.events.retain(|ev| {
+        let hit = matches!(
+            ev,
+            egui::Event::Key {
+                key: ev_key,
+                pressed: true,
+                modifiers,
+                ..
+            } if *ev_key == key
+                && modifiers.matches_exact(egui::Modifiers::COMMAND)
+                && !(modifiers.mac_cmd && modifiers.ctrl)
+        );
+        consumed |= hit;
+        !hit
+    });
+    consumed
+}
+
+#[cfg(test)]
+mod command_shortcut_tests {
+    use super::consume_command_key;
+    use egui::{Event, Key, Modifiers, RawInput};
+
+    fn press(modifiers: Modifiers) -> (bool, usize) {
+        let ctx = egui::Context::default();
+        let raw = RawInput {
+            events: vec![
+                Event::ModifiersChanged(modifiers),
+                Event::Key {
+                    key: Key::F,
+                    physical_key: None,
+                    pressed: true,
+                    repeat: false,
+                    modifiers,
+                },
+            ],
+            ..Default::default()
+        };
+        let mut fired = false;
+        let mut left = 0;
+        let mut out = ctx.run_ui(raw, |ui| {
+            ui.ctx().input_mut(|i| {
+                fired = consume_command_key(i, Key::F);
+                left = i
+                    .events
+                    .iter()
+                    .filter(|ev| matches!(ev, Event::Key { .. }))
+                    .count();
+            });
+        });
+        out.textures_delta.clear();
+        (fired, left)
+    }
+
+    #[test]
+    fn ctrl_cmd_f_leaves_find_unconsumed_while_cmd_f_and_ctrl_f_match() {
+        let cmd_only = Modifiers {
+            mac_cmd: true,
+            command: true,
+            ..Modifiers::NONE
+        };
+        assert_eq!(press(cmd_only), (true, 0), "Cmd+F on macOS triggers Find");
+
+        let ctrl_only = Modifiers {
+            ctrl: true,
+            command: true,
+            ..Modifiers::NONE
+        };
+        assert_eq!(
+            press(ctrl_only),
+            (true, 0),
+            "Ctrl+F on Windows/Linux triggers Find"
+        );
+
+        let ctrl_cmd = Modifiers {
+            ctrl: true,
+            mac_cmd: true,
+            command: true,
+            ..Modifiers::NONE
+        };
+        assert_eq!(
+            press(ctrl_cmd),
+            (false, 1),
+            "Ctrl+Cmd+F (macOS full screen) must not trigger or consume Find"
+        );
+
+        let cmd_shift = Modifiers {
+            shift: true,
+            ..cmd_only
+        };
+        assert_eq!(
+            press(cmd_shift),
+            (false, 1),
+            "Cmd+Shift+F must not match Cmd+F"
+        );
+
+        let cmd_alt = Modifiers {
+            alt: true,
+            ..cmd_only
+        };
+        assert_eq!(
+            press(cmd_alt),
+            (false, 1),
+            "Cmd+Option+F must not match Cmd+F"
+        );
     }
 }
 
@@ -19390,6 +22764,57 @@ mod live_save_tests {
             queue::to_start(&q, |id| member_in(&members, id), after),
             [1, 2, 3, 4]
         );
+    }
+
+    /// #2738: a downloading torrent that got no data for `queue::STALL_AFTER` doesn't hold its
+    /// queue's place, so the next download starts; one that got data lately still does.
+    #[test]
+    fn a_torrent_without_data_lets_its_queue_start_the_next_download() {
+        let address = |n: &str| url::Url::parse(&format!("http://127.0.0.1:9/{n}")).unwrap();
+        let torrent = |id: u64, hash: &str| {
+            let mut i = Item::new(
+                id,
+                address("set.torrent"),
+                PathBuf::from("set"),
+                Category::Torrents,
+            );
+            i.status = Status::Downloading;
+            i.torrent = Some(crate::torrents::TorrentSpec {
+                hash: hash.to_owned(),
+                ..serde_json::from_str(r#"{"hash":"","files":null,"folder":"set"}"#).unwrap()
+            });
+            i
+        };
+        let mut next = Item::new(
+            3,
+            address("next.bin"),
+            PathBuf::from("next.bin"),
+            Category::General,
+        );
+        next.status = Status::Queued;
+        let (stalled, busy) = ("a".repeat(40), "b".repeat(40));
+        let mut app =
+            super::start_disk_tests::app_with(vec![torrent(1, &stalled), torrent(2, &busy), next]);
+        let now = Instant::now();
+        let long_ago = now - queue::STALL_AFTER - Duration::from_secs(1);
+        app.torrent_stall.insert(stalled, (0, long_ago, true));
+        app.torrent_stall.insert(busy, (10, now, false));
+        assert_eq!(app.member_of(&app.items[0], now), Member::Stalled);
+        assert_eq!(app.member_of(&app.items[1], now), Member::Running);
+        let members = app.members(now);
+        let q = |ids: Vec<u64>| Queue {
+            items: ids,
+            running: true,
+            files_at_once: 1,
+            ..Queue::new("Main download queue", false)
+        };
+        // One at a time: the stalled torrent's place goes to the next download...
+        assert_eq!(
+            queue::to_start(&q(vec![1, 3]), |id| member_in(&members, id), now),
+            [3]
+        );
+        // ...but a torrent that gets data holds its own.
+        assert!(queue::to_start(&q(vec![2, 3]), |id| member_in(&members, id), now).is_empty());
     }
 
     /// A live stream a stop began to save, whose saving failed (its recording left as it was), is
@@ -19625,6 +23050,7 @@ mod start_disk_tests {
         video.video = Some(model::VideoSpec {
             selector: "b".into(),
             subs: Default::default(),
+            external_subs: Vec::new(),
             parts: Vec::new(),
             named: false,
             chapter_files: Vec::new(),
@@ -19741,6 +23167,7 @@ mod start_disk_tests {
         gone.video = Some(model::VideoSpec {
             selector: pick("x").selector,
             subs: Default::default(),
+            external_subs: Vec::new(),
             parts: Vec::new(),
             named: false,
             chapter_files: Vec::new(),
@@ -20007,6 +23434,41 @@ mod start_disk_tests {
             );
             app.stop(id);
         }
+    }
+
+    #[test]
+    fn browser_captures_distinguish_the_files_served_by_one_address() {
+        let folder = tempfile::tempdir().unwrap();
+        let mut app = app_with(vec![]);
+        app.settings.duplicate_action = 0;
+        let ctx = egui::Context::default();
+        let capture = |name: &str| ipc::Command {
+            url: Some(address("download").to_string()),
+            name: Some(name.to_owned()),
+            dir: Some(folder.path().to_string_lossy().into_owned()),
+            later: true,
+            silent: true,
+            browser_handoff: true,
+            page_url: Some(address("files").to_string()),
+            mime: Some("application/zip".into()),
+            ..Default::default()
+        };
+        app.handle_command(capture("first.zip"), &ctx);
+        app.handle_command(capture("second.zip"), &ctx);
+        assert!(app.duplicate.is_none());
+        assert_eq!(app.items.len(), 2);
+        let second = app.items[1].id;
+        // A new local name and a restart both leave the browser's source name intact.
+        app.items[1].file_name = "renamed.zip".into();
+        app.items[1] =
+            serde_json::from_value(serde_json::to_value(&app.items[1]).unwrap()).unwrap();
+        app.handle_command(capture("second.zip"), &ctx);
+        assert_eq!(app.duplicate.take().unwrap().0, second);
+        // A manually named download still follows the address-only rule.
+        let mut manual = capture("third.zip");
+        manual.browser_handoff = false;
+        app.handle_command(manual, &ctx);
+        assert_eq!(app.duplicate.take().unwrap().0, app.items[0].id);
     }
 
     /// Adding an address already in the list as a finished download doesn't look at its file on
@@ -20392,6 +23854,39 @@ mod start_disk_tests {
             "handing /fromhost to an already running app must not call show_window"
         );
     }
+
+    /// #1102: a download that failed at 0% (its name too long) takes the Rename typed in its
+    /// progress window as it is resumed, extension kept; one with data keeps its name for later.
+    #[test]
+    fn a_rename_of_a_download_with_nothing_yet_is_taken_as_it_starts() {
+        let dir = std::env::temp_dir().join("mdm-rename-before-start");
+        let mut failed = row(
+            1,
+            dir.join(format!("{}.zip", "x".repeat(250))),
+            Status::Error,
+        );
+        failed.error = Some("the file name is too long".into());
+        failed.rename_on_complete = Some("Short".into());
+        let mut begun = row(2, dir.join("Begun.pdf"), Status::Stopped);
+        begun.downloaded = 10;
+        begun.rename_on_complete = Some("Later".into());
+        let mut app = app_with(vec![failed, begun]);
+        app.rename_before_start(1);
+        app.rename_before_start(2);
+        let failed = app.items.iter().find(|i| i.id == 1).unwrap();
+        assert_eq!(failed.file_name, "Short.zip");
+        assert_eq!(failed.dest, dir.join("Short.zip"));
+        assert_eq!(
+            (
+                failed.rename_on_complete.as_deref(),
+                failed.error.as_deref()
+            ),
+            (None, None)
+        );
+        let begun = app.items.iter().find(|i| i.id == 2).unwrap();
+        assert_eq!(begun.file_name, "Begun.pdf");
+        assert_eq!(begun.rename_on_complete.as_deref(), Some("Later"));
+    }
 }
 
 /// Redownload of a finished download (#1698), end to end against the lab server: the new copy
@@ -20718,13 +24213,6 @@ mod fresh_address_tests {
         ))
     }
 
-    fn now_ms() -> u64 {
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
-            .as_millis() as u64
-    }
-
     pub(super) fn get(app: &App, id: u64) -> &Item {
         app.items.iter().find(|i| i.id == id).unwrap()
     }
@@ -20747,17 +24235,19 @@ mod fresh_address_tests {
     }
 
     /// A row stopped part-way with its link expired, as its last run ended: a signed link (the
-    /// lab's `expires`, 403 after it) whose download got some bytes before it expired, waiting
-    /// for a new address. Its resume state is at `dest`.
+    /// lab's `lasts_ms`, 403 once 1.5 s have passed since its first request) whose download got
+    /// some bytes before it expired, waiting for a new address. Its resume state is at `dest`.
     fn expired_row(
         rt: &tokio::runtime::Runtime,
         s: &LabServer,
         dest: &std::path::Path,
     ) -> (Item, mdm_engine::state::ResumeState) {
         let port = s.addr().port();
-        let expires = now_ms() + 1500;
+        // Timed from its first request, not from now: on a busy computer the download's first
+        // request came after a link timed from here had expired, and it never started (#1575,
+        // as #1520 for the fake yt-dlp's links).
         let old = url::Url::parse(&format!(
-            "http://127.0.0.1:{port}/gen/{SIZE}/data.bin?seed={SEED}&expires={expires}"
+            "http://127.0.0.1:{port}/gen/{SIZE}/data.bin?seed={SEED}&lasts_ms=1500&link=old"
         ))
         .unwrap();
         let faults = s.faults();
@@ -20792,9 +24282,24 @@ mod fresh_address_tests {
                 .await
                 .expect("the lab server settles")
         });
-        while now_ms() <= expires {
-            std::thread::sleep(Duration::from_millis(20));
-        }
+        // Expired: the link answers 403 (asked until it does; the test clears the log after).
+        rt.block_on(async {
+            let client = reqwest::Client::builder().no_proxy().build().unwrap();
+            let end = Instant::now() + Duration::from_secs(20);
+            loop {
+                let asked = client
+                    .get(old.clone())
+                    .header(reqwest::header::RANGE, "bytes=0-0")
+                    .send()
+                    .await
+                    .expect("the lab server answers");
+                if asked.status() == reqwest::StatusCode::FORBIDDEN {
+                    break;
+                }
+                assert!(Instant::now() < end, "the link never expired");
+                tokio::time::sleep(Duration::from_millis(50)).await;
+            }
+        });
         let saved = mdm_engine::state::ResumeState::load(&state_path(dest)).unwrap();
         let mut item = Item::new(1, old, dest.to_owned(), Category::General);
         item.size = Some(SIZE);
@@ -20926,8 +24431,8 @@ mod fresh_address_tests {
         assert_eq!(get(&app, 1).url, old);
     }
 
-    /// Refresh download address: the download waits for a new address (until it starts
-    /// again), and File Properties opens for it.
+    /// Refresh download address (#1744): the download waits for a new address and the
+    /// Refresh download address waiting window opens (not Properties).
     #[test]
     fn refresh_download_address_waits_for_one() {
         let rt = runtime();
@@ -20938,7 +24443,150 @@ mod fresh_address_tests {
         let mut app = app_with(rt, vec![item]);
         app.run(Cmd::RefreshAddress, Some(1), &egui::Context::default());
         assert!(get(&app, 1).waits_for_address);
-        assert!(app.properties.iter().any(|p| p.id == 1));
+        assert!(app.refresh_addrs.iter().any(|r| r.id == 1));
+        assert!(app.properties.is_empty());
+    }
+
+    /// #1744: when Refresh download address is open, a candidate link from the clipboard or
+    /// browser is checked (size + validators + not a web page) before replacing the address.
+    /// Wrong links are rejected without clobbering the download; a matching link updates the
+    /// address, closes the waiting window, and resumes to completion.
+    #[test]
+    fn refresh_dialog_checks_candidate_link_before_replacing() {
+        let rt = runtime();
+        let s = rt
+            .block_on(LabServer::start(Config {
+                faults: Faults::parse("rate=2M").unwrap(),
+                ..Config::default()
+            }))
+            .unwrap();
+        let port = s.addr().port();
+        let dir = tempfile::tempdir().unwrap();
+        let dest = dir.path().join("data.bin");
+        let (mut item, saved) = expired_row(rt, &s, &dest);
+        item.waits_for_address = false;
+        let old_url = item.url.clone();
+        let mut app = app_with(rt, vec![item]);
+        let ctx = egui::Context::default();
+
+        app.run(Cmd::RefreshAddress, Some(1), &ctx);
+        assert!(get(&app, 1).waits_for_address);
+        assert_eq!(app.refresh_addrs.len(), 1);
+
+        let wait_check = |app: &mut App| {
+            let end = Instant::now() + Duration::from_secs(10);
+            while app
+                .refresh_addrs
+                .first()
+                .is_some_and(crate::refreshdlg::RefreshDialog::is_checking)
+            {
+                assert!(Instant::now() < end, "refresh check timed out");
+                app.poll(&ctx);
+                std::thread::sleep(Duration::from_millis(15));
+            }
+            app.poll(&ctx);
+        };
+
+        // Same expired URL from clipboard is rejected immediately.
+        app.start_refresh_check(
+            1,
+            old_url.clone(),
+            crate::refreshdlg::Source::Clipboard,
+            &ctx,
+        );
+        assert!(!app.refresh_addrs[0].is_checking());
+        assert!(app.refresh_addrs[0].error().is_some());
+        assert_eq!(get(&app, 1).url, old_url);
+
+        // Wrong size from clipboard is rejected without modifying the item or resume state.
+        let wrong_size = url::Url::parse(&format!(
+            "http://127.0.0.1:{port}/gen/{}/data.bin?seed={SEED}",
+            SIZE / 2
+        ))
+        .unwrap();
+        app.start_refresh_check(1, wrong_size, crate::refreshdlg::Source::Clipboard, &ctx);
+        wait_check(&mut app);
+        assert_eq!(app.refresh_addrs.len(), 1);
+        assert!(app.refresh_addrs[0].error().is_some());
+        assert_eq!(get(&app, 1).url, old_url);
+        assert!(get(&app, 1).waits_for_address);
+
+        // Browser hand-off with mismatched validators is also rejected cleanly before replacing.
+        let changed = rt
+            .block_on(LabServer::start(Config {
+                faults: Faults::parse("rate=2M&etag_change_every=1").unwrap(),
+                ..Config::default()
+            }))
+            .unwrap();
+        let bad_validators = format!(
+            "http://127.0.0.1:{}/gen/{SIZE}/data.bin?seed={SEED}",
+            changed.addr().port()
+        );
+        // Point page to same site so freshlink::waiting_for matches even across ports.
+        app.item(1).unwrap().page = Some(format!("http://127.0.0.1:{port}/page"));
+        let mut cmd = browser(&bad_validators, SIZE, port);
+        cmd.page_url = Some(format!("http://127.0.0.1:{port}/page"));
+        app.handle_command(cmd, &ctx);
+        wait_check(&mut app);
+        assert_eq!(app.refresh_addrs.len(), 1);
+        assert!(app.refresh_addrs[0].error().is_some());
+        assert_eq!(get(&app, 1).url, old_url);
+        assert!(get(&app, 1).waits_for_address);
+
+        // A matching fresh URL from clipboard passes verification, closes the dialog, and completes.
+        s.clear_log();
+        let good = url::Url::parse(&format!(
+            "http://127.0.0.1:{port}/gen/{SIZE}/data.bin?seed={SEED}"
+        ))
+        .unwrap();
+        app.start_refresh_check(1, good.clone(), crate::refreshdlg::Source::Clipboard, &ctx);
+        wait_check(&mut app);
+        assert!(app.refresh_addrs.is_empty(), "dialog closes on match");
+        assert_eq!(get(&app, 1).url, good);
+        assert!(!get(&app, 1).waits_for_address);
+        // It went on: running, or done already. Most of the 2 MiB may be on disk (`expired_row`
+        // stops it at 256 KiB or later), and the rest comes on several connections at 2 MB/s
+        // each: on a busy runner it was all in by this look, a sleep and a poll after the start
+        // (macOS CI: `live` was None there, the download complete). The log below shows it went
+        // on from what was on disk.
+        let row = get(&app, 1);
+        assert!(
+            row.live.is_some() || row.status == Status::Complete,
+            "it goes on from the new address: {:?} {:?}",
+            row.status,
+            row.error
+        );
+
+        let end = Instant::now() + Duration::from_secs(30);
+        while get(&app, 1).status != Status::Complete {
+            assert!(
+                Instant::now() < end,
+                "resumed download never finished: {:?} {:?}",
+                get(&app, 1).status,
+                get(&app, 1).error
+            );
+            app.poll(&ctx);
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        let data = std::fs::read(&dest).unwrap();
+        let mut want = vec![0; SIZE as usize];
+        content::fill(SEED, 0, &mut want);
+        assert!(data == want, "content mismatch");
+        let log = rt.block_on(async {
+            tokio::time::timeout(Duration::from_secs(10), s.settled())
+                .await
+                .expect("the lab server settles");
+            s.log()
+        });
+        let overlap = Options::default().verify_overlap;
+        for e in &log {
+            let again = on_disk(e.range.as_deref(), &saved);
+            assert!(
+                again <= overlap,
+                "asked again for {again} bytes: {:?}",
+                e.range
+            );
+        }
     }
 
     /// Only the browser's own hand-off is taken for a waiting row's address: the same download
@@ -21227,9 +24875,58 @@ mod killed_tests {
         let untouched = mdm_engine::state::ResumeState::load(&state_path(&dest)).unwrap();
         assert_eq!(untouched, saved, "the first row's state is as it was");
     }
+
+    /// #2278: a copy that ended to start again after its graphics device was lost (a driver
+    /// reset) left its running download as the list saved it, stopped at the next start; the new
+    /// copy carries it on from where it was, and leaves the others as they were.
+    #[test]
+    fn downloads_running_before_a_lost_device_go_on_in_the_new_copy() {
+        let rt = runtime();
+        let (s, url) = server(rt);
+        let dir = tempfile::tempdir().unwrap();
+        let dest = dir.path().join("data.bin");
+        let saved = cut_off(rt, &s, &url, &dest);
+        let mut running = Item::new(1, url.clone(), dest.clone(), Category::General);
+        running.downloaded = saved.downloaded();
+        running.size = Some(SIZE);
+        running.status = Status::Stopped;
+        let mut stopped = Item::new(
+            2,
+            url.clone(),
+            dir.path().join("other.bin"),
+            Category::General,
+        );
+        stopped.status = Status::Stopped;
+        let mut app = app_with(rt, vec![running, stopped]);
+        s.clear_log();
+        // 1 ran in the last copy; 7 is no row of this list.
+        app.resume_at_start(vec![1, 7]);
+        app.resume_pending();
+        assert_eq!(get(&app, 1).status, Status::Downloading);
+        assert_eq!(
+            get(&app, 2).status,
+            Status::Stopped,
+            "not running before: stays"
+        );
+        finish(&mut app, 1);
+        assert_eq!(std::fs::metadata(&dest).unwrap().len(), SIZE);
+        // Carried on: of what was on disk only each part's few bytes of check are asked again.
+        settled(rt, &s);
+        let overlap = Options::default().verify_overlap;
+        for e in &s.log() {
+            assert!(
+                on_disk(e.range.as_deref(), &saved) <= overlap,
+                "{:?}",
+                e.range
+            );
+        }
+        // Once: a later tick starts nothing again.
+        app.resume_pending();
+        assert_eq!(get(&app, 2).status, Status::Stopped);
+    }
 }
 
-/// #1563: "Also delete the files from disk" is never remembered, and nothing leaves the disk
+/// #1563: finished files never inherit an earlier delete choice, and nothing leaves the disk
 /// without the question: a list from 0.5.2 that remembered the box ticked, with the question
 /// turned off, deleted finished files with every Delete All Completed.
 #[cfg(test)]
@@ -21315,7 +25012,7 @@ mod delete_tests {
     }
 
     #[test]
-    fn the_box_starts_unticked_and_a_tick_is_not_remembered() {
+    fn deleting_finished_files_does_not_change_the_unfinished_choice() {
         let dir = tempfile::tempdir().unwrap();
         let (items, files) = three(dir.path());
         let mut app = app_from_052(items, true);
@@ -21325,14 +25022,60 @@ mod delete_tests {
         assert!(!ask.files, "Delete All Completed starts unticked");
         assert_eq!((ask.ids.clone(), ask.finished), (vec![1, 2], 2));
         // Yes with the box ticked this time: those files go.
-        let chosen = app.confirm_delete.take().unwrap().ids;
-        app.confirmed_delete(&chosen, true, false);
+        app.confirmed_delete(true, false);
         assert!(app.deleter.finish(Duration::from_secs(10)));
         assert!(!files[0].exists() && !files[1].exists());
         // The next Delete starts unticked again.
         app.run(Cmd::Remove, Some(3), &ctx);
         assert!(!asked(&app).files, "the tick was not remembered");
         app.confirm_delete = None;
+        assert!(files[2].exists());
+    }
+
+    #[test]
+    fn ordinary_unfinished_deletes_remember_the_choice_only_after_yes() {
+        let dir = tempfile::tempdir().unwrap();
+        let (items, _) = three(dir.path());
+        let mut app = app_from_052(items, true);
+        app.ask_delete(vec![3], false);
+        assert!(!asked(&app).files, "the old global preference is ignored");
+        app.confirmed_delete(true, false);
+        assert!(app.settings.delete_unfinished_files);
+        // Use another stopped row, just as if the list had been opened again.
+        app.items[0].status = Status::Stopped;
+        app.ask_delete(vec![1], false);
+        assert!(asked(&app).files);
+        app.ask_delete(vec![1, 2], false);
+        assert!(
+            !asked(&app).files,
+            "a mixed selection always starts unticked"
+        );
+        app.ask_delete(vec![1], true);
+        app.confirmed_delete(false, false);
+        assert!(
+            app.settings.delete_unfinished_files,
+            "Shift+Delete is a one-off"
+        );
+        app.items[0].status = Status::Stopped;
+        app.ask_delete(vec![2], false);
+        assert!(asked(&app).files);
+        app.confirmed_delete(false, false);
+        assert!(!app.settings.delete_unfinished_files);
+    }
+
+    #[test]
+    fn a_download_that_finished_while_delete_was_open_is_asked_about_again() {
+        let dir = tempfile::tempdir().unwrap();
+        let (items, files) = three(dir.path());
+        let mut app = app_from_052(items, true);
+        app.settings.delete_unfinished_files = true;
+        app.ask_delete(vec![3], false);
+        assert!(asked(&app).files);
+        app.items[2].status = Status::Complete;
+        app.confirmed_delete(true, true);
+        assert!(!asked(&app).files);
+        assert_eq!(asked(&app).finished, 1);
+        assert!(app.settings.confirm_delete);
         assert!(files[2].exists());
     }
 
@@ -21407,6 +25150,7 @@ mod delete_tests {
         item.video = Some(crate::model::VideoSpec {
             selector: "best".into(),
             subs: Default::default(),
+            external_subs: Vec::new(),
             parts: Vec::new(),
             named: false,
             chapter_files: vec![chapter_1.clone()],
@@ -21417,13 +25161,356 @@ mod delete_tests {
         let mut app = app_from_052(vec![item], false);
         let ctx = egui::Context::default();
         app.run(Cmd::RemoveWithFiles, Some(1), &ctx);
-        let chosen = app.confirm_delete.take().unwrap().ids;
-        app.confirmed_delete(&chosen, true, false);
+        app.confirmed_delete(true, false);
         assert!(app.deleter.finish(Duration::from_secs(10)));
 
         assert!(!main_video.exists(), "main video deleted");
         assert!(!chapter_1.exists(), "chapter file deleted");
         assert!(user_file.exists(), "Song - Live.mp4 must survive deletion");
+    }
+}
+
+/// #2574: lazy missing-file detection, theme-native dimming, 3 UI entry points, and mandatory
+/// confirmation dialog for Delete Missing.
+#[cfg(test)]
+mod delete_missing_tests {
+    use super::*;
+    use std::path::Path;
+
+    fn make_item(id: u64, dest: PathBuf, status: Status, moved_away: bool) -> Item {
+        let name = dest.file_name().unwrap().to_string_lossy().into_owned();
+        let url = url::Url::parse(&format!("http://127.0.0.1:9/{name}")).unwrap();
+        let mut i = Item::new(id, url, dest, Category::General);
+        i.status = status;
+        i.moved_away = moved_away;
+        i
+    }
+
+    fn app_with_items(items: Vec<Item>, confirm_delete: bool) -> std::mem::ManuallyDrop<App> {
+        let rt = Box::leak(Box::new(
+            tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()
+                .unwrap(),
+        ));
+        let settings = Settings {
+            confirm_delete,
+            ..Default::default()
+        };
+        let loaded = store::Loaded {
+            next_id: 100,
+            items,
+            columns: None,
+            settings,
+            queues: Vec::new(),
+        };
+        let (_, commands) = std::sync::mpsc::channel();
+        std::mem::ManuallyDrop::new(App::assemble(
+            &egui::Context::default(),
+            rt.handle().clone(),
+            commands,
+            loaded,
+            crate::Start::Shown,
+        ))
+    }
+
+    fn pump_missing_scan(app: &mut App) {
+        let deadline = Instant::now() + Duration::from_secs(60);
+        while app.missing_scan.is_some() && Instant::now() < deadline {
+            app.poll_missing_scan();
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        assert!(app.missing_scan.is_none(), "missing scan finished in time");
+    }
+
+    fn wait_cached(app: &App, path: &Path) {
+        let deadline = Instant::now() + Duration::from_secs(60);
+        while app.missing.cached(path).is_none() && Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        assert!(
+            app.missing.cached(path).is_some(),
+            "background check completed for {}",
+            path.display()
+        );
+    }
+
+    #[test]
+    fn missing_rule_excludes_moved_away_and_unreachable_dirs() {
+        let dir = tempfile::tempdir().unwrap();
+        let present = dir.path().join("present.bin");
+        std::fs::write(&present, b"ok").unwrap();
+        let missing = dir.path().join("missing.bin");
+        let moved = dir.path().join("moved.bin");
+        let unplugged = dir.path().join("unplugged-drive").join("gone.bin");
+        let stopped_missing = dir.path().join("stopped.bin");
+
+        let items = vec![
+            make_item(1, present.clone(), Status::Complete, false),
+            make_item(2, missing.clone(), Status::Complete, false),
+            make_item(3, moved.clone(), Status::Complete, true),
+            make_item(4, unplugged.clone(), Status::Complete, false),
+            make_item(5, stopped_missing.clone(), Status::Stopped, false),
+        ];
+        let mut app = app_with_items(items, true);
+        let ctx = egui::Context::default();
+        let (ids, _) = app.list_rows();
+        app.check_visible_missing(&ids, 0..ids.len(), &ctx);
+
+        wait_cached(&app, &present);
+        wait_cached(&app, &missing);
+        wait_cached(&app, &unplugged);
+        assert_eq!(
+            app.missing.cached(&moved),
+            None,
+            "moved_away items are not scanned"
+        );
+        assert_eq!(
+            app.missing.cached(&stopped_missing),
+            None,
+            "unfinished items are not scanned"
+        );
+
+        let (_, rows) = app.list_rows();
+        assert!(!rows[0].missing, "present file not dimmed");
+        assert!(
+            rows[1].missing,
+            "missing completed file in existing dir is dimmed"
+        );
+        assert!(!rows[2].missing, "moved_away file never counts as missing");
+        assert!(
+            !rows[3].missing,
+            "missing parent dir never counts as missing"
+        );
+        assert!(!rows[4].missing, "unfinished file never counts as missing");
+    }
+
+    #[test]
+    fn focus_transition_rechecks_visible_completed_rows() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("video.mp4");
+        std::fs::write(&path, b"video").unwrap();
+        let mut app = app_with_items(
+            vec![make_item(1, path.clone(), Status::Complete, false)],
+            true,
+        );
+        let ctx = egui::Context::default();
+        let (ids, _) = app.list_rows();
+        app.check_visible_missing(&ids, 0..1, &ctx);
+        wait_cached(&app, &path);
+        assert!(!app.list_rows().1[0].missing);
+
+        // Delete the file while cached; no polling runs on its own.
+        std::fs::remove_file(&path).unwrap();
+        assert!(!app.list_rows().1[0].missing);
+
+        // Simulate window unfocused -> focused transition through App::track_window_focus.
+        let run_focus = |focused: bool, app: &mut App| {
+            let mut raw = egui::RawInput::default();
+            raw.viewports.insert(
+                egui::ViewportId::ROOT,
+                egui::ViewportInfo {
+                    focused: Some(focused),
+                    ..Default::default()
+                },
+            );
+            let mut out = ctx.run_ui(raw, |ui| {
+                app.track_window_focus(ui.ctx());
+            });
+            out.textures_delta.clear();
+        };
+        run_focus(false, &mut app);
+        assert!(!app.recheck_visible_on_focus);
+        run_focus(true, &mut app);
+        assert!(app.recheck_visible_on_focus);
+        app.check_visible_missing(&ids, 0..1, &ctx);
+        wait_cached(&app, &path);
+        assert!(
+            app.list_rows().1[0].missing,
+            "refreshed after focus transition"
+        );
+    }
+
+    #[test]
+    fn delete_missing_always_confirms_and_removes_only_missing_entries_without_touching_disk() {
+        let dir = tempfile::tempdir().unwrap();
+        let keep_file = dir.path().join("keep.bin");
+        std::fs::write(&keep_file, b"keep").unwrap();
+        let missing_a = dir.path().join("missing-a.bin");
+        let missing_b = dir.path().join("missing-b.bin");
+        let moved = dir.path().join("moved.bin");
+        let unplugged = dir.path().join("offline-nas").join("movie.mkv");
+
+        let items = vec![
+            make_item(1, missing_a.clone(), Status::Complete, false),
+            make_item(2, keep_file.clone(), Status::Complete, false),
+            make_item(3, moved.clone(), Status::Complete, true),
+            make_item(4, unplugged.clone(), Status::Complete, false),
+            make_item(5, missing_b.clone(), Status::Complete, false),
+            make_item(6, dir.path().join("stopped.bin"), Status::Stopped, false),
+        ];
+        // Even with confirm_delete == false, Delete Missing MUST always confirm.
+        let mut app = app_with_items(items, false);
+        let ctx = egui::Context::default();
+        app.run(Cmd::DeleteMissing, None, &ctx);
+        pump_missing_scan(&mut app);
+
+        let ask = app
+            .confirm_delete_missing
+            .as_ref()
+            .expect("confirmation dialog always opens when confirm_delete is false");
+        assert_eq!(ask.ids, vec![1, 5]);
+        let prompt = ask.prompt();
+        assert!(prompt.contains('2'), "states exact entry count: {prompt}");
+        assert!(
+            prompt.contains("no files on disk will be deleted"),
+            "clarifies no disk deletion: {prompt}"
+        );
+        assert_eq!(app.items.len(), 6, "nothing removed before Yes");
+
+        // Confirm Yes: looks at the disk once more, then removes only ids 1 and 5 with
+        // files = false, leaving all others and disk intact.
+        app.confirmed_delete_missing(&ctx);
+        assert_eq!(
+            app.items.len(),
+            6,
+            "nothing removed before the second look answers"
+        );
+        pump_missing_scan(&mut app);
+        let remaining: Vec<u64> = app.items.iter().map(|i| i.id).collect();
+        assert_eq!(remaining, vec![2, 3, 4, 6]);
+        assert!(app.deleter.finish(Duration::from_secs(10)));
+        assert!(keep_file.exists());
+        assert_eq!(app.missing.cached(&missing_a), None, "cache cleaned");
+        assert_eq!(app.missing.cached(&missing_b), None, "cache cleaned");
+        assert!(
+            !app.settings.confirm_delete,
+            "confirm_delete setting unchanged"
+        );
+    }
+
+    #[test]
+    fn delete_missing_no_cancels_and_zero_missing_shows_notice() {
+        let dir = tempfile::tempdir().unwrap();
+        let present = dir.path().join("present.bin");
+        std::fs::write(&present, b"ok").unwrap();
+        let gone = dir.path().join("gone.bin");
+        let mut app = app_with_items(
+            vec![
+                make_item(1, present.clone(), Status::Complete, false),
+                make_item(2, gone.clone(), Status::Complete, false),
+            ],
+            true,
+        );
+        let ctx = egui::Context::default();
+        app.run(Cmd::DeleteMissing, None, &ctx);
+        pump_missing_scan(&mut app);
+        assert!(app.confirm_delete_missing.is_some());
+        // Cancel (No)
+        app.confirm_delete_missing = None;
+        assert_eq!(app.items.len(), 2);
+
+        // Now restore gone.bin -> 0 missing -> shows non-destructive notice.
+        std::fs::write(&gone, b"back").unwrap();
+        app.run(Cmd::DeleteMissing, None, &ctx);
+        pump_missing_scan(&mut app);
+        assert!(app.confirm_delete_missing.is_none());
+        let (_, text) = app.notice.as_ref().expect("notice shown");
+        assert_eq!(text, "No missing downloads found.");
+    }
+
+    /// Yes removes only what is still gone when it is pressed: a file put back while the
+    /// question was open keeps its entry.
+    #[test]
+    fn delete_missing_looks_again_when_yes_is_pressed() {
+        let dir = tempfile::tempdir().unwrap();
+        let back = dir.path().join("back.bin");
+        let gone = dir.path().join("gone.bin");
+        let mut app = app_with_items(
+            vec![
+                make_item(1, back.clone(), Status::Complete, false),
+                make_item(2, gone.clone(), Status::Complete, false),
+            ],
+            true,
+        );
+        let ctx = egui::Context::default();
+        app.run(Cmd::DeleteMissing, None, &ctx);
+        pump_missing_scan(&mut app);
+        assert_eq!(
+            app.confirm_delete_missing.as_ref().map(|q| q.ids.clone()),
+            Some(vec![1, 2])
+        );
+        std::fs::write(&back, b"back").unwrap();
+        app.confirmed_delete_missing(&ctx);
+        pump_missing_scan(&mut app);
+        let remaining: Vec<u64> = app.items.iter().map(|i| i.id).collect();
+        assert_eq!(remaining, vec![1], "the file put back keeps its entry");
+        assert!(back.exists());
+    }
+
+    #[test]
+    fn delete_missing_exposed_in_downloads_menu_context_menus_and_toolbar() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut app = app_with_items(
+            vec![make_item(
+                1,
+                dir.path().join("done.bin"),
+                Status::Complete,
+                false,
+            )],
+            true,
+        );
+        // 1. Downloads menu bar right after &Delete All Completed
+        let dl_menu = app.menu_entries(2);
+        let pos_dc = dl_menu
+            .iter()
+            .position(|e| matches!(e, MenuEntry::Item(_, Cmd::DeleteCompleted, true, false)))
+            .expect("Downloads menu has DeleteCompleted");
+        assert!(matches!(
+            dl_menu.get(pos_dc + 1),
+            Some(MenuEntry::Item(
+                "Delete &Missing",
+                Cmd::DeleteMissing,
+                true,
+                false
+            ))
+        ));
+
+        // 2. Context menus (item_entries & blank_entries)
+        let item_menu = app.item_entries(Some(1));
+        assert!(item_menu.iter().any(|e| matches!(
+            e,
+            MenuEntry::Item("Delete Missing", Cmd::DeleteMissing, true, false)
+        )));
+        let blank_menu = app.blank_entries();
+        assert!(blank_menu.iter().any(|e| matches!(
+            e,
+            MenuEntry::Item("Delete &Missing", Cmd::DeleteMissing, true, false)
+        )));
+
+        // 3. Toolbar immediately to the right of Delete Completed
+        let tb = app.toolbar_buttons();
+        let tb_dc = tb
+            .iter()
+            .position(|(_, _, _, cmd)| *cmd == Cmd::DeleteCompleted)
+            .expect("toolbar has DeleteCompleted");
+        assert_eq!(
+            tb.get(tb_dc + 1),
+            Some(&(
+                Icon::DeleteMissing,
+                "Delete Missing",
+                true,
+                Cmd::DeleteMissing
+            ))
+        );
+
+        // Disabled when no completed downloads exist.
+        app.items[0].status = Status::Stopped;
+        assert!(
+            app.toolbar_buttons()
+                .iter()
+                .any(|(_, _, en, cmd)| *cmd == Cmd::DeleteMissing && !*en)
+        );
     }
 }
 
@@ -21436,6 +25523,13 @@ mod move_unfinished_tests {
     use mdm_engine::naming::part_path;
     use mdm_engine::state::{ResumeState, state_path};
     use std::path::Path;
+
+    /// Held by each test whose moves save the list in [`data_dir`], or that reads it back: they
+    /// share its one `downloads.json`, so one's save never lands in another's reading of it.
+    fn saving() -> std::sync::MutexGuard<'static, ()> {
+        static SAVES: std::sync::Mutex<()> = std::sync::Mutex::new(());
+        SAVES.lock().unwrap_or_else(|e| e.into_inner())
+    }
 
     /// The tests' own data folder (the list a move saves goes there, never a real one's).
     fn data_dir() -> PathBuf {
@@ -21486,8 +25580,185 @@ mod move_unfinished_tests {
         }
     }
 
+    /// Its new name picked beside the window (`mover.rs`): its move under way.
+    fn until_chosen(app: &mut App, id: u64) {
+        let end = Instant::now() + Duration::from_secs(10);
+        while get(app, id).move_from.is_none() {
+            assert!(Instant::now() < end, "its name was never picked");
+            app.poll_moves();
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+
+    /// Every move done: names picked, files moved, part files moved, each row told.
+    fn until_all_moved(app: &mut App) {
+        let end = Instant::now() + Duration::from_secs(10);
+        loop {
+            app.poll_moves();
+            app.poll_part_moves();
+            if !app.mover.has_moves()
+                && app.moving_parts.is_empty()
+                && app.items.iter().all(|i| i.move_from.is_none())
+            {
+                return;
+            }
+            assert!(Instant::now() < end, "the moves never ended");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+
+    fn fresh(id: u64, dest: PathBuf, status: Status) -> Item {
+        let name = dest.file_name().unwrap().to_string_lossy().into_owned();
+        let url: url::Url = format!("http://127.0.0.1:9/{name}").parse().unwrap();
+        let mut i = Item::new(id, url, dest, Category::General);
+        i.status = status;
+        i
+    }
+
+    /// A mover whose every look at a folder waits for the returned guard to go (a sleeping disk).
+    fn slow_disk(app: &mut App) -> std::sync::MutexGuard<'static, ()> {
+        let gate: &'static std::sync::Mutex<()> = Box::leak(Box::default());
+        let held = gate.lock().unwrap();
+        app.mover = crate::mover::Mover::with(
+            move |_| drop(gate.lock().unwrap()),
+            crate::mover::move_file,
+            || {},
+        );
+        held
+    }
+
+    /// File Properties' Move and Move/Rename on a selection return at once when the chosen
+    /// folder is on a slow disk (#743, #1170): finished files and unfinished downloads wait where
+    /// they are (none starts, none is redownloaded or deleted) until the mover has read the
+    /// folder, an unstarted video takes the folder at once; then each takes its numbered name past
+    /// the folder's files, in the order asked, and a folder move keeps the server's say on the
+    /// name.
+    #[test]
+    fn moving_downloads_to_a_folder_never_waits_on_the_window_thread() {
+        let _saves = saving();
+        let _ = data_dir();
+        let root = tempfile::tempdir().unwrap();
+        let src: Vec<PathBuf> = (1..=5).map(|n| root.path().join(format!("s{n}"))).collect();
+        let (dst, prop_dst) = (root.path().join("dst"), root.path().join("prop"));
+        for d in src.iter().chain([&dst, &prop_dst]) {
+            std::fs::create_dir_all(d).unwrap();
+        }
+        std::fs::write(dst.join("a.bin"), b"already there").unwrap();
+        std::fs::write(prop_dst.join("p.bin"), b"already there").unwrap();
+        let (f1, f2, fp) = (
+            src[0].join("a.bin"),
+            src[1].join("a.bin"),
+            src[4].join("p.bin"),
+        );
+        std::fs::write(&f1, b"done 1").unwrap();
+        std::fs::write(&f2, b"done 2").unwrap();
+        std::fs::write(&fp, b"done p").unwrap();
+        let mut u3 = fresh(3, src[2].join("a.bin"), Status::Queued);
+        u3.name_from_url = true;
+        let mut video = fresh(6, src[3].join("v.mp4"), Status::Queued);
+        video.video = Some(model::VideoSpec {
+            selector: "b".into(),
+            ..Default::default()
+        });
+        let mut app = app_with(vec![
+            fresh(1, f1.clone(), Status::Complete),
+            fresh(2, f2.clone(), Status::Complete),
+            u3,
+            fresh(4, src[3].join("a.bin"), Status::Queued),
+            fresh(5, fp.clone(), Status::Complete),
+            video,
+        ]);
+        let held = slow_disk(&mut app);
+
+        let at = Instant::now();
+        app.move_many_to(vec![1, 2, 3, 4, 6], dst.clone());
+        app.apply_properties(crate::properties::Changes {
+            id: 5,
+            description: String::new(),
+            referer: None,
+            login: None,
+            address: None,
+            move_to: Some(prop_dst.clone()),
+            direct: None,
+            own: None,
+        });
+        assert!(
+            at.elapsed() < Duration::from_secs(5),
+            "the window doesn't wait"
+        );
+
+        // While the disk is held: nothing moved yet, nothing starts, nothing is redownloaded or
+        // taken off the list; the unstarted video already sits in `dst`, numbered at its start.
+        for (id, at) in [(1, &f1), (2, &f2), (5, &fp)] {
+            assert_eq!(&get(&app, id).dest, at);
+        }
+        assert_eq!(get(&app, 3).dest, src[2].join("a.bin"));
+        assert!((1..=6).all(|id| app.mover.is_moving(id)));
+        app.start(3, false);
+        assert!(
+            get(&app, 3).live.is_none(),
+            "it doesn't start while it moves"
+        );
+        assert!(!app.can_redownload(1));
+        assert!(app.take_off_list(2, true).is_none());
+        assert_eq!(get(&app, 6).dest, dst.join("v.mp4"));
+        assert!(get(&app, 6).number_at_start);
+
+        drop(held);
+        until_all_moved(&mut app);
+        assert_eq!(get(&app, 1).dest, dst.join("a (1).bin"));
+        assert_eq!(get(&app, 2).dest, dst.join("a (2).bin"));
+        assert_eq!(get(&app, 3).dest, dst.join("a (3).bin"));
+        assert!(
+            get(&app, 3).name_from_url,
+            "a folder move keeps the server's say"
+        );
+        assert_eq!(get(&app, 4).dest, dst.join("a (4).bin"));
+        assert_eq!(get(&app, 5).dest, prop_dst.join("p (1).bin"));
+        assert_eq!(get(&app, 6).dest, dst.join("v.mp4"));
+        assert!(
+            get(&app, 6).number_at_start,
+            "a video is numbered on again as it starts (#1232)"
+        );
+        assert_eq!(std::fs::read(dst.join("a.bin")).unwrap(), b"already there");
+        assert_eq!(std::fs::read(dst.join("a (1).bin")).unwrap(), b"done 1");
+        assert_eq!(std::fs::read(dst.join("a (2).bin")).unwrap(), b"done 2");
+        assert_eq!(
+            std::fs::read(prop_dst.join("p (1).bin")).unwrap(),
+            b"done p"
+        );
+    }
+
+    /// A finished file's move that lands after its row was taken off the list, or changed, is
+    /// applied to nothing: the file is in its new place, the rows are as they are.
+    #[test]
+    fn a_move_applies_only_to_the_row_that_was_moved() {
+        let _ = data_dir();
+        let root = tempfile::tempdir().unwrap();
+        let (src, dst) = (root.path().join("src"), root.path().join("dst"));
+        std::fs::create_dir_all(&src).unwrap();
+        let (a, b) = (src.join("a.bin"), src.join("b.bin"));
+        std::fs::write(&a, b"a").unwrap();
+        std::fs::write(&b, b"b").unwrap();
+        let mut app = app_with(vec![
+            fresh(1, a.clone(), Status::Complete),
+            fresh(2, b.clone(), Status::Complete),
+        ]);
+        let held = slow_disk(&mut app);
+        app.move_many_to(vec![1, 2], dst.clone());
+        app.items.retain(|i| i.id != 1);
+        let elsewhere = src.join("b (1).bin");
+        app.items.iter_mut().find(|i| i.id == 2).unwrap().dest = elsewhere.clone();
+        drop(held);
+        until_all_moved(&mut app);
+        assert_eq!(get(&app, 2).dest, elsewhere, "changed meanwhile: kept");
+        assert_eq!(std::fs::read(dst.join("a.bin")).unwrap(), b"a");
+        assert_eq!(std::fs::read(dst.join("b.bin")).unwrap(), b"b");
+    }
+
     #[test]
     fn a_stopped_download_moves_with_its_part_and_state_saved_first() {
+        let _saves = saving();
         let data = data_dir();
         let dir = tempfile::tempdir().unwrap();
         let old = dir.path().join("a").join("a.bin");
@@ -21497,6 +25768,11 @@ mod move_unfinished_tests {
         std::fs::write(to.join("a.bin"), b"someone's").unwrap();
         let mut app = app_with(vec![stopped(1, &old)]);
         app.start_move(1, to.join("a.bin"));
+        // Meanwhile (its new name being picked beside the window) it doesn't start.
+        assert!(app.mover.is_moving(1));
+        app.start(1, false);
+        assert!(get(&app, 1).live.is_none());
+        until_chosen(&mut app, 1);
         let new = to.join("a (1).bin");
         let row = get(&app, 1);
         assert_eq!(row.dest, new);
@@ -21543,6 +25819,7 @@ mod move_unfinished_tests {
         video.video = Some(model::VideoSpec {
             selector: "b".into(),
             subs: Default::default(),
+            external_subs: Vec::new(),
             parts: Vec::new(),
             named: false,
             chapter_files: Vec::new(),
@@ -21576,6 +25853,8 @@ mod move_unfinished_tests {
             in_order: false,
             ends_first: false,
             public_list: 0,
+            share: None,
+            idle_secs: 0,
         });
         assert!(torrent.move_refused().unwrap().starts_with("A torrent"));
         let file = stopped(3, &dir.path().join("f.bin"));
@@ -21762,6 +26041,63 @@ mod stop_and_keep_tests {
     }
 }
 
+/// Where Preview's leftovers of downloads taken off the list are kept (#1682), beside the list.
+/// None in tests: they never read or write the user's.
+fn preview_leftovers_file() -> Option<PathBuf> {
+    #[cfg(test)]
+    return None;
+    #[cfg(not(test))]
+    mdm_ipc::data_dir().map(|d| d.join("preview-leftovers.json"))
+}
+
+/// Preview's leftovers MDM closed on, to remove at this start (#1682).
+fn load_preview_leftovers() -> Vec<PathBuf> {
+    preview_leftovers_file()
+        .and_then(|f| std::fs::read(f).ok())
+        .and_then(|b| serde_json::from_slice(&b).ok())
+        .unwrap_or_default()
+}
+
+/// Keep Preview's leftovers on the disk (none: the file goes).
+fn save_preview_leftovers(list: &[PathBuf]) {
+    let Some(f) = preview_leftovers_file() else {
+        return;
+    };
+    let _ = if list.is_empty() {
+        std::fs::remove_file(&f)
+    } else {
+        serde_json::to_vec(list)
+            .map_err(std::io::Error::other)
+            .and_then(|b| std::fs::write(&f, b))
+    };
+}
+
+/// The file a download's Preview opens: the engine's own name for it once it knows it (a
+/// server-named one), else where it is to be saved.
+fn preview_file(i: &Item) -> PathBuf {
+    i.live
+        .as_ref()
+        .and_then(|l| l.dl.snapshot().file)
+        .unwrap_or_else(|| i.dest.clone())
+}
+
+/// The file Preview may open for a download that isn't a torrent: an unfinished file of this
+/// computer with data in it, a video or a sound file both by its name in the list and by the
+/// name it is saved under ([`preview_file`], which a server may have chosen), #1682.
+fn previewable_file(i: &Item) -> Option<PathBuf> {
+    if i.status == Status::Complete
+        || i.video.is_some()
+        || i.torrent.is_some()
+        || i.remote.is_some()
+        || i.downloaded == 0
+        || !Category::playable(&i.file_name)
+    {
+        return None;
+    }
+    let file = preview_file(i);
+    Category::playable(file.file_name()?.to_str()?).then_some(file)
+}
+
 #[cfg(test)]
 mod torrent_path_tests {
     /// #1292: a .torrent named by its path, told from one on the web by its form alone.
@@ -21782,6 +26118,88 @@ mod torrent_path_tests {
             "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567",
         ] {
             assert!(!super::torrent_file_path(not), "{not}");
+        }
+    }
+}
+
+#[cfg(test)]
+mod internet_shortcut_tests {
+    use super::{internet_shortcut_url, shortcut_address};
+
+    /// #2684: a .url names its address in its own section, as any INI is read.
+    #[test]
+    fn a_shortcut_names_its_address() {
+        let text = "[InternetShortcut]\r\nIDList=\r\nURL=https://dl.example.org/pack.zip\r\nIconIndex=0\r\n";
+        assert_eq!(
+            internet_shortcut_url(text).as_deref(),
+            Some("https://dl.example.org/pack.zip")
+        );
+        assert_eq!(
+            internet_shortcut_url("[INTERNETSHORTCUT]\nurl = https://dl.example.org/a\n")
+                .as_deref(),
+            Some("https://dl.example.org/a")
+        );
+        // A URL= line of another section is that section's, not the shortcut's.
+        assert_eq!(
+            internet_shortcut_url("[InternetShortcut]\nIDList=\n[Other]\nURL=https://x/\n"),
+            None
+        );
+        // Nothing to download, and text that isn't a shortcut at all.
+        assert_eq!(internet_shortcut_url("[InternetShortcut]\nURL= \n"), None);
+        assert_eq!(internet_shortcut_url("https://dl.example.org/a.zip"), None);
+    }
+
+    /// #2684: a dropped .url file is read, in the encodings Explorer writes; any other file, or
+    /// one with no address, is left as the file it is.
+    #[test]
+    fn a_dropped_shortcut_file_is_read_from_its_address() {
+        let dir = tempfile::tempdir().unwrap();
+        let shortcut = dir.path().join("Pack.URL");
+        std::fs::write(
+            &shortcut,
+            "[InternetShortcut]\r\nURL=https://dl.example.org/pack.zip\r\n",
+        )
+        .unwrap();
+        assert_eq!(
+            shortcut_address(&shortcut.to_string_lossy()).as_deref(),
+            Some("https://dl.example.org/pack.zip")
+        );
+        let mut utf16 = vec![0xff, 0xfe];
+        utf16.extend(
+            "[InternetShortcut]\nURL=https://dl.example.org/b.zip\n"
+                .encode_utf16()
+                .flat_map(u16::to_le_bytes),
+        );
+        let unicode = dir.path().join("b.url");
+        std::fs::write(&unicode, utf16).unwrap();
+        assert_eq!(
+            shortcut_address(&unicode.to_string_lossy()).as_deref(),
+            Some("https://dl.example.org/b.zip")
+        );
+        let other = dir.path().join("pack.zip");
+        std::fs::write(&other, "URL=https://dl.example.org/pack.zip\n").unwrap();
+        assert_eq!(shortcut_address(&other.to_string_lossy()), None);
+        let empty = dir.path().join("empty.url");
+        std::fs::write(&empty, "nothing here\n").unwrap();
+        assert_eq!(shortcut_address(&empty.to_string_lossy()), None);
+        assert_eq!(shortcut_address("https://example.org/a.url"), None);
+        // A magnet link is downloaded; a file:// link or a path on this computer is ignored,
+        // as other addresses MDM doesn't download are.
+        let magnet = "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567";
+        let mag = dir.path().join("mag.url");
+        std::fs::write(&mag, format!("[InternetShortcut]\nURL={magnet}\n")).unwrap();
+        assert_eq!(
+            shortcut_address(&mag.to_string_lossy()).as_deref(),
+            Some(magnet)
+        );
+        for local in [
+            "file:///C:/lists/links.txt",
+            r"C:\lists\links.txt",
+            "/tmp/a.torrent",
+        ] {
+            let f = dir.path().join("local.url");
+            std::fs::write(&f, format!("[InternetShortcut]\nURL={local}\n")).unwrap();
+            assert_eq!(shortcut_address(&f.to_string_lossy()), None, "{local}");
         }
     }
 }
@@ -22099,6 +26517,8 @@ mod duration_column_tests {
             in_order: false,
             ends_first: true,
             public_list: 0,
+            share: None,
+            idle_secs: 0,
         });
         let mut app = app_with(rt, vec![item]);
         let ctx = egui::Context::default();
@@ -22112,5 +26532,934 @@ mod duration_column_tests {
         app.stop(1);
         until(&mut app, |i| i.live.is_none());
         assert_eq!(get(&app, 1).active_ms(), Some(42_000));
+    }
+}
+
+/// #1958: Torrent settings → "Save .torrent links as a normal download" saves http/https `.torrent`
+/// links as regular downloads while leaving magnet links and local `.torrent` files in Add torrent.
+#[cfg(test)]
+mod torrent_save_file_tests {
+    use super::*;
+
+    fn runtime() -> &'static tokio::runtime::Runtime {
+        Box::leak(Box::new(
+            tokio::runtime::Builder::new_multi_thread()
+                .worker_threads(2)
+                .enable_all()
+                .build()
+                .unwrap(),
+        ))
+    }
+
+    /// An app whose Downloads folder is `dir` (kept by the caller, removed when it ends).
+    fn test_app(
+        rt: &tokio::runtime::Runtime,
+        settings: Settings,
+        dir: &tempfile::TempDir,
+    ) -> std::mem::ManuallyDrop<App> {
+        let downloads = dir.path().to_path_buf();
+        let loaded = store::Loaded {
+            next_id: 100,
+            items: Vec::new(),
+            columns: None,
+            settings: Settings {
+                show_progress: false,
+                show_complete: false,
+                ..settings
+            },
+            queues: Vec::new(),
+        };
+        let (_, commands) = std::sync::mpsc::channel();
+        let mut app = std::mem::ManuallyDrop::new(App::assemble(
+            &egui::Context::default(),
+            rt.handle().clone(),
+            commands,
+            loaded,
+            crate::Start::Shown,
+        ));
+        app.downloads = downloads;
+        app
+    }
+
+    fn torrent_cmd(url: &str, later: bool) -> ipc::Command {
+        ipc::Command {
+            url: Some(url.into()),
+            name: Some("distro.torrent".into()),
+            later,
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn default_still_opens_add_torrent_for_torrent_links() {
+        let rt = runtime();
+        let ctx = egui::Context::default();
+        let dir = tempfile::tempdir().unwrap();
+        let mut app = test_app(rt, Settings::default(), &dir);
+        assert!(!app.settings.torrent_save_file);
+        app.handle_command(
+            torrent_cmd("http://127.0.0.1:9/distro.torrent", false),
+            &ctx,
+        );
+        assert!(app.torrent_dlg.is_some());
+        assert!(app.file_infos.is_empty());
+        assert!(app.items.is_empty());
+        app.torrent_dlg = None;
+    }
+
+    #[test]
+    fn save_torrent_file_uses_file_info_or_category_folder_and_duplicate_gate() {
+        let rt = runtime();
+        let ctx = egui::Context::default();
+
+        // Show start download dialog ON -> opens Download File Info, not Add torrent.
+        let dir = tempfile::tempdir().unwrap();
+        let mut app = test_app(
+            rt,
+            Settings {
+                torrent_save_file: true,
+                show_start_dialog: true,
+                ..Settings::default()
+            },
+            &dir,
+        );
+        app.handle_command(
+            torrent_cmd("http://127.0.0.1:9/distro.torrent", false),
+            &ctx,
+        );
+        assert!(app.torrent_dlg.is_none());
+        assert_eq!(app.file_infos.len(), 1);
+        assert!(app.items.is_empty());
+        app.file_infos.clear();
+
+        // Show start download dialog OFF -> goes straight to its category folder; a second copy
+        // triggers the duplicate prompt when duplicate_action asks (0).
+        let dir = tempfile::tempdir().unwrap();
+        let mut app = test_app(
+            rt,
+            Settings {
+                torrent_save_file: true,
+                show_start_dialog: false,
+                duplicate_action: 0,
+                ..Settings::default()
+            },
+            &dir,
+        );
+        app.handle_command(torrent_cmd("http://127.0.0.1:9/distro.torrent", true), &ctx);
+        assert!(app.torrent_dlg.is_none());
+        assert_eq!(app.items.len(), 1);
+        let row = &app.items[0];
+        assert!(row.torrent.is_none());
+        assert_eq!(row.category, Category::General);
+        let expected_dir = app.settings.save_dir(Category::General, &app.downloads);
+        assert_eq!(row.dest, expected_dir.join("distro.torrent"));
+
+        app.handle_command(torrent_cmd("http://127.0.0.1:9/distro.torrent", true), &ctx);
+        assert!(app.duplicate.is_some());
+        assert_eq!(app.items.len(), 1);
+    }
+
+    #[test]
+    fn save_torrent_file_keeps_magnets_and_local_torrent_files_in_add_torrent() {
+        let rt = runtime();
+        let ctx = egui::Context::default();
+        let downloads = tempfile::tempdir().unwrap();
+        let mut app = test_app(
+            rt,
+            Settings {
+                torrent_save_file: true,
+                ..Settings::default()
+            },
+            &downloads,
+        );
+
+        app.handle_command(
+            ipc::Command {
+                url: Some("magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567".into()),
+                ..Default::default()
+            },
+            &ctx,
+        );
+        assert!(app.torrent_dlg.is_some());
+        assert!(app.file_infos.is_empty());
+        app.torrent_dlg = None;
+
+        let dir = tempfile::tempdir().unwrap();
+        let local = dir.path().join("local.torrent");
+        std::fs::write(&local, b"d4:infoe").unwrap();
+        app.handle_command(
+            ipc::Command {
+                url: Some(local.display().to_string()),
+                ..Default::default()
+            },
+            &ctx,
+        );
+        assert!(app.torrent_dlg.is_some());
+        assert!(app.file_infos.is_empty());
+        app.torrent_dlg = None;
+    }
+}
+
+/// #2535: every "when done" (a download's own, a queue's) waits until no download is still
+/// running or finishing, then counts down. Nothing here turns anything off: the tests stop at
+/// the step that would act, and a test's copy only logs it anyway (`dialogs::turn_off`).
+#[cfg(test)]
+mod when_done_wait_tests {
+    use super::*;
+    use crate::dialogs::{WhenDoneCountdown, WhenDoneStep};
+    use crate::queue::{TurnOff, WhenDone};
+    use mdm_labserver::{Config, Faults, LabServer};
+
+    /// Slow CI runners: a download or an extraction gets this long, the test going on as soon
+    /// as it is done.
+    const PATIENCE: Duration = Duration::from_secs(60);
+
+    const SHUT_DOWN: WhenDone = WhenDone {
+        hang_up: false,
+        exit: false,
+        turn_off: Some(TurnOff::ShutDown),
+        force: false,
+    };
+
+    fn runtime() -> &'static tokio::runtime::Runtime {
+        Box::leak(Box::new(
+            tokio::runtime::Builder::new_multi_thread()
+                .worker_threads(2)
+                .enable_all()
+                .build()
+                .unwrap(),
+        ))
+    }
+
+    fn app_with(rt: &tokio::runtime::Runtime, items: Vec<Item>) -> std::mem::ManuallyDrop<App> {
+        let loaded = store::Loaded {
+            next_id: 100,
+            items,
+            columns: None,
+            settings: Settings {
+                // No windows: the test looks at the rows.
+                show_progress: false,
+                show_complete: false,
+                ..Settings::default()
+            },
+            queues: Vec::new(),
+        };
+        let (_, commands) = std::sync::mpsc::channel();
+        // Never dropped: an App saves its list as it goes.
+        std::mem::ManuallyDrop::new(App::assemble(
+            &egui::Context::default(),
+            rt.handle().clone(),
+            commands,
+            loaded,
+            crate::Start::Shown,
+        ))
+    }
+
+    fn server(rt: &tokio::runtime::Runtime, faults: Faults) -> LabServer {
+        rt.block_on(LabServer::start(Config {
+            faults,
+            ..Config::default()
+        }))
+        .unwrap()
+    }
+
+    /// Download `id` of the server's `size` bytes into `dir`, not started.
+    fn row(id: u64, s: &LabServer, dir: &std::path::Path, size: u64) -> Item {
+        let port = s.addr().port();
+        let url = format!("http://127.0.0.1:{port}/gen/{size}/file-{id}.bin?seed={id}");
+        let mut item = Item::new(
+            id,
+            url.parse().unwrap(),
+            dir.join(format!("file-{id}.bin")),
+            Category::General,
+        );
+        item.status = Status::Queued;
+        item
+    }
+
+    fn get(app: &App, id: u64) -> &Item {
+        app.items.iter().find(|i| i.id == id).unwrap()
+    }
+
+    /// The window's frames (its polls) until `done`, at most [`PATIENCE`].
+    fn until(app: &mut App, what: &str, done: impl Fn(&App) -> bool) {
+        let ctx = egui::Context::default();
+        let end = Instant::now() + PATIENCE;
+        while !done(app) {
+            assert!(Instant::now() < end, "never came: {what}");
+            app.poll(&ctx);
+            std::thread::sleep(Duration::from_millis(20));
+        }
+    }
+
+    /// Where the "when done" is now, as the window's frame finds it.
+    fn step(app: &mut App, now: Instant) -> WhenDoneStep {
+        let busy = app.busy_downloads();
+        app.turn_off.as_mut().expect("a when done").step(busy, now)
+    }
+
+    /// The issue: one download with "Turn off computer when done" finishes while another still
+    /// runs. The countdown doesn't start until that one is done too, and then counts the 30 s.
+    #[test]
+    fn a_downloads_turn_off_waits_for_the_one_still_running() {
+        let rt = runtime();
+        let fast = server(rt, Faults::default());
+        // The other one stops at 256 KB of its 1 MB until the test lets it go on.
+        let slow = server(
+            rt,
+            Faults {
+                stall_at: Some(256 << 10),
+                ..Faults::default()
+            },
+        );
+        let dir = tempfile::tempdir().unwrap();
+        let mut app = app_with(
+            rt,
+            vec![
+                row(1, &fast, dir.path(), 64 << 10),
+                row(2, &slow, dir.path(), 1 << 20),
+            ],
+        );
+        app.start(1, false);
+        app.start(2, false);
+        until(&mut app, "the fast one complete", |a| {
+            get(a, 1).status == Status::Complete
+        });
+        assert!(get(&app, 2).live.is_some(), "the other one still runs");
+        // Its progress window's Options on completion (`close_finished`) asks for it.
+        app.when_done(SHUT_DOWN);
+        let t0 = Instant::now();
+        assert_eq!(step(&mut app, t0), WhenDoneStep::Waiting(1));
+        assert_eq!(
+            app.turn_off
+                .as_ref()
+                .unwrap()
+                .lines(WhenDoneStep::Waiting(1))[0],
+            "Waiting for 1 download to finish."
+        );
+        // However long it takes: no countdown while it runs.
+        assert_eq!(
+            step(&mut app, t0 + Duration::from_secs(600)),
+            WhenDoneStep::Waiting(1)
+        );
+        slow.set_faults(Faults::default());
+        until(&mut app, "the slow one complete", |a| {
+            get(a, 2).status == Status::Complete
+        });
+        let t1 = Instant::now();
+        assert_eq!(
+            step(&mut app, t1),
+            WhenDoneStep::Counting(Duration::from_secs(WhenDoneCountdown::SECONDS))
+        );
+        assert_eq!(
+            step(&mut app, t1 + Duration::from_secs(29)),
+            WhenDoneStep::Counting(Duration::from_secs(1))
+        );
+        assert_eq!(
+            step(&mut app, t1 + Duration::from_secs(30)),
+            WhenDoneStep::Act
+        );
+        assert!(dir.path().join("file-2.bin").exists(), "whole and named");
+    }
+
+    /// A download that fails, or one the user stops, is done for the wait: it doesn't hold the
+    /// computer on for ever.
+    #[test]
+    fn a_failed_or_stopped_download_counts_as_done() {
+        let rt = runtime();
+        // Every request refused (404): it fails at once, for good.
+        let refusing = server(
+            rt,
+            Faults {
+                refuse: Some(404),
+                ..Faults::default()
+            },
+        );
+        let stalling = server(
+            rt,
+            Faults {
+                stall_at: Some(64 << 10),
+                ..Faults::default()
+            },
+        );
+        let dir = tempfile::tempdir().unwrap();
+        let mut app = app_with(
+            rt,
+            vec![
+                row(1, &refusing, dir.path(), 64 << 10),
+                row(2, &stalling, dir.path(), 1 << 20),
+            ],
+        );
+        app.start(1, false);
+        app.start(2, false);
+        app.when_done(SHUT_DOWN);
+        assert_eq!(step(&mut app, Instant::now()), WhenDoneStep::Waiting(2));
+        until(&mut app, "the refused one failed", |a| {
+            get(a, 1).status == Status::Error
+        });
+        assert_eq!(step(&mut app, Instant::now()), WhenDoneStep::Waiting(1));
+        until(&mut app, "the other one under way", |a| {
+            get(a, 2).downloaded > 0
+        });
+        app.stop(2);
+        until(&mut app, "the stopped one ended", |a| {
+            get(a, 2).live.is_none()
+        });
+        assert_eq!(get(&app, 2).status, Status::Stopped);
+        assert!(matches!(
+            step(&mut app, Instant::now()),
+            WhenDoneStep::Counting(_)
+        ));
+    }
+
+    /// Downloads waiting in a queue that isn't running, or added for later, never started:
+    /// they don't hold it. A queue's "when done" also waits for a download outside the queue
+    /// that is running then (it didn't before #2535).
+    #[test]
+    fn queued_downloads_dont_hold_it_and_a_queues_waits_for_the_others() {
+        let rt = runtime();
+        let s = server(
+            rt,
+            Faults {
+                stall_at: Some(64 << 10),
+                ..Faults::default()
+            },
+        );
+        let dir = tempfile::tempdir().unwrap();
+        let mut app = app_with(
+            rt,
+            vec![
+                row(1, &s, dir.path(), 1 << 20),
+                row(2, &s, dir.path(), 1 << 20),
+                row(3, &s, dir.path(), 1 << 20),
+            ],
+        );
+        app.queues[0].items = vec![1, 2];
+        assert_eq!(app.busy_downloads(), 0);
+        app.when_done(SHUT_DOWN);
+        assert!(matches!(
+            step(&mut app, Instant::now()),
+            WhenDoneStep::Counting(_)
+        ));
+        app.turn_off = None;
+        // Download 3, outside the queue, runs; the queue's own run is over.
+        app.start(3, false);
+        app.queues[0].items.clear();
+        app.queues[0].schedule.turn_off = Some(TurnOff::Hibernate);
+        app.queue_done(0);
+        assert_eq!(step(&mut app, Instant::now()), WhenDoneStep::Waiting(1));
+        app.stop(3);
+        until(&mut app, "the outside one stopped", |a| {
+            get(a, 3).live.is_none()
+        });
+        assert!(matches!(
+            step(&mut app, Instant::now()),
+            WhenDoneStep::Counting(_)
+        ));
+        assert_eq!(
+            app.turn_off.as_ref().unwrap().when_done().turn_off,
+            Some(TurnOff::Hibernate)
+        );
+    }
+
+    /// A ZIP holding one empty file, `setup.exe`, stored.
+    fn tiny_zip() -> Vec<u8> {
+        let name = b"setup.exe";
+        let le16 = |v: usize| (v as u16).to_le_bytes();
+        let le32 = |v: usize| (v as u32).to_le_bytes();
+        let common = [&le16(20)[..], &[0; 4], &[0, 0, 0x21, 0], &[0; 12]].concat();
+        let local = [
+            &b"PK\x03\x04"[..],
+            &common,
+            &le16(name.len()),
+            &le16(0),
+            name,
+        ]
+        .concat();
+        let central = [
+            &b"PK\x01\x02"[..],
+            &le16(20),
+            &common,
+            &le16(name.len()),
+            &[0; 12],
+            &le32(0),
+            name,
+        ]
+        .concat();
+        let end = [
+            &b"PK\x05\x06"[..],
+            &[0; 4],
+            &le16(1),
+            &le16(1),
+            &le32(central.len()),
+            &le32(local.len()),
+            &le16(0),
+        ]
+        .concat();
+        [local, central, end].concat()
+    }
+
+    /// A download's finishing steps hold it: its archive's extraction (Options → Archives'
+    /// "Extract when done") is part of it being done.
+    #[test]
+    fn an_extraction_after_the_download_holds_it() {
+        let rt = runtime();
+        let dir = tempfile::tempdir().unwrap();
+        let archive = dir.path().join("tools.zip");
+        std::fs::write(&archive, tiny_zip()).unwrap();
+        let mut zip = Item::new(
+            1,
+            "http://127.0.0.1:9/tools.zip".parse().unwrap(),
+            archive,
+            Category::Compressed,
+        );
+        zip.status = Status::Complete;
+        let mut app = app_with(rt, vec![zip]);
+        app.settings.extract_auto = true;
+        // As the download finishes (`poll`): its archive queued for extraction.
+        let a = &mut *app;
+        a.extracts.finished(1, &a.items, &a.settings);
+        app.when_done(SHUT_DOWN);
+        assert_eq!(step(&mut app, Instant::now()), WhenDoneStep::Waiting(1));
+        until(&mut app, "the extraction over", |a| {
+            a.extracts.busy_ids().next().is_none()
+        });
+        assert!(matches!(
+            step(&mut app, Instant::now()),
+            WhenDoneStep::Counting(_)
+        ));
+        // Beside the archive, or in a folder of its own (Options → Archives says which).
+        let out = [
+            dir.path().join("setup.exe"),
+            dir.path().join("tools").join("setup.exe"),
+        ];
+        assert!(
+            out.iter().any(|f| f.exists()),
+            "extracted: {:?}",
+            get(&app, 1).log
+        );
+    }
+
+    /// The window says how many downloads it waits for, as that changes, then counts down; a
+    /// download starting during the countdown holds it again, and it starts over after it.
+    #[test]
+    fn the_window_says_how_many_it_waits_for_then_counts_down() {
+        let mut t = WhenDoneCountdown::new(SHUT_DOWN);
+        let t0 = Instant::now();
+        let mut lines = |busy, at| {
+            let s = t.step(busy, at);
+            (s, t.lines(s))
+        };
+        let (s, [a, b]) = lines(2, t0);
+        assert_eq!(s, WhenDoneStep::Waiting(2));
+        assert_eq!(a, "Waiting for 2 downloads to finish.");
+        assert_eq!(b, "After that, the computer will shut down in 30 seconds.");
+        let (_, [a, _]) = lines(1, t0 + Duration::from_secs(5));
+        assert_eq!(a, "Waiting for 1 download to finish.");
+        let (s, [a, b]) = lines(0, t0 + Duration::from_secs(9));
+        assert_eq!(s, WhenDoneStep::Counting(Duration::from_secs(30)));
+        assert_eq!(a, "No download is running any more.");
+        assert_eq!(b, "The computer will shut down in 30 seconds.");
+        let (_, [_, b]) = lines(0, t0 + Duration::from_millis(19_500));
+        assert_eq!(
+            b, "The computer will shut down in 20 seconds.",
+            "rounded up"
+        );
+        // A queue's next download starts: waiting again; the 30 s start over after it.
+        let (s, _) = lines(1, t0 + Duration::from_secs(20));
+        assert_eq!(s, WhenDoneStep::Waiting(1));
+        let (s, _) = lines(0, t0 + Duration::from_secs(50));
+        assert_eq!(s, WhenDoneStep::Counting(Duration::from_secs(30)));
+        assert_eq!(t.step(0, t0 + Duration::from_secs(80)), WhenDoneStep::Act);
+
+        // Sleep and hibernate say so; Exit and Hang up have no countdown: they act once the wait
+        // is over.
+        let sleep = WhenDone {
+            turn_off: Some(TurnOff::Sleep),
+            ..SHUT_DOWN
+        };
+        let t = WhenDoneCountdown::new(sleep);
+        assert_eq!(
+            t.lines(WhenDoneStep::Waiting(3))[1],
+            "After that, the computer will go to sleep in 30 seconds."
+        );
+        let exit = WhenDone {
+            exit: true,
+            ..WhenDone::default()
+        };
+        let mut t = WhenDoneCountdown::new(exit);
+        let waiting = t.step(1, t0);
+        assert_eq!(
+            t.lines(waiting)[1],
+            "After that, Mister Download Manager will exit."
+        );
+        assert_eq!(t.step(0, t0), WhenDoneStep::Act);
+        let mut t = WhenDoneCountdown::new(WhenDone {
+            hang_up: true,
+            ..WhenDone::default()
+        });
+        assert_eq!(t.step(0, t0), WhenDoneStep::Act);
+        // A second one meanwhile joins the first: both actions, the first Turn off's mode.
+        let mut t = WhenDoneCountdown::new(exit);
+        t.join(sleep);
+        t.join(SHUT_DOWN);
+        let w = t.when_done();
+        assert!(w.exit && w.turn_off == Some(TurnOff::Sleep));
+        assert!(matches!(t.step(0, t0), WhenDoneStep::Counting(_)));
+    }
+
+    /// Cancel (Escape, Enter: Cancel is the default button) while it waits: nothing happens,
+    /// the window goes. Drawn as the app draws it, embedded in a test's context.
+    #[test]
+    fn cancel_while_it_waits() {
+        let ctx = egui::Context::default();
+        let pass = |t: &mut WhenDoneCountdown, key: Option<egui::Key>| {
+            let events = key
+                .map(|key| egui::Event::Key {
+                    key,
+                    physical_key: None,
+                    pressed: true,
+                    repeat: false,
+                    modifiers: egui::Modifiers::default(),
+                })
+                .into_iter()
+                .collect();
+            let input = egui::RawInput {
+                events,
+                screen_rect: Some(egui::Rect::from_min_size(
+                    Pos2::ZERO,
+                    egui::vec2(800.0, 600.0),
+                )),
+                ..Default::default()
+            };
+            let mut answer = None;
+            let mut out = ctx.run_ui(input, |ui| answer = Some(t.show(ui.ctx(), 2)));
+            out.textures_delta.clear();
+            answer.unwrap()
+        };
+        for key in [egui::Key::Escape, egui::Key::Enter] {
+            let mut t = WhenDoneCountdown::new(SHUT_DOWN);
+            assert!(matches!(pass(&mut t, None), Outcome::Open), "it waits");
+            assert!(matches!(pass(&mut t, None), Outcome::Open));
+            assert!(
+                matches!(pass(&mut t, Some(key)), Outcome::Closed),
+                "{key:?} cancels"
+            );
+        }
+        // The buttons' answers: Cancel closes it, Turn off now acts, nothing keeps it open.
+        assert!(matches!(
+            WhenDoneCountdown::answer(true, false),
+            Outcome::Closed
+        ));
+        assert!(matches!(
+            WhenDoneCountdown::answer(false, true),
+            Outcome::Done(())
+        ));
+        assert!(matches!(
+            WhenDoneCountdown::answer(false, false),
+            Outcome::Open
+        ));
+    }
+
+    /// A test never turns the computer off: the power actions only log in this crate's tests
+    /// (and in an off-screen copy, or with MDM_TEST_TURN_OFF).
+    #[test]
+    fn a_test_never_turns_the_computer_off() {
+        assert!(crate::dialogs::power_held_for_test("turn off: a test"));
+    }
+}
+
+/// #2800: a finished torrent keeps its own window, and its files can still change there: more
+/// ticked take it out of Complete (paused until Resume), fewer keep it finished and its files.
+#[cfg(test)]
+mod finished_torrent_files_tests {
+    use super::start_disk_tests::app_with;
+    use super::*;
+
+    fn finished(dir: &std::path::Path) -> Item {
+        let hash = "ab".repeat(20);
+        let mut item = Item::new(
+            1,
+            format!("magnet:?xt=urn:btih:{hash}&dn=set")
+                .parse()
+                .unwrap(),
+            dir.join("set"),
+            Category::Torrents,
+        );
+        (item.status, item.size, item.downloaded) = (Status::Complete, Some(100), 100);
+        item.torrent = Some(crate::torrents::TorrentSpec {
+            hash,
+            files: Some(vec![0]),
+            folder: dir.join("set"),
+            create_subfolder: true,
+            ownership: None,
+            uploaded: 0,
+            seeded_secs: 0,
+            peers: 0,
+            up_speed: 0.0,
+            upload_limit: None,
+            in_order: false,
+            ends_first: true,
+            public_list: 0,
+            share: None,
+            idle_secs: 0,
+        });
+        item
+    }
+
+    fn one(app: &App) -> &Item {
+        app.items.iter().find(|i| i.id == 1).unwrap()
+    }
+
+    #[test]
+    fn more_files_on_a_finished_torrent_wait_paused_for_resume() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut app = app_with(vec![finished(dir.path())]);
+        app.choose_files(1, vec![0, 2], false, 300);
+        let i = one(&app);
+        assert_eq!(i.status, Status::Stopped);
+        assert_eq!((i.size, i.downloaded), (Some(300), 100));
+        assert_eq!(i.torrent.as_ref().unwrap().files, Some(vec![0, 2]));
+        // The list's numbers: unfinished now, a third of it there, and Resume can start it.
+        assert!(i.can_start());
+        assert_eq!(i.fraction().map(|f| (f * 3.0).round()), Some(1.0));
+        let log: Vec<&str> = i.log.iter().map(|(_, t)| t.as_str()).collect();
+        assert!(log.contains(&"2 files chosen to download"), "{log:?}");
+        assert!(
+            log.contains(&"No longer complete: Resume downloads the files ticked now"),
+            "{log:?}"
+        );
+        // Nothing downloads out of sight: held paused, and a running queue doesn't start it.
+        assert!(app.stopped_by_hand.contains(&1));
+    }
+
+    #[test]
+    fn fewer_files_on_a_finished_torrent_keep_it_finished_and_its_files() {
+        let dir = tempfile::tempdir().unwrap();
+        let folder = dir.path().join("set");
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(folder.join("a.bin"), [1u8; 100]).unwrap();
+        std::fs::write(folder.join("b.bin"), [2u8; 200]).unwrap();
+        let mut item = finished(dir.path());
+        (item.size, item.downloaded) = (Some(300), 300);
+        item.torrent.as_mut().unwrap().files = None;
+        let mut app = app_with(vec![item]);
+        app.choose_files(1, vec![0], false, 100);
+        let i = one(&app);
+        assert_eq!(i.status, Status::Complete);
+        assert_eq!((i.size, i.downloaded), (Some(100), 100));
+        // Unticking deletes nothing.
+        assert_eq!(std::fs::read(folder.join("b.bin")).unwrap(), [2u8; 200]);
+        assert!(!app.stopped_by_hand.contains(&1));
+    }
+
+    /// One rule for a torrent not running in the list: files given, held paused (a finished one
+    /// leaves Complete); only taken away, a shared one goes on sharing and any other stays out of
+    /// the transfers. A running one takes any change in its run.
+    #[test]
+    fn a_change_of_files_follows_one_rule() {
+        let rule = |live, complete, shared, gains| {
+            let c = files_change(live, complete, shared, gains);
+            (c.pause, c.reopens)
+        };
+        // Finished, given files: paused, out of Complete (shared or not).
+        assert_eq!(rule(false, true, true, true), (true, true));
+        assert_eq!(rule(false, true, false, true), (true, true));
+        // Finished, files taken away: sharing goes on; not shared, it isn't started.
+        assert_eq!(rule(false, true, true, false), (false, false));
+        assert_eq!(rule(false, true, false, false), (true, false));
+        // Paused, either way: stays paused.
+        assert_eq!(rule(false, false, false, true), (true, false));
+        assert_eq!(rule(false, false, false, false), (true, false));
+        // Running (a run of its own, a finished one being seeded too): the run takes it.
+        assert_eq!(rule(true, false, false, true), (false, false));
+        assert_eq!(rule(true, true, true, true), (false, false));
+    }
+}
+
+#[cfg(test)]
+mod layout_tests {
+    use super::frame_origin;
+    use egui::{Pos2, pos2, vec2};
+
+    /// A window manager that puts a window's frame where the start asked (X11's north-west
+    /// gravity, as GNOME's mutter does): the client area lands below the title bar.
+    fn start_at(saved: Pos2, title_bar: f32) -> Pos2 {
+        saved + vec2(0.0, title_bar)
+    }
+
+    /// #2418: save, start again, save, five times over: the saved place stays where it was,
+    /// even when egui's outer position reads the client area's (winit's copy of the frame at 0).
+    #[test]
+    fn the_saved_place_is_kept_over_restarts() {
+        let first = pos2(66.0, 69.0);
+        let mut saved = first;
+        for _ in 0..5 {
+            let client = start_at(saved, 37.0);
+            let stale_outer = client;
+            saved = frame_origin(stale_outer, client, Some(vec2(0.0, 37.0)));
+            assert_eq!(saved, first);
+        }
+        // What was saved before: egui's outer position alone, a title bar lower at each start.
+        let client = start_at(first, 37.0);
+        assert_eq!(frame_origin(client, client, None), pos2(66.0, 106.0));
+        // No frame of the window manager's (a theme that draws its own title bar): the same place.
+        assert_eq!(frame_origin(first, first, Some(vec2(0.0, 0.0))), first);
+    }
+}
+
+/// #2418, Linux: the callers of `unix::remaximize_main_window` and the layout's skips while it
+/// waits, through the app's own functions (`unix::REMAXIMIZE_TEST_*`, on the test's thread: no
+/// window, no thread, no wait).
+#[cfg(all(test, target_os = "linux"))]
+mod remaximize_wiring_tests {
+    use super::*;
+    use crate::unix::{MainFrame, REMAXIMIZE_TEST_ASKED, REMAXIMIZE_TEST_PENDING};
+
+    fn app(maximized: bool, start: crate::Start) -> std::mem::ManuallyDrop<App> {
+        let rt = Box::leak(Box::new(
+            tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()
+                .unwrap(),
+        ));
+        let loaded = store::Loaded {
+            next_id: 1,
+            items: Vec::new(),
+            columns: None,
+            settings: Settings {
+                window_maximized: maximized,
+                ..Settings::default()
+            },
+            queues: Vec::new(),
+        };
+        let (_, commands) = std::sync::mpsc::channel();
+        // Never dropped: an App saves its list as it goes.
+        std::mem::ManuallyDrop::new(App::assemble(
+            &egui::Context::default(),
+            rt.handle().clone(),
+            commands,
+            loaded,
+            start,
+        ))
+    }
+
+    fn asked() -> Vec<&'static str> {
+        REMAXIMIZE_TEST_ASKED.with_borrow_mut(std::mem::take)
+    }
+
+    #[test]
+    fn a_start_left_maximized_asks_once_at_the_first_frame() {
+        asked();
+        let mut shown = app(true, crate::Start::Shown);
+        shown.remaximize_tick();
+        shown.remaximize_tick();
+        assert_eq!(asked(), ["started maximized"]);
+        // Not left maximized, or started in the tray (asked at the show instead): not asked.
+        app(false, crate::Start::Shown).remaximize_tick();
+        app(true, crate::Start::Session).remaximize_tick();
+        assert!(asked().is_empty());
+    }
+
+    #[test]
+    fn a_show_from_the_tray_asks_when_it_was_maximized() {
+        asked();
+        let ctx = egui::Context::default();
+        let mut app = app(true, crate::Start::Shown);
+        app.hidden = true;
+        app.show_window(&ctx);
+        assert_eq!(asked(), ["shown from the notification area"]);
+        // Shown already (from minimized): not asked.
+        app.show_window(&ctx);
+        assert!(asked().is_empty());
+        // Last seen unmaximized: not asked, whatever was saved.
+        app.hidden = true;
+        app.maximized = Some(false);
+        app.show_window(&ctx);
+        assert!(asked().is_empty());
+    }
+
+    #[test]
+    fn a_start_with_the_session_shown_minimized_asks() {
+        asked();
+        let ctx = egui::Context::default();
+        let mut app = app(true, crate::Start::Session);
+        assert!(app.hidden);
+        app.tray_wait = Instant::now().checked_sub(TRAY_GRACE + Duration::from_secs(5));
+        app.settle_at_login(&ctx);
+        assert!(!app.hidden && app.tray_wait.is_none());
+        assert_eq!(asked(), ["shown minimized, no notification area"]);
+    }
+
+    /// The layout isn't saved while hidden, while the wait runs, nor in the frame after it.
+    #[test]
+    fn the_layout_waits_for_the_window_to_settle() {
+        let ctx = egui::Context::default();
+        let mut app = app(true, crate::Start::Shown);
+        let rect = egui::Rect::from_min_size(egui::pos2(66.0, 69.0), egui::vec2(930.0, 470.0));
+        let look = |app: &mut App| {
+            let mut raw = egui::RawInput::default();
+            raw.viewports.insert(
+                egui::ViewportId::ROOT,
+                egui::ViewportInfo {
+                    maximized: Some(false),
+                    minimized: Some(false),
+                    inner_rect: Some(rect),
+                    outer_rect: Some(rect),
+                    ..Default::default()
+                },
+            );
+            let mut out = ctx.run_ui(raw, |ui| app.remember_layout(ui.ctx()));
+            out.textures_delta.clear();
+        };
+        app.hidden = true;
+        look(&mut app);
+        assert!(app.settings.window_maximized, "hidden");
+        app.hidden = false;
+        REMAXIMIZE_TEST_PENDING.set(Some(true));
+        look(&mut app);
+        assert!(app.settings.window_maximized, "waiting");
+        REMAXIMIZE_TEST_PENDING.set(Some(false));
+        look(&mut app);
+        assert!(app.settings.window_maximized, "the frame after the wait");
+        look(&mut app);
+        REMAXIMIZE_TEST_PENDING.set(None);
+        assert!(!app.settings.window_maximized, "settled: saved");
+        assert_eq!(app.settings.window, Some([66, 69, 930, 470]));
+    }
+
+    /// Only a frame the window manager said is kept for the same rects; a window not managed yet
+    /// (in no frame) or an error is read again at the next look.
+    #[test]
+    fn only_a_said_frame_is_kept() {
+        let rect = egui::Rect::from_min_size(egui::pos2(66.0, 97.0), egui::vec2(930.0, 470.0));
+        let mut kept = None;
+        let mut reads = 0;
+        let mut look = |kept: &mut _, ppp, frame: Option<MainFrame>| {
+            main_frame(kept, rect, rect, ppp, || {
+                reads += 1;
+                frame
+            })
+        };
+        assert_eq!(look(&mut kept, 1.0, None), None);
+        assert_eq!(
+            look(&mut kept, 1.0, Some(MainFrame::Unframed)),
+            Some(egui::Vec2::ZERO)
+        );
+        assert_eq!(
+            look(&mut kept, 1.0, Some(MainFrame::Said(0, 28))),
+            Some(egui::vec2(0.0, 28.0))
+        );
+        // Kept: what a read would say now isn't asked.
+        assert_eq!(look(&mut kept, 1.0, None), Some(egui::vec2(0.0, 28.0)));
+        assert_eq!(reads, 3);
+        // Moved: read again. Physical pixels to points (KDE Plasma at 125 %: 35 px, 28 points).
+        let moved = rect.translate(egui::vec2(10.0, 0.0));
+        assert_eq!(
+            main_frame(&mut kept, moved, moved, 1.25, || Some(MainFrame::Said(
+                0, 35
+            ))),
+            Some(egui::vec2(0.0, 28.0))
+        );
     }
 }

@@ -24,16 +24,18 @@ impl MoveSheet {
     }
 }
 
-/// A file name typed for Move/Rename: one a folder can hold, or why not.
-fn name_ok(name: &str) -> Result<String, String> {
+/// A file name typed on a phone (Move/Rename, Add a link's Rename): one a folder can hold, or
+/// why not.
+pub(crate) fn name_ok(name: &str) -> Result<String, String> {
     let name = name.trim();
-    if name.is_empty() || name == "." || name == ".." {
-        // i18n: Move/Rename on a phone: the file name field is empty
-        return Err(crate::i18n::t("Type the file's name").to_owned());
-    }
     if name.contains(['/', '\\', '\0']) {
         // i18n: Move/Rename on a phone: a file name typed with a slash in it
         return Err(crate::i18n::t("A file name can't hold / or \\").to_owned());
+    }
+    // Nothing, dots only, or a control character: no name a folder can hold.
+    if !mdm_engine::folder::plain_name(name) {
+        // i18n: Move/Rename on a phone: the file name field is empty
+        return Err(crate::i18n::t("Type the file's name").to_owned());
     }
     Ok(name.to_owned())
 }
@@ -98,7 +100,7 @@ impl App {
                     b,
                     id.with("go"),
                     crate::i18n::t("Move"),
-                    Style::Filled,
+                    Style::Primary,
                     true,
                     false,
                 )
@@ -153,5 +155,7 @@ mod tests {
         assert!(name_ok("..").is_err());
         assert!(name_ok("a/b.zip").is_err());
         assert!(name_ok("a\\b.zip").is_err());
+        assert!(name_ok("...").is_err());
+        assert!(name_ok("a\u{7}b.zip").is_err());
     }
 }

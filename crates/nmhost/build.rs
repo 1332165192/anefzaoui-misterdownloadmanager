@@ -1,6 +1,10 @@
-// Embeds the program's version info on Windows (tools/build/version_info.rs).
-fn main() {
-    version_info("Mister Download Manager browser helper", None);
-}
+// MDM's icon and version info in the program (Explorer, the taskbar, Task Manager, its Properties),
+// as the app's (mdm-version's winres): the app's icon, from its folder.
+const ICON: &str = "../app/assets/icons/app/mdm.ico";
 
-include!("../../tools/build/version_info.rs");
+fn main() {
+    #[cfg(windows)]
+    mdm_version::winres::embed(ICON, "Mister Download Manager browser connection");
+    #[cfg(not(windows))]
+    let _ = ICON;
+}

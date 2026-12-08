@@ -3,14 +3,15 @@
 //! names the page; the Downloads page shows how the downloads go (the speed, Pause all, a meter
 //! of them together), the categories as chips, then the list, its rows tall enough for a finger,
 //! each with its type's tile, its name and source, its progress and its own button; MDM's green
-//! "Add link" floats over it; a bar at the bottom holds the four pages (Downloads, Browser,
-//! Queues, Settings), the chosen one underlined in the accent. Windows open as pages over it, or
+//! "Add link" floats over it; a bar at the bottom holds the five pages (Downloads, Home,
+//! Browser, Queues, Settings), the chosen one underlined in the accent. Downloads is where the app
+//! opens, as the desktop opens on its list; Home is the dashboard (`phone_home`): the rate, the
+//! counts, the storage, the connection and the next queue. Windows open as pages over it, or
 //! as sheets rising from the bottom (Add a link). Everything a command does is the desktop's
 //! ([`App::run`]): only the layout differs.
 //!
-//! Every colour is the active theme's (`palette.rs`, its `phone.*` roles and MDM's green `go`):
-//! Windows 11's light window and MDM's navy board in dark, as the phone's own light or dark
-//! setting picks (`theme::update`).
+//! Every colour is MDM's own palette (`phonekit::tones`, light or dark as the phone's own
+//! setting picks, `theme::update`); MDM's green only for what starts a download.
 //!
 //! `MDM_PHONE=1` lays the main window out so on a desktop too, to look at it (a test copy's
 //! window, as `MDM_ZOOM`).
@@ -19,7 +20,7 @@ use super::*;
 
 /// The top bar's height (a page's title and its buttons): Material's small top app bar.
 const BAR_H: f32 = crate::phonekit::dp::APP_BAR;
-/// The bottom bar's height: the four pages, each an icon in its indicator over its name.
+/// The bottom bar's height: the pages, each an icon in its indicator over its name.
 const NAV_H: f32 = crate::phonekit::dp::NAV;
 /// A button a finger presses: Android's 48 dp touch target.
 const TOUCH: f32 = 48.0;
@@ -180,7 +181,8 @@ pub(crate) fn sheet<R>(
             let page = ui.interact(full, id.with("page"), egui::Sense::click());
             let name = title.to_owned();
             page.widget_info(move || egui::WidgetInfo::labeled(egui::Role::Window, true, &name));
-            ui.painter().rect_filled(full, 0.0, colors().phone_window);
+            ui.painter()
+                .rect_filled(full, 0.0, crate::phonekit::tones().surface);
             let _surface = winui::Surface::enter(full.min.x, full.max.x);
             let top = egui::Rect::from_min_size(full.min, egui::vec2(full.width(), BAR_H));
             top_bar(ui, top);
@@ -222,7 +224,7 @@ pub(crate) fn sheet<R>(
                 pos2(tx, top.center().y),
                 &shown,
                 font_bold(18.0),
-                colors().phone_text,
+                crate::phonekit::tones().on_surface,
             );
             let below = egui::Rect::from_min_max(pos2(full.min.x, top.max.y), full.max);
             let mut rest = ui.new_child(egui::UiBuilder::new().max_rect(below));
@@ -573,24 +575,103 @@ impl PhonePage {
     }
 }
 
+/// A page of the stack coming in (its key's): the id its opening is counted by.
+fn page_in_id(key: &str) -> egui::Id {
+    egui::Id::unique(("phone-page", key))
+}
+
+/// The stack's page going back (one at a time): the id its going is counted by.
+fn page_out_id() -> egui::Id {
+    egui::Id::unique("phone-page-out")
+}
+
+/// How far a pushed page of the stack comes from: a quarter of the width, on the trailing side.
+const PAGE_SHARE: f32 = 0.25;
+
 impl App {
-    /// The top page of the stack drawn in `full`; it goes when its back arrow was tapped.
-    /// Pages it opens go over it.
-    fn phone_page(&mut self, ui: &mut Ui, full: egui::Rect) {
-        let Some(mut top) = self.phone_pages.pop() else {
-            return;
-        };
-        let depth = self.phone_pages.len();
-        let close = match &mut top {
+    /// `page` drawn in `full`; true when it closes (its back arrow, a choice that ends it).
+    fn phone_draw_page(&mut self, ui: &mut Ui, full: egui::Rect, page: &mut PhonePage) -> bool {
+        match page {
             PhonePage::Parts(p) => p.show(ui, full),
             PhonePage::Settings(p) => self.phone_settings_page(ui, full, p),
             PhonePage::Language(p) => self.phone_language_page(ui, full, p),
             PhonePage::Torrent(p) => self.phone_torrent_page(ui, full, p),
             PhonePage::System(p) => self.phone_system_page(ui, full, p),
-        };
-        if !close {
-            self.phone_pages.insert(depth, top);
         }
+    }
+
+    /// The top page of the stack drawn in `full`; it goes back when it closes. Pages it opens
+    /// go over it.
+    fn phone_page(&mut self, ui: &mut Ui, full: egui::Rect) {
+        let Some(mut top) = self.phone_pages.pop() else {
+            return;
+        };
+        let depth = self.phone_pages.len();
+        let close = self.phone_draw_page(ui, full, &mut top);
+        self.phone_pages.insert(depth, top);
+        if close {
+            self.phone_page_back(ui.ctx());
+        }
+    }
+
+    /// Back on the top page of the stack: the push reversed. It goes out to the trailing side,
+    /// fading, over the page (or the tab) under it, which is shown again as it was, never
+    /// pushed in a second time.
+    pub(crate) fn phone_page_back(&mut self, ctx: &egui::Context) {
+        let Some(page) = self.phone_pages.pop() else {
+            return;
+        };
+        // One still going is gone at once.
+        self.phone_page_gone(ctx);
+        if let Some(under) = self.phone_pages.last() {
+            crate::phonekit::opened(ctx, page_in_id(&under.key()));
+        }
+        crate::phonekit::leaving(ctx, page_out_id(), true);
+        self.phone_leaving = Some(page);
+        ctx.request_repaint();
+    }
+
+    /// The page that went back, gone for good. The language page kept every script's font
+    /// loaded: back to the interface's.
+    fn phone_page_gone(&mut self, ctx: &egui::Context) {
+        crate::phonekit::left(ctx, page_out_id());
+        if let Some(PhonePage::Language(_)) = self.phone_leaving.take()
+            && !matches!(self.phone_pages.last(), Some(PhonePage::Language(_)))
+        {
+            crate::theme::interface_fonts(ctx);
+        }
+    }
+
+    /// The page going back, drawn over what is now under it as it goes out (taking no
+    /// touches); gone once it has.
+    fn phone_leaving_page(&mut self, ui: &mut Ui, full: egui::Rect) {
+        let Some(mut page) = self.phone_leaving.take() else {
+            return;
+        };
+        let ctx = ui.ctx().clone();
+        let gone = crate::phonekit::leaving(&ctx, page_out_id(), false).unwrap_or(1.0);
+        if gone >= 1.0 {
+            self.phone_leaving = Some(page);
+            self.phone_page_gone(&ctx);
+            return;
+        }
+        let (dx, opacity) = crate::phonekit::push_motion(full.width(), PAGE_SHARE, 1.0, gone);
+        let layer = egui::LayerId::new(egui::Order::Middle, page_out_id());
+        ctx.set_transform_layer(
+            layer,
+            egui::emath::TSTransform::from_translation(egui::vec2(dx, 0.0)),
+        );
+        ctx.move_to_top(layer);
+        let mut over = ui.new_child(egui::UiBuilder::new().layer_id(layer).max_rect(full));
+        over.multiply_opacity(opacity);
+        let _ = self.phone_draw_page(&mut over, full, &mut page);
+        // Over its rows, last: a touch meets nothing of a page that has gone back.
+        let _ = over.interact(
+            full,
+            page_out_id().with("face"),
+            egui::Sense::click_and_drag(),
+        );
+        self.phone_leaving = Some(page);
     }
 }
 
@@ -658,8 +739,35 @@ pub(crate) fn browser_settings() -> Option<&'static dyn BrowserSettings> {
     BROWSER_SETTINGS.get().map(|b| b.as_ref())
 }
 
+/// How the browser comes in front of the app's screen: the motion Android plays between them
+/// (BrowserActivity.kt's `Motion`; phonebrowser.rs hands it over), and the way its Back goes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+pub(crate) enum BrowserEntry {
+    /// One of the app's sections (the bottom bar's Browser): the screens cross-fade, no push,
+    /// and Back from it does the same.
+    Section,
+    /// Forward (a page opened in it: Help, a site to sign in to): pushed in from the trailing
+    /// side; its Back reverses the push.
+    Push,
+    /// Back to it (Download video, opened from the browser, closed): that push reversed.
+    Return,
+}
+
+impl BrowserEntry {
+    /// Its name for the browser's side.
+    #[cfg_attr(not(target_os = "android"), allow(dead_code))]
+    pub(crate) fn name(self) -> &'static str {
+        match self {
+            BrowserEntry::Section => "section",
+            BrowserEntry::Push => "push",
+            BrowserEntry::Return => "return",
+        }
+    }
+}
+
 /// What opens the phone's browser (its own work, `set_browser`): given once, by the browser.
-type BrowserOpener = Box<dyn Fn(Option<String>) + Send + Sync>;
+type BrowserOpener = Box<dyn Fn(Option<String>, BrowserEntry) + Send + Sync>;
 static BROWSER: std::sync::OnceLock<BrowserOpener> = std::sync::OnceLock::new();
 
 /// The phone's browser hands MDM how to open it (once, at its start): the bottom bar's Browser
@@ -669,24 +777,27 @@ pub(crate) fn set_browser(open: BrowserOpener) -> bool {
     BROWSER.set(open).is_ok()
 }
 
-/// The phone's browser opened, on `url` (None: where it was, or its home page): the bottom
-/// bar's Browser destination, and whatever else opens a page in it. False while there is no
-/// browser yet (the Browser page then says it is coming).
-pub(crate) fn open_browser(url: Option<String>) -> bool {
+/// The phone's browser opened, on `url` (None: where it was, or its home page), coming in as
+/// `entry` says: the bottom bar's Browser destination (a section), and whatever else opens a
+/// page in it. False while there is no browser yet (the Browser page then says it is coming).
+pub(crate) fn open_browser(url: Option<String>, entry: BrowserEntry) -> bool {
     match BROWSER.get() {
         Some(open) => {
-            open(url);
+            open(url, entry);
             true
         }
         None => false,
     }
 }
 
-/// The four pages of the bottom bar.
+/// The pages of the bottom bar. Downloads is where the app opens and where Back returns, as the
+/// desktop opens on its list; Home is the dashboard of the downloads, the connection and the
+/// storage.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) enum Tab {
     #[default]
     Downloads,
+    Home,
     /// A placeholder until the phone's browser comes (its own work).
     Browser,
     Queues,
@@ -694,11 +805,19 @@ pub(crate) enum Tab {
 }
 
 impl Tab {
-    const ALL: [Tab; 4] = [Tab::Downloads, Tab::Browser, Tab::Queues, Tab::Settings];
+    const ALL: [Tab; 5] = [
+        Tab::Downloads,
+        Tab::Home,
+        Tab::Browser,
+        Tab::Queues,
+        Tab::Settings,
+    ];
 
     /// Its name in the bottom bar.
     pub(crate) fn label(self) -> &'static str {
         match self {
+            // i18n: the phone's bottom bar: the dashboard page (the speed, the counts, the storage)
+            Tab::Home => crate::i18n::t("Home"),
             Tab::Downloads => crate::i18n::t("Downloads"),
             // i18n: the phone's bottom bar: the page of the app's own web browser
             Tab::Browser => crate::i18n::t("Browser"),
@@ -710,6 +829,7 @@ impl Tab {
 
     fn icon(self) -> Ico {
         match self {
+            Tab::Home => Ico::Home,
             Tab::Downloads => Ico::Download,
             Tab::Browser => Ico::Globe,
             Tab::Queues => Ico::Queues,
@@ -720,6 +840,7 @@ impl Tab {
     /// Its name for `/show phone-tab:<name>` (tests, screenshots).
     pub(crate) fn named(name: &str) -> Option<Tab> {
         match name {
+            "home" => Some(Tab::Home),
             "downloads" => Some(Tab::Downloads),
             "browser" => Some(Tab::Browser),
             "queues" => Some(Tab::Queues),
@@ -774,8 +895,9 @@ impl App {
             0.0,
             tones.container,
         );
-        ui.painter().rect_filled(full, 0.0, colors().phone_window);
-        // Landscape (a phone on its side, a tablet): the four pages on a rail along the left,
+        ui.painter()
+            .rect_filled(full, 0.0, crate::phonekit::tones().surface);
+        // Landscape (a phone on its side, a tablet): the pages on a rail along the left,
         // the page beside it at the screen's whole height (a bottom bar took a quarter of it).
         // Right to left too: the rail on the right, and the page mirrors in its own rect (its
         // surface, below), so its clip rects are where it is drawn.
@@ -833,19 +955,18 @@ impl App {
             if back {
                 let closed = self.phone_pages.last_mut().is_some_and(|p| p.back());
                 if !closed {
-                    // The language page kept every script's font loaded: back to the interface's.
-                    if let Some(PhonePage::Language(_)) = self.phone_pages.pop() {
-                        crate::theme::interface_fonts(&ctx);
-                    }
+                    // The push reversed (the system's Back gesture and button come here too).
+                    self.phone_page_back(&ctx);
                 }
             }
         }
         // A page of the stack over the tabs: drawn alone once it has come in (the tab under
-        // it only while it slides in).
+        // it only while it slides in), and under the page going back from it.
         if let Some(key) = self.phone_pages.last().map(PhonePage::key) {
-            let shown = crate::phonekit::opening(&ctx, egui::Id::unique(("phone-page", key)), 0.3);
+            let shown = crate::phonekit::opening(&ctx, page_in_id(&key), 0.3);
             if shown >= 1.0 {
                 self.phone_page(ui, full);
+                self.phone_leaving_page(ui, full);
                 self.phone_snackbar(ui, full);
                 return;
             }
@@ -861,6 +982,10 @@ impl App {
         let page_surface =
             (rail && winui::rtl()).then(|| winui::Surface::enter(page.min.x, page.max.x));
         let picking = match tab {
+            Tab::Home => {
+                self.phone_home(ui, page, &mut chosen);
+                false
+            }
             Tab::Downloads => self.phone_downloads(ui, page, false, &mut chosen),
             // The queues as cards, each with its own page (phonesystem.rs).
             Tab::Queues => {
@@ -877,7 +1002,7 @@ impl App {
             }
         };
 
-        // The bottom bar: the four pages; in selection mode, the commands for the downloads
+        // The bottom bar: the pages; in selection mode, the commands for the downloads
         // picked.
         let picked = if picking {
             // What applies to the picked downloads, and only that (phonedl.rs).
@@ -894,7 +1019,8 @@ impl App {
             // (No bottom bar while searching.)
         } else if let Some(t) = nav_bar(ui, nav, tab, rail) {
             // Browser: the phone's browser when there is one, else its page.
-            if t != Tab::Browser || !open_browser(None) {
+            // A section: no push (the browser's screen cross-fades in).
+            if t != Tab::Browser || !open_browser(None, BrowserEntry::Section) {
                 set_tab(&ctx, t);
             }
         }
@@ -950,18 +1076,20 @@ impl App {
         }
         // A page of the stack sliding in over the tab.
         if let Some(key) = self.phone_pages.last().map(PhonePage::key) {
-            let shown = crate::phonekit::opening(&ctx, egui::Id::unique(("phone-page", key)), 0.3);
-            let from = full.width() * 0.25 * (1.0 - shown);
-            let dx = if winui::rtl() { -from } else { from };
+            let shown = crate::phonekit::opening(&ctx, page_in_id(&key), 0.3);
+            let (dx, opacity) = crate::phonekit::push_motion(full.width(), PAGE_SHARE, shown, 0.0);
             let layer = egui::LayerId::new(egui::Order::Middle, egui::Id::unique("phone-page-in"));
             ctx.set_transform_layer(
                 layer,
                 egui::emath::TSTransform::from_translation(egui::vec2(dx, 0.0)),
             );
             let mut over = ui.new_child(egui::UiBuilder::new().layer_id(layer).max_rect(full));
-            over.multiply_opacity(shown);
+            over.multiply_opacity(opacity);
             self.phone_page(&mut over, full);
+            self.phone_leaving_page(ui, full);
         } else {
+            // The last page going back over the tab it came from.
+            self.phone_leaving_page(ui, full);
             self.phone_snackbar(ui, page);
         }
     }
@@ -1140,7 +1268,7 @@ impl App {
                         {
                             Cmd::Redownload
                         }
-                        RowState::Failed => Cmd::Resume,
+                        RowState::Failed | RowState::SignIn => Cmd::Resume,
                     };
                     *chosen = Some((cmd, Some(ids[i])));
                 }
@@ -1179,7 +1307,7 @@ impl App {
                     ) {
                         set_name_filter(&mut self.list, "");
                     }
-                } else if ids.is_empty() && !filtered && self.items.is_empty() {
+                } else if ids.is_empty() && !filtered && !self.has_downloads() {
                     // The first start's empty list: what goes here, and the one next step.
                     if crate::phonekit::empty_state(
                         ui,
@@ -1193,7 +1321,7 @@ impl App {
                         // The FAB is Add link: the empty list offers the other way in (N1).
                         // i18n: the phone's empty list: a button that opens the app's browser
                         Some(crate::i18n::t("Open the browser")),
-                    ) && !open_browser(None)
+                    ) && !open_browser(None, BrowserEntry::Section)
                     {
                         set_tab(&ctx, Tab::Browser);
                     }
@@ -1305,7 +1433,7 @@ impl App {
                     ui,
                     f,
                     crate::phonekit::Type::BodyMedium.font(),
-                    colors().phone_muted,
+                    crate::phonekit::tones().on_surface_variant,
                     160.0,
                 )
             });
@@ -1316,20 +1444,20 @@ impl App {
             ));
             let text_field =
                 egui::Rect::from_min_max(field.min, pos2(field.max.x - found_w, field.max.y));
-            let edit = ui.put(
-                text_field,
-                egui::TextEdit::singleline(&mut query)
-                    .font(crate::phonekit::Type::BodyLarge.font())
-                    .text_color(colors().phone_text)
+            // Selected as every field on the phone is (#2556).
+            let edit = crate::phonesel::text_edit(ui, text_field, &mut query, |e| {
+                e.font(crate::phonekit::Type::BodyLarge.font())
+                    .text_color(crate::phonekit::tones().on_surface)
                     .frame(egui::Frame::NONE)
                     // i18n: the hint in the phone's search field
                     .hint_text(crate::i18n::t("Search downloads"))
-                    .id(egui::Id::unique("phone-search-box")),
-            );
+                    .id(egui::Id::unique("phone-search-box"))
+            });
             if let Some(g) = found_g {
                 let gs = g.size();
                 let at = pos2(field.max.x - gs.x, field.center().y - gs.y / 2.0);
-                ui.painter().galley(at, g, colors().phone_muted);
+                ui.painter()
+                    .galley(at, g, crate::phonekit::tones().on_surface_variant);
             }
             if ctx
                 .data_mut(|d| d.remove_temp::<bool>(search_id().with("focus")))
@@ -1344,7 +1472,7 @@ impl App {
             ui.painter().hline(
                 field.x_range(),
                 field.max.y,
-                egui::Stroke::new(2.0, colors().phone_accent),
+                egui::Stroke::new(2.0, crate::phonekit::tones().primary),
             );
             set_name_filter(&mut self.list, &query);
         } else {
@@ -1429,6 +1557,354 @@ impl App {
         picking
     }
 
+    /// The Home page (the bottom bar's second): the dashboard of the downloads — the transfer
+    /// rate with Pause all, the counts of the rest, the storage left, the connection, the next
+    /// scheduled queue and the torrents' upload — every figure read from what the app already
+    /// holds (one ledger, no second one), and the counts open the downloads they count. What
+    /// can't be acted on is drawn as a fact, not as a row that takes taps: no dead ends.
+    fn phone_home(
+        &mut self,
+        ui: &mut Ui,
+        page: egui::Rect,
+        chosen: &mut Option<(Cmd, Option<u64>)>,
+    ) {
+        use crate::phonekit::{self as kit, Type};
+        let ctx = ui.ctx().clone();
+        let t = kit::tones();
+        ui.painter().rect_filled(page, 0.0, t.surface);
+        let bar = egui::Rect::from_min_size(page.min, egui::vec2(page.width(), kit::dp::APP_BAR));
+        let below = egui::Rect::from_min_max(pos2(page.min.x, bar.max.y), page.max);
+        let mut body = ui.new_child(egui::UiBuilder::new().max_rect(below));
+        body.set_clip_rect(below.intersect(ui.clip_rect()));
+        let id = egui::Id::unique("phone-home");
+        // The cards' margin: the same as the Downloads page's ([`EDGE`]), so the pages line up
+        // as they cross-fade.
+        let edge = EDGE;
+        // The rows of counts and facts, in English x offset from the page's start (mapped to
+        // the screen with `winui::rect`, so right to left they mirror as a whole).
+        let gap = 12.0;
+        const TILE_H: f32 = 88.0;
+
+        // The counts, counted the way the Downloads page's chips count them (`in_view`, so the
+        // downloads deleted a moment ago with Undo offered are left out, #2481): each figure
+        // opens exactly the list it names.
+        let count = |v: View| self.items.iter().filter(|i| self.in_view(v, i)).count() as u64;
+        let waiting = self
+            .items
+            .iter()
+            .filter(|i| i.live.is_none() && i.status == model::Status::Queued)
+            .filter(|i| !(self.phone_trash.is_some() && self.in_trash(i.id)))
+            .count() as u64;
+        let stats: [(u64, &str, View); 4] = [
+            // i18n: the phone's Home page: the count of the downloads running now
+            (
+                count(View::Active),
+                crate::i18n::t("Downloading"),
+                View::Active,
+            ),
+            // i18n: the phone's Home page: the count of the downloads not finished (running,
+            // waiting or paused, failed included), as the Downloads page's filter counts them
+            (
+                count(View::Unfinished(None)),
+                crate::i18n::t("Unfinished"),
+                View::Unfinished(None),
+            ),
+            // i18n: the phone's Home page: the count of the downloads finished
+            (
+                count(View::Finished(None)),
+                crate::i18n::t("Finished"),
+                View::Finished(None),
+            ),
+            // i18n: the phone's Home page: the count of the downloads that failed
+            (count(View::Failed), crate::i18n::t("Failed"), View::Failed),
+        ];
+        // The facts of the strip: what the disk has left, the network, the next scheduled
+        // queue, and the torrents' upload (a real zero when none is a torrent).
+        // The space where downloads go, as the app already looks it up for the other windows
+        // (General's folder, 10 s at most, off this thread).
+        let free = self
+            .free_space()
+            .map(model::size)
+            // i18n: the phone's Home page: the storage's free space could not be read
+            .unwrap_or_else(|| crate::i18n::t("Unknown").to_owned());
+        // The connection as MDM already watches it (10 s at most, off the window's thread on a
+        // computer), not asked again here: the dashboard is drawn every frame.
+        let (net, metered) = match self.metered.now().0 {
+            Some(s) => (s.network.clone(), s.metered),
+            None => (String::new(), false),
+        };
+        let connection = if !phone_online() {
+            // i18n: the phone's Home page: the phone has no network that reaches the internet
+            crate::i18n::t("Offline").to_owned()
+        } else if metered {
+            // i18n: the phone's Home page: the phone is on its carrier's data, counted by the plan
+            crate::i18n::t("Mobile data").to_owned()
+        } else if net.contains("wifi") || net.contains("ethernet") {
+            // i18n: the phone's Home page: the phone is on a Wi-Fi network
+            crate::i18n::t("Wi-Fi").to_owned()
+        } else {
+            // i18n: the phone's Home page: the phone has a network, of a kind it doesn't name
+            crate::i18n::t("Connected").to_owned()
+        };
+        // The soonest a queue really starts (`wake::next_start`: its weekdays or its "Once at"
+        // date, after now), with the day when it isn't today.
+        let now = crate::clock::now().naive_local();
+        let next = self
+            .queues
+            .iter()
+            .filter(|q| !q.running)
+            .filter_map(|q| crate::wake::next_start(&q.schedule, now))
+            .min()
+            .map(|at| next_run_on(at, now.date(), crate::regional::current()))
+            // i18n: the phone's Home page: no queue has a start time set
+            .unwrap_or_else(|| crate::i18n::t("None").to_owned());
+        let upload: f64 = self
+            .items
+            .iter()
+            .filter_map(|i| i.torrent.as_ref())
+            .map(|tr| tr.up_speed)
+            .fold(0.0, |a, b| a + b);
+        let upload = if upload > 0.0 {
+            phone_rate(upload)
+        } else {
+            // i18n: the phone's Home page: nothing is uploading (a speed's place)
+            crate::i18n::t("None").to_owned()
+        };
+
+        let scroll = kit::scroll(
+            &mut body,
+            id,
+            egui::ScrollArea::vertical()
+                .id_salt(id)
+                .auto_shrink([false, false]),
+            |ui| {
+                ui.spacing_mut().item_spacing = egui::vec2(0.0, 0.0);
+                ui.add_space(8.0);
+                let full = ui.available_width();
+                let card_w = (full - 2.0 * edge).max(0.0);
+                // ---- the hero: the rate of everything running, Pause all (or Resume all), the
+                // meter of what is unfinished; or, with nothing left, the way in.
+                let at = egui::Rect::from_min_size(
+                    pos2(ui.cursor().min.x + edge, ui.cursor().min.y),
+                    egui::vec2(card_w, 0.0),
+                );
+                let (cmd, h) = self.summary_card(ui, at, false);
+                if let Some(c) = cmd {
+                    *chosen = Some((c, None));
+                }
+                if h > 0.0 {
+                    ui.add_space(h);
+                } else {
+                    // Nothing running, paused or failed: a card saying so, and Add link — the
+                    // one thing left to do (MDM's green: it starts a download).
+                    let idle_h = 104.0;
+                    let card = winui::rect(egui::Rect::from_min_size(
+                        at.min,
+                        egui::vec2(card_w, idle_h),
+                    ));
+                    ui.painter().rect_filled(card, 16.0, t.container);
+                    let x0 = kit::start_x(card, 16.0);
+                    let text_w = (card_w - 32.0).max(40.0);
+                    // i18n: the phone's Home page, once nothing is left to download
+                    let title = crate::i18n::t("Everything is downloaded");
+                    // i18n: the phone's Home page, under "Everything is downloaded"
+                    let sub = crate::i18n::t("Add a link to start another download.");
+                    let tg =
+                        kit::layout(ui, title, Type::TitleMedium.font(), t.on_surface, text_w, 1);
+                    let sg = kit::layout(
+                        ui,
+                        sub,
+                        Type::BodySmall.font(),
+                        t.on_surface_variant,
+                        text_w,
+                        2,
+                    );
+                    let tg_h = tg.size().y;
+                    kit::draw_from_start(ui, tg, x0, card.min.y + 14.0);
+                    kit::draw_from_start(ui, sg, x0, card.min.y + 14.0 + tg_h + 2.0);
+                    // i18n: the phone's main button: add a download by its address (opens Add a link)
+                    let label = crate::i18n::t("Add link");
+                    let bw = kit::button_width(ui, label).min(text_w);
+                    let btn = kit::from_start(x0, card.min.y + idle_h - 16.0 - 40.0, bw, 40.0);
+                    if kit::button(
+                        ui,
+                        btn,
+                        egui::Id::unique("phone-home-add"),
+                        label,
+                        kit::Style::Go,
+                        true,
+                        false,
+                    )
+                    .clicked()
+                    {
+                        *chosen = Some((Cmd::AddUrl, None));
+                    }
+                    ui.add_space(idle_h);
+                }
+                ui.add_space(12.0);
+                // ---- the counts: two rows of two, each opening the downloads it counts.
+                let tw = ((full - 2.0 * edge - gap) / 2.0).max(0.0);
+                for pair in 0..2 {
+                    // Each tile's figure large and its name under it, wrapped (never cut: a long
+                    // language, a large font); the row grows to the taller of its two tiles.
+                    let mut cells = Vec::new();
+                    let mut row_h = TILE_H;
+                    for k in 0..2 {
+                        let (n, label, view) = stats[pair * 2 + k];
+                        let num = crate::i18n::isolate(&n.to_string());
+                        let g = kit::layout(
+                            ui,
+                            &num,
+                            Type::HeadlineMedium.font(),
+                            t.on_surface,
+                            (tw - 32.0).max(20.0),
+                            1,
+                        );
+                        let l = kit::layout(
+                            ui,
+                            label,
+                            Type::LabelMedium.font(),
+                            t.on_surface_variant,
+                            (tw - 32.0).max(20.0),
+                            0,
+                        );
+                        row_h = row_h.max(12.0 + g.size().y + 2.0 + l.size().y + 12.0);
+                        cells.push((num, label, view, g, l));
+                    }
+                    let (row, _) =
+                        ui.allocate_exact_size(egui::vec2(full, row_h), egui::Sense::hover());
+                    let eng = winui::rect(row);
+                    for (k, (num, label, view, g, l)) in cells.into_iter().enumerate() {
+                        let cell = winui::rect(egui::Rect::from_min_size(
+                            pos2(eng.min.x + edge + (tw + gap) * k as f32, eng.min.y),
+                            egui::vec2(tw, row_h),
+                        ));
+                        let resp = ui.interact(
+                            cell,
+                            egui::Id::unique(("phone-home-tile", pair * 2 + k)),
+                            egui::Sense::click(),
+                        );
+                        ui.painter().rect_filled(cell, 16.0, t.container);
+                        kit::pressed(ui, cell, &resp, 16.0, t.on_surface);
+                        let x0 = kit::start_x(cell, 16.0);
+                        let gh = g.size().y;
+                        kit::draw_from_start(ui, g, x0, cell.min.y + 12.0);
+                        kit::draw_from_start(ui, l, x0, cell.min.y + 12.0 + gh + 2.0);
+                        let speech = crate::i18n::fmt(
+                            // i18n: a count on the phone's Home page, and what is counted: "3 downloading"
+                            crate::i18n::t("{count} {label}"),
+                            &[("count", &num), ("label", label)],
+                        );
+                        winui::expose(&resp, egui::Role::Button, &speech, true, None);
+                        if resp.clicked() {
+                            self.view = view;
+                            self.list.scroll = 0.0;
+                            set_tab(&ctx, Tab::Downloads);
+                        }
+                    }
+                    ui.add_space(gap);
+                }
+                // ---- the facts: the storage left, the network, the next scheduled queue and
+                // the torrents' upload, four short columns (no taps: they are answers). When a
+                // label or a value doesn't fit its column in full (a large font, a long
+                // language), two columns of two rows: nothing is ever cut.
+                let facts: [(&str, &str); 4] = [
+                    // i18n: the phone's Home page: the storage the downloads folder has left
+                    (crate::i18n::t("Free space"), &free),
+                    // i18n: the phone's Home page: the network the phone is on
+                    (crate::i18n::t("Connection"), &connection),
+                    // i18n: the phone's Home page: when the next scheduled queue starts
+                    (crate::i18n::t("Next run"), &next),
+                    // i18n: the phone's Home page: the speed the torrents upload at
+                    (crate::i18n::t("Upload"), &upload),
+                ];
+                let cw4 = ((full - 2.0 * edge - 3.0 * gap) / 4.0).max(1.0);
+                let natural = |text: &str, font: egui::FontId| {
+                    kit::layout(ui, text, font, t.on_surface, 100_000.0, 1)
+                        .size()
+                        .x
+                };
+                let fits4 = facts.iter().all(|(label, value)| {
+                    natural(label, Type::LabelSmall.font()) <= cw4
+                        && natural(value, Type::TitleSmall.font()) <= cw4
+                });
+                let (cols, cw) = if fits4 {
+                    (4, cw4)
+                } else {
+                    (2, ((full - 2.0 * edge - gap) / 2.0).max(1.0))
+                };
+                let mut all = Vec::new();
+                for (label, value) in facts.iter() {
+                    let lg = kit::layout(
+                        ui,
+                        label,
+                        Type::LabelSmall.font(),
+                        t.on_surface_variant,
+                        cw,
+                        0,
+                    );
+                    let vg = kit::layout(ui, value, Type::TitleSmall.font(), t.on_surface, cw, 0);
+                    all.push((lg, vg));
+                }
+                for cells in all.chunks(cols) {
+                    let h = cells
+                        .iter()
+                        .map(|(lg, vg)| lg.size().y + 2.0 + vg.size().y)
+                        .fold(0.0_f32, f32::max);
+                    let (row, _) =
+                        ui.allocate_exact_size(egui::vec2(full, h + 12.0), egui::Sense::hover());
+                    let eng = winui::rect(row);
+                    for (k, (lg, vg)) in cells.iter().enumerate() {
+                        let (lg, vg) = (lg.clone(), vg.clone());
+                        let cell = winui::rect(egui::Rect::from_min_size(
+                            pos2(eng.min.x + edge + (cw + gap) * k as f32, eng.min.y + 6.0),
+                            egui::vec2(cw, h),
+                        ));
+                        let x0 = kit::start_x(cell, 0.0);
+                        let lh = lg.size().y;
+                        kit::draw_from_start(ui, lg, x0, cell.min.y);
+                        kit::draw_from_start(ui, vg, x0, cell.min.y + lh + 2.0);
+                    }
+                }
+                ui.add_space(12.0);
+                // A waiting download isn't paused: said under the counts, where the eye looks
+                // for it (#2481 counts them apart).
+                if waiting > 0 {
+                    let row_h = 32.0;
+                    let (row, _) =
+                        ui.allocate_exact_size(egui::vec2(full, row_h), egui::Sense::hover());
+                    let note = crate::i18n::tn(
+                        waiting,
+                        // i18n: the phone's Home page: downloads that wait in a queue for their turn
+                        "{n} waiting in a queue",
+                        "{n} waiting in a queue",
+                    );
+                    let g = kit::layout(
+                        ui,
+                        &note,
+                        Type::BodySmall.font(),
+                        t.on_surface_variant,
+                        (full - 2.0 * edge).max(40.0),
+                        1,
+                    );
+                    let gh = g.size().y;
+                    kit::draw_from_start(ui, g, kit::start_x(row, edge), row.center().y - gh / 2.0);
+                    ui.add_space(4.0);
+                }
+                ui.add_space(24.0);
+            },
+        );
+        let scrolled = scroll.state.clamped_offset().y > 1.0;
+        let spec = kit::Bar {
+            title: Tab::Home.label(),
+            nav: kit::Nav::None,
+            actions: &[],
+            scrolled,
+            busy: false,
+        };
+        kit::app_bar(ui, bar, egui::Id::unique("phone-home-bar"), &spec);
+    }
+
     /// The card of how the downloads go, at English `at`: the speed of the running ones
     /// together, Pause all (on the Queues page: Start or Stop the queue shown), a meter of
     /// the unfinished downloads together, and a line of how many run, how many are paused, how
@@ -1436,17 +1912,21 @@ impl App {
     fn summary_card(&self, ui: &mut Ui, at: egui::Rect, queues: bool) -> (Option<Cmd>, f32) {
         // Nothing running, paused or failed: no card (it took a third of an idle screen, M16).
         if !queues
-            && self
-                .items
-                .iter()
-                .all(|i| i.live.is_none() && i.status == model::Status::Complete)
+            && self.items.iter().all(|i| {
+                (i.live.is_none() && i.status == model::Status::Complete)
+                    || (self.phone_trash.is_some() && self.in_trash(i.id))
+            })
         {
             return (None, 0.0);
         }
         use crate::phonekit::{self as kit, Type};
         let t = kit::tones();
-        // On the Queues page, the queue shown's downloads only.
-        let mine = |i: &&Item| !queues || self.in_view(self.view, i);
+        // On the Queues page, the queue shown's downloads only; never those deleted a moment
+        // ago while Undo is offered (#2481).
+        let mine = |i: &&Item| {
+            !(self.phone_trash.is_some() && self.in_trash(i.id))
+                && (!queues || self.in_view(self.view, i))
+        };
         let live: Vec<&Item> = self
             .items
             .iter()
@@ -1473,9 +1953,17 @@ impl App {
                 .filter(mine)
                 .filter(|i| i.status == model::Status::Complete && i.damaged)
                 .count();
+        // Waiting in a queue for their turn: not paused (#2481).
+        let waiting = unfinished
+            .iter()
+            .filter(|i| i.live.is_none() && i.status == model::Status::Queued)
+            .count();
         let paused = unfinished
             .iter()
-            .filter(|i| i.live.is_none() && i.status != model::Status::Error)
+            .filter(|i| {
+                i.live.is_none()
+                    && !matches!(i.status, model::Status::Error | model::Status::Queued)
+            })
             .count();
         let (got, of) = unfinished
             .iter()
@@ -1485,38 +1973,35 @@ impl App {
             .iter()
             .filter_map(|i| i.size.map(|s| s.saturating_sub(i.downloaded)))
             .sum();
-        // The button: Pause all, or the queue's Start / Stop.
-        let (label, go, enabled, cmd) = match self.view {
+        // The button: Pause all, or the queue's Start / Stop; tonal in every state, so it doesn't
+        // change colour family as it changes what it does (green is for what starts a download).
+        let (label, enabled, cmd) = match self.view {
             View::Queue(q) if queues => {
                 if self.queues.get(q).is_some_and(|q| q.running) {
                     (
                         crate::i18n::tc("toolbar", "Stop Queue"),
-                        false,
                         true,
                         Cmd::StopQueue(q),
                     )
                 } else {
                     (
                         crate::i18n::tc("toolbar", "Start Queue"),
-                        true,
                         self.queues.get(q).is_some_and(|q| !q.items.is_empty()),
                         Cmd::StartQueue(q),
                     )
                 }
             }
             // Pause all while something runs; else Resume all for what is paused (failed ones
-            // alone have their own Retry on their rows: no green button for them, minor 2).
+            // alone have their own Retry on their rows, minor 2).
             _ if !self.can_stop_all() && paused > 0 => (
                 // i18n: the phone's summary card: a button that resumes every paused or failed download
                 crate::i18n::t("Resume all"),
-                true,
                 true,
                 Cmd::ResumeAll,
             ),
             _ => (
                 // i18n: the phone's summary card: a button that pauses every running download
                 crate::i18n::t("Pause all"),
-                false,
                 self.can_stop_all(),
                 Cmd::StopAll,
             ),
@@ -1536,6 +2021,14 @@ impl App {
                 // i18n: the phone's summary card: how many unfinished downloads aren't running
                 "{n} paused",
                 "{n} paused",
+            ));
+        }
+        if waiting > 0 {
+            parts.push(crate::i18n::tn(
+                waiting as u64,
+                // i18n: the phone's summary card: how many downloads wait in a queue for their turn
+                "{n} waiting",
+                "{n} waiting",
             ));
         }
         if failed > 0 {
@@ -1560,7 +2053,7 @@ impl App {
             parts.push(crate::i18n::fmt(
                 // i18n: the phone's summary card: the time the running downloads still need, "about 24 min left"
                 crate::i18n::t("about {time} left"),
-                &[("time", &model::time(left_bytes as f64 / speed))],
+                &[("time", &model::phone_time(left_bytes as f64 / speed))],
             ));
         }
         if parts.is_empty() {
@@ -1587,10 +2080,13 @@ impl App {
             inner_w,
             1,
         );
+        // Display Small: the screen's one large figure. Roboto's digits are tabular (one width
+        // each), so the number doesn't jitter as it changes every second. Capped at 1.5 times:
+        // at Android's largest font size it would push Pause all off the card (#2225).
         let fig_g = kit::label_galley(
             ui,
             figure,
-            Type::HeadlineSmall.font(),
+            Type::DisplaySmall.font_capped(1.5),
             t.on_surface,
             inner_w,
         );
@@ -1652,11 +2148,7 @@ impl App {
                 button_r,
                 egui::Id::unique(("phone-summary-button", queues)),
                 label,
-                if go {
-                    kit::Style::Go
-                } else {
-                    kit::Style::Tonal
-                },
+                kit::Style::Tonal,
                 enabled,
                 false,
             )
@@ -1721,11 +2213,7 @@ impl App {
             button_r,
             egui::Id::unique(("phone-summary-button", queues)),
             label,
-            if go {
-                kit::Style::Go
-            } else {
-                kit::Style::Tonal
-            },
+            kit::Style::Tonal,
             enabled,
             false,
         )
@@ -1741,7 +2229,7 @@ impl App {
                 .animate_value_with_time(egui::Id::unique("phone-summary-meter"), frac, 0.35);
         y += 12.0;
         let bar = kit::from_start(x, y, inner_w, 4.0);
-        kit::progress(ui, bar, shown, t.primary, t.secondary_container);
+        kit::progress(ui, bar, shown, t.primary, t.progress_track);
         y += 4.0 + 12.0;
         kit::draw_from_start(ui, line_g, x, y);
         let speech = format!("{caption}: {rate}. {line_text}");
@@ -1959,7 +2447,7 @@ fn browser_page(ui: &mut Ui, page: egui::Rect) {
         c + egui::vec2(0.0, -44.0),
         56.0,
         Ico::Globe,
-        colors().phone_muted,
+        crate::phonekit::tones().on_surface_variant,
         2.0,
     );
     // i18n: the phone's Browser page, until the app's own browser comes
@@ -1970,18 +2458,22 @@ fn browser_page(ui: &mut Ui, page: egui::Rect) {
         job.halign = egui::Align::Center;
         p.layout_job(job)
     };
-    let g = galley(title, font_bold(18.0), colors().phone_text);
+    let g = galley(title, font_bold(18.0), crate::phonekit::tones().on_surface);
     let gh = g.size().y;
-    p.galley(pos2(c.x, c.y), g, colors().phone_text);
+    p.galley(pos2(c.x, c.y), g, crate::phonekit::tones().on_surface);
     let sub = galley(
         // i18n: the phone's Browser page, under "The browser is coming soon"
         crate::i18n::t(
             "Until then, share a link from any browser to Mister Download Manager, or copy it and tap Add link.",
         ),
         font(14.0),
-        colors().phone_muted,
+        crate::phonekit::tones().on_surface_variant,
     );
-    p.galley(pos2(c.x, c.y + gh + 10.0), sub, colors().phone_muted);
+    p.galley(
+        pos2(c.x, c.y + gh + 10.0),
+        sub,
+        crate::phonekit::tones().on_surface_variant,
+    );
 }
 
 /// The bottom bar in `at`, `tab` chosen: each page's icon over its name, the chosen one in the
@@ -2043,11 +2535,26 @@ fn bar_title(ui: &Ui, top: egui::Rect, x: f32, title: &str, width: f32) {
 /// MDM's icon at English `at` (mirrored in a right-to-left interface).
 pub(crate) fn logo(ui: &Ui, at: egui::Rect) {
     let screen = winui::rect(at);
-    egui::Image::from_bytes(
-        "bytes://mdm-48.png",
-        include_bytes!("../assets/icons/app/mdm-48.png"),
-    )
-    .paint_at(ui, screen);
+    // The picture at least as large as the screen's pixels it covers: 72 dp is 189 pixels at
+    // 420 dpi, which the 48-pixel one blurred (#2481).
+    let px = screen.width().max(screen.height()) * ui.ctx().pixels_per_point();
+    let (uri, bytes): (&str, &'static [u8]) = if px > 128.0 {
+        (
+            "bytes://mdm-256.png",
+            include_bytes!("../assets/icons/app/mdm-256.png"),
+        )
+    } else if px > 64.0 {
+        (
+            "bytes://mdm-128.png",
+            include_bytes!("../assets/icons/app/mdm-128.png"),
+        )
+    } else {
+        (
+            "bytes://mdm-64.png",
+            include_bytes!("../assets/icons/app/mdm-64.png"),
+        )
+    };
+    egui::Image::from_bytes(uri, bytes).paint_at(ui, screen);
 }
 
 /// A button's look ([`phone_button`]).
@@ -2104,7 +2611,7 @@ pub(crate) fn phone_button(
             } else {
                 c.phone_button
             },
-            c.phone_text,
+            crate::phonekit::tones().on_surface,
             font(size),
         ),
     };
@@ -2149,7 +2656,7 @@ pub(crate) fn phone_button(
 }
 
 /// The phone's drawn icons, after the design's 24-unit outlines.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Ico {
     Search,
     More,
@@ -2189,6 +2696,50 @@ pub(crate) enum Ico {
     Trash,
     /// Sort: lines growing shorter.
     Sort,
+    // --- C: the dashboard.
+    /// Home: a house, the bottom bar's dashboard page.
+    Home,
+}
+
+impl Ico {
+    /// Every icon, for their review page (the phone's parts, `/show phone-parts`).
+    pub(crate) const ALL: [Ico; 35] = [
+        Ico::Search,
+        Ico::More,
+        Ico::Pause,
+        Ico::Play,
+        Ico::Folder,
+        Ico::Download,
+        Ico::Globe,
+        Ico::Queues,
+        Ico::Sliders,
+        Ico::Plus,
+        Ico::Close,
+        Ico::Back,
+        Ico::Chevron,
+        Ico::SelectAll,
+        Ico::Copy,
+        Ico::File,
+        Ico::Pencil,
+        Ico::Check,
+        Ico::Link,
+        Ico::Clock,
+        Ico::Speed,
+        Ico::Magnet,
+        Ico::Palette,
+        Ico::Language,
+        Ico::Info,
+        Ico::Shield,
+        Ico::Gear,
+        Ico::Bell,
+        Ico::Minus,
+        Ico::Retry,
+        Ico::Error,
+        Ico::Share,
+        Ico::Trash,
+        Ico::Sort,
+        Ico::Home,
+    ];
 }
 
 /// `ico` centred on `c` (screen), `size` pt square, in `color`, its lines `width` (in the
@@ -2362,6 +2913,12 @@ pub(crate) fn icon(
             line(&[(4.0, 12.0), (15.0, 12.0)]);
             line(&[(4.0, 17.0), (10.0, 17.0)]);
         }
+        Ico::Home => {
+            line(&[(3.0, 11.0), (12.0, 3.5), (21.0, 11.0)]);
+            line(&[(5.5, 9.5), (5.5, 20.0), (18.5, 20.0), (18.5, 9.5)]);
+            // The way in: an opening in the front, a step above the floor.
+            line(&[(10.0, 20.0), (10.0, 14.5), (14.0, 14.5), (14.0, 20.0)]);
+        }
         Ico::Error => {
             p.circle_stroke(at(12.0, 12.0), 9.0 * s, stroke);
             line(&[(12.0, 7.0), (12.0, 13.0)]);
@@ -2512,6 +3069,8 @@ enum RowState {
     Done,
     /// Failed: Retry, with the reason in its line.
     Failed,
+    /// An HTTP file needs credentials before its next attempt.
+    SignIn,
 }
 
 /// One row of the phone's list, worked out from its download and its desktop row.
@@ -2582,6 +3141,33 @@ fn when_on(
     }
 }
 
+/// When the next scheduled queue starts, as the phone's Home page says it (`App::phone_home`):
+/// the time alone today, "Tomorrow" and the time, else the day as a finished row says it
+/// ([`when_on`]: "2 March", the year when it isn't this one) and the time.
+fn next_run_on(
+    start: chrono::NaiveDateTime,
+    today: chrono::NaiveDate,
+    f: crate::regional::Formats,
+) -> String {
+    use chrono::Timelike;
+    let time = crate::i18n::ltr(&crate::regional::clock_time_in(
+        f.clock24,
+        start.hour(),
+        start.minute(),
+    ));
+    if start.date() == today {
+        return time;
+    }
+    if today.succ_opt() == Some(start.date()) {
+        return crate::i18n::fmt(
+            // i18n: the phone's Home page: when the next scheduled queue starts, tomorrow; {time} = 08:00 or 8:00 AM
+            crate::i18n::t("Tomorrow {time}"),
+            &[("time", &time)],
+        );
+    }
+    format!("{} {time}", when_on(start, today, f))
+}
+
 struct PhoneRow {
     name: String,
     /// Its type on its tile: the extension, "TOR" for a torrent.
@@ -2640,6 +3226,8 @@ impl PhoneRow {
         let torrent = it.torrent.is_some() || it.remote.is_some();
         let state = if it.live.is_some() {
             RowState::Running
+        } else if it.needs_http_login() {
+            RowState::SignIn
         } else if it.status == model::Status::Error {
             RowState::Failed
         } else if it.can_start() {
@@ -2679,7 +3267,10 @@ impl PhoneRow {
             RowState::Running if stage.is_some() => {
                 parts.push(stage.map(|s| s.label().to_owned()).unwrap_or_default());
             }
-            RowState::Failed => {
+            RowState::Failed | RowState::SignIn => {
+                if state == RowState::SignIn {
+                    parts.push(crate::i18n::t("Sign in").to_owned());
+                }
                 // The reason, in the download's own words (its last error), else the list's.
                 parts.push(
                     it.error
@@ -2698,8 +3289,11 @@ impl PhoneRow {
                 if !row.cells[list::RATE].is_empty() {
                     parts.push(crate::i18n::isolate(&phone_rate(it.rate())));
                 }
-                if !row.cells[4].is_empty() {
-                    parts.push(row.cells[4].clone());
+                // Its time left, short ("1 h 6 min"), as the card and its page say it.
+                if !row.cells[4].is_empty()
+                    && let Some(left) = it.seconds_left()
+                {
+                    parts.push(model::phone_time(left));
                 }
                 // Its server can't resume (no ranges): an interruption starts it over (M17).
                 if it.resumable == Some(false) {
@@ -2765,7 +3359,7 @@ impl PhoneRow {
         PhoneRow {
             name: row.cells[0].clone(),
             tile: String::new(),
-            tile_ink: colors().phone_muted,
+            tile_ink: crate::phonekit::tones().on_surface_variant,
             progress: None,
             meta: row.cells[list::STATUS].clone(),
             state: RowState::Done,
@@ -2830,7 +3424,8 @@ fn phone_list(ui: &mut Ui, rows: &[PhoneRow], selected: &[bool], picking: bool) 
                     text_w,
                     2,
                 );
-                let failed = row.state == RowState::Failed || row.damaged;
+                let failed =
+                    matches!(row.state, RowState::Failed | RowState::SignIn) || row.damaged;
                 let meta_ink = if failed {
                     t.error
                 } else {
@@ -2906,7 +3501,7 @@ fn phone_list(ui: &mut Ui, rows: &[PhoneRow], selected: &[bool], picking: bool) 
                     match (row.stage, row.progress) {
                         // Nothing measured yet: the bar moves without a measure.
                         (Some(_), _) | (None, None) => {
-                            kit::linear_busy(ui, b, t.primary, t.secondary_container);
+                            kit::linear_busy(ui, b, t.primary, t.progress_track);
                         }
                         (None, Some(f)) => {
                             let shown = ui.ctx().animate_value_with_time(r.id.with("bar"), f, 0.35);
@@ -2915,7 +3510,7 @@ fn phone_list(ui: &mut Ui, rows: &[PhoneRow], selected: &[bool], picking: bool) 
                             } else {
                                 t.outline
                             };
-                            kit::progress(ui, b, shown, fill, t.secondary_container);
+                            kit::progress(ui, b, shown, fill, t.progress_track);
                         }
                     }
                     y += 12.0;
@@ -2974,40 +3569,49 @@ pub(crate) fn kind_ink(name: &str) -> egui::Color32 {
         Category::Music => c.phone_kind_music,
         Category::Documents => c.phone_kind_document,
         Category::Torrents => c.phone_kind_torrent,
-        _ => c.phone_muted,
+        _ => crate::phonekit::tones().on_surface_variant,
     }
 }
 
-/// A row's own button at `screen`: Pause while it runs, Resume when it can go on (both in the
-/// accent), its folder when it is done.
+/// A row's own button at `screen`: Pause while it runs, Resume when it can go on, its folder
+/// when it is done, Retry when it failed; all in the icons' neutral ink, as Material's list
+/// items have (the row's bar and text say its state; red stays for the failure's own words).
 fn row_button(ui: &Ui, screen: egui::Rect, state: RowState, name: &str, r: &egui::Response) {
     let c = screen.center();
     if r.is_pointer_button_down_on() {
-        ui.painter()
-            .circle_filled(c, 20.0, crate::phonekit::state_layer(colors().phone_text));
+        ui.painter().circle_filled(
+            c,
+            20.0,
+            crate::phonekit::state_layer(crate::phonekit::tones().on_surface),
+        );
     }
     let (ico, ink, label) = match state {
         RowState::Running => (
             Ico::Pause,
-            colors().phone_accent_text,
+            crate::phonekit::tones().on_surface_variant,
             // i18n: a download's own button in the phone's list; {name} its file's name
             crate::i18n::t("Pause {name}"),
         ),
         RowState::Stopped => (
             Ico::Play,
-            colors().phone_accent_text,
+            crate::phonekit::tones().on_surface_variant,
             // i18n: a download's own button in the phone's list; {name} its file's name
             crate::i18n::t("Resume {name}"),
         ),
         RowState::Done => (
             Ico::Folder,
-            colors().phone_muted,
+            crate::phonekit::tones().on_surface_variant,
             // i18n: a finished download's own button in the phone's list; {name} its file's name
             crate::i18n::t("Open the folder of {name}"),
         ),
+        RowState::SignIn => (
+            Ico::Shield,
+            crate::phonekit::tones().error,
+            crate::i18n::t("Sign in"),
+        ),
         RowState::Failed => (
             Ico::Retry,
-            crate::phonekit::tones().error,
+            crate::phonekit::tones().on_surface_variant,
             // i18n: a failed download's own button in the phone's list; {name} its file's name
             crate::i18n::t("Retry {name}"),
         ),
@@ -3051,7 +3655,7 @@ const LONG_PRESS: f64 = 0.5;
 /// not egui's `long_touched`: that needs the press reported as a touch and a frame drawn between
 /// 0.8 s and the release, and neither held on the emulator; this one counts any press (a mouse's
 /// too, in the desktop's preview) and asks for the frames it needs.
-fn held_long(ui: &Ui, r: &egui::Response) -> bool {
+pub(crate) fn held_long(ui: &Ui, r: &egui::Response) -> bool {
     let key = r.id.with("held");
     if !r.is_pointer_button_down_on() {
         ui.data_mut(|d| d.remove::<(f64, bool)>(key));
@@ -3230,7 +3834,7 @@ fn menu_sheet<C: Clone>(
             sw: 0,
             se: 0,
         },
-        colors().phone_surface,
+        crate::phonekit::tones().surface,
     );
     let mut result = PopupResult::Open;
     let mut inside =
@@ -3276,7 +3880,7 @@ fn menu_sheet<C: Clone>(
                     ui.painter().hline(
                         at.shrink2(egui::vec2(PAD, 0.0)).x_range(),
                         at.center().y,
-                        egui::Stroke::new(1.0, colors().phone_grid),
+                        egui::Stroke::new(1.0, crate::phonekit::tones().outline_variant),
                     );
                     continue;
                 }
@@ -3350,10 +3954,10 @@ fn menu_row(
 ) {
     let p = ui.painter();
     if enabled && r.is_pointer_button_down_on() {
-        p.rect_filled(at, 0.0, colors().phone_grid);
+        p.rect_filled(at, 0.0, crate::phonekit::tones().outline_variant);
     }
     let ink = if enabled {
-        colors().phone_text
+        crate::phonekit::tones().on_surface
     } else {
         colors().text_disabled
     };
@@ -3440,6 +4044,41 @@ impl App {
         self.items.iter().any(|i| i.live.is_some()) || self.queues.iter().any(|q| q.running)
     }
 
+    /// The Scheduler's clock as of `since` (local time), when it hasn't ticked yet: an app
+    /// started for a queue's alarm (android.rs `run_headless`, #2515) sees the start come even
+    /// when it came while the app was starting. An app that has ticked keeps its own clock.
+    #[cfg_attr(not(target_os = "android"), allow(dead_code))]
+    pub(crate) fn scheduler_since(&mut self, since: chrono::NaiveDateTime) {
+        use chrono::Timelike;
+        if self.clock.is_none() {
+            self.clock = Some(since.time().num_seconds_from_midnight());
+            self.clock_day = Some(since.date());
+        }
+    }
+
+    /// The queue named `name` started by the user (the alarm's notice tapped, #2515), as its
+    /// Start does; false when there is no such queue.
+    #[cfg_attr(not(target_os = "android"), allow(dead_code))]
+    pub(crate) fn start_queue_named(&mut self, name: &str) -> bool {
+        match self.queues.iter().position(|q| q.name == name) {
+            Some(q) => {
+                self.start_queue(q);
+                true
+            }
+            None => false,
+        }
+    }
+
+    /// Queues that ran when Android last ended the app run on (`interrupted::take_queues`):
+    /// those still in the list.
+    #[cfg_attr(not(target_os = "android"), allow(dead_code))]
+    pub(crate) fn resume_queues(&mut self, names: &[String]) {
+        for q in self.queues.iter_mut().filter(|q| names.contains(&q.name)) {
+            tracing::info!("a queue that ran when the app last ended runs on");
+            q.running = true;
+        }
+    }
+
     /// The tick the background runner gives the app with no window (android.rs): the
     /// downloads, the queues and the Scheduler, as [`App::tick`]; the commands (a shared link,
     /// a window to open) wait for the window.
@@ -3459,6 +4098,20 @@ pub(crate) fn phone_rate(speed: f64) -> String {
     model::phone_speed(speed)
 }
 
+/// Whether the phone reaches the internet: Android's answer, and always off it (the dashboard's
+/// connection, [`App::phone_home`], is also drawn where the phone's layout is looked at on a
+/// computer).
+fn phone_online() -> bool {
+    #[cfg(target_os = "android")]
+    {
+        crate::android::online()
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        true
+    }
+}
+
 #[cfg(test)]
 mod when_tests {
     use crate::regional::{DateOrder, Formats};
@@ -3473,6 +4126,62 @@ mod when_tests {
 
     fn at(s: &str) -> chrono::NaiveDateTime {
         chrono::NaiveDateTime::parse_from_str(s, "%Y-%m-%d %H:%M").unwrap()
+    }
+
+    /// What `super::next_run_on` says, without its direction marks.
+    fn next_run_on(t: chrono::NaiveDateTime, d: chrono::NaiveDate, f: Formats) -> String {
+        super::next_run_on(t, d, f)
+            .chars()
+            .filter(|c| !matches!(c, '\u{200e}' | '\u{200f}' | '\u{2066}'..='\u{2069}'))
+            .collect()
+    }
+
+    /// The Home page's next run: the time alone today, Tomorrow, else the day and the time.
+    #[test]
+    fn the_next_run_says_its_day() {
+        let today = chrono::NaiveDate::from_ymd_opt(2026, 11, 30).unwrap();
+        let f = Formats {
+            custom: true,
+            order: DateOrder::Dmy,
+            clock24: true,
+            week_start: 1,
+        };
+        assert_eq!(next_run_on(at("2026-11-30 21:00"), today, f), "21:00");
+        assert_eq!(
+            next_run_on(at("2026-12-01 08:00"), today, f),
+            "Tomorrow 08:00"
+        );
+        assert_eq!(
+            next_run_on(at("2026-12-06 08:00"), today, f),
+            "6 December 08:00"
+        );
+        assert_eq!(
+            next_run_on(at("2027-01-02 08:00"), today, f),
+            "2 January 2027 08:00"
+        );
+    }
+
+    /// The soonest start is the one that comes first from now, not the earliest time of day:
+    /// at 20:00, a daily 21:00 comes before a daily 08:00, and a Sunday-only queue waits for
+    /// its Sunday.
+    #[test]
+    fn the_next_run_is_the_soonest_from_now() {
+        let now = at("2026-11-30 20:00"); // a Monday
+        let daily = |h: u8| crate::queue::Schedule {
+            start_at: Some((h, 0, 0)),
+            days: [true; 7],
+            ..Default::default()
+        };
+        let sunday = crate::queue::Schedule {
+            start_at: Some((7, 0, 0)),
+            days: [true, false, false, false, false, false, false],
+            ..Default::default()
+        };
+        let soonest = [daily(8), daily(21), sunday]
+            .iter()
+            .filter_map(|s| crate::wake::next_start(s, now))
+            .min();
+        assert_eq!(soonest, Some(at("2026-11-30 21:00")));
     }
 
     /// N4: a finished row says Today, Yesterday or the day and month (the year when it isn't
@@ -3497,5 +4206,85 @@ mod when_tests {
         };
         assert_eq!(when_on(at("2026-03-02 09:00"), today, us), "March 2");
         assert!(when_on(at("2026-11-30 21:41"), today, us).starts_with("Today 9:41"));
+    }
+}
+
+#[cfg(test)]
+mod tab_tests {
+    use super::Tab;
+
+    /// The bottom bar's pages: Downloads first, where the app opens (as the desktop opens on its
+    /// list), Home beside it, and every page named the way `/show phone-tab:…` (tests,
+    /// screenshots) names it.
+    #[test]
+    fn the_bottom_bars_pages() {
+        assert_eq!(Tab::ALL[0], Tab::Downloads);
+        assert_eq!(Tab::ALL[1], Tab::Home);
+        assert_eq!(Tab::default(), Tab::Downloads);
+        assert_eq!(Tab::ALL.len(), 5);
+        for (tab, name) in [
+            (Tab::Home, "home"),
+            (Tab::Downloads, "downloads"),
+            (Tab::Browser, "browser"),
+            (Tab::Queues, "queues"),
+            (Tab::Settings, "settings"),
+        ] {
+            assert_eq!(Tab::named(name), Some(tab));
+        }
+        assert_eq!(Tab::named("nope"), None);
+    }
+}
+
+#[cfg(test)]
+mod icon_tests {
+    use super::Ico;
+
+    /// Each icon's place: the match names every icon, so a new one doesn't build until it has
+    /// one, and then the test fails until `Ico::ALL` (their review page) lists it.
+    fn place(i: Ico) -> usize {
+        match i {
+            Ico::Search => 0,
+            Ico::More => 1,
+            Ico::Pause => 2,
+            Ico::Play => 3,
+            Ico::Folder => 4,
+            Ico::Download => 5,
+            Ico::Globe => 6,
+            Ico::Queues => 7,
+            Ico::Sliders => 8,
+            Ico::Plus => 9,
+            Ico::Close => 10,
+            Ico::Back => 11,
+            Ico::Chevron => 12,
+            Ico::SelectAll => 13,
+            Ico::Copy => 14,
+            Ico::File => 15,
+            Ico::Pencil => 16,
+            Ico::Check => 17,
+            Ico::Link => 18,
+            Ico::Clock => 19,
+            Ico::Speed => 20,
+            Ico::Magnet => 21,
+            Ico::Palette => 22,
+            Ico::Language => 23,
+            Ico::Info => 24,
+            Ico::Shield => 25,
+            Ico::Gear => 26,
+            Ico::Bell => 27,
+            Ico::Minus => 28,
+            Ico::Retry => 29,
+            Ico::Error => 30,
+            Ico::Share => 31,
+            Ico::Trash => 32,
+            Ico::Sort => 33,
+            Ico::Home => 34,
+        }
+    }
+
+    #[test]
+    fn the_review_page_has_every_icon_once() {
+        let mut seen: Vec<usize> = Ico::ALL.iter().map(|i| place(*i)).collect();
+        seen.sort_unstable();
+        assert_eq!(seen, (0..35).collect::<Vec<_>>());
     }
 }

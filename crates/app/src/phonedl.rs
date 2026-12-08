@@ -24,6 +24,41 @@ pub(crate) struct DeleteAsk {
     name: String,
 }
 
+/// A file that returned HTTP 401 and the address its credentials are for.
+pub(crate) struct SignIn {
+    id: u64,
+    url: url::Url,
+    form: kit::Form,
+}
+
+impl SignIn {
+    fn new(item: &Item) -> Self {
+        let user = item.login.as_ref().map_or("", |(user, _)| user.as_str());
+        let form = kit::Form::new(
+            crate::i18n::t("Sign in"),
+            vec![
+                kit::FormField::new(
+                    kit::no_colon(crate::i18n::t("User name:")),
+                    user,
+                    kit::Keyboard::Text,
+                ),
+                kit::FormField::new(crate::i18n::t("Password"), "", kit::Keyboard::Text).secret(),
+            ],
+            crate::i18n::t("Retry"),
+        )
+        .note(&crate::i18n::ltr(&item.url.origin().ascii_serialization()));
+        Self {
+            id: item.id,
+            url: item.url.clone(),
+            form,
+        }
+    }
+
+    fn applies_to(&self, item: &Item) -> bool {
+        item.id == self.id && item.url == self.url && item.needs_http_login()
+    }
+}
+
 /// What the phone's snackbar's action undoes.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) enum Undo {
@@ -63,6 +98,7 @@ impl App {
     /// them, in [`App::dialogs`]): Back is its, so the pages under it leave it alone.
     pub(crate) fn phone_modal(&self) -> bool {
         self.phone_delete.is_some()
+            || self.phone_sign_in.is_some()
             || self.phone_more
             || self.phone_pick_more.is_some()
             || self.phone_pick_sub.is_some()
@@ -71,6 +107,7 @@ impl App {
             || self.phone_new_queue.is_some()
             || self.notice.is_some()
             || self.confirm_delete.is_some()
+            || self.confirm_delete_missing.is_some()
             || self.duplicate.is_some()
             || self.shown_existing.is_some()
             || self.limit_notice.is_some()
@@ -193,6 +230,14 @@ impl App {
             .data_mut(|d| d.insert_temp(egui::Id::unique("phone-picking"), false));
     }
 
+    /// Whether the list holds downloads, those deleted on the phone while Undo is still offered
+    /// left out: the empty list then reads as the first start's ("No downloads yet"), not as an
+    /// empty category's (#2481).
+    pub(crate) fn has_downloads(&self) -> bool {
+        let trash = self.phone_trash.as_ref().map_or(&[][..], |t| &t.ids[..]);
+        self.items.iter().any(|i| !trash.contains(&i.id))
+    }
+
     /// The downloads in the trash go for good: the unfinished ones with their partial data,
     /// the finished ones with their files when that was chosen.
     pub(crate) fn phone_empty_trash(&mut self) {
@@ -214,7 +259,8 @@ impl App {
     }
 
     /// Add to queue → Create new queue: its name asked; once given, the queue is made, the
-    /// downloads join it and selection mode ends (a snackbar says so).
+    /// downloads join it and selection mode ends (a snackbar says so). The Queues tab's New
+    /// queue (no downloads): the queue is made and its page opens.
     fn phone_new_queue_dialog(&mut self, ctx: &egui::Context) {
         let Some((mut d, ids)) = self.phone_new_queue.take() else {
             return;
@@ -235,6 +281,14 @@ impl App {
                     self.edit_queues(|qs| {
                         qs.push(crate::queue::Queue::new(&text, false));
                     });
+                    if ids.is_empty() {
+                        self.phone_open(crate::app::phone::PhonePage::System(Box::new(
+                            crate::app::phonesystem::SystemPage::Queue(
+                                crate::app::phonesystem::QueuePage::new(&text),
+                            ),
+                        )));
+                        return;
+                    }
                     if let Some(q) = self.queues.iter().position(|q| q.name == text) {
                         self.selection.set_many(&ids);
                         self.run(Cmd::AddToQueue(q), None, ctx);
@@ -256,6 +310,44 @@ impl App {
         }
     }
 
+    pub(crate) fn phone_ask_sign_in(&mut self, id: u64) -> bool {
+        let Some(item) = self.item(id).filter(|i| i.needs_http_login()) else {
+            return false;
+        };
+        self.phone_sign_in = Some(SignIn::new(item));
+        true
+    }
+
+    fn phone_sign_in_sheet(&mut self, ctx: &egui::Context) {
+        let Some(mut ask) = self.phone_sign_in.take() else {
+            return;
+        };
+        let Some(item) = self.item(ask.id).filter(|i| ask.applies_to(i)) else {
+            return;
+        };
+        match kit::form_sheet(
+            ctx,
+            egui::Id::unique(("phone-sign-in", ask.id)),
+            &mut ask.form,
+        ) {
+            kit::FormOut::Done(values) => {
+                let [user, password] = values.as_slice() else {
+                    return;
+                };
+                if user.is_empty() {
+                    ask.form
+                        .set_error(0, crate::i18n::t("Type a name").to_owned());
+                    self.phone_sign_in = Some(ask);
+                } else {
+                    item.login = Some((user.clone(), password.clone()));
+                    self.start(ask.id, true);
+                }
+            }
+            kit::FormOut::Open => self.phone_sign_in = Some(ask),
+            kit::FormOut::Cancelled | kit::FormOut::Delete => {}
+        }
+    }
+
     /// The snackbar's Undo for a delete: the downloads come back as they were.
     pub(crate) fn phone_restore(&mut self) {
         self.phone_trash = None;
@@ -269,6 +361,7 @@ impl App {
             return;
         }
         self.phone_delete_sheet(ctx);
+        self.phone_sign_in_sheet(ctx);
         if let Some(d) = &mut self.phone_folder_ask
             && !matches!(d.show(ctx), crate::dialogs::Outcome::Open)
         {
@@ -416,6 +509,12 @@ impl App {
                 // i18n: the phone's ⋮ menu: delete every finished download (asks about their files, then Undo)
                 Row::new(crate::i18n::t("Delete all completed")).icon(Ico::Trash),
                 Some(Cmd::DeleteCompleted),
+                any_done,
+            ),
+            (
+                // i18n: the phone's ⋮ menu: remove completed downloads whose files are missing from disk
+                Row::new(crate::i18n::t("Delete missing")).icon(Ico::Trash),
+                Some(Cmd::DeleteMissing),
                 any_done,
             ),
             (
@@ -757,8 +856,13 @@ fn plain_command(cmd: Cmd, label: &str) -> (Ico, String) {
         // i18n: the phone's selection menu: take the download out of its queue
         Cmd::RemoveFromQueue => own(Ico::Minus, crate::i18n::t("Remove from its queue")),
         Cmd::TorrentFiles => own(Ico::File, crate::i18n::t("Torrent files")),
+        // i18n: the phone's selection menu: the torrent's own share limits
+        Cmd::TorrentShareLimits => own(Ico::Sliders, crate::i18n::t("Share limits")),
         Cmd::TorrentCopyMagnet => own(Ico::Copy, crate::i18n::t("Copy magnet link")),
+        // i18n: the phone's selection menu: save a copy of the torrent's .torrent file in a folder
+        Cmd::TorrentSaveFile => own(Ico::Download, crate::i18n::t("Save the .torrent file")),
         Cmd::Properties => own(Ico::Info, crate::i18n::tc("menu", "Properties")),
+        Cmd::DeleteMissing => own(Ico::Trash, crate::i18n::t("Delete missing")),
         _ => (Ico::Chevron, plain_label(label)),
     }
 }
@@ -810,4 +914,63 @@ pub(super) fn trim_overflow(entries: Vec<MenuEntry<Cmd>>) -> Vec<MenuEntry<Cmd>>
         out.pop();
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// #2481: the last download deleted, Undo still offered: the list reads as empty, as the
+    /// first start's ("No downloads yet"), not as an empty category's.
+    #[test]
+    fn a_download_waiting_for_undo_leaves_the_list_empty() {
+        let url = "http://files.test/1/a.zip".parse().unwrap();
+        let item = Item::new(1, url, PathBuf::from("a.zip"), Category::Compressed);
+        let mut app = crate::app::start_disk_tests::app_with(vec![item]);
+        assert!(app.has_downloads());
+        app.phone_trash = Some(Trash {
+            ids: vec![1],
+            files: false,
+        });
+        assert!(!app.has_downloads());
+        app.phone_trash = None;
+        assert!(app.has_downloads(), "restored by Undo");
+    }
+}
+
+#[cfg(test)]
+mod sign_in_tests {
+    use super::*;
+
+    #[test]
+    fn a_saved_challenge_reopens_for_the_same_file_without_saving_its_password() {
+        let url = url::Url::parse("https://files.example:8443/folder/report.txt?part=1").unwrap();
+        let mut item = Item::new(
+            7,
+            url.clone(),
+            PathBuf::from("report.txt"),
+            Category::General,
+        );
+        item.status = Status::Error;
+        item.http_unauthorized = true;
+        item.login = Some(("demo".into(), "test-only-password".into()));
+        let ask = SignIn::new(&item);
+        assert!(ask.applies_to(&item));
+        assert!(ask.form.fields[1].secret && ask.form.fields[1].text.is_empty());
+        assert_eq!(
+            ask.form.note,
+            crate::i18n::ltr("https://files.example:8443")
+        );
+        let data = serde_json::to_string(&item).unwrap();
+        assert!(!data.contains("test-only-password"));
+        let mut restored: Item = serde_json::from_str(&data).unwrap();
+        assert!(restored.login.is_none() && ask.applies_to(&restored));
+        restored.url = url.join("another-file.txt").unwrap();
+        assert!(!ask.applies_to(&restored));
+        item.status = Status::Complete;
+        assert!(!ask.applies_to(&item));
+        item.status = Status::Error;
+        item.http_unauthorized = false;
+        assert!(!ask.applies_to(&item));
+    }
 }

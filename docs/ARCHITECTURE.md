@@ -35,10 +35,15 @@ snapshots, finished, failed).
 ```
 Download
  ├─ probe()              size, resumable?, validators (ETag / Last-Modified), file name
- ├─ Planner (pure)       segment table: when a connection is free, the largest remaining
- │                       part is split in half (planner.rs, tested by random simulation)
- ├─ Worker × N           one HTTP/1.1 connection each, reused across segments; slow ones
- │                       are dropped and their part re-split
+ ├─ Planner (pure)       segment table: equal parts for the first connections (a resume on
+ │                       more connections cuts what is left into equal parts too), then, when
+ │                       a connection is free, the largest remaining part is split in half
+ │                       (unless its connection finishes it within ~4 first-byte times), or,
+ │                       with nothing to split, a quiet connection's last part is taken over
+ │                       (planner.rs, tested by random simulation)
+ ├─ Worker × N           one HTTP/1.1 connection each, reused across segments; ones far
+ │                       slower than the others, and ones quiet for 2 s while others
+ │                       receive, reconnect; free ones wait for work until the file is complete
  │    └─ writes at its offset into <name>.mdm.part (created sparse)
  ├─ HostLimits           learns how many connections each server accepts
  ├─ Limiter (shared)     per-download and global token buckets
@@ -55,6 +60,14 @@ it where it is, and what arrived is finished as if the server had ended it there
 the progress window's Stop and keep calls it (`App::keep_by_hand`, `Job::keep`). Every other
 stop cancels it, as any download a server can't resume.
 
+Such an answer that ends by itself (a clean close or its last chunk) may have been cut by a
+proxy or the server's time limit (#2222): `check_end` asks once more for the bytes from the last
+one that arrived (`end_says`). A size past what arrived fails it with `ShortBody`: a 206's
+Content-Range, or a 200's Content-Length only when both answers carry the same strong ETag or
+Last-Modified (a 200 is the file sent again, and a file made on the fly may differ in length).
+The same size finishes it; nothing to go by finishes it with `Outcome::size_unchecked` and a line
+in its log. A form (POST) isn't asked again, nor an answer kept with Stop and keep.
+
 A finished file whose archive test found damage it could place (a ZIP's entries, #1661: the app's
 `archtest.rs`) is made a part file again (`repair.rs`): its last resume state, handed back by a
 download asked to keep it (`Options::keep_state`, `Snapshot::kept`), is written back with only the
@@ -65,7 +78,9 @@ the overlap check, the digest; a file that changed on the server fails as `FileC
 A download's first request (`get`) follows redirects and the pages that lead on to a file by
 themselves (a waiting page's refresh). Sites whose links aren't the file's address have a module
 in `sites/` (Google Drive: `sites/gdrive.rs`, its shared folders' pages read there and listed by `hub.rs`; MediaFire: `sites/mediafire.rs`; Rapidgator:
-`sites/rapidgator.rs`; LuluStream: `sites/lulustream.rs`): it turns the link into the file's
+`sites/rapidgator.rs`; LuluStream: `sites/lulustream.rs`; WeTransfer: `sites/wetransfer.rs`, whose
+transfer pages and Download button addresses are turned into the file's signed address by its API,
+`download::wetransfer_file`): it turns the link into the file's
 address, reads the site's own pages (a confirmation form, a download button, an error page),
 names its refusals (`Error::Refused`) and,
 where the file's addresses expire, the page that gives a fresh one (`sites::origin`, asked again
@@ -78,7 +93,8 @@ answer as a page; a site that answers with its form again is posted again after 
 pause (`FORM_REPOST_PAUSE`), up to `MAX_FORM_POSTS`, and then refuses in the site's name
 (`sites::form_refused`). The lab server
 plays such a site on its real host names for the end-to-end tests (`labserver/src/drive.rs`,
-`labserver/src/mediafire.rs`, `labserver/src/rapidgator.rs`, `labserver/src/lulustream.rs`).
+`labserver/src/mediafire.rs`, `labserver/src/rapidgator.rs`, `labserver/src/lulustream.rs`,
+`labserver/src/wetransfer.rs`).
 
 FTP and FTPS (`ftp.rs`) go through the same planner, workers and state: a segment is `REST` +
 `RETR` on a control session instead of a ranged `GET`, `SIZE` and `MDTM` stand in for the
@@ -188,7 +204,10 @@ every system (`crates/app/src/renderer.rs`): when the chosen one can't start, th
 tried, so the windows always open. A watched start with the system's API leaves a marker until
 its first frame is drawn: a start that ends before it (a crash inside the driver), one whose
 first frame doesn't come within 10 seconds (MDM then starts again with OpenGL), or a graphics
-card lost twice in 10 minutes is remembered with its reason, which the menu shows. A way that
+card lost twice in 10 minutes is remembered with its reason, which the menu shows. While the
+processors are saturated by other programs, that wait counts a sixth (up to a minute), and a
+first frame late then is tried again at the next start rather than passed over for a week
+(#2729: beside 64 busy threads, a healthy card's Direct3D 12 took more than 10 seconds). A way that
 can't start within 10 minutes of a lost card isn't remembered: its driver may still be resetting
 (#1974: Direct3D 12 then finds only WARP), so the next start tries it again. With OpenGL,
 a window eframe can't paint (its context can't be made current on it, its frame can't be shown)
@@ -324,7 +343,9 @@ Every text the UI shows goes through `crate::i18n` (craft-i18n catalogs, `i18n/<
 each text (what it is, where it shows, its placeholders). `tools/i18n/translate.py` fills what
 the other catalogs lack (rows marked `#, machine`), following each language's style guide
 (`i18n/style/`) and the glossary; a row a person reviewed is never replaced, and CI
-(`reviewed_guard.py`) fails a change that drops one. The website has its own catalogs
+(`reviewed_guard.py`) fails a change that drops one. The catalogs are built into the program,
+each language compressed on its own (`crates/app/build.rs`); MDM unpacks only the interface
+language, and another when it is chosen (`i18n.rs`). The website has its own catalogs
 (`i18n/site/`, `tools/website/translate_site.py`).
 
 ## Pictures

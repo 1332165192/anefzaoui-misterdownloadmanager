@@ -22,12 +22,14 @@
 // (Content-Disposition), torrents (a tracker's .torrent stays with the browser
 // while Torrent settings leave torrents alone, #1058), magnet (magnet:? links clicked in a page
 // follow Torrent settings, and right-click always sends them, #2025), redirect, redirectNames (a link that only redirects to its file, named by
-// the file's own answer: filename*, a percent-encoded filename, relative and two redirects, #1427), leadon (a page going to the file by script, #374), form (POST, 303), alt (Alt+click leaves it
+// the file's own answer: filename*, a percent-encoded filename, relative and two redirects, #1427), onetime (a one-time
+// link the browser's own request spent, answering 517 after: MDM goes on where the browser's download ended, #2358), leadon (a page going to the file by script, #374), form (POST, 303), alt (Alt+click leaves it
 // to the browser: a link, a redirect, a page's script, a bot check's page that runs its script first,
 // #1494; Firefox's own default too, #332), sites (a listed
 // site's page linking to a file on another host leaves it to the browser, #1049), manylinks
 // (Download all links on a page of 20,000 long links, in parts, to one Link grabber list), opened
-// (a PDF or MP3 the browser would show or play), openedNames
+// (a PDF or MP3 the browser would show or play), pages (web pages stay pages while that is on,
+// #2619), openedNames
 // (such a video under its server's name, inline or an attachment, #948), pdfs (a PDF a page shows: at a signed address, typed
 // binary/octet-stream, behind a redirect, in a frame, an embed, an object; one the page's script fetches stays the page's;
 // #1087), spot (the video button
@@ -35,7 +37,9 @@
 // nothing and says so, never the feed: sample pages served at LinkedIn's, Facebook's, X's,
 // Instagram's, Reddit's, TikTok's, Vimeo's, Dailymotion's addresses, #689), preview (the video button kept over a hover-to-play
 // preview the page stopped as the pointer went to it, #503), ytpreview (the same over YouTube's own
-// preview, a click sending the preview's video, not the one its main player watched last, #1271), steady (the video button keeping one place over
+// preview, a click sending the preview's video, not the one its main player watched last, #1271),
+// embedcover (a YouTube player embedded under a page's own layer, as a webinar room has it: the
+// page's button over it, its click naming the embedded video with the page as referrer, #1965), steady (the video button keeping one place over
 // a preview that grows and shows its own buttons while hovered, #560), player (one place over a
 // player whose settings button comes and goes as the pointer moves, #899), bilibili (one free
 // corner over Bilibili's player, clear of its feedback button under the button's end, kept as the
@@ -57,8 +61,10 @@
 // beforeplay (a video that hasn't played: the stream address its page wrote for the player looked
 // up, only what the page names asked for, "Download best" downloading it, #1826),
 // qualities (the button's menu: a stream's qualities looked up by MDM, with their sizes; the one
-// picked downloads with its progress window only, MDM's main window hidden), page (the menu on a
-// real video page, E2E_VIDEO_PAGE, and the line E2E_VIDEO_PICK downloaded: off by default), video (shown,
+// picked downloads with its progress window only, MDM's main window hidden), qualitiesDialog
+// (the stream's 360p row opens Download video with it selected; Cancel adds nothing, Download Now
+// adds it; #1114), page (the menu on a real video page, E2E_VIDEO_PAGE, and the line E2E_VIDEO_PICK
+// downloaded: off by default), video (shown,
 // clicked, dragged, kept; "never on the site" in the last browser; the button's clicks go through
 // its menu's "Open in…" to the Download video window, as in csp, hls, streams, sniffed and
 // inplace), panelOptions (the button follows Options in an open tab: off, on, its size, the site
@@ -80,6 +86,8 @@
 // remotelinks (Download all links and Download selected links to that other MDM: the types MDM
 // takes, 100 at most, the toolbar button's tip, a server stopped ending the batch, #1596),
 // byhand (the copy loaded here by hand says so in its popup, with its browser's store, #1613),
+// version (the popup says the app's version as people read it, 0.6.0-pre.1 between releases, from
+// either manifest; the app of that version isn't called older, #2471),
 // part (the button's menu's "Download a part from here...": the Download video window, its part
 // starting where the player is, #1662), calm (the button round in a feed and whole over a big
 // player by default, faint as the pointer rests or leaves, dragged outside the player and kept for
@@ -132,6 +140,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import http from "node:http";
 import net from "node:net";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -139,7 +148,154 @@ export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "
 export const release = path.join(process.env.CARGO_TARGET_DIR ? path.resolve(process.env.CARGO_TARGET_DIR) : path.join(root, "target"), "release");
 export const exe = (name) => path.join(release, process.platform === "win32" ? `${name}.exe` : name);
 // E2E_WORK: the run's own folder instead (its profiles, the instance's data and downloads).
-const work = process.env.E2E_WORK ? path.resolve(process.env.E2E_WORK) : path.join(root, "target", "e2e");
+const rawWorkEnv = process.env.E2E_WORK;
+const work = rawWorkEnv ? path.resolve(rawWorkEnv) : path.join(root, "target", "e2e");
+export const WORK_MARKER = ".mdm-e2e-work";
+const WORK_MARKER_TEXT = "misterdownloadmanager extension e2e work folder\n";
+const USER_FOLDER_NAMES = new Set(["desktop", "documents", "downloads", "music", "pictures", "videos", "favorites", "links", "onedrive"]);
+
+const samePath = (a, b) => (process.platform === "win32" ? a.toLowerCase() === b.toLowerCase() : a === b);
+
+function isInside(parent, child) {
+  if (samePath(parent, child)) return false;
+  const win = process.platform === "win32";
+  const rel = path.relative(win ? parent.toLowerCase() : parent, win ? child.toLowerCase() : child);
+  return rel !== "" && !rel.startsWith("..") && !path.isAbsolute(rel);
+}
+
+function isDriveOrRoot(p) {
+  const r = path.resolve(p);
+  return samePath(r, path.parse(r).root) || samePath(path.dirname(r), r);
+}
+
+function resolveReal(targetPath) {
+  let cur = path.resolve(targetPath);
+  const tail = [];
+  for (;;) {
+    try {
+      const real = fs.realpathSync.native ? fs.realpathSync.native(cur) : fs.realpathSync(cur);
+      return tail.length ? path.join(real, ...tail) : real;
+    } catch (e) {
+      if (e && e.code !== "ENOENT" && e.code !== "ENOTDIR") throw e;
+      const parent = path.dirname(cur);
+      if (samePath(parent, cur)) return path.resolve(targetPath);
+      tail.unshift(path.basename(cur));
+      cur = parent;
+    }
+  }
+}
+
+function isUserFolder(p, homeList) {
+  const win = process.platform === "win32";
+  for (const h of homeList) {
+    if (samePath(p, h) || isInside(p, h)) return true;
+    const rel = path.relative(win ? h.toLowerCase() : h, win ? p.toLowerCase() : p);
+    if (rel && !rel.startsWith("..") && !path.isAbsolute(rel) && !rel.includes(path.sep) && USER_FOLDER_NAMES.has(rel.toLowerCase())) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export function validateWorkDir(workDir, options = {}) {
+  if (typeof workDir !== "string" || !workDir.trim()) {
+    throw new Error("E2E_WORK must not be empty");
+  }
+  const resolved = path.resolve(workDir);
+  const repoRoot = path.resolve(options.repoRoot || root);
+  const repoReal = resolveReal(repoRoot);
+  const homeRaw = (options.homeDirs ?? [os.homedir(), process.env.HOME, process.env.USERPROFILE]).filter(Boolean);
+  const homeResolved = [...new Set(homeRaw.map((h) => path.resolve(h)))];
+  const homeReals = [...new Set(homeResolved.map((h) => resolveReal(h)))];
+
+  let stat = null;
+  try {
+    stat = fs.lstatSync(resolved);
+  } catch (e) {
+    if (e && e.code === "ENOTDIR") {
+      throw new Error(`refusing E2E_WORK (${resolved}): parent path is not a folder`);
+    }
+    if (!e || e.code !== "ENOENT") throw e;
+  }
+  if (stat && stat.isSymbolicLink()) {
+    throw new Error(`refusing E2E_WORK (${resolved}): symbolic links are not allowed`);
+  }
+
+  const real = resolveReal(resolved);
+  if (isDriveOrRoot(resolved) || isDriveOrRoot(real)) {
+    throw new Error(`refusing E2E_WORK (${resolved}): cannot use a drive or filesystem root`);
+  }
+  if (samePath(resolved, repoRoot) || samePath(real, repoReal) || isInside(resolved, repoRoot) || isInside(real, repoReal)) {
+    throw new Error(`refusing E2E_WORK (${resolved}): cannot use the repository root or its parent folder`);
+  }
+  if (isUserFolder(resolved, homeResolved) || isUserFolder(real, homeReals)) {
+    throw new Error(`refusing E2E_WORK (${resolved}): cannot use a user folder`);
+  }
+
+  const cargoTarget = options.cargoTargetDir !== undefined ? options.cargoTargetDir : process.env.CARGO_TARGET_DIR;
+  const repoTarget = path.join(repoRoot, "target");
+  const defaultTemps = [
+    os.tmpdir(),
+    process.env.TMPDIR,
+    process.env.TEMP,
+    process.env.TMP,
+    process.env.RUNNER_TEMP,
+    ...(process.platform === "win32" ? [] : ["/tmp"]),
+  ].filter(Boolean);
+  const candidateBases = [
+    ...(options.tempDirs ?? defaultTemps),
+    ...(options.runRoots ?? [repoTarget, ...(cargoTarget ? [cargoTarget] : [])]),
+  ].filter(Boolean);
+
+  const allowedBases = [];
+  for (const base of candidateBases) {
+    const bResolved = path.resolve(base);
+    const bReal = resolveReal(bResolved);
+    if (isDriveOrRoot(bResolved) || isDriveOrRoot(bReal)) continue;
+    if (samePath(bReal, repoReal) || isInside(bReal, repoReal)) continue;
+    if (isUserFolder(bReal, homeReals)) continue;
+    if (!allowedBases.some((x) => samePath(x.real, bReal))) {
+      allowedBases.push({ resolved: bResolved, real: bReal });
+    }
+  }
+
+  const exactBase = allowedBases.find((b) => samePath(real, b.real));
+  if (exactBase) {
+    throw new Error(`refusing E2E_WORK (${resolved}): use a subfolder inside ${exactBase.resolved}, not the folder itself`);
+  }
+  // Any other folder is allowed (a run folder beside the worktree, say): the marker check below
+  // keeps a folder this script didn't create from being wiped.
+
+  if (stat) {
+    if (!stat.isDirectory()) {
+      throw new Error(`refusing E2E_WORK (${resolved}): path exists and is not a folder`);
+    }
+    const entries = fs.readdirSync(resolved);
+    if (entries.length > 0) {
+      const markerPath = path.join(resolved, WORK_MARKER);
+      let markerStat = null;
+      try {
+        markerStat = fs.lstatSync(markerPath);
+      } catch (e) {
+        if (!e || e.code !== "ENOENT") throw e;
+      }
+      const validMarker = Boolean(markerStat && markerStat.isFile() && fs.readFileSync(markerPath, "utf8") === WORK_MARKER_TEXT);
+      if (!validMarker) {
+        throw new Error(`refusing to delete E2E_WORK (${resolved}): folder is not empty and has no ${WORK_MARKER} marker file`);
+      }
+    }
+  }
+
+  return resolved;
+}
+
+export function prepareWorkDir(workDir, options = {}) {
+  const resolved = validateWorkDir(workDir, options);
+  fs.rmSync(resolved, { recursive: true, force: true });
+  fs.mkdirSync(resolved, { recursive: true });
+  fs.writeFileSync(path.join(resolved, WORK_MARKER), WORK_MARKER_TEXT);
+  return resolved;
+}
 // E2E_PORT: the ports from one base (see Ports above), else 0: each server's own free port, read
 // back as it starts (run(), before any case).
 const BASE_PORT = process.env.E2E_PORT ? Number(process.env.E2E_PORT) : 0;
@@ -971,7 +1127,7 @@ async function firefox(bin, profile, dl, page, ready, name = "Firefox") {
       const urlPatterns = hosts.flatMap((hostname) => ["http", "https"].map((protocol) => ({ type: "pattern", protocol, hostname })));
       await bidi.send("network.addIntercept", { phases: ["beforeRequestSent"], urlPatterns, contexts: [context] });
     };
-    return {
+    const session = {
       // Why the browser can't answer any more (it didn't answer in time, or went away), or null.
       gone: () => bidi.failure,
       // A BiDi command, and the tab's context (the survey case: its frames).
@@ -981,8 +1137,20 @@ async function firefox(bin, profile, dl, page, ready, name = "Firefox") {
       serve,
       // Another add-on (the folder `dir`), temporary beside ours: its ID; and removed again.
       // `dir` a folder, or an extensionData (ours again, as an update brings it: firefoxExtension).
-      install: async (dir) =>
-        (await bidi.send("webExtension.install", { extensionData: typeof dir === "string" ? { type: "path", path: dir } : dir })).extension,
+      install: async (dir) => {
+        const id = (await bidi.send("webExtension.install", { extensionData: typeof dir === "string" ? { type: "path", path: dir } : dir })).extension;
+        if (id === FIREFOX_ID) {
+          const base = await inBrowser(`(() => {
+            const p = typeof WebExtensionPolicy !== "undefined" && WebExtensionPolicy.getByID(${JSON.stringify(id)});
+            if (p && p.mozExtensionHostname) return "moz-extension://" + p.mozExtensionHostname + "/";
+            const u = JSON.parse(Services.prefs.getStringPref("extensions.webextensions.uuids", "{}") || "{}")[${JSON.stringify(id)}];
+            return u ? "moz-extension://" + u + "/" : "";
+          })()`);
+          if (!base) throw new Error(`${name}'s add-on (${id}): no moz-extension UUID after install`);
+          session.base = base;
+        }
+        return id;
+      },
       uninstall: (id) => bidi.send("webExtension.uninstall", { extension: id }),
       inBrowser,
       base: `moz-extension://${FIREFOX_UUID}/`,
@@ -1015,6 +1183,7 @@ async function firefox(bin, profile, dl, page, ready, name = "Firefox") {
         stop();
       },
     };
+    return session;
   } catch (e) {
     stop();
     throw e;
@@ -1360,6 +1529,48 @@ foreach ($w in $A::RootElement.FindAll([System.Windows.Automation.TreeScope]::Ch
   return /PRESSED/.test(spawnSync("powershell", ["-NoProfile", "-Command", script], { encoding: "utf8" }).stdout);
 }
 
+function videoSelectedQuality(pid, quality) {
+  if (!WIN) throw new Skip(NO_UIA);
+  const script = `
+Add-Type -AssemblyName UIAutomationClient; Add-Type -AssemblyName UIAutomationTypes
+$A = [System.Windows.Automation.AutomationElement]
+$pid_ = New-Object System.Windows.Automation.PropertyCondition($A::ProcessIdProperty, ${pid})
+$edit = New-Object System.Windows.Automation.AndCondition(
+  (New-Object System.Windows.Automation.PropertyCondition($A::ControlTypeProperty, [System.Windows.Automation.ControlType]::Edit)),
+  (New-Object System.Windows.Automation.PropertyCondition($A::NameProperty, 'Page address')))
+foreach ($w in $A::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children, $pid_)) {
+  if (-not $w.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $edit)) { continue }
+  foreach ($e in $w.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)) {
+    if ($e.Current.Name -match '(^|\\D)${quality}p(\\D|$)') {
+      try { if ($e.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Current.IsSelected) { 'SELECTED ' + $e.Current.Name; break } } catch { }
+    }
+  }
+}`;
+  const out = spawnSync("powershell", ["-NoProfile", "-Command", script], { encoding: "utf8" }).stdout;
+  const m = /^SELECTED (.*)$/m.exec(out);
+  return m ? m[1].trim() : null;
+}
+
+function videoCancel(pid) {
+  if (!WIN) throw new Skip(NO_UIA);
+  const script = `
+Add-Type -AssemblyName UIAutomationClient; Add-Type -AssemblyName UIAutomationTypes
+$A = [System.Windows.Automation.AutomationElement]
+$pid_ = New-Object System.Windows.Automation.PropertyCondition($A::ProcessIdProperty, ${pid})
+$edit = New-Object System.Windows.Automation.AndCondition(
+  (New-Object System.Windows.Automation.PropertyCondition($A::ControlTypeProperty, [System.Windows.Automation.ControlType]::Edit)),
+  (New-Object System.Windows.Automation.PropertyCondition($A::NameProperty, 'Page address')))
+$cancel = New-Object System.Windows.Automation.AndCondition(
+  (New-Object System.Windows.Automation.PropertyCondition($A::ControlTypeProperty, [System.Windows.Automation.ControlType]::Button)),
+  (New-Object System.Windows.Automation.PropertyCondition($A::NameProperty, 'Cancel')))
+foreach ($w in $A::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children, $pid_)) {
+  if (-not $w.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $edit)) { continue }
+  $b = $w.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cancel)
+  if ($b) { $b.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); 'CANCELLED'; break }
+}`;
+  return /CANCELLED/.test(spawnSync("powershell", ["-NoProfile", "-Command", script], { encoding: "utf8" }).stdout);
+}
+
 // Whether the Download video window's "Download Now" is enabled: yt-dlp looked the address up
 // and offered something to download (#155). null while the window isn't open.
 function videoReady(pid) {
@@ -1593,8 +1804,12 @@ const GO_AT = `function () {
 }`;
 const mainPart = async (session, b) => {
   const go = session.pill ? await session.pill(GO_AT).catch(() => null) : null;
-  return go && go.w ? go.x : b.l + 14;
+  return go && go.w ? go.x : b.l + 28;
 };
+const gripAt = (session) => until("the drag grip", 5000, () => session.pill(`function () {
+  const r = this.querySelector(".grip")?.getBoundingClientRect();
+  return JSON.stringify(r?.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null);
+}`));
 
 // The button's menu, then "All qualities and subtitles…" in it (openInMdm): the app's Download
 // video window opens; the address it shows.
@@ -1657,9 +1872,10 @@ async function videoButton(session, never) {
   // Dropped with its corner where the corner spot is (8 px in): a drop stays where it lands, only
   // within 12 px of a corner is it put in it (#1923).
   b = await hover(session, v);
-  await session.mouse(b.l + 14, (b.t + b.b) / 2, "down");
-  await session.mouse(b.l + 30, (b.t + b.b) / 2 + 20);
-  const drop = { x: v.l + 8 + 14, y: v.b - 8 - (b.b - b.t) / 2 };
+  const grip = await gripAt(session);
+  await session.mouse(grip.x, grip.y, "down");
+  await session.mouse(grip.x + 16, grip.y + 20);
+  const drop = { x: v.l + 8 + grip.x - b.l, y: v.b - 8 - (b.b - grip.y) };
   await session.mouse(drop.x, drop.y);
   await session.mouse(drop.x, drop.y, "up");
   await sleep(300);
@@ -1675,7 +1891,20 @@ async function videoButton(session, never) {
   if (!b) throw new Error("no button after a reload");
   near(b.l, v.l + 8, "after a reload: left edge");
   near(b.b, v.b - 8, "after a reload: bottom");
-  if (!never) return "shown, clicked (its file downloaded, Show), its menu's window, dragged, kept";
+  // #2635: only its grip moves it: pressed on its main part and moved, it stays where it is.
+  {
+    const at = { x: await mainPart(session, b), y: (b.t + b.b) / 2 };
+    await session.mouse(at.x, at.y, "down");
+    await session.mouse(at.x + 30, at.y - 30);
+    await session.mouse(at.x + 60, at.y - 60);
+    await session.mouse(at.x + 60, at.y - 60, "up");
+    await sleep(300);
+    const still = await rect(session, "mdm-video-button");
+    near(still.l, v.l + 8, "its main part pressed and moved: left edge");
+    near(still.b, v.b - 8, "its main part pressed and moved: bottom");
+    if (appWindows(appPid()).includes(VIDEO_WINDOW)) throw new Error("a press on its main part let go off it opened the video window");
+  }
+  if (!never) return "shown, clicked (its file downloaded, Show), its menu's window, dragged by its grip (not its main part), kept";
   const listed = () => {
     try {
       const s = JSON.parse(fs.readFileSync(path.join(data, "downloads.json"), "utf8").replace(/^\uFEFF/, "")).settings;
@@ -1697,23 +1926,27 @@ async function videoButton(session, never) {
       return p && p.state === "off" ? p : null;
     });
   };
-  let off = await neverHere();
-  await until("the site in the app's list", 15000, listed);
-  // "Turn on": the site off the app's list again.
-  const on = off.acts.find((a) => a.act === "on");
-  if (!on) throw new Error(`no "Turn on": ${JSON.stringify(off)}`);
-  await session.mouse(on.x, on.y, "click");
-  await until("the site off the app's list", 15000, () => !listed());
-  b = await hover(session, v);
-  if (!b) throw new Error("no button after Turn on");
-  off = await neverHere();
-  await until("the site in the app's list", 15000, listed);
-  // Its state shown a moment, then gone once the pointer leaves.
-  await session.mouse(5, 5);
-  await until("the button gone", 10000, async () => !(await rect(session, "mdm-video-button")));
-  await session.navigate(page);
-  if (await hover(session, v)) throw new Error("the button still shows on a site it should never show on");
-  return "shown, clicked (its file downloaded, Show), its menu's window, dragged, kept, never on the site, turned on, never again";
+  try {
+    let off = await neverHere();
+    await until("the site in the app's list", 15000, listed);
+    // "Turn on": the site off the app's list again.
+    const on = off.acts.find((a) => a.act === "on");
+    if (!on) throw new Error(`no "Turn on": ${JSON.stringify(off)}`);
+    await session.mouse(on.x, on.y, "click");
+    await until("the site off the app's list", 15000, () => !listed());
+    b = await hover(session, v);
+    if (!b) throw new Error("no button after Turn on");
+    off = await neverHere();
+    await until("the site in the app's list", 15000, listed);
+    // Its state shown a moment, then gone once the pointer leaves.
+    await session.mouse(5, 5);
+    await until("the button gone", 10000, async () => !(await rect(session, "mdm-video-button")));
+    await session.navigate(page);
+    if (await hover(session, v)) throw new Error("the button still shows on a site it should never show on");
+    return "shown, clicked (its file downloaded, Show), its menu's window, dragged, kept, never on the site, turned on, never again";
+  } finally {
+    await labUnlisted();
+  }
 }
 
 // ---- the button kept out of the way (#1735, the feedback of 2026-11-23) -----------------------
@@ -1812,9 +2045,9 @@ async function calmButton(session) {
     await sleep(300);
   };
   const form = () => session.pill(PILL_STATE);
-  // A drag of the button's main part from where it is to (x, y), as a person makes it.
-  const drag = async (b, x, y) => {
-    const from = { x: await mainPart(session, b), y: (b.t + b.b) / 2 };
+  // A drag of the button's grip to (x, y), as a person makes it.
+  const drag = async (x, y) => {
+    const from = await gripAt(session);
     await session.mouse(from.x, from.y, "down");
     await session.mouse(from.x + 6, from.y + 6);
     await session.mouse((from.x + x) / 2, (from.y + y) / 2);
@@ -1910,7 +2143,7 @@ async function calmButton(session) {
     outsideEnd(b, v, rtl, "the big player: its own place");
     near(b.b, v.t - 6, "the big player: above it");
     const corner = rtl ? v.l + 20 : v.r - 20;
-    b = await drag(b, corner, v.b + 30);
+    b = await drag(corner, v.b + 30);
     if (!b) throw new Error("the button went with the drag");
     near(b.t, v.b + 6, "outside: its top, 6 px under the player");
     if (rtl) near(b.l, v.l, "outside: at the player's left end");
@@ -1945,7 +2178,7 @@ async function calmButton(session) {
     // snaps to), and there after a reload; its menu puts it back in its corner again.
     {
       const mx = (v.l + v.r) / 2, my = (v.t + v.b) / 2;
-      b = await drag(b, mx + (b.r - b.l) / 2 - 10, my);
+      b = await drag(mx + (b.r - b.l) / 2 - 10, my);
       if (!b) throw new Error("the button went with the drag to the middle");
       const cx = (b.l + b.r) / 2, cy = (b.t + b.b) / 2;
       if (Math.abs(cy - my) > 40 || b.t < v.t + 30 || b.b > v.b - 30 || b.l < v.l + 30 || b.r > v.r - 30) throw new Error(`dropped in the middle, it went to ${JSON.stringify(b)} (player ${JSON.stringify(v)})`);
@@ -1989,7 +2222,7 @@ async function calmButton(session) {
 
     // 6. Over the player's middle again, then the popup's Reset: back in its own place in the
     // open tab, no reload.
-    b = await drag(b, (v.l + v.r) / 2 + (b.r - b.l) / 2 - 10, (v.t + v.b) / 2);
+    b = await drag((v.l + v.r) / 2 + (b.r - b.l) / 2 - 10, (v.t + v.b) / 2);
     if (!b || b.t < v.t + 30 || b.b > v.b - 30) throw new Error(`dropped in the middle again, it went to ${JSON.stringify(b)}`);
     await session.mouse(5, 5);
     const popup = await session.tab(`${session.base}popup.html`);
@@ -3728,6 +3961,7 @@ const CASES = {
     const cases = [
       ["both", `e2e Report – both ${t.name}.zip`, star, (f) => `/redirect?to=${enc(`/${f}`)}`],
       ["star only", `e2e Report – star ${t.name}.zip`, (n) => `attachment; filename*=UTF-8''${enc(n)}`, (f) => `/redirect?to=${enc(`/${f}`)}`],
+      ["Latin-1", `e2e café ${t.name}.zip`, (n) => `attachment; filename="fallback.bin"; filename*=ISO-8859-1'fr'${n.replace("é", "%E9").replaceAll(" ", "%20")}`, (f) => `/redirect?to=${enc('/' + f)}`],
       ["plain %20", `e2e Report plain ${t.name}.zip`, (n) => `attachment; filename="${n.replaceAll(" ", "%20")}"`, (f) => `/redirect?to=${enc(`/${f}`)}`],
       ["relative", `e2e Report – relative ${t.name}.zip`, star, (f) => `/redirect?to=${enc(f)}`],
       ["two", `e2e Report – two ${t.name}.zip`, star, (f) => `/redirect?to=${enc(`/redirect?to=${enc(`/${f}`)}`)}`],
@@ -3758,6 +3992,48 @@ const CASES = {
       done.push(label);
     }
     return `named by the file's own answer: ${done.join(", ")}`;
+  },
+
+  // #2358: a one-time link that only redirects to its file (an ebook site's /dl/): the browser's own
+  // request spends it before any extension knows it is a download, and asked again it answers
+  // its site's own status (517) and a page. MDM goes on where the browser's download ended: a
+  // .zip (named by the browser), and a PDF and an MP3 sent inline under their own names, which the
+  // browser names after the address ("redirection.pdf", #948's rule) and MDM by the file's own answer.
+  async onetime(t) {
+    const enc = encodeURIComponent;
+    const cases = [
+      ["zip", `e2e-once-${t.name}.zip`, (f) => `/gen/1M/${f}`, "Compressed"],
+      ["pdf inline", `e2e Book once ${t.name}.pdf`, (f) => `/gen/1M/redirection?inline=1&cd=${enc(f)}&type=application%2Fpdf`, "Documents"],
+      // The same way for a type IDM, when it runs, leaves to the browser.
+      ["mp3 inline", `e2e Talk once ${t.name}.mp3`, (f) => `/gen/1M/redirection?inline=1&cd=${enc(f)}&type=audio%2Fmpeg`, "Music"],
+    ];
+    const done = [];
+    for (const [label, file, target, sub] of cases) {
+      // As in `opened`: IDM, when it runs, takes a PDF the browser would show.
+      const idmTakes = idmRunning && label.startsWith("pdf");
+      if (label.includes("inline") && (idmTakes || (t.kind === "chromium" && t.session.major < 128))) {
+        done.push(`${label} (left out: ${idmTakes ? "IDM runs and takes it" : "needs Chromium 128"})`);
+        continue;
+      }
+      const token = `${t.name}-${label}-${Date.now()}`.replace(/\W/g, "");
+      const link = `/dl/${token}?spent=517&to=${enc(target(file))}`;
+      await clickLink(t, link);
+      try {
+        await arrived(file, 1 << 20, sub);
+      } catch (e) {
+        const log = (await requests(`/dl/${token}`)).map(brief).join("; ");
+        e.message = `${label}: ${e.message} [the link's requests: ${log || "none"}; the browser's folder: ${fs.readdirSync(t.dl).join(", ") || "empty"}]`;
+        throw e;
+      }
+      await keptNothing(t.dl);
+      const asked = await requests(`/dl/${token}`);
+      if (asked[0].status !== 302) throw new Error(`${label}: the browser's request for the link got ${brief(asked[0])}`);
+      if (asked.slice(1).some((e) => e.status !== 517)) throw new Error(`${label}: the spent link answered ${asked.map(brief).join("; ")}`);
+      const wrong = fs.readdirSync(path.join(downloads, sub)).filter((f) => /^redirection/.test(f));
+      if (wrong.length) throw new Error(`${label}: saved under the address's name: ${wrong.join(", ")}`);
+      done.push(`${label} (the spent link asked ${asked.length - 1} more time(s), answered 517)`);
+    }
+    return `from where the browser's download ended: ${done.join(", ")}`;
   },
 
   // A page that goes to the file by script (#374): MDM gets the file's address, not the page's.
@@ -3967,6 +4243,28 @@ const CASES = {
     return `${links} links in ${parts} parts to Link grabber in ${(ms / 1000).toFixed(1)} s${windows}; no help page (${clicked})`;
   },
 
+  // Chromium's installed URL exception for Drive's Print tab (#2322). The opened case below
+  // downloads real inline PDFs through the same header rule.
+  async drivePrint(t) {
+    if (t.kind !== "chromium" || t.session.major < 128) throw new Skip("requires Chromium's opened-file rule");
+    const result = await t.session.inExtension(`(async () => {
+      const dnr = chrome.declarativeNetRequest;
+      const rules = await dnr.getSessionRules();
+      const actions = async (url) => {
+        const { matchedRules } = await dnr.testMatchOutcome({
+          url, type: "main_frame",
+        });
+        return matchedRules.map(m => rules.find(r => r.id === m.ruleId)?.action.type);
+      };
+      const root = "https://doc-0a-1b-apps-viewer.googleusercontent.com";
+      return [await actions(root + "/viewer/secure/pdf/document"), await actions(root + "/download/file.pdf")];
+    })()`);
+    if (!result[0].includes("allow") || result[0].includes("modifyHeaders") || result[1].includes("allow")) {
+      throw new Error(`Drive preview / ordinary PDF matched ${JSON.stringify(result)}`);
+    }
+    return "Drive's print URL matches the exception; the ordinary file URL does not";
+  },
+
   // Files the browser would show or play, made downloads, MDM's (Chromium 128+, Firefox): typed
   // into the address bar, the tab stays on its page. A PDF sent with "Content-Disposition:
   // inline; filename=..." (as many servers do), one sent without it, an MP3 sent inline.
@@ -4002,6 +4300,43 @@ const CASES = {
     }
     if (failed.length) throw new Error(`${failed.join(" | ")}${done.length ? ` (taken: ${done.join(", ")})` : ""}`);
     return `taken, the tab stayed: ${[...done, ...left].join(", ")}`;
+  },
+
+  // #2619: web pages stay pages while "Also take files the browser would open" is on. Chromium
+  // 128+ runs the opened-types rule (`opened`), which must match a PDF's or a song's answer only;
+  // before 128 the add-on doesn't set it (those versions drop its type condition, and the rule
+  // made every page a download of itself, "download.htm"). A site's front page at its root, as
+  // the report's (the lab's is its help, as text); a page under a /download path; a page at a
+  // file's address (a host's waiting page); a page with a query. Each shows in the tab, the
+  // browser downloads nothing, MDM gets nothing.
+  async pages(t) {
+    const shapes = [
+      ["root", "/", "text/plain"],
+      ["download path", "/gen/1M/download?html=1", "text/html"],
+      ["file address", `/gen/1M/e2e-pages-${t.name}.zip?html=1`, "text/html"],
+      ["query", "/page?link=none&from=e2e-pages", "text/html"],
+    ];
+    const listed = (await mdmList()).length;
+    const failed = [];
+    const stayed = [];
+    for (const [what, p, shown] of shapes) {
+      await t.session.navigate(`${LAB}/page?link=none`);
+      try {
+        await t.session.navigate(`${LAB}${p}`);
+        const [at, type] = await t.session.evaluate("[location.pathname + location.search, document.contentType]");
+        if (at !== p || type !== shown) throw new Error(`the tab shows ${at} (${type}), not the page`);
+        await keptNothing(t.dl);
+        stayed.push(what);
+      } catch (e) {
+        failed.push(`${what} (${p}): ${e.message} [the browser's folder: ${fs.readdirSync(t.dl).join(", ") || "empty"}]`);
+        for (const f of fs.readdirSync(t.dl)) fs.rmSync(path.join(t.dl, f), { force: true, recursive: true });
+      }
+    }
+    const now = await mdmList();
+    if (now.length !== listed) failed.push(`MDM got ${now.slice(listed).map((d) => `${d.file} (${d.url})`).join(", ")}`);
+    if (failed.length) throw new Error(failed.join(" | "));
+    const rule = t.kind === "chromium" ? (t.session.major >= 128 ? "with the opened-types rule" : "no opened-types rule before 128") : "Firefox";
+    return `pages stayed pages (${rule}): ${stayed.join(", ")}`;
   },
 
   // #1087: a PDF a page shows, as course sites deliver theirs from a CDN: a signed address (a
@@ -4339,6 +4674,73 @@ thumb.addEventListener("mouseleave", () => { preview.classList.add("off"); docum
     await t.session.mouse(5, 5);
     await until("the button gone after the pointer left", 6000, async () => !(await rect(t.session, "mdm-video-button")));
     return `kept over the stopped preview, sent watch?v=${PREVIEW} (not the main player's ${WATCHED}), gone after`;
+  },
+
+  // #1965: a YouTube player embedded in a page under a layer of the page's own, as a webinar room
+  // has it (its viewers can't reach the player's controls): the pointer never reaches the player's
+  // frame. Pages answered here, the room at room.example.test and the player at www.youtube.com
+  // (nothing from YouTube). Over the layer, the room's copy of the add-on shows the button above
+  // the player, uncovered; its click names the embedded video, with the room as referrer and no
+  // stream of the room's. What the click asks MDM is caught in the extension and not sent (Chromium:
+  // its service worker), so no look-up reaches YouTube. A player the pointer reaches (no layer)
+  // stays its frame's: the room shows no button of its own over it. Firefox: the same, but no
+  // click (nothing there to catch its message in).
+  async embedcover(t) {
+    const s = t.session;
+    const click = Boolean(s.inExtension);
+    const ID = "lab-video1";
+    const watch = `https://www.youtube.com/watch?v=${ID}`;
+    const embed = `<!doctype html><meta charset=utf-8><title>embed</title><style>body{margin:0}#movie_player{position:relative;width:640px;height:360px;overflow:hidden;background:#20242c}video{position:absolute;left:0;top:-360px;width:640px;height:360px}</style><div id=movie_player class=html5-video-player><div class=html5-video-container><video class="video-stream html5-main-video"></video></div></div>`;
+    const room = (cover) => `<!doctype html><meta charset=utf-8><title>Day 5: a class</title>
+<style>:root{color-scheme:light dark}body{margin:0;font:14px sans-serif}#stage{position:absolute;left:60px;top:90px;width:640px;height:360px}#stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0}#cover{position:absolute;inset:0}</style>
+<div id=stage><iframe id=yt src="https://www.youtube.com/embed/${ID}?autoplay=1&controls=0&enablejsapi=1" allow=autoplay></iframe>${cover ? "<div id=cover></div>" : ""}</div>`;
+    await s.serve(["room.example.test", "www.youtube.com"], (url) => {
+      const u = new URL(url);
+      if (u.hostname === "www.youtube.com") return u.pathname === `/embed/${ID}` ? { status: 200, type: "text/html", body: embed } : { status: 404, type: "text/plain", body: "" };
+      return { status: 200, type: "text/html", body: room(u.pathname === "/live") };
+    });
+    // What the button asks MDM (its look-up, the Download video window), kept and answered
+    // "not sent" here.
+    if (click) await s.inExtension(`(() => { globalThis.e2eNative = globalThis.e2eNative || native; globalThis.e2eAsked = []; native = (m, ms) => (m && (m.videoLookup || m.video) ? (e2eAsked.push(m), Promise.resolve({ ok: false })) : e2eNative(m, ms)); return true; })()`);
+    try {
+      await s.navigate("http://room.example.test/live");
+      const stage = await until("the room's player", 10000, () => rect(s, "#stage"));
+      const b = await hover(s, stage);
+      // E2E_SHOTS (Chromium): the room's player, button or none, for a pull request:
+      // <lang>-<scheme>-embedcover.png.
+      if (process.env.E2E_SHOTS && s.shot) {
+        await sleep(400); // sleep-ok: the button's fade-in ends before the picture
+        const name = `${process.env.E2E_LANG || "en"}-${process.env.E2E_COLOR_SCHEME || "light"}-embedcover.png`;
+        await s.shot(path.join(path.resolve(process.env.E2E_SHOTS), name), { l: stage.l - 16, t: stage.t - 56, r: stage.r + 16, b: stage.b + 16 });
+      }
+      if (!b) throw new Error("no button over the room's player (under its layer)");
+      const shown = await surveyButton(s);
+      if (shown && shown.b.covered) throw new Error(`the button is covered by <${shown.b.covered}>`);
+      const where = surveyWhere(b, stage);
+      if (!/^outside top /.test(where)) throw new Error(`the button is ${where}`);
+      let named = "not clicked";
+      if (click) {
+        await s.mouse(await mainPart(s, b), (b.t + b.b) / 2, "click");
+        const asked = await until("what the click asks MDM", 15000, () => s.inExtension("JSON.stringify(e2eAsked)").then((a) => JSON.parse(a).at(-1)));
+        const sent = asked.videoLookup || { page: asked.url, src: asked.src, referrer: asked.referrer };
+        if (sent.page !== watch) throw new Error(`the click named ${sent.page}, not ${watch}`);
+        if (sent.referrer !== "http://room.example.test/live") throw new Error(`its referrer: ${sent.referrer}`);
+        if (sent.src) throw new Error(`a stream went with it: ${sent.src}`);
+        named = `the click named watch?v=${ID} (${asked.videoLookup ? "its look-up" : "the Download video window"}), the room as referrer, no stream`;
+      }
+      // No layer: the frame's own copy's (the room's shows nothing over it).
+      await s.mouse(5, 5);
+      await s.navigate("http://room.example.test/open");
+      const open = await until("the open player", 10000, () => rect(s, "#stage"));
+      for (let i = 0; i < 10; i++) {
+        await s.mouse((open.l + open.r) / 2 + (i % 3) * 7, (open.t + open.b) / 2 + (i % 2) * 7);
+        await sleep(200); // sleep-ok: the room's copy gets a frame to show a button it shouldn't
+        if (await rect(s, "mdm-video-button")) throw new Error("the room showed its own button over a player the pointer reaches");
+      }
+      return `over the room's layer: ${where}, uncovered; ${named}; no room's button over an open player`;
+    } finally {
+      if (click) await s.inExtension("(native = globalThis.e2eNative || native, refreshRules().then(() => true))").catch(() => {});
+    }
   },
 
   // #899: a site's player shows its own settings button at the top right while the pointer moves
@@ -4821,6 +5223,45 @@ thumb.addEventListener("mouseleave", () => { preview.classList.add("off"); docum
       await popup.close();
       // Never left listed for the next case.
       if (listed()) await ipc({ include_site: site }).catch(() => {});
+    }
+  },
+
+  // #2471: the add-on says the app's version as people read it (0.6.0-pre.1 between releases),
+  // whatever number the browser took (tools/release/version.py: Firefox's has no version_name and
+  // is decoded), and the app, of the same version, isn't called older (no update-app).
+  async version(t) {
+    if (!t.session.tab || !t.session.base) throw new Skip("the popup in a tab of its own");
+    let forms = null;
+    for (const py of ["python3", "python"]) {
+      const r = spawnSync(py, [path.join(root, "tools", "release", "version.py"), "json"], { encoding: "utf8" });
+      if (r.status === 0) {
+        forms = JSON.parse(r.stdout);
+        break;
+      }
+    }
+    if (!forms) throw new Error("tools/release/version.py didn't run");
+    const p = await t.session.tab(`${t.session.base}popup.html`);
+    try {
+      const read = `(async () => {
+        const ext = globalThis.browser ?? chrome;
+        const m = ext.runtime.getManifest();
+        const { status } = await ext.storage.local.get({ status: null });
+        return JSON.stringify({ number: m.version, name: m.version_name ?? null, shown: document.getElementById("version").textContent, status });
+      })()`;
+      const got = JSON.parse(
+        await until("the popup's version and the app's", 15000, async () => {
+          const v = await p.evaluate(read).catch(() => "");
+          return v && JSON.parse(v).shown && JSON.parse(v).status?.app ? v : "";
+        }),
+      );
+      const name = t.kind === "firefox" ? null : forms.addon_name;
+      if (got.number !== forms.addon || got.name !== name) throw new Error(`the manifest says ${got.number} / ${got.name}, not ${forms.addon} / ${name}`);
+      if (got.shown !== `v${forms.display}`) throw new Error(`the popup says ${got.shown}, not v${forms.display}`);
+      if (got.status.app !== forms.display) throw new Error(`the app answered ${got.status.app}, not ${forms.display}`);
+      if (got.status.why === "update-app") throw new Error(`an app of the same version (${got.status.app}) is called older`);
+      return `manifest ${got.number}${got.name ? ` (version_name ${got.name})` : ""}, the popup says ${got.shown}, the app ${got.status.app}, no update-app`;
+    } finally {
+      await p.close();
     }
   },
 
@@ -5528,6 +5969,82 @@ thumb.addEventListener("mouseleave", () => { preview.classList.add("off"); docum
     } finally {
       // The next case starts MDM as usual.
       await stopApp();
+    }
+  },
+
+  // #1114: picking 360p in the browser's qualities menu opens the real Download video window
+  // with that choice already selected; Cancel adds nothing, while Download Now adds that job.
+  async qualitiesDialog(t) {
+    if (t.kind !== "chromium" && t.kind !== "firefox") throw new Skip("real Chrome or Firefox only");
+    if (!WIN) throw new Skip(NO_UIA);
+    if (!ytdlp) throw new Skip("no yt-dlp (E2E_YTDLP or PATH)");
+    if (!ffmpeg) throw new Skip("no ffmpeg (E2E_FFMPEG or PATH)");
+    const settingsFile = path.join(data, "downloads.json");
+    await stopApp();
+    const settings = JSON.parse(fs.readFileSync(settingsFile, "utf8"));
+    const originalShowStartDialog = settings.settings.show_start_dialog;
+    settings.settings.show_start_dialog = true;
+    fs.writeFileSync(settingsFile, JSON.stringify(settings));
+    try {
+      // An existing destination keeps Download Now clear of the separate Create folder question.
+      fs.mkdirSync(path.join(downloads, "Video"), { recursive: true });
+      await startApp();
+      const pid = appPid();
+      // This isolated harness shares one app data folder across browser cases. Remove only its
+      // earlier local HLS jobs so Download Now cannot stop at the duplicate-download question.
+      const earlierHls = (await mdmList()).filter((d) => d.url.startsWith(`${LAB}/hls/`)).map((d) => d.id);
+      if (earlierHls.length) await ipc({ action: "delete", ids: earlierHls });
+      if ((await mdmList()).some((d) => d.url.startsWith(`${LAB}/hls/`))) throw new Error("could not clear earlier local HLS jobs");
+      const handoff = async (pageQuery, title) => {
+        await t.session.navigate(`${LAB}/page?hls=1&case=${pageQuery}`);
+        if (await until("the stream player", 15000, () => t.session.evaluate("document.body.dataset.stream || ''")) !== "done") throw new Error("the stream player did not start");
+        const v = await rect(t.session, "#player");
+        const beforeHover = lookupsLogged().length;
+        if (!(await hover(t.session, v))) throw new Error("no button over the stream's player");
+        // Hovering the video itself is not the lookup trigger; clickArrow moves to the pill and
+        // opens its menu before the delayed lookup can make the button fade.
+        await clickArrow(t.session);
+        const menu = await until("the qualities menu", 60000, async () => {
+          const p = await t.session.picks("row");
+          return p && !p.busy && p.rows.length ? p : null;
+        });
+        const lookupAt = lookupsLogged().length;
+        if (lookupAt !== beforeHover + 1) throw new Error(`opening the qualities menu caused ${lookupAt - beforeHover} lookups, expected one`);
+        if (lookupsLogged().length !== lookupAt) throw new Error("opening the menu caused another lookup beyond the hover lookup");
+        const row = menu.rows.find((r) => r.kind === "video" && /\b360p\b/.test(r.name));
+        if (!row) throw new Error(`no 360p video row in the browser menu: ${JSON.stringify(menu.rows.map((r) => r.name))}`);
+        const jobsBefore = new Set((await mdmList()).map((d) => d.id));
+        await t.session.mouse(row.x, row.y, "click");
+        await until(`${title}: native Download video window`, 15000, () => appWindows(pid).includes(VIDEO_WINDOW));
+        const address = await until("the native window's Page address", 15000, () => videoAddress(pid));
+        if (address !== `${LAB}/hls/master.m3u8`) throw new Error(`the dialog address is ${address}, not the clicked stream manifest`);
+        await until("Download Now ready", 45000, () => videoReady(pid));
+        const selected = await until("the browser-picked 360p selected in the native dialog", 5000, () => videoSelectedQuality(pid, 360));
+        if (!/360p/.test(selected)) throw new Error(`the dialog selected ${selected}, not the browser's 360p row`);
+        if (lookupsLogged().length !== lookupAt) throw new Error("opening the native dialog caused another qualities lookup");
+        return { lookupAt, jobsBefore };
+      };
+
+      const first = await handoff("dialog-cancel", "first hand-off");
+      if ((await mdmList()).some((d) => !first.jobsBefore.has(d.id))) throw new Error("a job was added while the ready native dialog was open");
+      if (!videoCancel(pid)) throw new Error("the native dialog's Cancel button was not available");
+      await until("the cancelled Download video window to close", 5000, () => !appWindows(pid).includes(VIDEO_WINDOW));
+      if ((await mdmList()).some((d) => !first.jobsBefore.has(d.id))) throw new Error("Cancel added a download job");
+      if (lookupsLogged().length !== first.lookupAt) throw new Error("Cancel caused another qualities lookup");
+
+      // A new page instance gets its own lookup and hand-off after the first dialog was cancelled.
+      const second = await handoff("dialog-download", "second hand-off");
+      if ((await mdmList()).some((d) => !second.jobsBefore.has(d.id))) throw new Error("a job appeared before Download Now in the second dialog");
+      if (!videoDownloadNow(pid)) throw new Error('the native "Download Now" button was not available');
+      const item = await until("the confirmed browser-picked 360p job", 15000, async () => (await mdmList()).find((d) => !second.jobsBefore.has(d.id)));
+      if (item.url !== `${LAB}/hls/master.m3u8`) throw new Error(`the confirmed job uses ${item.url}`);
+      if (lookupsLogged().length !== second.lookupAt) throw new Error("confirming the cached choice caused another qualities lookup");
+      return `${t.name}: browser menu picked 360p; Cancel added no job; new-page hand-off picked 360p and Download Now added ${item.file}`;
+    } finally {
+      await stopApp();
+      const latest = JSON.parse(fs.readFileSync(settingsFile, "utf8"));
+      latest.settings.show_start_dialog = originalShowStartDialog;
+      fs.writeFileSync(settingsFile, JSON.stringify(latest));
     }
   },
 
@@ -6441,6 +6958,7 @@ body{margin:0;font:16px system-ui}
       await s.mouse(await mainPart(s, b), (b.t + b.b) / 2, "click");
     };
     const done = [];
+    await labUnlisted();
     await stopApp();
     try {
       fs.renameSync(nmhost, away);
@@ -6869,6 +7387,10 @@ async function run() {
     return wanted.length || BROWSERS[n][1].some((p) => fs.existsSync(p));
   });
   for (const c of only) if (!CASES[c]) throw new Error(`unknown case ${c} (${Object.keys(CASES).join(", ")})`);
+  if (rawWorkEnv !== undefined && rawWorkEnv !== "" && !rawWorkEnv.trim()) {
+    throw new Error("E2E_WORK must not be blank");
+  }
+  validateWorkDir(work);
   // IDM's browser integration takes browsers' downloads at the network level (the browser gets
   // "204 No Content"): it would take the test's files and show its own windows. E2E_IDM_OK=1 when
   // IDM leaves 127.0.0.1 alone (an exception for it in its options).
@@ -6881,7 +7403,7 @@ async function run() {
     if (!fs.existsSync(p)) throw new Error(`build it first: ${p}`);
   }
   const t0 = Date.now();
-  fs.rmSync(work, { recursive: true, force: true });
+  prepareWorkDir(work);
   data = path.join(work, "data");
   downloads = path.join(work, "Downloads");
   fs.mkdirSync(data, { recursive: true });

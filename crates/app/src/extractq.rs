@@ -129,6 +129,13 @@ pub(crate) fn volume_set<'a>(item: &'a Item, items: &'a [Item]) -> Vec<(u32, &'a
 }
 
 impl Extracts {
+    pub fn new(hide_auto_7zip_notice: bool) -> Self {
+        Self {
+            told_7zip: hide_auto_7zip_notice,
+            ..Default::default()
+        }
+    }
+
     /// Download `id` just finished: queue its archive when it is to be extracted and its last
     /// volume is there.
     pub fn finished(&mut self, id: u64, items: &[Item], settings: &Settings) {
@@ -212,6 +219,16 @@ impl Extracts {
         self.running
             .as_ref()
             .is_some_and(|r| r.job.ids.contains(&id))
+    }
+
+    /// The downloads whose archive is queued or being extracted: their finishing isn't over
+    /// (a "when done" waits for them, #2535). Not one waiting for its password: that is asked,
+    /// and it is left until Extract.
+    pub fn busy_ids(&self) -> impl Iterator<Item = u64> + '_ {
+        self.queue
+            .iter()
+            .chain(self.running.as_ref().map(|r| &r.job))
+            .flat_map(|j| j.ids.iter().copied())
     }
 
     /// Stop extracting the archive of any of `ids` (they are being deleted), and forget the
@@ -320,7 +337,10 @@ impl Extracts {
                 note(items, failed(&name, &e));
                 if matches!(e, Error::NoTool) && (job.by_hand || !self.told_7zip) {
                     self.told_7zip = true;
-                    self.needs_7zip = Some(ToolDialog { name });
+                    self.needs_7zip = Some(ToolDialog {
+                        name,
+                        dont_show: (!job.by_hand).then_some(false),
+                    });
                 }
                 return;
             }
@@ -473,14 +493,77 @@ fn found_7zip() -> Option<PathBuf> {
     mdm_extract::find_7zip()
 }
 
+/// How long [`is_7zip`] lets a program run before taking it for hung and ending it: a breaker
+/// for a program that never ends, never the time an answer is judged by. 7-Zip answers in
+/// milliseconds, but started from a process at Idle priority (Task Manager's Efficiency mode, a
+/// test run beside builds) on a busy computer it waited seconds for the processor, up to 10 s
+/// measured: a 5 s limit took the real 7-Zip for "not 7-Zip".
+const HUNG: std::time::Duration = std::time::Duration::from_secs(60);
+
 /// Whether `exe` answers as 7-Zip's command line (#1525: a program chosen in Options →
-/// Archives): run with nothing to do, it lists its commands, the one MDM uses among them. An
-/// archiver's window (`peazip.exe`, `7zFM.exe`) doesn't, and is closed after 5 s. Never on the
-/// window's thread.
+/// Archives): run with nothing to do, it lists its commands, the one MDM uses among them, and
+/// ends. A program with a window (an archiver's: `peazip.exe`, `7zFM.exe`, `7zG.exe`) isn't it:
+/// on Windows that is read from its file, which isn't run ([`opens_a_window`]); on Linux it is
+/// run without a display, where such a program ends at once ([`check_command`]). One that is
+/// still running after [`HUNG`] is ended and isn't it. Never on the window's thread.
 pub fn is_7zip(exe: &Path) -> bool {
-    let run = std::process::Command::new(exe);
-    mdm_tools::proc::output(run, "7-Zip", std::time::Duration::from_secs(5))
-        .is_ok_and(|out| lists_extract(&String::from_utf8_lossy(&out)))
+    if opens_a_window(exe) {
+        tracing::info!("7-Zip check: {} has a window, not run", exe.display());
+        return false;
+    }
+    match mdm_tools::proc::output(check_command(exe), "7-Zip", HUNG) {
+        Ok(out) => lists_extract(&String::from_utf8_lossy(&out)),
+        Err(mdm_tools::proc::ProcError::Timeout(_)) => {
+            tracing::warn!(
+                "7-Zip check: {} still ran after {} s, ended",
+                exe.display(),
+                HUNG.as_secs()
+            );
+            false
+        }
+        Err(_) => false,
+    }
+}
+
+/// [`is_7zip`]'s run of `exe`: no arguments, and no display (X11's `DISPLAY`, Wayland's
+/// `WAYLAND_DISPLAY`), so a program with a window ends at once on Linux and the BSDs instead of
+/// showing it until [`HUNG`]; 7-Zip's command line needs none.
+fn check_command(exe: &Path) -> std::process::Command {
+    let mut cmd = std::process::Command::new(exe);
+    cmd.env_remove("DISPLAY").env_remove("WAYLAND_DISPLAY");
+    cmd
+}
+
+/// Whether `exe` is a Windows program with a window, read from its file's header (never run): a
+/// command line program, a file that isn't a Windows program or one that can't be read (an app
+/// execution alias such as NanaZip's `NanaZipC.exe`) isn't.
+fn opens_a_window(exe: &Path) -> bool {
+    use std::io::Read;
+    let mut head = Vec::new();
+    std::fs::File::open(exe)
+        .and_then(|f| f.take(64 * 1024).read_to_end(&mut head))
+        .is_ok()
+        && windows_gui(&head)
+}
+
+/// Whether `head`, the start of a file, is a Windows program's whose subsystem is "Windows GUI"
+/// (2): the DOS header's `MZ`, at its offset 0x3C where the `PE\0\0` signature is, then the
+/// 20-byte file header and the optional header, whose subsystem is at its byte 68 (PE32 and
+/// PE32+ alike).
+fn windows_gui(head: &[u8]) -> bool {
+    const SUBSYSTEM_WINDOWS_GUI: u16 = 2;
+    let bytes = |at: usize, n: usize| head.get(at..at.checked_add(n)?);
+    let word = |at: usize| bytes(at, 2).map(|b| u16::from_le_bytes([b[0], b[1]]));
+    let Some(pe) = bytes(0x3C, 4).map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]])) else {
+        return false;
+    };
+    let pe = pe as usize;
+    bytes(0, 2) == Some(&b"MZ"[..])
+        && bytes(pe, 4) == Some(&b"PE\0\0"[..])
+        && pe
+            .checked_add(4 + 20 + 68)
+            .and_then(word)
+            .is_some_and(|subsystem| subsystem == SUBSYSTEM_WINDOWS_GUI)
 }
 
 /// 7-Zip's list of commands has the one MDM extracts with, as 7z, 7za, 7zz and NanaZipC print
@@ -675,11 +758,13 @@ fn run(job: &Job, cancel: &AtomicBool) -> Result<Report, Error> {
 /// "7-Zip needed": a 7z or RAR archive, and 7-Zip isn't installed. Get 7-Zip opens its site.
 pub struct ToolDialog {
     name: String,
+    /// Offered only for a reminder raised by automatic extraction.
+    dont_show: Option<bool>,
 }
 
 impl ToolDialog {
-    /// `Done(())` or Closed: the window goes.
-    pub fn show(&mut self, ctx: &egui::Context) -> Outcome<()> {
+    /// OK returns whether future automatic reminders should be suppressed.
+    pub fn show(&mut self, ctx: &egui::Context) -> Outcome<bool> {
         if crate::app::phone::active(ctx) {
             return self.phone(ctx);
         }
@@ -688,7 +773,14 @@ impl ToolDialog {
             "needs-7zip",
             // i18n: window title: 7-Zip (a program's name) must be installed
             "7-Zip needed",
-            [400.0, 118.0],
+            [
+                400.0,
+                if self.dont_show.is_some() {
+                    146.0
+                } else {
+                    118.0
+                },
+            ],
             false,
             LIGHT_BG(),
             |ui, o| {
@@ -728,11 +820,23 @@ impl ToolDialog {
                     o.x + 389.0,
                     14.0,
                 );
+                let buttons_y = if let Some(mute) = &mut self.dont_show {
+                    winui::checkbox_light(
+                        ui,
+                        o + egui::vec2(12.0, 85.0),
+                        mute,
+                        "Don't show this dialog again",
+                        true,
+                    );
+                    114.0
+                } else {
+                    86.0
+                };
                 let row = winui::buttons_light_right(
                     ui,
                     o,
                     389.0,
-                    86.0,
+                    buttons_y,
                     &[
                         // i18n: button: opens 7-Zip's website (7-Zip is a program's name)
                         (crate::i18n::mark("Get 7-Zip"), ButtonKind::Normal),
@@ -742,8 +846,10 @@ impl ToolDialog {
                 if row[0].clicked() {
                     crate::launch::open("https://www.7-zip.org/");
                 }
-                if row[1].clicked() || winui::escape_pressed(ui) || winui::enter_pressed(ui) {
-                    Outcome::Done(())
+                if winui::escape_pressed(ui) {
+                    Outcome::Closed
+                } else if row[1].clicked() || winui::enter_pressed(ui) {
+                    Outcome::Done(self.dont_show.unwrap_or(false))
                 } else {
                     Outcome::Open
                 }
@@ -898,12 +1004,13 @@ impl ToolDialog {
     pub(crate) fn named(name: &str) -> Self {
         ToolDialog {
             name: name.to_owned(),
+            dont_show: Some(false),
         }
     }
 
     /// The phone's "7-Zip needed": why, and OK. Android has no 7-Zip to install: the line about
     /// installing it and Get 7-Zip are the desktop's only.
-    fn phone(&mut self, ctx: &egui::Context) -> Outcome<()> {
+    fn phone(&mut self, ctx: &egui::Context) -> Outcome<bool> {
         use crate::phonekit::{self as kit, AskOut};
         let t = kit::tones();
         let line = crate::i18n::fmt(
@@ -918,23 +1025,33 @@ impl ToolDialog {
         if desktop {
             buttons.push((crate::i18n::t("Get 7-Zip"), kit::Style::Outlined, true));
         }
-        buttons.push((crate::i18n::t("OK"), kit::Style::Filled, true));
+        buttons.push((crate::i18n::t("OK"), kit::Style::Primary, true));
         let ok = buttons.len() - 1;
+        let mute = self.dont_show.map(|checked| {
+            kit::Row::new(crate::i18n::t("Don't show this dialog again"))
+                .trailing(kit::Trailing::Switch(checked))
+        });
         match kit::ask_sheet(
             ctx,
             egui::Id::unique("needs-7zip-phone"),
             crate::i18n::t("7-Zip needed"),
             &[(line.as_str(), t.on_surface)],
-            &[],
+            mute.as_slice(),
             &buttons,
         ) {
-            AskOut::Button(k) if k == ok => Outcome::Done(()),
+            AskOut::Row(_) => {
+                if let Some(checked) = &mut self.dont_show {
+                    *checked = !*checked;
+                }
+                Outcome::Open
+            }
+            AskOut::Button(k) if k == ok => Outcome::Done(self.dont_show.unwrap_or(false)),
             AskOut::Button(_) => {
                 crate::launch::open("https://www.7-zip.org/");
                 Outcome::Open
             }
-            AskOut::Closed => Outcome::Done(()),
-            _ => Outcome::Open,
+            AskOut::Closed => Outcome::Closed,
+            AskOut::Open => Outcome::Open,
         }
     }
 }
@@ -1022,7 +1139,7 @@ impl PasswordDialog {
                     kit::from_start(x0 + dir * (bw + 8.0), foot.min.y + 16.0, bw, 48.0),
                     id.with("go"),
                     crate::i18n::t("Extract"),
-                    kit::Style::Filled,
+                    kit::Style::Primary,
                     has,
                     false,
                 )
@@ -1062,12 +1179,75 @@ mod tests {
     }
 
     /// The 7-Zip found on this computer, when there is one, answers as 7-Zip's command line
-    /// (the real program, run as Options → Archives runs a chosen one).
+    /// (the real program, run as Options → Archives runs a chosen one). Its answer is waited for:
+    /// a run at Idle priority beside builds took up to 10 s, past the 5 s it once had.
     #[test]
     fn the_7zip_found_here_answers_as_7zip() {
         if let Some(exe) = mdm_extract::find_7zip() {
+            assert!(!opens_a_window(&exe), "{}", exe.display());
             assert!(is_7zip(&exe), "{}", exe.display());
         }
+    }
+
+    /// The start of a Windows program: `MZ`, the PE header at 0x80, `subsystem` in its optional
+    /// header (`machine`: x64's, the optional header PE32+'s).
+    fn pe_head(subsystem: u16) -> Vec<u8> {
+        let mut head = vec![0u8; 0x200];
+        head[..2].copy_from_slice(b"MZ");
+        head[0x3C..0x40].copy_from_slice(&0x80u32.to_le_bytes());
+        head[0x80..0x84].copy_from_slice(b"PE\0\0");
+        head[0x84..0x86].copy_from_slice(&0x8664u16.to_le_bytes());
+        head[0x98..0x9A].copy_from_slice(&0x20Bu16.to_le_bytes());
+        head[0x80 + 92..0x80 + 94].copy_from_slice(&subsystem.to_le_bytes());
+        head
+    }
+
+    /// A program with a window (an archiver's, picked by mistake) is known from its header and
+    /// never run, so it neither shows its window nor waits out the check's limit; a command line
+    /// program, or anything that isn't a whole Windows program's header, is run and answers.
+    #[test]
+    fn a_program_with_a_window_is_known_from_its_header() {
+        assert!(windows_gui(&pe_head(2)));
+        assert!(!windows_gui(&pe_head(3)), "a command line program");
+        let mut cut = pe_head(2);
+        cut.truncate(0x80 + 93);
+        assert!(!windows_gui(&cut), "cut short");
+        let mut far = pe_head(2);
+        far[0x3C..0x40].copy_from_slice(&u32::MAX.to_le_bytes());
+        assert!(!windows_gui(&far), "a header beyond the file");
+        assert!(!windows_gui(b"#!/bin/sh\necho\n"));
+        assert!(!windows_gui(b""));
+        // Real programs: this test's own (a console's) and Windows' File Explorer (a window's),
+        // read only.
+        let me = std::env::current_exe().unwrap();
+        assert!(!opens_a_window(&me), "{}", me.display());
+        if let Some(windows) = std::env::var_os("SystemRoot") {
+            let explorer = Path::new(&windows).join("explorer.exe");
+            assert!(opens_a_window(&explorer), "{}", explorer.display());
+            let cmd = Path::new(&windows).join("System32").join("cmd.exe");
+            assert!(!opens_a_window(&cmd), "{}", cmd.display());
+        }
+        // 7-Zip's own window, beside its command line where 7-Zip is installed.
+        let window = mdm_extract::find_7zip().map(|exe| exe.with_file_name("7zFM.exe"));
+        if let Some(fm) = window.filter(|fm| fm.is_file()) {
+            assert!(opens_a_window(&fm), "{}", fm.display());
+        }
+        assert!(!opens_a_window(Path::new("no-such-program.exe")));
+    }
+
+    /// The check runs a program without a display: on Linux one with a window ends at once
+    /// instead of showing it.
+    #[test]
+    fn the_check_runs_a_program_without_a_display() {
+        let cmd = check_command(Path::new("7z"));
+        let envs: Vec<_> = cmd.get_envs().collect();
+        for var in ["DISPLAY", "WAYLAND_DISPLAY"] {
+            assert!(
+                envs.contains(&(std::ffi::OsStr::new(var), None)),
+                "{var} kept"
+            );
+        }
+        assert_eq!(cmd.get_args().count(), 0);
     }
 
     /// #1525: the chosen program is the one used while its file is there; none chosen, or one
@@ -1118,6 +1298,25 @@ mod tests {
         for n in ["a.exe", "zip", ".zip", "notes.txt", "movie.mkv"] {
             assert!(!archive_name(n), "{n}");
         }
+    }
+
+    #[test]
+    fn a_muted_automatic_7zip_reminder_still_explains_a_manual_extract() {
+        let mut q = Extracts::new(true);
+        let settings = Settings {
+            extract_auto: true,
+            ..Default::default()
+        };
+        let mut items = vec![item(1, "sample.rar", Status::Complete, None)];
+        q.finished(1, &items, &settings);
+        let automatic = q.queue.pop_front().unwrap();
+        q.finish(automatic, Err(Error::NoTool), None, &mut items);
+        assert!(q.needs_7zip.is_none());
+        assert!(!items[0].log.is_empty());
+        q.offer(&items[0], &items, &settings, true);
+        let manual = q.queue.pop_front().unwrap();
+        q.finish(manual, Err(Error::NoTool), None, &mut items);
+        assert!(q.needs_7zip.unwrap().dont_show.is_none());
     }
 
     #[test]

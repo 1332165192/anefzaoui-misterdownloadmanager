@@ -84,6 +84,12 @@ impl VideoDialog {
         let ready = self.phone_ready();
         let why = self.phone_why_not();
         let footer_h = kit::footer_pair_h(ctx, id.with("buttons"));
+        // Opened from the browser, the app's whole screen came in over it and goes back to it
+        // (phonebrowser::Entry::Return): the page itself doesn't move as well.
+        #[cfg(target_os = "android")]
+        if crate::phonebrowser::FROM_BROWSER.load(std::sync::atomic::Ordering::Relaxed) {
+            kit::moves_with_screen(ctx, id);
+        }
         let out = kit::page(
             ctx,
             id,
@@ -342,6 +348,8 @@ impl VideoDialog {
                 Tool::JsRuntime => {
                     crate::i18n::t("Downloading and verifying Node.js (40 to 60 MB)...")
                 }
+                // Windows 7's only, never on a phone.
+                Tool::WindowsUpdate => "",
             };
             // How far it has come: "4.2 MB of 23.1 MB", and a bar, once the size is known.
             let got = self
@@ -376,7 +384,7 @@ impl VideoDialog {
                     egui::pos2(bar.min.x + kit::dp::MARGIN, bar.min.y + 4.0),
                     egui::vec2(bar.width() - 2.0 * kit::dp::MARGIN, 4.0),
                 );
-                kit::progress(ui, b, f.clamp(0.0, 1.0), t.primary, t.container_high);
+                kit::progress(ui, b, f.clamp(0.0, 1.0), t.primary, t.progress_track);
             }
             let _ = r;
             ui.ctx()
@@ -1006,14 +1014,14 @@ impl VideoDialog {
                     id.with("sign-in"),
                     // i18n: the phone's Download video page, under "this site lets only signed-in viewers have this video": opens the site in MDM's own browser to sign in there
                     crate::i18n::t("Sign in with MDM's browser"),
-                    kit::Style::Filled,
+                    kit::Style::Primary,
                     true,
                     false,
                 )
                 .clicked()
                 {
                     kit::haptic();
-                    crate::phonebrowser::open(Some(&page));
+                    crate::phonebrowser::open(Some(&page), crate::phonebrowser::Entry::Push);
                     self.phone_ui.signing = Some(site);
                 }
             }
@@ -1038,7 +1046,7 @@ impl VideoDialog {
                     id.with("signed-in"),
                     // i18n: the phone's Download video page: the user signed in to the site in MDM's browser; the page is looked up again with that sign-in
                     crate::i18n::t("Signed in, try again"),
-                    kit::Style::Filled,
+                    kit::Style::Primary,
                     true,
                     false,
                 )
@@ -1058,7 +1066,7 @@ impl VideoDialog {
                 )
                 .clicked()
                 {
-                    crate::phonebrowser::open(Some(&page));
+                    crate::phonebrowser::open(Some(&page), crate::phonebrowser::Entry::Push);
                 }
             }
         }

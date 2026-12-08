@@ -36,7 +36,9 @@ pub struct Answer<'a> {
 /// The file's name from all that is known of it (#695, #800), safe as one path component:
 ///
 /// 1. the server's `Content-Disposition` name, as it gives it: it wins over everything;
-/// 2. else the address's name ([`address_name`]: a script's `file=` value, else its last part);
+/// 2. else the address's name ([`address_name`]: the name a site's link carries elsewhere in
+///    its path, MediaFire's `/file/<key>/<name>/file`, made a plain file name (#2029); else a
+///    script's `file=` value, else its last part);
 /// 3. a name whose extension doesn't say its type (a script's, `stream.php`; a page's; none, a
 ///    bare id) takes the type's: the server's `Content-Type`, else its bytes' (`sniffed`). Only
 ///    the media, picture, document and archive types of [`TYPES`], never one that runs;
@@ -49,6 +51,12 @@ pub fn answer_name(url: &Url, a: &Answer) -> String {
     if let Some(name) = a.disposition.and_then(disposition_name) {
         // A header may carry a path; keep only its last component.
         return sanitize(last_component(&name));
+    }
+    // A site's link whose last part isn't the file's name (MediaFire's `/file/<key>/<name>/file`,
+    // #2029): the name its address carries, made a plain file name as a server's is. Rows are
+    // named here (Link grabber, Download File Info), before any look-up and when one fails.
+    if let Some(name) = crate::sites::name_in_address(url).and_then(|n| single_file_name(&n)) {
+        return name;
     }
     let last = last_segment(url);
     let given = query_file_name(url).filter(|_| names_nothing(&last));
@@ -117,6 +125,10 @@ pub fn single_file_name(raw: &str) -> Option<String> {
 /// when it names a file of a known type (`stream.php?file=FL262-1E01-4.mp4` →
 /// `FL262-1E01-4.mp4`, #695), else its last path part.
 pub fn address_name(url: &Url) -> String {
+    // A site's link whose last part isn't the file's name (MediaFire's `/file/<key>/<name>/file`).
+    if let Some(name) = crate::sites::name_in_address(url) {
+        return name;
+    }
     let last = last_segment(url);
     query_file_name(url)
         .filter(|_| names_nothing(&last))
@@ -186,15 +198,37 @@ fn names_nothing(last: &str) -> bool {
 
 /// A name that says nothing of what the file is, for a page's title to replace (#345, #800): a
 /// script's (`remote_control.php`), none, one without an extension (a bare id, `videoplayback`),
-/// or a long hash (`a3f9…e1.mp4`). The browser extension's `meansNothing` is the same test.
+/// or a long hash (`a3f9…e1.mp4`, [`looks_hashed`]). The browser extension's `meansNothing` is
+/// the same test.
 pub fn means_nothing(name: &str) -> bool {
     let (stem, ext) = split_extension(name);
-    let hash = stem.chars().count() >= 24
+    ext.is_none() || is_script_name(name) || looks_hashed(stem)
+}
+
+/// A stem that is a hash or a random token, not words (#345, #2730): 24 characters or more of
+/// letters, digits and `=`, with at most two `-` or `_`; and either hex digits only
+/// (`5664c3610ae92f1b9c0a3dc88d94ece2`), or letters of which fewer than one in four is a vowel
+/// (a base64 token, `SFp1NUcrZFRk…`). Words carry vowels (about two letters in five), so a long
+/// name run together (`MicrosoftEdgeEnterpriseX64`, `WINDOWS10PROX64ENGLISHISO`) stays a name.
+/// The browser extension's `looksHashed` is the same test.
+fn looks_hashed(stem: &str) -> bool {
+    let shaped = stem.chars().count() >= 24
         && stem
             .chars()
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, '=' | '_' | '-'))
         && stem.chars().filter(|c| matches!(c, '-' | '_')).count() <= 2;
-    ext.is_none() || is_script_name(name) || hash
+    if !shaped {
+        return false;
+    }
+    let core = || stem.chars().filter(char::is_ascii_alphanumeric);
+    if core().all(|c| c.is_ascii_hexdigit()) {
+        return true;
+    }
+    let letters = core().filter(char::is_ascii_alphabetic).count();
+    let vowels = core()
+        .filter(|c| matches!(c.to_ascii_lowercase(), 'a' | 'e' | 'i' | 'o' | 'u'))
+        .count();
+    vowels * 4 < letters
 }
 
 /// A page's title as a file's stem: what a file name can't hold becomes a space, spaces are
@@ -784,6 +818,12 @@ pub fn path_fits(dest: &Path) -> bool {
 /// within the path limits.
 pub fn stem_fits(dir: &Path, stem: &str) -> bool {
     Limits::here().fit(&dir.join(stem), HELPER_FILES)
+}
+
+/// The longest stem [`stem_fits`] lets a video have in `dir` ([`Limits`]' units). None when
+/// `dir` alone leaves no room.
+pub fn stem_room(dir: &Path) -> Option<usize> {
+    Limits::here().room(dir, HELPER_FILES)
 }
 
 /// `name`, shortened (keeping the extension) so that `dir/name`, its part and state files and a
@@ -1857,6 +1897,25 @@ mod tests {
         );
         // A real name keeps its own; a blank title is none.
         assert_eq!(named("http://x/clip.mp4", t("Talk")), "clip.mp4");
+        // A hash in hex digits is one; words run together are a name (#2730).
+        assert_eq!(
+            named("http://x/5664c3610ae92f1b9c0a3dc88d94ece2.mp4", t("Talk")),
+            "Talk.mp4"
+        );
+        assert_eq!(
+            named("http://x/MicrosoftEdgeEnterpriseX64Video.mp4", t("Talk")),
+            "MicrosoftEdgeEnterpriseX64Video.mp4"
+        );
+        assert!(means_nothing("5664c3610ae92f1b9c0a3dc88d94ece2.mkv"));
+        for name in [
+            "MicrosoftEdgeEnterpriseX64.msi",
+            "VirtualBoxGuestAdditions7012.iso",
+            "WINDOWS10PROX64ENGLISHISO.iso",
+            "WhatsAppDesktopInstallerX64.exe",
+            "DaVinciResolveStudioSetup.zip",
+        ] {
+            assert!(!means_nothing(name), "{name}");
+        }
         assert_eq!(named("http://x/stream.php", t("  ")), "stream.mp4");
         // Its type unknown: the title, and the script's extension (nothing says it is another).
         let untyped = Answer {
@@ -2311,5 +2370,46 @@ mod tests {
         assert_eq!(cleaned.chars().count(), 101);
         assert!(cleaned.ends_with('…'));
         assert_eq!(clean_display_text("short.com", 100), "short.com");
+    }
+
+    /// #2029: a MediaFire link's row is named after the file its address names
+    /// (`/file/<key>/<name>/file`), not `file`, as Link grabber and Download File Info name it
+    /// (`file_name`), made a plain file name; a server's own name still wins.
+    #[test]
+    fn a_mediafire_page_names_its_file() {
+        let url = |s: &str| Url::parse(s).unwrap();
+        let page =
+            url("https://www.mediafire.com/file/k4makp2pk726bmb/Fonts%20and%20more.zip/file");
+        assert_eq!(file_name(None, &page), "Fonts and more.zip");
+        assert_eq!(
+            file_name(Some("attachment; filename=\"other.zip\""), &page),
+            "other.zip"
+        );
+        // Not a file's name as it is: made one, never a device name or a character a folder
+        // can't hold.
+        for (address, not) in [
+            (
+                "https://www.mediafire.com/file/k4makp2pk726bmb/a%3Ab.zip/file",
+                "a:b.zip",
+            ),
+            (
+                "https://www.mediafire.com/file/k4makp2pk726bmb/CON/file",
+                "CON",
+            ),
+            (
+                "https://www.mediafire.com/file/k4makp2pk726bmb/x%E2%80%AEpiz.exe/file",
+                "x\u{202e}piz.exe",
+            ),
+        ] {
+            let got = file_name(None, &url(address));
+            assert_ne!(got, not, "{address}");
+            assert!(!got.is_empty() && got != "file", "{address}: {got}");
+            assert!(!got.contains([':', '\u{202e}']), "{address}: {got}");
+        }
+        // Another site's `/file/…/file` address keeps its own last part.
+        assert_eq!(
+            file_name(None, &url("https://example.com/file/k/a.zip/file")),
+            "file"
+        );
     }
 }

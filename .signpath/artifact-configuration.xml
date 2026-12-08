@@ -13,7 +13,7 @@
      out); release.yml requires x64's. "commit" and "ref" are the commit and the Git ref (a tag
      vX.Y.Z for a release) the files were built from, shown on the signing request beside its
      origin for the approver.
-     The programs take their name and version from tools/build/version_info.rs. The installer and
+     The programs take their name and version from crates/version/src/winres.rs. The installer and
      its uninstaller take them from tools/installer/mdm.iss, but Inno Setup writes them over
      fixed-width placeholders and keeps the placeholders' trailing spaces: the product name is 60
      characters, the product version 50 (Compiler.ExeUpdateFunc.pas, UpdateStringValue). Their

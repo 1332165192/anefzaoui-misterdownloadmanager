@@ -66,6 +66,60 @@ pub struct TorrentSpec {
     /// list never twice. A private torrent records it too: it was looked at, and gets nothing.
     #[serde(default)]
     pub public_list: u64,
+    /// Its own share limits and what happens when one is reached (#2738); None: Torrent
+    /// settings' limits for all torrents, and sharing stops.
+    #[serde(default)]
+    pub share: Option<OwnShare>,
+    /// Seconds it has been shared, once finished, without sending anything since it last did
+    /// (in all its runs): for [`OwnShare::idle_minutes`].
+    #[serde(default)]
+    pub idle_secs: u64,
+}
+
+/// A torrent's own share limits (#2738), in place of Torrent settings' for all torrents: each
+/// one that is set stops it, the first reached.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct OwnShare {
+    /// Stop at this share ratio, in hundredths (150: 1.50).
+    #[serde(default)]
+    pub ratio: Option<u32>,
+    /// Stop after sharing this many minutes once finished.
+    #[serde(default)]
+    pub minutes: Option<u32>,
+    /// Stop after this many minutes of sharing without sending anything.
+    #[serde(default)]
+    pub idle_minutes: Option<u32>,
+    /// What happens then.
+    #[serde(default)]
+    pub then: ShareEnd,
+}
+
+impl OwnShare {
+    /// As [`SharingLimits`]: the ones set, each at least its smallest value.
+    pub fn limits(&self) -> SharingLimits {
+        SharingLimits {
+            ratio: self.ratio.map(|r| f64::from(r.max(1)) / 100.0),
+            secs: self.minutes.map(|m| u64::from(m.max(1)) * 60),
+            idle_secs: self.idle_minutes.map(|m| u64::from(m.max(1)) * 60),
+        }
+    }
+}
+
+/// What happens to a finished torrent when it reaches a share limit (#2738).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum ShareEnd {
+    /// It stops being shared and stays in the list (as Torrent settings' limits do).
+    #[default]
+    Stop,
+    /// It goes from the list; its files stay.
+    Remove,
+    /// It goes from the list with the files MDM made for it (asked once, when chosen).
+    RemoveWithFiles,
+}
+
+/// What happens to `spec` when it reaches a share limit: its own choice, else it stops sharing.
+pub fn share_end(spec: &TorrentSpec) -> ShareEnd {
+    spec.share.map_or(ShareEnd::Stop, |s| s.then)
 }
 
 fn subfolder_by_default() -> bool {
@@ -94,6 +148,95 @@ impl TorrentSpec {
     }
 }
 
+/// What a finished torrent's sharing is doing now (#2577), for its row and its progress window.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub enum ShareNow {
+    /// Not shared (it stopped, a limit was reached, or sharing is off).
+    #[default]
+    Off,
+    /// Shared, until the share ratio `stops_at` (None: no ratio limit).
+    On { stops_at: Option<f64> },
+    /// Paused while the connection is metered (`crate::metered`).
+    Metered,
+    /// Waiting, not shared, for the answer to "Keep sharing?".
+    Asking,
+}
+
+impl ShareNow {
+    /// The list's Status for a finished torrent (None: "Complete", as any download).
+    pub fn text(self) -> Option<String> {
+        match self {
+            ShareNow::Off | ShareNow::Asking => None,
+            ShareNow::On { stops_at: None } => {
+                // i18n: a finished torrent's status in the list: it is being shared (uploaded) to other people now
+                Some(crate::i18n::t("Sharing").to_owned())
+            }
+            ShareNow::On { stops_at: Some(r) } => Some(crate::i18n::fmt(
+                // i18n: a finished torrent's status in the list: it is being shared (uploaded) to other people now, and stops by itself at the share ratio {ratio} (e.g. 1.00: once it has sent as much as it downloaded). Short: the Status column is narrow
+                crate::i18n::t("Sharing · stops at {ratio}"),
+                &[("ratio", &crate::i18n::decimal(r, 2))],
+            )),
+            ShareNow::Metered => Some(
+                // i18n: a finished torrent's status in the list: its sharing (uploading to others) is paused because the internet connection is metered (mobile data, a hotspot). Very short, about 16 letters: the Status column is narrow and cuts longer text
+                crate::i18n::t("Paused (metered)").to_owned(),
+            ),
+        }
+    }
+
+    /// Being shared, or paused for a metered connection: Stop stops it.
+    pub fn stoppable(self) -> bool {
+        matches!(self, ShareNow::On { .. } | ShareNow::Metered)
+    }
+}
+
+/// The progress window's "Sharing" row (#2577): a finished torrent's sharing now; else what
+/// it will do once it finishes (`shares`: Keep sharing on and answered; `asked`: "Keep
+/// sharing?" answered; `stops_at`: the share ratio limit).
+pub fn sharing_row(
+    now: ShareNow,
+    finished: bool,
+    shares: bool,
+    asked: bool,
+    stops_at: Option<f64>,
+) -> String {
+    let t = |s: &'static str| crate::i18n::t(s).to_owned();
+    if finished {
+        return match now {
+            ShareNow::On { .. } => now.text().unwrap_or_default(),
+            // i18n: a finished torrent's sharing in its progress window: paused because the connection is metered (mobile data, a hotspot)
+            ShareNow::Metered => t("Paused while the connection is metered"),
+            // i18n: a finished torrent's sharing in its progress window: it waits for the answer to "Keep sharing?"
+            ShareNow::Asking => t("Waiting for your answer"),
+            // i18n: a finished torrent's sharing in its progress window: it isn't shared now
+            ShareNow::Off => t("Not sharing"),
+        };
+    }
+    match (shares, asked, stops_at) {
+        (true, _, Some(r)) => crate::i18n::fmt(
+            // i18n: a torrent's sharing in its progress window, while it downloads: it goes on after the download finishes, until the share ratio {ratio} (e.g. 1.00)
+            crate::i18n::t("Goes on after the download finishes, until a share ratio of {ratio}"),
+            &[("ratio", &crate::i18n::decimal(r, 2))],
+        ),
+        // i18n: a torrent's sharing, when Torrent settings keep it on
+        (true, _, None) => t("Goes on after the download finishes"),
+        // i18n: a torrent's sharing in its progress window, while it downloads: MDM asks whether to keep sharing once it finishes (asked once)
+        (false, false, _) => t("You are asked when the download finishes"),
+        (false, true, _) => t("Stops when the download finishes"),
+    }
+}
+
+/// How a torrent's run shares once it finishes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Sharing {
+    /// It goes on sharing (Keep sharing, answered yes; or a finished torrent started by hand).
+    Keep,
+    /// It stops, like any download.
+    Stop,
+    /// Never answered (#2577): it waits finished, paused and not shared, for "Keep sharing?"
+    /// (`Host::take_waiting`).
+    Ask,
+}
+
 /// Torrent settings' seeding limits (`Settings::sharing_limits`).
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct SharingLimits {
@@ -101,6 +244,9 @@ pub struct SharingLimits {
     pub ratio: Option<f64>,
     /// Stop after this many seconds of sharing once finished.
     pub secs: Option<u64>,
+    /// Stop after this many seconds of sharing without sending anything (a torrent's own
+    /// limits only, #2738).
+    pub idle_secs: Option<u64>,
 }
 
 /// Which seeding limit a finished torrent reached.
@@ -110,14 +256,18 @@ pub enum Reached {
     Ratio(f64),
     /// The seconds it shared.
     Time(u64),
+    /// The seconds it was shared without sending anything (#2738).
+    Idle(u64),
 }
 
-/// Whether `spec`, with `done` bytes there, has reached a seeding limit (the ratio first).
+/// Whether `spec`, with `done` bytes there, has reached a seeding limit (the ratio first): its
+/// own limits when it has them (#2738), else `limits`, Torrent settings' for all torrents.
 pub fn sharing_limit_reached(
     spec: &TorrentSpec,
     done: u64,
     limits: SharingLimits,
 ) -> Option<Reached> {
+    let limits = spec.share.map_or(limits, |s| s.limits());
     let ratio = share_ratio(spec.uploaded, done);
     if let Some(r) = limits.ratio
         && done > 0
@@ -129,6 +279,11 @@ pub fn sharing_limit_reached(
         && spec.seeded_secs >= s
     {
         return Some(Reached::Time(spec.seeded_secs));
+    }
+    if let Some(s) = limits.idle_secs
+        && spec.idle_secs >= s
+    {
+        return Some(Reached::Idle(spec.idle_secs));
     }
     None
 }
@@ -203,6 +358,29 @@ pub fn save_torrent(hash: &str, bytes: &[u8]) -> std::io::Result<()> {
     let tmp = path.with_extension("torrent.tmp");
     std::fs::write(&tmp, bytes)?;
     std::fs::rename(&tmp, &path)
+}
+
+/// Torrent → Save .torrent file as... (#2738): the .torrent kept for `hash` written to `to`.
+pub fn export_torrent(hash: &str, to: &Path) -> std::io::Result<()> {
+    let kept = torrent_file(hash)
+        .ok_or_else(|| std::io::Error::other(crate::i18n::t("no data folder").to_owned()))?;
+    copy_kept(&kept, to)
+}
+
+/// `from`'s bytes written to `to`: read whole first, so a `to` that is `from` itself (the data
+/// folder chosen in the Save dialog) is rewritten with the same bytes, never emptied.
+fn copy_kept(from: &Path, to: &Path) -> std::io::Result<()> {
+    let bytes = std::fs::read(from)?;
+    std::fs::write(to, bytes)
+}
+
+/// The name Save .torrent file as... suggests for the torrent named `name`: one plain file
+/// name ending in `.torrent`.
+pub fn torrent_file_name(name: &str) -> String {
+    let name = mdm_engine::naming::sanitize(name);
+    let stem = name.trim_end_matches(".torrent");
+    let stem = if stem.is_empty() { "download" } else { stem };
+    format!("{stem}.torrent")
 }
 
 /// A change of a torrent's kept files, beside the window.
@@ -328,6 +506,44 @@ pub async fn read_kept(hash: &str) -> Result<Vec<u8>, String> {
         // i18n: an error: the copy of the .torrent file the app keeps is missing
         crate::i18n::t("the .torrent file kept for it is gone").to_owned()
     })
+}
+
+/// The torrent's largest chosen video or sound file (#1682: what Preview opens), from its own
+/// list (the .torrent kept for it): never a file of the user's beside its files. None: it has
+/// none. Each torrent's list is read once (the menu asks while it is shown).
+pub fn preview_file(spec: &TorrentSpec) -> Option<PathBuf> {
+    type Files = Vec<Option<(PathBuf, u64)>>;
+    static LISTS: std::sync::LazyLock<std::sync::Mutex<HashMap<String, Files>>> =
+        std::sync::LazyLock::new(Default::default);
+    let mut lists = LISTS
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let files = lists.entry(spec.hash.clone()).or_insert_with(|| {
+        torrent_file(&spec.hash)
+            .and_then(|f| std::fs::read(f).ok())
+            .and_then(|b| mdm_torrent::files_from_bytes(&b).ok())
+            .unwrap_or_default()
+            .into_iter()
+            .map(|f| (!f.padding).then_some((f.path, f.size)))
+            .collect()
+    });
+    files
+        .iter()
+        .enumerate()
+        .filter(|(i, _)| spec.files.as_ref().is_none_or(|chosen| chosen.contains(i)))
+        .filter_map(|(_, f)| f.as_ref())
+        // Only a plain path inside the torrent's folder.
+        .filter(|(p, _)| {
+            p.components()
+                .all(|c| matches!(c, std::path::Component::Normal(_)))
+        })
+        .filter(|(p, _)| {
+            p.file_name()
+                .and_then(|n| n.to_str())
+                .is_some_and(crate::model::Category::playable)
+        })
+        .max_by_key(|(_, size)| *size)
+        .map(|(p, _)| spec.folder.join(p))
 }
 
 /// A magnet link for a torrent in the list, with its trackers, from the .torrent kept for it.
@@ -655,6 +871,9 @@ pub struct Host {
     busy: Arc<Mutex<HashSet<String>>>,
     /// What each finished action says, by info hash, for its event log (`take_outcomes`).
     outcomes: Arc<Mutex<Vec<Outcome>>>,
+    /// The torrents that finished waiting for "Keep sharing?" (#2577, `Sharing::Ask`), paused
+    /// in the session, by info hash, until the app takes them (`take_waiting`).
+    waiting: Arc<Mutex<Vec<String>>>,
     deleting: Arc<Mutex<HashMap<String, Vec<PathBuf>>>>,
     initializing: Arc<Mutex<HashMap<String, OwnershipReady>>>,
 }
@@ -724,6 +943,7 @@ impl Host {
             upload: Arc::new(Mutex::new(None)),
             busy: Arc::new(Mutex::new(HashSet::new())),
             outcomes: Arc::new(Mutex::new(Vec::new())),
+            waiting: Arc::new(Mutex::new(Vec::new())),
             deleting: Arc::new(Mutex::new(HashMap::new())),
             initializing: Arc::new(Mutex::new(HashMap::new())),
         };
@@ -1062,6 +1282,42 @@ impl Host {
         Ok(())
     }
 
+    /// The torrents that finished, paused, waiting for "Keep sharing?" since last asked, by
+    /// info hash (#2577).
+    pub fn take_waiting(&self) -> Vec<String> {
+        std::mem::take(&mut *self.waiting.lock().unwrap())
+    }
+
+    /// Pause (`on` false) or share again (`on` true) finished torrents in the session, by info
+    /// hash: a metered connection's pause (#2577), and the answer to "Keep sharing?" for one
+    /// waiting for it. One no longer in the session is left out.
+    pub fn hold_sharing(&self, rt: &tokio::runtime::Handle, hashes: Vec<String>, on: bool) {
+        let Some(t) = self.get() else {
+            return;
+        };
+        if hashes.is_empty() {
+            return;
+        }
+        rt.spawn(async move {
+            for h in hashes {
+                if !t.has(&h) {
+                    continue;
+                }
+                let done = if on {
+                    t.resume(&h).await
+                } else {
+                    t.pause(&h).await
+                };
+                if let Err(e) = done {
+                    tracing::info!(
+                        "torrents: {h} was not {}: {e}",
+                        if on { "resumed" } else { "paused" }
+                    );
+                }
+            }
+        });
+    }
+
     /// The finished actions' outcomes since last asked, by info hash.
     pub fn take_outcomes(&self) -> Vec<Outcome> {
         std::mem::take(&mut *self.outcomes.lock().unwrap())
@@ -1263,7 +1519,6 @@ impl Host {
         protected: Vec<PathBuf>,
         name: String,
     ) {
-        crate::torrent_rename::ensure_loaded();
         self.start_delete(
             rt,
             DeleteRequest {
@@ -1300,6 +1555,9 @@ impl Host {
         let rename_dir = data.as_ref().map(|p| p.join("session"));
         rt.spawn(async move {
             let result = async {
+                // The saved renames, read once, beside the window (a removal by a share limit
+                // runs in its tick, #2738): its thread never reads a file.
+                let _ = tokio::task::spawn_blocking(crate::torrent_rename::ensure_loaded).await;
                 if let Some(owner) = &spec.ownership {
                     host.ownership_ready(owner).await?;
                 }
@@ -1722,8 +1980,10 @@ pub struct Run {
     hash: String,
     url: url::Url,
     stopped: Arc<Mutex<bool>>,
-    /// Keep sharing once finished (D-018; off by default).
-    keep_sharing: bool,
+    /// What it does once finished (D-018, #2577).
+    sharing: Sharing,
+    /// Where it tells it finished waiting for "Keep sharing?" (`Host::waiting`).
+    waiting: Arc<Mutex<Vec<String>>>,
     /// Where its files are (`TorrentSpec::folder`).
     folder: PathBuf,
     /// Its files' Mark-of-the-Web (#40): 0 not yet, 1 once librqbit created them, 2 finished.
@@ -1762,6 +2022,7 @@ fn mark_files(folder: &Path, files: &[mdm_torrent::FileEntry]) {
 }
 
 /// What the progress window's torrent tabs show.
+#[derive(Clone, PartialEq)]
 pub struct Details {
     /// Each file (padding left out): its index in the torrent's list, its entry, chosen?,
     /// bytes there.
@@ -1782,7 +2043,7 @@ impl Run {
         item: &crate::model::Item,
         known: HashSet<String>,
         limit: Option<u64>,
-        keep_sharing: bool,
+        sharing: Sharing,
         protected: Vec<PathBuf>,
     ) -> Run {
         let spec = item.torrent.as_ref().expect("torrent run has a spec");
@@ -1791,6 +2052,7 @@ impl Run {
         let own = Arc::new(Mutex::new((limit, spec.upload_limit)));
         let order = Arc::new(Mutex::new(spec.order()));
         let busy = host.busy.clone();
+        let waiting = host.waiting.clone();
         let (out, host, spec2, own2) = (state.clone(), host.clone(), spec.clone(), own.clone());
         let order2 = order.clone();
         rt.spawn(async move {
@@ -1855,7 +2117,8 @@ impl Run {
             hash: spec.hash.clone(),
             url,
             stopped: Arc::new(Mutex::new(false)),
-            keep_sharing,
+            sharing,
+            waiting,
             folder: spec.folder.clone(),
             marked: Arc::new(std::sync::atomic::AtomicU8::new(0)),
             limit: own,
@@ -1915,6 +2178,7 @@ impl Run {
             finishing: None,
             kept: None,
             checksum_warning: None,
+            mirrors: Vec::new(),
         };
         if *self.stopped.lock().unwrap() {
             s.state = State::Cancelled;
@@ -1963,12 +2227,29 @@ impl Run {
         };
         s.error = st.error;
         self.mark_when(&t, st.phase);
-        // Done: it stops sharing (a download manager finishes downloads; D-018), unless the
-        // person chose to keep sharing.
-        if s.state == State::Done && !self.keep_sharing {
-            self.release_in_background(&t);
+        // Done: it goes on sharing when the person said yes (D-018 as changed in #2577: on,
+        // with guard rails), stops when they said no, and, never asked yet, waits paused, not
+        // shared, for the answer.
+        if s.state == State::Done {
+            match self.sharing {
+                Sharing::Keep => {}
+                Sharing::Stop => self.release_in_background(&t),
+                Sharing::Ask => self.hold_for_answer(&t),
+            }
         }
         s
+    }
+
+    /// Paused in the session (not released: Yes shares it at once), and told to the app once.
+    fn hold_for_answer(&self, t: &Arc<Torrents>) {
+        if self
+            .releasing
+            .swap(true, std::sync::atomic::Ordering::AcqRel)
+        {
+            return;
+        }
+        self.waiting.lock().unwrap().push(self.hash.clone());
+        self.pause_in_background(t);
     }
 
     fn pause_in_background(&self, t: &Arc<Torrents>) {
@@ -2085,6 +2366,113 @@ pub fn details_of(t: &Torrents, hash: &str) -> Option<Details> {
     })
 }
 
+/// A torrent the session doesn't hold (finished and not shared, or stopped; #2477, #2800):
+/// what its kept .torrent file says, and what its piece map says is there (each file's bytes,
+/// the pieces), as the session would. Without a piece map, a `complete` one's chosen files are
+/// whole. No peers or live numbers: those are the session's. None when the file is gone or isn't
+/// this torrent. Reads the disk: off the window's thread ([`kept_details_soon`]).
+pub fn kept_details(spec: &TorrentSpec, complete: bool) -> Option<Details> {
+    let bytes = mdm_torrent::read_file(&torrent_file(&spec.hash)?).ok()?;
+    let map = state_dir()
+        .map(|d| mdm_torrent::piece_map_file(&d.join("session"), &spec.hash))
+        .and_then(|m| std::fs::read(m).ok());
+    kept_details_from(spec, &bytes, map.as_deref(), complete)
+}
+
+fn kept_details_from(
+    spec: &TorrentSpec,
+    bytes: &[u8],
+    map: Option<&[u8]>,
+    complete: bool,
+) -> Option<Details> {
+    let meta = mdm_torrent::librqbit::torrent_from_bytes(bytes).ok()?;
+    if !meta.info_hash.as_string().eq_ignore_ascii_case(&spec.hash) {
+        return None;
+    }
+    let piece_length = meta.info.data.piece_length;
+    let entries = mdm_torrent::files_from_bytes(bytes).ok()?;
+    // Each file's bytes as the piece map has them (padding files included, as listed).
+    let mapped = map.and_then(|m| mdm_torrent::file_done_from_map(bytes, m));
+    let total: u64 = entries.iter().map(|f| f.size).sum();
+    let pieces = match map {
+        Some(m) if mapped.is_some() && piece_length > 0 => (0..total
+            .div_ceil(u64::from(piece_length)))
+            .map(|p| m[(p / 8) as usize] & (0x80 >> (p % 8)) != 0)
+            .collect(),
+        _ => Vec::new(),
+    };
+    Some(Details {
+        files: entries
+            .into_iter()
+            .enumerate()
+            .filter(|(_, f)| !f.padding)
+            .map(|(i, f)| {
+                let on = spec.files.as_ref().is_none_or(|c| c.contains(&i));
+                let done = match &mapped {
+                    Some(m) => m.get(i).copied().unwrap_or(0).min(f.size),
+                    None if complete && on => f.size,
+                    None => 0,
+                };
+                (i, f, on, done)
+            })
+            .collect(),
+        piece_length,
+        peers: Vec::new(),
+        trackers: mdm_torrent::trackers::listed(bytes),
+        pieces,
+        stats: None,
+    })
+}
+
+/// What a torrent window asks [`kept_details`] for: its hash, its chosen files, finished.
+pub type KeptKey = (String, Option<Vec<usize>>, bool);
+/// [`kept_details`]'s answers for one torrent window (the progress window's, the phone's page).
+pub type KeptDetails = crate::launch::Asked<KeptKey, Option<Details>>;
+
+/// A torrent window's [`kept_details`], read off the window's thread (#743) and again when its
+/// files or its standing change (or after 5 s): the last answer meanwhile, None before the first.
+pub fn kept_details_soon(
+    asked: &KeptDetails,
+    spec: &TorrentSpec,
+    complete: bool,
+    ctx: &egui::Context,
+) -> Option<Details> {
+    let key = (spec.hash.clone(), spec.files.clone(), complete);
+    let spec = spec.clone();
+    asked
+        .get_or_last(
+            &key,
+            std::time::Duration::from_secs(5),
+            std::time::Duration::ZERO,
+            Some(ctx),
+            move |_| kept_details(&spec, complete),
+        )
+        .flatten()
+}
+
+/// What a torrent's window shows (the progress window's tabs, the phone's torrent page): its
+/// run's numbers; else, finished and still shared, the session's; else, out of the session
+/// (finished and not shared, or stopped, #2800), what its kept files say ([`kept_details_soon`]).
+pub fn window_details(
+    item: &crate::model::Item,
+    host: Option<&Host>,
+    kept: &KeptDetails,
+    ctx: &egui::Context,
+) -> Option<Details> {
+    if let Some(crate::model::Job::Torrent(run)) = item.live.as_ref().map(|l| &*l.dl) {
+        return Some(run.details());
+    }
+    let spec = item.torrent.as_ref()?;
+    host.and_then(Host::get)
+        .and_then(|t| details_of(&t, &spec.hash))
+        .or_else(|| {
+            item.live.is_none().then(|| {
+                let complete = item.status == crate::model::Status::Complete;
+                kept_details_soon(kept, spec, complete, ctx)
+            })?
+        })
+}
+
 /// A magnet link for a torrent (what the list shows as its address).
 pub fn magnet_url(hash: &str, name: &str) -> url::Url {
     let mut u = url::Url::parse(&format!("magnet:?xt=urn:btih:{hash}")).expect("valid magnet");
@@ -2173,6 +2561,33 @@ pub fn remote_choice(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn saving_a_torrent_file_copies_the_kept_one() {
+        let tmp = tempfile::tempdir().unwrap();
+        let kept = tmp.path().join("kept.torrent");
+        std::fs::write(&kept, b"d4:infod4:name1:aee").unwrap();
+        let to = tmp.path().join("chosen.torrent");
+        super::copy_kept(&kept, &to).unwrap();
+        assert_eq!(std::fs::read(&to).unwrap(), b"d4:infod4:name1:aee");
+        // The kept file chosen as the target stays whole.
+        super::copy_kept(&kept, &kept).unwrap();
+        assert_eq!(std::fs::read(&kept).unwrap(), b"d4:infod4:name1:aee");
+        // A folder that isn't there: an error to show, nothing made.
+        let gone = tmp.path().join("no-such-folder").join("x.torrent");
+        assert!(super::copy_kept(&kept, &gone).is_err());
+        assert!(!gone.exists());
+    }
+
+    #[test]
+    fn a_saved_torrent_file_is_named_after_the_torrent() {
+        use super::torrent_file_name as name;
+        assert_eq!(name("Open Movie Night"), "Open Movie Night.torrent");
+        assert_eq!(name("clip.mkv"), "clip.mkv.torrent");
+        assert_eq!(name("set.torrent"), "set.torrent");
+        assert!(!name("a/b\\c:d").contains(['/', '\\', ':']));
+        assert_eq!(name(""), "download.torrent");
+    }
+
     use super::*;
 
     /// A session started before the clock's first `set_config` (a magnet link Windows started
@@ -2333,7 +2748,74 @@ mod tests {
             in_order: false,
             ends_first: true,
             public_list: 0,
+            share: None,
+            idle_secs: 0,
         }
+    }
+
+    /// #2477: a finished torrent the session doesn't hold shows what its kept .torrent says:
+    /// its files (the chosen ones whole), its trackers; never another torrent's file.
+    #[test]
+    fn a_finished_torrents_page_reads_its_kept_file() {
+        let info = "d5:filesld6:lengthi5e4:pathl5:a.bineed6:lengthi7e4:pathl5:b.bineee\
+                    4:name3:set12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaae";
+        let own = "http://own.example/announce";
+        let bytes = format!("d8:announce{}:{own}4:info{info}e", own.len()).into_bytes();
+        let hash = mdm_torrent::librqbit::torrent_from_bytes(&bytes)
+            .unwrap()
+            .info_hash
+            .as_string();
+        let mut spec = a_spec();
+        spec.hash = hash;
+        spec.files = Some(vec![1]);
+        let d = kept_details_from(&spec, &bytes, None, true).unwrap();
+        let files: Vec<(String, bool, u64)> = d
+            .files
+            .iter()
+            .map(|(_, f, on, done)| (f.path.display().to_string(), *on, *done))
+            .collect();
+        assert_eq!(
+            files,
+            [
+                ("a.bin".to_owned(), false, 0),
+                ("b.bin".to_owned(), true, 7)
+            ]
+        );
+        assert_eq!(d.trackers, [own]);
+        assert_eq!(d.piece_length, 16384);
+        assert!(d.stats.is_none() && d.peers.is_empty());
+        // Another torrent's file under its name: nothing.
+        spec.hash = "ab".repeat(20);
+        assert!(kept_details_from(&spec, &bytes, None, true).is_none());
+    }
+
+    /// #2800: a torrent out of the session that isn't finished (a finished one given more
+    /// files, held paused) shows what its piece map has, file by file and piece by piece, not
+    /// its chosen files whole.
+    #[test]
+    fn a_torrent_out_of_the_session_shows_its_piece_map() {
+        let info = "d5:filesld6:lengthi16384e4:pathl5:a.bineed6:lengthi16384e4:pathl5:b.bineee\
+                    4:name3:set12:piece lengthi16384e6:pieces40:aaaaaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbbe";
+        let bytes = format!("d4:info{info}e").into_bytes();
+        let hash = mdm_torrent::librqbit::torrent_from_bytes(&bytes)
+            .unwrap()
+            .info_hash
+            .as_string();
+        let mut spec = a_spec();
+        spec.hash = hash;
+        spec.files = None;
+        // The first piece (a.bin) is there, the second (b.bin) not yet.
+        let d = kept_details_from(&spec, &bytes, Some(&[0x80]), false).unwrap();
+        let done: Vec<(bool, u64)> = d.files.iter().map(|f| (f.2, f.3)).collect();
+        assert_eq!(done, [(true, 16384), (true, 0)]);
+        assert_eq!(d.pieces, [true, false]);
+        // No piece map: a finished one's chosen files are whole, a stopped one's say nothing.
+        spec.files = Some(vec![0]);
+        let whole = kept_details_from(&spec, &bytes, None, true).unwrap();
+        assert_eq!(whole.files[0].3, 16384);
+        assert_eq!(whole.files[1].3, 0);
+        let stopped = kept_details_from(&spec, &bytes, None, false).unwrap();
+        assert!(stopped.files.iter().all(|f| f.3 == 0));
     }
 
     #[test]
@@ -2652,6 +3134,57 @@ mod tests {
     }
 
     /// #357: the ratio the list and the General tab share, and the seeding limit's.
+    /// #2577: with the new default limit, sharing stops once it has sent as much as it has.
+    #[test]
+    fn sharing_stops_at_a_ratio_of_one_by_default() {
+        let limits = crate::settings::Settings::default().sharing_limits();
+        let mut spec = a_spec();
+        spec.uploaded = 999;
+        assert_eq!(sharing_limit_reached(&spec, 1000, limits), None);
+        spec.uploaded = 1000;
+        assert_eq!(
+            sharing_limit_reached(&spec, 1000, limits),
+            Some(Reached::Ratio(1.0))
+        );
+    }
+
+    /// #2577: a finished torrent's row says whether it shares, and why not.
+    #[test]
+    fn a_finished_torrents_sharing_in_words() {
+        assert_eq!(ShareNow::Off.text(), None);
+        assert_eq!(ShareNow::Asking.text(), None);
+        assert_eq!(
+            ShareNow::On {
+                stops_at: Some(1.0)
+            }
+            .text()
+            .as_deref(),
+            Some("Sharing · stops at 1.00")
+        );
+        assert_eq!(
+            ShareNow::On { stops_at: None }.text().as_deref(),
+            Some("Sharing")
+        );
+        // Whole in the Status column at its default width (#2584's review).
+        assert_eq!(
+            ShareNow::Metered.text().as_deref(),
+            Some("Paused (metered)")
+        );
+        assert!(ShareNow::Metered.stoppable() && !ShareNow::Asking.stoppable());
+        assert_eq!(
+            sharing_row(ShareNow::Off, false, false, false, None),
+            "You are asked when the download finishes"
+        );
+        assert_eq!(
+            sharing_row(ShareNow::Off, false, true, true, Some(1.0)),
+            "Goes on after the download finishes, until a share ratio of 1.00"
+        );
+        assert_eq!(
+            sharing_row(ShareNow::Off, false, false, true, Some(1.0)),
+            "Stops when the download finishes"
+        );
+    }
+
     #[test]
     fn a_torrents_share_ratio() {
         assert_eq!(share_ratio(0, 0), 0.0);
@@ -2746,6 +3279,47 @@ mod tests {
         assert_eq!(back, spec);
     }
 
+    /// #2738: a torrent's own limits replace Torrent settings' (theirs don't apply to it then),
+    /// time without uploading among them; its choice of what happens is kept with it.
+    #[test]
+    fn a_torrents_own_share_limits_come_first() {
+        let mut spec: TorrentSpec =
+            serde_json::from_str(r#"{"hash":"h","files":null,"folder":"set"}"#).unwrap();
+        assert_eq!(spec.share, None, "older lists: Torrent settings' limits");
+        assert_eq!(share_end(&spec), ShareEnd::Stop);
+        let global = SharingLimits {
+            ratio: Some(1.0),
+            ..Default::default()
+        };
+        spec.uploaded = 150;
+        assert_eq!(
+            sharing_limit_reached(&spec, 100, global),
+            Some(Reached::Ratio(1.5))
+        );
+        spec.share = Some(OwnShare {
+            ratio: Some(200),
+            idle_minutes: Some(30),
+            then: ShareEnd::RemoveWithFiles,
+            ..Default::default()
+        });
+        assert_eq!(sharing_limit_reached(&spec, 100, global), None);
+        spec.idle_secs = 30 * 60;
+        assert_eq!(
+            sharing_limit_reached(&spec, 100, global),
+            Some(Reached::Idle(1800))
+        );
+        spec.uploaded = 200;
+        assert_eq!(
+            sharing_limit_reached(&spec, 100, global),
+            Some(Reached::Ratio(2.0)),
+            "the ratio first"
+        );
+        assert_eq!(share_end(&spec), ShareEnd::RemoveWithFiles);
+        let saved: TorrentSpec =
+            serde_json::from_str(&serde_json::to_string(&spec).unwrap()).unwrap();
+        assert_eq!((saved.share, saved.idle_secs), (spec.share, 1800));
+    }
+
     /// #39: a finished torrent stops being shared at the share ratio or after the time set,
     /// whichever comes first; with both off, never.
     #[test]
@@ -2764,19 +3338,22 @@ mod tests {
             in_order: false,
             ends_first: true,
             public_list: 0,
+            share: None,
+            idle_secs: 0,
         };
         let off = SharingLimits::default();
         let ratio2 = SharingLimits {
             ratio: Some(2.0),
-            secs: None,
+            ..Default::default()
         };
         let hour = SharingLimits {
-            ratio: None,
             secs: Some(3600),
+            ..Default::default()
         };
         let both = SharingLimits {
             ratio: Some(2.0),
             secs: Some(3600),
+            ..Default::default()
         };
         assert_eq!(sharing_limit_reached(&spec(10_000, 99_999), 100, off), None);
         assert_eq!(sharing_limit_reached(&spec(199, 0), 100, ratio2), None);

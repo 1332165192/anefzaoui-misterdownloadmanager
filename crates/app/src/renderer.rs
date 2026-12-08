@@ -25,8 +25,14 @@
 //! update or another card (the usual fix), after a while that depends on the reason ([`wait`]),
 //! or when chosen again in View → Draw with. A try again that fails is remembered again, and
 //! waits twice as long, so a way that fails every time (#847's cards) costs a bad start rarely. A
-//! first frame late in the first minutes of a start with the session is the busy login's more
-//! likely than the API's: it is tried again at the next start ([`verdict`]).
+//! first frame late in the first minutes of a start with the session, or while the processors
+//! were saturated by other programs, is the busy computer's more likely than the API's: it is
+//! tried again at the next start ([`verdict`]). While they are saturated, the wait for the first
+//! frame counts a sixth ([`FirstFrameWatch`], #2729): a healthy card on a busy computer drew
+//! after more than 10 s, and Direct3D 12, OpenGL and WARP were passed over for a week.
+//!
+//! Windows 7's build has no wgpu (no Direct3D 12 there): OpenGL only, as on the BSDs; when it
+//! can't start, MDM says so in a message box (main.rs) instead of ending without a word.
 //!
 //! Windows: a card without Direct3D 12 draws with OpenGL, and with Direct3D 12 on Microsoft's
 //! software renderer (WARP) once OpenGL fails here (#847), remembered (`opengl-unfit.txt`, tried
@@ -125,8 +131,9 @@ pub const GPU: Option<Api> = if !cfg!(gpu) {
 /// (#89), OpenGL elsewhere (#206: Vulkan and Metal are choices until real cards have tried them).
 /// 32-bit Windows draws with OpenGL too: there wgpu's Direct3D 12 can't make egui's pipeline
 /// ("The parameter is incorrect", tried on an NVIDIA card), and the windows MDM opened after
-/// falling back stayed blank.
-pub const DEFAULT: Api = if cfg!(all(windows, not(target_arch = "x86"))) {
+/// falling back stayed blank. So does Windows 7's build, which has no wgpu (no `gpu`: Windows 7
+/// has no Direct3D 12, docs/windows-7.md).
+pub const DEFAULT: Api = if cfg!(all(windows, not(target_arch = "x86"), gpu)) {
     Api::Direct3D
 } else {
     Api::OpenGl
@@ -149,7 +156,8 @@ pub const WATCH_GL: bool = cfg!(windows);
 
 /// How long a watched start with the system's API may take to its first frame before MDM starts
 /// again the next way (a driver stuck in its first present, a window that never shows). Generous:
-/// a slow computer just after it starts (#57) can take seconds.
+/// a slow computer just after it starts (#57) can take seconds. Time with the processors
+/// saturated counts a sixth ([`FirstFrameWatch`]): up to a minute then.
 #[cfg(gpu)]
 const FIRST_FRAME_WITHIN: std::time::Duration = std::time::Duration::from_secs(10);
 
@@ -446,16 +454,26 @@ pub fn plan(setting: Option<Api>, overridden: Option<&str>, known: Known) -> Pla
     {
         attempts.insert(i, Attempt::Llvmpipe);
     }
-    let attempts: Vec<Attempt> = attempts
+    let mut attempts: Vec<Attempt> = attempts
         .into_iter()
-        .filter(|a| GPU.is_some() || *a == Attempt::OpenGl)
+        .filter(|a| {
+            GPU.is_some() || *a == Attempt::OpenGl || (LLVMPIPE_HERE && *a == Attempt::Llvmpipe)
+        })
         .collect();
+    let mut because = because;
+    if forced.is_none() && GL_ONLY_WITH_LLVMPIPE {
+        attempts = with_llvmpipe_gl_only(attempts, known);
+        // llvmpipe first: OpenGL can't draw MDM here (the log and the crash reports say so).
+        if attempts.first() == Some(&Attempt::Llvmpipe) {
+            because = Because::OpenGlUnfit;
+        }
+    }
     let watch = match forced {
         Some(_) => Vec::new(),
         None => attempts
             .iter()
             .copied()
-            .filter(|&a| watchable(&attempts, a, known))
+            .filter(|&a| watchable(&attempts, a, known, GL_ONLY_WITH_LLVMPIPE))
             .collect(),
     };
     Plan {
@@ -466,6 +484,32 @@ pub fn plan(setting: Option<Api>, overridden: Option<&str>, known: Known) -> Pla
     }
 }
 
+/// Windows 7's build (#2651): OpenGL is its only API (no Direct3D 12 there), so Mesa's llvmpipe
+/// is its only way out when OpenGL can't draw MDM ([`with_llvmpipe_gl_only`]).
+const GL_ONLY_WITH_LLVMPIPE: bool = GPU.is_none() && LLVMPIPE_HERE;
+
+/// Where OpenGL is the only API (Windows 7's build, #2651), with Mesa's llvmpipe downloaded and
+/// not failed here: llvmpipe first, once OpenGL is known not to draw MDM here (Windows' own
+/// OpenGL 1.1, no graphics card's driver: `[llvmpipe, OpenGL]`); else after OpenGL
+/// (`[OpenGL, llvmpipe]`: a graphics driver installed since, or OpenGL's failure forgotten),
+/// where OpenGL failing starts MDM again with llvmpipe first ([`run`]: Windows' own OpenGL,
+/// once loaded, can't be replaced in that start).
+fn with_llvmpipe_gl_only(attempts: Vec<Attempt>, known: Known) -> Vec<Attempt> {
+    let mut ways: Vec<Attempt> = attempts
+        .into_iter()
+        .filter(|&a| a != Attempt::Llvmpipe)
+        .collect();
+    if !known.llvmpipe || known.llvmpipe_failed {
+        return ways;
+    }
+    if known.gl_failed {
+        ways.insert(0, Attempt::Llvmpipe);
+    } else {
+        ways.push(Attempt::Llvmpipe);
+    }
+    ways
+}
+
 /// Is this way's start watched (in the app's own plan)? Only where remembering its failure
 /// changes the next start's plan (else a way that never draws would start MDM again and again):
 ///
@@ -474,11 +518,21 @@ pub fn plan(setting: Option<Api>, overridden: Option<&str>, known: Known) -> Pla
 ///   renderer, or any adapter, after it (#847).
 ///
 /// Never "any adapter" nor a way after OpenGL: OpenGL would come first again.
-fn watchable(attempts: &[Attempt], a: Attempt, known: Known) -> bool {
+///
+/// `gl_only` (Windows 7's build, [`GL_ONLY_WITH_LLVMPIPE`]): OpenGL not known to fail is watched
+/// too, its failure being what brings Mesa's llvmpipe (offered, or first at the next start), and
+/// llvmpipe with OpenGL after it (its failure leaves OpenGL).
+fn watchable(attempts: &[Attempt], a: Attempt, known: Known, gl_only: bool) -> bool {
     let at = |w: Attempt| attempts.iter().position(|&x| x == w);
     // Mesa's llvmpipe, with WARP after it: its failure leaves WARP to draw.
     if a == Attempt::Llvmpipe {
-        return at(a).is_some_and(|i| attempts[i..].contains(&Attempt::Gpu(Adapters::Software)));
+        return at(a).is_some_and(|i| {
+            attempts[i..].contains(&Attempt::Gpu(Adapters::Software))
+                || (gl_only && attempts[i..].contains(&Attempt::OpenGl))
+        });
+    }
+    if gl_only && a == Attempt::OpenGl {
+        return !known.gl_failed && at(a).is_some();
     }
     let Some((i, gl)) = at(a).zip(at(Attempt::OpenGl)) else {
         return false;
@@ -507,6 +561,16 @@ pub fn overridden(args: &[String]) -> Option<String> {
         .and_then(|i| args.get(i + 1).cloned())
         .or_else(|| std::env::var("MDM_RENDERER").ok())
         .filter(|s| !s.trim().is_empty())
+}
+
+/// `--self-check` (selfcheck.rs, #2544): can the system's API draw here? Asked as a start asks
+/// it, with the same instance, adapter choice (a card first, else its software renderer: WARP)
+/// and device, but without a window, and without the data folder's memory of failures (nothing
+/// of it is read or written). The adapter's description, or why there is none. Windows only: on
+/// Linux and macOS OpenGL draws by default, and Vulkan or Metal missing there stops nothing.
+#[cfg(all(gpu, windows))]
+pub fn probe() -> Result<String, String> {
+    gpu::probe()
 }
 
 // ---- Remembering a way that failed ----------------------------------------------------------
@@ -712,6 +776,8 @@ pub fn gl_failed() -> Option<Why> {
 /// For View → Draw with's note: why Mesa's llvmpipe can't draw here, if it can't (#476; Windows,
 /// where it draws).
 #[cfg(windows)]
+// Read by View → Draw with, which a build without wgpu (Windows 7's) doesn't have.
+#[cfg_attr(not(gpu), allow(dead_code))]
 pub fn llvmpipe_failed() -> Option<Why> {
     LLVMPIPE_FAILED_WHY.lock().ok().and_then(|f| *f)
 }
@@ -802,6 +868,7 @@ fn failed_before(way: Way) -> bool {
                 ),
                 Retry::Time => "its time to be passed over is up".into(),
                 Retry::Login => "that start was a busy login's".into(),
+                Retry::Busy => "the processors were saturated in that start".into(),
                 Retry::Drawing => "it drew when tried again".into(),
             };
             tracing::info!(
@@ -1003,6 +1070,9 @@ pub struct Failure {
     pub tries: u32,
     /// It came in the first minutes of a start with the session (a busy login, #1154).
     pub at_login: bool,
+    /// A first frame late while the processors were saturated most of the time it waited for it
+    /// ([`FirstFrameWatch::busy`]): another program's work, more likely than the API's.
+    pub busy: bool,
     /// The adapter it failed on, and its driver, when known ("NVIDIA GeForce RTX 4060 Laptop
     /// GPU", "32.0.15.6224"; OpenGL's GL_RENDERER and GL_VERSION).
     pub adapter: Option<String>,
@@ -1029,6 +1099,7 @@ impl Failure {
             when: unix_now(),
             tries: 1,
             at_login: in_login_rush(),
+            busy: false,
             adapter,
             driver,
             drivers: None,
@@ -1046,6 +1117,7 @@ impl Failure {
             when: modified,
             tries: 1,
             at_login: false,
+            busy: false,
             adapter: None,
             driver: None,
             drivers: None,
@@ -1064,6 +1136,7 @@ impl Failure {
                 Some(("when", v)) => self.when = v.trim().parse().unwrap_or(self.when),
                 Some(("tries", v)) => self.tries = v.trim().parse().unwrap_or(1).max(1),
                 Some(("login", v)) => self.at_login = v.trim() == "1",
+                Some(("busy", v)) => self.busy = v.trim() == "1",
                 Some(("adapter", v)) => self.adapter = value(v),
                 Some(("driver", v)) => self.driver = value(v),
                 Some(("drivers", v)) => self.drivers = value(v),
@@ -1086,6 +1159,9 @@ impl Failure {
         );
         if self.at_login {
             s.push_str("\nlogin=1");
+        }
+        if self.busy {
+            s.push_str("\nbusy=1");
         }
         for (key, value) in [
             ("adapter", &self.adapter),
@@ -1115,6 +1191,9 @@ impl Failure {
         }
         if self.at_login {
             on.push("just after the session started".into());
+        }
+        if self.busy {
+            on.push("while the processors were busy".into());
         }
         if self.tries > 1 {
             on.push(format!("{} starts in a row", self.tries));
@@ -1200,6 +1279,9 @@ pub enum Retry {
     /// Its first frame was late in the first minutes of a start with the session, once: the busy
     /// login's, more likely than the API's.
     Login,
+    /// Its first frame was late while the processors were saturated, once: the other programs'
+    /// work, more likely than the API's.
+    Busy,
     /// Tried again, it drew its first frame; its failure comes after that ([`drew_again`]).
     Drawing,
 }
@@ -1216,9 +1298,10 @@ pub enum Verdict {
 /// What a start does with failure `f` at `now` (seconds since 1970), with this computer's
 /// graphics drivers `drivers` ([`drivers`], None when unknown): tried again after a driver
 /// update or another card, once it has waited ([`wait`]), or, for a first frame late in the
-/// first minutes of a start with the session, at the next start a few minutes later (the
-/// start again that follows at once still passes over it). A failure remembered more than a day
-/// ahead of the clock (the clock was wrong then, or was set back since) has waited.
+/// first minutes of a start with the session or while the processors were saturated, at the
+/// next start a few minutes later (the start again that follows at once still passes over it).
+/// A failure remembered more than a day ahead of the clock (the clock was wrong then, or was set
+/// back since) has waited.
 pub fn verdict(f: &Failure, now: u64, drivers: Option<&str>) -> Verdict {
     if f.drew.is_some() {
         return Verdict::Retry(Retry::Drawing);
@@ -1228,8 +1311,10 @@ pub fn verdict(f: &Failure, now: u64, drivers: Option<&str>) -> Verdict {
     {
         return Verdict::Retry(Retry::Drivers);
     }
-    let login = f.why == Why::NoFirstFrame && f.at_login && f.tries <= 1;
-    let at = if login {
+    // A busy computer's late first frame, the first in a row: a few minutes on, the busy moment
+    // has likely passed. A second in a row counts as any failure.
+    let passing = f.why == Why::NoFirstFrame && (f.at_login || f.busy) && f.tries <= 1;
+    let at = if passing {
         Some(f.when.saturating_add(crate::crash::LOGIN_GRACE.as_secs()))
     } else {
         wait(f.why, f.tries).map(|w| f.when.saturating_add(w))
@@ -1237,13 +1322,17 @@ pub fn verdict(f: &Failure, now: u64, drivers: Option<&str>) -> Verdict {
     if let Some(at) = at
         && (now >= at || f.when > now.saturating_add(DAY))
     {
-        return Verdict::Retry(if login { Retry::Login } else { Retry::Time });
+        return Verdict::Retry(match (passing, f.at_login) {
+            (false, _) => Retry::Time,
+            (true, true) => Retry::Login,
+            (true, false) => Retry::Busy,
+        });
     }
     Verdict::Pass(Again {
         since: f.when,
         at,
         on_update: f.drivers.is_some(),
-        next_start: login,
+        next_start: passing,
     })
 }
 
@@ -1383,6 +1472,11 @@ pub fn forget_gl_failure() {
     forget(&[Way::OpenGl, Way::Llvmpipe]);
 }
 
+/// OpenGL's failure is known in this process (remembered, or found in this start).
+fn gl_known_failed() -> bool {
+    GL_FAILED_WHY.lock().is_ok_and(|w| w.is_some())
+}
+
 /// Mesa's llvmpipe was just installed (#476; Windows, where it draws): a failure of another
 /// one's is forgotten, and the next start tries it.
 #[cfg(windows)]
@@ -1408,7 +1502,7 @@ pub fn gl_driver_frame<'a>(
     let driver = |m: &str| {
         let m = m.to_ascii_lowercase();
         m == "opengl32.dll"
-            // Mesa's (#476: llvmpipe; pal1000's build keeps its drivers here).
+            // Mesa's (#476: llvmpipe, its driver and LLVM in this one DLL beside its opengl32.dll).
             || m == "libgallium_wgl.dll"
             || (m.starts_with("ig") && m.contains("icd") && m.ends_with(".dll"))
             || m.starts_with("nvoglv")
@@ -1478,6 +1572,48 @@ pub fn remember_gl_froze(module: &str, seconds: u64, llvmpipe: bool) {
     let details = format!("the window froze for {seconds} s inside {module} as {name} drew");
     tracing::warn!("{name} can't draw MDM here: {details}; passed over from the next start");
     remember_failure(way, Why::FrozeInDriver, &details);
+}
+
+/// Where a frozen window thread's stack (its frames' modules, top first) shows it stuck inside
+/// Direct3D 12 or a card maker's Direct3D 12 driver, as #847's reports show it (#807: the
+/// window thread in Intel's `igd12um64xel.dll` under `D3D12Core.dll`, wgpu freeing a buffer): above
+/// the program's own code, `d3d12.dll`, `d3d12core.dll` or `dxgi.dll`, NVIDIA's `nvwgf2um*.dll`,
+/// AMD's `amdxc*.dll` or Intel's `igd12um*.dll`. Its module's name, if so. Below the program's
+/// code they don't count (a window's message handling), and neither does WARP's `d3d10warp.dll`:
+/// a software renderer has no other card to move to.
+pub fn d3d_driver_frame<'a>(modules: impl IntoIterator<Item = Option<&'a str>>) -> Option<String> {
+    let driver = |m: &str| {
+        let m = m.to_ascii_lowercase();
+        m == "d3d12.dll"
+            || m == "d3d12core.dll"
+            || m == "dxgi.dll"
+            || m.starts_with("nvwgf2um")
+            || m.starts_with("amdxc")
+            || m.starts_with("igd12um")
+    };
+    for m in modules.into_iter().flatten() {
+        if driver(m) {
+            return Some(m.to_owned());
+        }
+        if m.to_ascii_lowercase().ends_with(".exe") {
+            return None;
+        }
+    }
+    None
+}
+
+/// The window froze inside Direct3D 12's driver on a graphics card (the crash report's window
+/// read it from the freeze's stack, [`d3d_driver_frame`]): remembered as for OpenGL's
+/// ([`remember_gl_froze`]), so the next starts draw with OpenGL, and Direct3D 12 is tried again
+/// as [`wait`] says or after a driver update (#847). Windows only.
+pub fn remember_d3d_froze(module: &str, seconds: u64) {
+    if !cfg!(windows) {
+        return;
+    }
+    let name = Way::Card.name();
+    let details = format!("the window froze for {seconds} s inside {module} as {name} drew");
+    tracing::warn!("{name} can't draw MDM here: {details}; passed over from the next start");
+    remember_failure(Way::Card, Why::FrozeInDriver, &details);
 }
 
 /// The way an OpenGL session's failure is remembered for, and its name.
@@ -1837,7 +1973,6 @@ fn gl_paint_failed(main: bool, error: &str, in_a_row: u32, failing_for: std::tim
             );
             remember_failure(Way::Llvmpipe, Why::LostTwice, &details);
             start_again(&why);
-            return;
         }
         if !WATCH_GL || known {
             tracing::error!("{details}: not started again (it would draw with OpenGL again)");
@@ -1853,8 +1988,11 @@ fn gl_paint_failed(main: bool, error: &str, in_a_row: u32, failing_for: std::tim
 
 /// End this copy and start MDM again: the new one waits for this one to be gone (as after
 /// an update), and draws as the failure markers now say.
-fn start_again(why: &str) {
+pub fn start_again(why: &str) -> ! {
     tracing::warn!("{why}: starting MDM again");
+    // The downloads aren't the window's: those running go on in the next copy (#2278). Each
+    // resumes from its last saved state; the list said them stopped at the next start before.
+    crate::interrupted::note_running();
     // The AppImage file itself on Linux (this program sits in its temporary mount).
     #[cfg(windows)]
     let program = std::env::current_exe().ok();
@@ -2062,6 +2200,83 @@ fn clock_counted() -> Option<std::time::Duration> {
     with_clock(|c, now| c.counted(now))
 }
 
+/// The processors are saturated when at least this share of their time is busy: the window's
+/// thread then waits its turn behind other programs' work, and the API's calls take many times
+/// longer than on an idle computer (measured with a release build on a 16-thread processor and
+/// an RTX 4060: 0.4 s idle, 0.8–1.3 s beside 16 busy threads, 1.6–5 s beside 32, 4 to more than
+/// 10 s beside 64, where Direct3D 12, OpenGL and WARP were passed over for a week).
+#[cfg(gpu)]
+const SATURATED: f64 = 0.9;
+
+/// While the processors are saturated, the API's time counts this much less toward
+/// [`FIRST_FRAME_WITHIN`]: a minute of a saturated computer counts as 10 s. A driver stuck in its
+/// first present on an idle computer is still caught within 10 s; on a saturated one, within a
+/// minute.
+#[cfg(gpu)]
+const SATURATED_COUNTS_A: u32 = 6;
+
+/// How busy the processors were between two readings of their counters (idle time, all time:
+/// [`processor_times`]), from 0 to 1. None when unknown (no reading, or no time passed).
+#[cfg(gpu)]
+fn busy_between(before: (u64, u64), after: (u64, u64)) -> Option<f64> {
+    let idle = after.0.checked_sub(before.0)?;
+    let all = after.1.checked_sub(before.1)?;
+    (all > 0).then(|| 1.0 - idle.min(all) as f64 / all as f64)
+}
+
+/// The watch over a start's first frame: the API's time ([`FirstFrameClock`]) as the watch
+/// sees it grow, each stretch weighed by how busy the processors were meanwhile.
+#[cfg(gpu)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+struct FirstFrameWatch {
+    /// The API's time at the last look.
+    counted: std::time::Duration,
+    /// What of it passed with the processors saturated.
+    saturated: std::time::Duration,
+}
+
+#[cfg(gpu)]
+impl FirstFrameWatch {
+    /// A look: the API's time is `counted` now, and the processors were `busy` since the last
+    /// look (None: unknown, counted in full).
+    fn look(&mut self, counted: std::time::Duration, busy: Option<f64>) {
+        let more = counted.saturating_sub(self.counted);
+        self.counted = self.counted.max(counted);
+        if busy.is_some_and(|b| b >= SATURATED) {
+            self.saturated += more;
+        }
+    }
+
+    /// What of the API's time counts toward [`FIRST_FRAME_WITHIN`].
+    fn weighed(&self) -> std::time::Duration {
+        self.counted.saturating_sub(self.saturated) + self.saturated / SATURATED_COUNTS_A
+    }
+
+    /// The first frame is late: MDM starts again the next way.
+    fn late(&self) -> bool {
+        self.weighed() >= FIRST_FRAME_WITHIN
+    }
+
+    /// The processors were saturated for most of the API's time: a late first frame is then
+    /// the busy computer's more likely than the API's ([`Failure::busy`]).
+    fn busy(&self) -> bool {
+        !self.saturated.is_zero() && self.saturated * 2 >= self.counted
+    }
+}
+
+/// The processors' idle time and all their time so far (summed over every processor, in the
+/// system's own unit), for how busy they are ([`busy_between`]). None where it can't be read.
+#[cfg(gpu)]
+fn processor_times() -> Option<(u64, u64)> {
+    #[cfg(windows)]
+    return crate::win32::processor_times();
+    #[cfg(unix)]
+    return crate::unix::processor_times();
+    // wgpu is built for Windows, Linux and macOS only (build.rs).
+    #[cfg(not(any(windows, unix)))]
+    None
+}
+
 // ---- What draws now ---------------------------------------------------------------------------
 
 static START: OnceLock<std::time::Instant> = OnceLock::new();
@@ -2112,6 +2327,39 @@ pub fn software() -> bool {
     SOFTWARE.load(Ordering::Relaxed)
 }
 
+/// Whether the windows are drawn on the processor: Direct3D 12 on WARP or Vulkan on lavapipe
+/// ([`software`]), or a software OpenGL (Mesa's llvmpipe or softpipe, Windows' own "GDI
+/// Generic"), as its adapter's name says. A frame costs a good part of a core there (#476,
+/// #2637), so the list redraws less often while downloads run (app.rs).
+pub fn on_processor() -> bool {
+    #[cfg(gpu)]
+    if software() {
+        return true;
+    }
+    ADAPTER
+        .lock()
+        .ok()
+        .and_then(|a| a.as_ref().map(|(name, _)| software_gl(name)))
+        .unwrap_or(false)
+}
+
+/// A software OpenGL's renderer name ([`on_processor`]).
+fn software_gl(name: &str) -> bool {
+    let n = name.to_ascii_lowercase();
+    n.contains("llvmpipe") || n.contains("softpipe") || n.contains("gdi generic")
+}
+
+/// Whether a way of drawing has started in this process (the app was made): false after
+/// [`run`] means none could, every way of the plan failed to start.
+static DREW: AtomicBool = AtomicBool::new(false);
+
+/// Whether a way of drawing started in this process ([`DREW`]). Asked on Windows only (lib.rs's
+/// message box when nothing could draw).
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn drew() -> bool {
+    DREW.load(Ordering::Relaxed)
+}
+
 /// Mesa's llvmpipe draws now (#476), for View → Draw with.
 static LLVMPIPE: AtomicBool = AtomicBool::new(false);
 
@@ -2135,7 +2383,18 @@ pub fn run<A: eframe::App + 'static>(
     let creator = std::rc::Rc::new(std::cell::RefCell::new(Some(creator)));
     let mut result = Ok(());
     let mut instead: Option<String> = None;
+    // Windows' own OpenGL was tried in this start (and loaded: Mesa's can't take its place now).
+    let mut gl_tried = false;
     for &attempt in &plan.attempts {
+        // Windows 7's build (#2651): OpenGL failed before llvmpipe in this start. Mesa's llvmpipe
+        // draws from a fresh start, which now passes over OpenGL (its failure is remembered); a
+        // failure not remembered (just after a lost card) would only come back, so nothing more.
+        if attempt == Attempt::Llvmpipe && gl_tried && GL_ONLY_WITH_LLVMPIPE {
+            if gl_known_failed() {
+                start_again("OpenGL didn't start: Mesa's llvmpipe draws from a fresh start");
+            }
+            break;
+        }
         // A watched start (see `watchable`): marked until its first frame (one that ends before
         // is remembered at the next start), which must come in time, or MDM starts again the
         // next way.
@@ -2178,6 +2437,7 @@ pub fn run<A: eframe::App + 'static>(
         let mut opts = options();
         configure(&mut opts, attempt);
         tracing::info!("drawing with {}", attempt.name());
+        gl_tried |= attempt == Attempt::OpenGl;
         let make = creator.clone();
         let gl_checked = plan.gl_checked;
         // Why this way: the plan's reason for its first, the last one's failure for another.
@@ -2190,6 +2450,7 @@ pub fn run<A: eframe::App + 'static>(
             opts,
             Box::new(move |cc| {
                 let make = make.borrow_mut().take().ok_or("the app was already made")?;
+                DREW.store(true, Ordering::Relaxed);
                 started(cc, attempt, why_not, gl_checked);
                 pacing_known(cc);
                 // Making the app is MDM's own work, not the API's: off the first frame's clock.
@@ -2364,6 +2625,8 @@ pub fn test_device_lost() {
 /// panicked with "called `Result::unwrap()` on an `Err` value: Lost" at
 /// `wgpu-core-30.0.1\src\device\queue.rs`. Only from wgpu's own code; `testing`
 /// (`/show crash-test:wgpu-lost`): MDM's own test panic with that message counts too.
+// No wgpu to lose a device in a build without it (Windows 7's).
+#[cfg_attr(not(gpu), allow(dead_code))]
 pub fn wgpu_lost_panic(message: &str, location: &str, testing: bool) -> bool {
     // `DeviceError::Lost` debug-printed by an `unwrap`, or shown ("Parent device is lost",
     // wgpu-hal's "Device is lost") by an `expect` or a panic of its own.
@@ -2398,8 +2661,9 @@ pub fn lost_panic(message: &str, location: &str) {
 #[cfg(gpu)]
 mod gpu {
     use super::{
-        Adapters, DRAWN, FIRST_FRAME_WITHIN, GPU, GPU_LOST, Way, Why, clock_counted, file,
-        remember_failure, start_again, testing,
+        Adapters, DRAWN, FIRST_FRAME_WITHIN, Failure, FirstFrameWatch, GPU, GPU_LOST, Way, Why,
+        busy_between, clock_counted, file, processor_times, remember, remember_failure,
+        start_again, testing,
     };
     use eframe::egui_wgpu::{WgpuConfiguration, WgpuSetup, WgpuSetupCreateNew};
     use eframe::wgpu;
@@ -2423,31 +2687,52 @@ mod gpu {
 
     /// The first frame of this try (`way`) must come within [`FIRST_FRAME_WITHIN`]; if it doesn't
     /// (a driver stuck in its first present, a window left black), that way is remembered as
-    /// failed and MDM starts again, drawing the next way.
+    /// failed and MDM starts again, drawing the next way. Time with the processors saturated
+    /// counts less ([`FirstFrameWatch`]): a busy computer is slow, not failing.
     pub fn watch_first_frame(way: Way, this_try: usize) {
         let _ = std::thread::Builder::new()
             .name("first frame watch".into())
             .spawn(move || {
                 let done =
                     || DRAWN.load(Ordering::Relaxed) || TRY.load(Ordering::Relaxed) != this_try;
-                // The API's time only: MDM's own work meanwhile isn't counted (#280).
-                let over = || clock_counted().is_some_and(|d| d >= FIRST_FRAME_WITHIN);
-                while !over() {
+                let mut watch = FirstFrameWatch::default();
+                let mut times = processor_times();
+                while !watch.late() {
+                    // Long enough for the processors' counters to tell how busy they were.
+                    std::thread::sleep(Duration::from_millis(250));
                     if done() {
                         return;
                     }
-                    std::thread::sleep(Duration::from_millis(100));
+                    let now = processor_times();
+                    let busy = times.zip(now).and_then(|(a, b)| busy_between(a, b));
+                    times = now;
+                    // The API's time only: MDM's own work meanwhile isn't counted (#280).
+                    if let Some(counted) = clock_counted() {
+                        watch.look(counted, busy);
+                    }
                 }
                 if done() {
                     return;
                 }
+                let busy = watch.busy();
+                let saturated = if busy {
+                    format!(
+                        "; the processors saturated for {} s of the API's {} s, counted a sixth",
+                        watch.saturated.as_secs(),
+                        watch.counted.as_secs()
+                    )
+                } else {
+                    String::new()
+                };
                 let why = format!(
-                    "{} drew no first frame within {} s ({} s after start)",
+                    "{} drew no first frame within {} s ({} s after start{saturated})",
                     way.name(),
                     FIRST_FRAME_WITHIN.as_secs(),
                     super::since_start() / 1000
                 );
-                remember_failure(way, Why::NoFirstFrame, &why);
+                let mut f = Failure::new(Why::NoFirstFrame, &why);
+                f.busy = busy;
+                remember(way, f);
                 // Remembered as this reason, not as a start that ended before its first frame.
                 if let Some((starting, _)) = way.files() {
                     let _ = std::fs::remove_file(starting);
@@ -2517,6 +2802,36 @@ mod gpu {
             d.destroy();
             poll();
         }
+    }
+
+    /// [`super::probe`]: the instance, adapter and device a start with `Adapters::Any` would
+    /// make, without a surface (an adapter fits any window then), dropped at once.
+    #[cfg(windows)]
+    pub fn probe() -> Result<String, String> {
+        let config = options(Adapters::Any);
+        let WgpuSetup::CreateNew(setup) = &config.wgpu_setup else {
+            return Err("no instance to create".into());
+        };
+        let Some(select) = setup.native_adapter_selector.as_ref() else {
+            return Err("no adapter selector".into());
+        };
+        // wgpu's futures are ready at once on native systems: a plain runtime runs them.
+        let rt = tokio::runtime::Builder::new_current_thread()
+            .build()
+            .map_err(|e| format!("no runtime: {e}"))?;
+        rt.block_on(async {
+            let instance = config.wgpu_setup.new_instance().await;
+            let list = instance
+                .enumerate_adapters(setup.instance_descriptor.backends)
+                .await;
+            let adapter = select(&list, None)?;
+            let info = adapter.get_info();
+            adapter
+                .request_device(&(setup.device_descriptor)(&adapter))
+                .await
+                .map_err(|e| format!("{} can't start: {e}", describe(&info)))?;
+            Ok(describe(&info))
+        })
     }
 
     pub fn options(adapters: Adapters) -> WgpuConfiguration {
@@ -2828,14 +3143,15 @@ mod tests {
         let any = Attempt::Gpu(Adapters::Any);
         let soft = Attempt::Gpu(Adapters::Software);
         let Some(api) = GPU else {
-            // No wgpu here: OpenGL whatever was asked.
+            // No wgpu here: OpenGL whatever was asked; watched in Windows 7's build, where its
+            // failure brings Mesa's llvmpipe (#2651).
             for p in [
                 plan(None, None, NONE),
                 plan(Some(Api::Vulkan), None, NONE),
                 plan(None, Some("gpu"), NONE),
             ] {
                 assert_eq!(p.attempts, [Attempt::OpenGl]);
-                assert!(!p.watched());
+                assert_eq!(p.watched(), GL_ONLY_WITH_LLVMPIPE);
             }
             return;
         };
@@ -2937,7 +3253,7 @@ mod tests {
     /// Windows, a card without Direct3D 12 (#847): OpenGL, watched; once it failed there (no
     /// start, too old, no first frame, a freeze inside its driver), Direct3D 12 on WARP, watched;
     /// WARP failing too, OpenGL again, no longer watched.
-    #[cfg(windows)]
+    #[cfg(all(windows, gpu))]
     #[test]
     fn windows_draws_with_warp_once_opengl_failed() {
         let (d3d, warp, gl, any) = (
@@ -3002,6 +3318,76 @@ mod tests {
             assert!(failed.ends_with("opengl-unfit.txt"));
         }
         assert_eq!(warp.name(), "Direct3D 12 (WARP)");
+    }
+
+    /// Where OpenGL is the only API (Windows 7's build, #2651), Mesa's llvmpipe downloaded:
+    /// first once OpenGL is known not to draw MDM, else after OpenGL (a fresh start then); not
+    /// downloaded, or failed here: OpenGL alone. Its starts, and OpenGL's not known to fail, are
+    /// watched (their failures bring llvmpipe). Checked on every build: the rules are its own.
+    #[test]
+    fn opengl_only_draws_with_llvmpipe_once_opengl_failed() {
+        let (gl, mesa) = (Attempt::OpenGl, Attempt::Llvmpipe);
+        let known = |gl_failed, llvmpipe, llvmpipe_failed| Known {
+            gl_failed,
+            llvmpipe,
+            llvmpipe_failed,
+            ..NONE
+        };
+        let ways = |k: Known| with_llvmpipe_gl_only(vec![gl], k);
+        let watched = |ways: &[Attempt], k: Known| -> Vec<Attempt> {
+            ways.iter()
+                .copied()
+                .filter(|&a| watchable(ways, a, k, true))
+                .collect()
+        };
+        // No graphics driver (Windows' own OpenGL 1.1 failed, remembered), llvmpipe here.
+        let k = known(true, true, false);
+        assert_eq!(ways(k), [mesa, gl]);
+        assert_eq!(watched(&ways(k), k), [mesa]);
+        // OpenGL not known to fail (a driver installed since, or its failure forgotten): OpenGL
+        // first, watched, llvmpipe after it.
+        let k = known(false, true, false);
+        assert_eq!(ways(k), [gl, mesa]);
+        assert_eq!(watched(&ways(k), k), [gl]);
+        // llvmpipe not downloaded: OpenGL alone, watched until it failed (its failure is what
+        // the offer and the next start's plan go by).
+        let k = known(false, false, false);
+        assert_eq!(ways(k), [gl]);
+        assert_eq!(watched(&ways(k), k), [gl]);
+        let k = known(true, false, false);
+        assert_eq!(ways(k), [gl]);
+        assert!(watched(&ways(k), k).is_empty());
+        // llvmpipe failed here: OpenGL alone, as before.
+        let k = known(true, true, true);
+        assert_eq!(ways(k), [gl]);
+        // The override's llvmpipe isn't doubled.
+        assert_eq!(
+            with_llvmpipe_gl_only(vec![mesa, gl], known(true, true, false)),
+            [mesa, gl]
+        );
+    }
+
+    /// Windows 7's build itself (no `gpu`): its plan, as the rules above make it.
+    #[cfg(all(windows, not(gpu)))]
+    #[test]
+    fn windows_7_plans_llvmpipe_once_opengl_failed() {
+        let (gl, mesa) = (Attempt::OpenGl, Attempt::Llvmpipe);
+        let k = Known {
+            gl_failed: true,
+            llvmpipe: true,
+            ..NONE
+        };
+        let p = plan(None, None, k);
+        assert_eq!(p.attempts, [mesa, gl]);
+        assert_eq!(p.watch, [mesa]);
+        assert_eq!(p.because, Because::OpenGlUnfit);
+        let p = plan(None, None, NONE);
+        assert_eq!(p.attempts, [gl]);
+        assert_eq!(p.watch, [gl]);
+        // The override: llvmpipe, then OpenGL, never watched.
+        let p = plan(None, Some("llvmpipe"), k);
+        assert_eq!(p.attempts, [mesa, gl]);
+        assert!(!p.watched());
     }
 
     /// Windows, Mesa's llvmpipe downloaded (#476): it draws before WARP, watched, wherever
@@ -3095,6 +3481,54 @@ mod tests {
         assert_eq!(plan(Some(api), None, NONE).watch, [card]);
         assert!(!plan(Some(Api::OpenGl), None, NONE).watched());
         assert!(!plan(Some(api), None, k(true, false, false)).watched());
+    }
+
+    /// A freeze's window thread inside Direct3D 12's driver (#807's stack), and not in the
+    /// program's own code, WARP, or OpenGL's driver (#847).
+    #[test]
+    fn a_freeze_inside_a_direct3d_12_driver() {
+        let mdm = "misterdownloadmanager.exe";
+        let at = |m: &[&'static str]| m.iter().map(|m| Some(*m)).collect::<Vec<_>>();
+        let intel = at(&[
+            "ntdll.dll",
+            "D3D12Core.dll",
+            "igd12um64xel.dll",
+            "D3D12Core.dll",
+            "D3D12.dll",
+            mdm,
+        ]);
+        assert_eq!(d3d_driver_frame(intel).as_deref(), Some("D3D12Core.dll"));
+        let nvidia = at(&["ntdll.dll", "nvwgf2umx.dll", mdm]);
+        assert_eq!(d3d_driver_frame(nvidia).as_deref(), Some("nvwgf2umx.dll"));
+        let amd = vec![None, Some("amdxc64.dll"), Some("dxgi.dll"), Some(mdm)];
+        assert_eq!(d3d_driver_frame(amd).as_deref(), Some("amdxc64.dll"));
+        for stack in [
+            at(&["ntdll.dll", "user32.dll", mdm, "d3d12.dll"]),
+            at(&["ntdll.dll", "d3d10warp.dll", mdm]),
+            at(&["ntdll.dll", "ig9icd64.dll", "opengl32.dll", mdm]),
+            vec![None, None],
+        ] {
+            assert_eq!(d3d_driver_frame(stack), None);
+        }
+    }
+
+    /// The software OpenGLs are told by their renderer's name; a card's isn't one (#2637).
+    #[test]
+    fn software_opengls_are_told_by_name() {
+        for n in [
+            "llvmpipe (LLVM 23.1.6, 256 bits)",
+            "softpipe",
+            "GDI Generic",
+        ] {
+            assert!(software_gl(n), "{n}");
+        }
+        for n in [
+            "NVIDIA GeForce RTX 4060/PCIe/SSE2",
+            "Intel(R) HD Graphics 4000",
+            "AMD Radeon RX 6500 XT",
+        ] {
+            assert!(!software_gl(n), "{n}");
+        }
     }
 
     /// A freeze's window thread inside OpenGL's driver, as #847's reports show it, and not
@@ -3257,7 +3691,7 @@ mod tests {
 
     /// Windows' plans are what they were before Vulkan and Metal (#206): the same attempts for
     /// every setting, failure and override.
-    #[cfg(windows)]
+    #[cfg(all(windows, gpu))]
     #[test]
     fn windows_plans_unchanged() {
         let d3d = Attempt::Gpu(Adapters::Hardware);
@@ -3424,7 +3858,10 @@ mod tests {
             f.details,
             "Direct3D 12 drew no first frame within 10 s (11 s after start)"
         );
-        assert_eq!((f.when, f.tries, f.at_login), (1_000, 1, false));
+        assert_eq!(
+            (f.when, f.tries, f.at_login, f.busy),
+            (1_000, 1, false, false)
+        );
         assert_eq!((f.adapter, f.drivers, f.drew), (None, None, None));
         // Test builds before 0.5.0 and #835's: one line, the older reason.
         let unfit = Failure::read("OpenGL 2.1 is older than 3.0 (Intel)", Why::TooOld, 5);
@@ -3437,6 +3874,7 @@ mod tests {
             when: 1_763_000_000,
             tries: 3,
             at_login: true,
+            busy: true,
             adapter: Some("NVIDIA GeForce RTX 4060 Laptop GPU".into()),
             driver: Some("32.0.15.6224".into()),
             drivers: Some("NVIDIA GeForce RTX 4060 Laptop GPU 32.0.15.6224".into()),
@@ -3470,6 +3908,7 @@ mod tests {
             when,
             tries,
             at_login: false,
+            busy: false,
             adapter: None,
             driver: None,
             drivers: Some("Card 1.0".into()),
@@ -3695,6 +4134,142 @@ mod tests {
         );
     }
 
+    /// A first frame late while the processors were saturated (another program's work): MDM
+    /// starts again at once with the next way, and tries the system's API again at the next
+    /// start a few minutes on, as after a busy login; late there again, it counts as any failure.
+    #[test]
+    fn a_busy_computers_late_first_frame_is_tried_again_at_the_next_start() {
+        let t0 = 1_763_000_000;
+        let grace = crate::crash::LOGIN_GRACE.as_secs();
+        let busy = Failure {
+            busy: true,
+            ..failed(Why::NoFirstFrame, t0, 1)
+        };
+        assert_eq!(
+            verdict(&busy, t0 + 5, None),
+            Verdict::Pass(Again {
+                since: t0,
+                at: Some(t0 + grace),
+                on_update: true,
+                next_start: true
+            })
+        );
+        assert_eq!(
+            verdict(&busy, t0 + grace, None),
+            Verdict::Retry(Retry::Busy)
+        );
+        // Twice in a row: counted as any late first frame (the second in a row: two weeks).
+        let again = Failure {
+            tries: 2,
+            ..busy.clone()
+        };
+        assert!(matches!(
+            verdict(&again, t0 + grace, None),
+            Verdict::Pass(_)
+        ));
+        assert!(matches!(
+            verdict(&again, t0 + 7 * DAY, None),
+            Verdict::Pass(_)
+        ));
+        assert_eq!(
+            verdict(&again, t0 + 14 * DAY, None),
+            Verdict::Retry(Retry::Time)
+        );
+        // Late on a computer with time to spare: a week, as before.
+        let idle = failed(Why::NoFirstFrame, t0, 1);
+        assert!(matches!(verdict(&idle, t0 + grace, None), Verdict::Pass(_)));
+        // Only a late first frame: a start that ended before it waits a week, busy or not.
+        let ended = Failure {
+            busy: true,
+            ..failed(Why::EndedEarly, t0, 1)
+        };
+        assert!(matches!(
+            verdict(&ended, t0 + grace, None),
+            Verdict::Pass(_)
+        ));
+        // Its words say so.
+        assert!(busy.said(t0 + 5).contains("while the processors were busy"));
+        // Its file keeps it; an older file has no such field.
+        let back = Failure::read(&busy.text(), Why::Other, 0);
+        assert!(back.busy);
+        assert!(!Failure::read("no-first-frame\nlate", Why::Other, 0).busy);
+    }
+
+    /// How busy the processors were between two readings of their counters (#2729).
+    #[cfg(gpu)]
+    #[test]
+    fn processors_busy_between_two_readings() {
+        // 1000 units passed, 250 of them idle: 75 % busy.
+        assert_eq!(busy_between((100, 1000), (350, 2000)), Some(0.75));
+        assert_eq!(busy_between((0, 0), (0, 1000)), Some(1.0));
+        assert_eq!(busy_between((0, 0), (1000, 1000)), Some(0.0));
+        // Nothing passed, or counters that went back (no reading to trust): unknown.
+        assert_eq!(busy_between((5, 10), (5, 10)), None);
+        assert_eq!(busy_between((5, 10), (4, 20)), None);
+        assert_eq!(busy_between((5, 10), (6, 9)), None);
+        // More idle than all (counters read a moment apart): idle at most.
+        assert_eq!(busy_between((0, 0), (12, 10)), Some(0.0));
+        // This computer's own counters can be read, and tell something.
+        let a = processor_times().expect("the processors' times");
+        assert!(a.1 >= a.0, "{a:?}");
+    }
+
+    /// The first frame's watch (#2729): the API's time counts in full while the processors have
+    /// time to spare, a sixth while they are saturated, so a busy computer's slow start isn't
+    /// taken for the API failing, and a driver stuck in its first present is still caught.
+    #[cfg(gpu)]
+    #[test]
+    fn the_first_frame_watch_weighs_a_saturated_computers_time() {
+        use std::time::Duration;
+        let s = |n: u64| Duration::from_secs(n);
+        // Idle: late at 10 s, as before.
+        let mut idle = FirstFrameWatch::default();
+        for t in 1..=9 {
+            idle.look(s(t), Some(0.2));
+        }
+        assert!(!idle.late());
+        idle.look(s(10), Some(0.2));
+        assert!(idle.late());
+        assert!(!idle.busy());
+        // Unknown (no counters): counted in full.
+        let mut unknown = FirstFrameWatch::default();
+        unknown.look(s(10), None);
+        assert!(unknown.late() && !unknown.busy());
+        // Saturated (the measured case: 4 to more than 10 s beside 64 busy threads): not late
+        // at 10 s, nor at 59 s; a driver stuck that long is caught at a minute.
+        let mut busy = FirstFrameWatch::default();
+        for t in 1..=59 {
+            busy.look(s(t), Some(0.99));
+        }
+        assert!(!busy.late());
+        busy.look(s(60), Some(1.0));
+        assert!(busy.late());
+        assert!(busy.busy());
+        // Just under the line counts in full.
+        let mut almost = FirstFrameWatch::default();
+        almost.look(s(10), Some(SATURATED - 0.01));
+        assert!(almost.late());
+        // 5 s idle + 30 s saturated = 10 s; most of it saturated.
+        let mut mixed = FirstFrameWatch::default();
+        mixed.look(s(5), Some(0.1));
+        mixed.look(s(34), Some(0.95));
+        assert!(!mixed.late());
+        mixed.look(s(35), Some(0.95));
+        assert_eq!(mixed.weighed(), s(10));
+        assert!(mixed.late());
+        assert!(mixed.busy());
+        // MDM's own work isn't the API's: a look where the API's time didn't grow adds nothing.
+        let mut paused = FirstFrameWatch::default();
+        paused.look(s(3), Some(1.0));
+        paused.look(s(3), Some(1.0));
+        assert_eq!(paused.weighed(), s(3) / 6);
+        // Mostly idle with a saturated moment: a late first frame is the API's.
+        let mut moment = FirstFrameWatch::default();
+        moment.look(s(2), Some(1.0));
+        moment.look(s(12), Some(0.1));
+        assert!(moment.late() && !moment.busy());
+    }
+
     /// The crash report's words for a failure: when, on what, and when it is tried again.
     #[test]
     fn a_failure_says_when_and_when_again() {
@@ -3759,6 +4334,9 @@ mod tests {
     /// The first frame's clock counts the API's time only: MDM's own work (making the app, its
     /// passes) is left out, so a slow start of MDM's isn't taken for Direct3D failing (#280: 10.7
     /// s from OpenGL's context to the first frame on the reporter's computer, at the 10 s limit).
+    // The clock's limit is wgpu's alone (`FIRST_FRAME_WITHIN`): not in a build without it
+    // (Windows 7's, the BSDs').
+    #[cfg(gpu)]
     #[test]
     fn the_first_frame_clock_leaves_out_mdms_own_work() {
         use std::time::{Duration, Instant};

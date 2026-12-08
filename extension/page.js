@@ -8,8 +8,8 @@
 //    instead of letting its script run; followed, the check runs in the tab and the download
 //    that comes after it stays the browser's. Firefox does nothing with that click (it saves
 //    the link only with browser.altClickSave set, off by default);
-//  - plain clicks on `magnet:?` links are held here when Torrent settings open torrents with MDM
-//    (message `magnet`); if MDM does not take it, the click goes on to the browser/OS (#2025);
+//  - plain clicks on `magnet:?` links are held here when Torrent settings open magnet links with
+//    MDM (message `magnet`); if MDM does not take it, the click goes on to the browser/OS (#2025);
 //  - Safari only: it has no downloads API, so background.js can't take a download from the
 //    browser. The click on a link to a file type Options lists is held here instead and offered
 //    to the app (message `link`); if the app doesn't take it, the click goes on as if never held.
@@ -38,7 +38,11 @@
   let takesMagnets = false;
   const learn = (rules) => {
     noTorrents = Boolean(rules && rules.torrents === false);
-    takesMagnets = Boolean(rules && rules.capture && rules.torrents !== false);
+    // Only the switch that opens magnet links with MDM (`magnets`, #1958); rules stored before
+    // it follow `torrents`, as background.js takesMagnets does.
+    takesMagnets = Boolean(
+      rules && rules.capture && (rules.magnets === undefined ? rules.torrents !== false : rules.magnets !== false),
+    );
     // As background.js typePatterns reads the list: names separated by spaces, `*` any run.
     patterns =
       rules && rules.capture

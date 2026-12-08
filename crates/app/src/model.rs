@@ -25,36 +25,49 @@ pub enum Category {
     Custom(u32),
 }
 
-/// A category the user made: its name, file types (`MP4 R0*`…, as Options lists them) and
-/// folder (None: `Downloads\<name>`).
+/// A category the user made: its name, file types (`MP4 R0*`…, as Options lists them), the
+/// sites it is limited to (Options → Save to → Sites; empty: every site) and folder (None:
+/// `Downloads\<name>`).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CustomCategory {
     pub id: u32,
     pub name: String,
     pub types: String,
+    /// Space-separated hosts (`a.com *.a.com`); empty: the category takes files from anywhere.
+    #[serde(default)]
+    pub sites: String,
     pub folder: Option<String>,
 }
 
-/// The user's categories as the settings hold them, for code that only has a `Category` (its
-/// label, its file types). Set at start and whenever they change (`set_custom`).
-static CUSTOM: std::sync::RwLock<Vec<CustomCategory>> = std::sync::RwLock::new(Vec::new());
-
 pub fn set_custom(list: &[CustomCategory]) {
     // The rules' lock first, as `rules` takes it: nobody matches a name against half a change.
-    let mut rules = RULES.write().unwrap();
-    let mut custom = CUSTOM.write().unwrap();
-    if *custom != list {
-        *custom = list.to_vec();
-        *rules = None;
-        CHANGES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    }
+    with_registry(|registry| {
+        let mut rules = registry.rules.write().unwrap();
+        let mut custom = registry.custom.write().unwrap();
+        if *custom != list {
+            *custom = list.to_vec();
+            *rules = None;
+            registry
+                .changes
+                .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        }
+    });
 }
 
 pub fn custom(id: u32) -> Option<CustomCategory> {
-    CUSTOM.read().unwrap().iter().find(|c| c.id == id).cloned()
+    with_registry(|registry| {
+        registry
+            .custom
+            .read()
+            .unwrap()
+            .iter()
+            .find(|c| c.id == id)
+            .cloned()
+    })
 }
 
-/// A built-in category the user changed (#93): another name, other file types, or deleted.
+/// A built-in category the user changed (#93): another name, other file types, the sites it is
+/// limited to (#385), or deleted.
 /// What it doesn't say stays as shipped (its folder lives in `Settings::category_dirs`, under
 /// the built-in's `key`, as before).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -66,70 +79,151 @@ pub struct BuiltinEdit {
     /// Its file types, as Options lists them (`MP3 FLAC`; None: the shipped ones).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub types: Option<String>,
+    /// The sites it takes files from, as `CustomCategory::sites` (None: every site, as shipped).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sites: Option<String>,
     /// Deleted: not in the Categories pane, Options or Download File Info, and no file goes to it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub deleted: bool,
 }
 
-/// The built-in categories' edits as the settings hold them; set at start and whenever they
-/// change (`set_builtin`), like `CUSTOM`.
-static BUILTIN: std::sync::RwLock<Vec<BuiltinEdit>> = std::sync::RwLock::new(Vec::new());
-
 pub fn set_builtin(list: &[BuiltinEdit]) {
-    let mut rules = RULES.write().unwrap();
-    let mut builtin = BUILTIN.write().unwrap();
-    if *builtin != list {
-        *builtin = list.to_vec();
-        *rules = None;
-        CHANGES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    with_registry(|registry| {
+        let mut rules = registry.rules.write().unwrap();
+        let mut builtin = registry.builtin.write().unwrap();
+        if *builtin != list {
+            *builtin = list.to_vec();
+            *rules = None;
+            registry
+                .changes
+                .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        }
+    });
+}
+
+/// The file types each category takes and the sites it is limited to (#385, as matched:
+/// [`site_pattern`]; empty: every site), in the order [`Category::of`] tries them: the user's
+/// categories, then the built-in ones not deleted. Worked out from the category settings once,
+/// and again after they change (`None` until then): `of` runs for each link of a list of
+/// thousands, and listing every category's types again for each name held the window (#1063).
+type Rules = Vec<(Category, Vec<String>, Vec<String>)>;
+
+/// The categories as the settings hold them, for code that only has a `Category` (its label,
+/// its file types). The app has one, [`CATEGORY_REGISTRY`]; a test can take one of its own
+/// ([`isolate_categories`]), so parallel tests never see each other's categories (#2389).
+struct CategoryRegistry {
+    /// The user's categories; set at start and whenever they change (`set_custom`).
+    custom: std::sync::RwLock<Vec<CustomCategory>>,
+    /// The built-in categories' edits; set at start and whenever they change (`set_builtin`).
+    builtin: std::sync::RwLock<Vec<BuiltinEdit>>,
+    /// See [`Rules`].
+    rules: std::sync::RwLock<Option<Rules>>,
+    /// How many times the categories changed (`set_custom`, `set_builtin`): what was worked
+    /// out from them (a link's category) is worked out again when this moves.
+    changes: std::sync::atomic::AtomicU64,
+}
+
+impl CategoryRegistry {
+    const fn new() -> Self {
+        Self {
+            custom: std::sync::RwLock::new(Vec::new()),
+            builtin: std::sync::RwLock::new(Vec::new()),
+            rules: std::sync::RwLock::new(None),
+            changes: std::sync::atomic::AtomicU64::new(0),
+        }
     }
 }
 
-/// The file types each category takes, in the order [`Category::of`] tries them: the user's
-/// categories, then the built-in ones not deleted. Worked out from `CUSTOM` and `BUILTIN` once,
-/// and again after they change (`None` until then): `of` runs for each link of a list of
-/// thousands, and listing every category's types again for each name held the window (#1063).
-type Rules = Vec<(Category, Vec<String>)>;
-static RULES: std::sync::RwLock<Option<Rules>> = std::sync::RwLock::new(None);
+static CATEGORY_REGISTRY: CategoryRegistry = CategoryRegistry::new();
 
-/// How many times the categories changed (`set_custom`, `set_builtin`): what was worked out
-/// from them (a link's category) is worked out again when this moves.
-static CHANGES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+#[cfg(test)]
+thread_local! {
+    /// A test's own registry, while its [`IsolatedCategories`] lives.
+    static TEST_REGISTRY: std::cell::RefCell<Option<CategoryRegistry>> = const { std::cell::RefCell::new(None) };
+}
 
-/// See [`CHANGES`].
+/// `f` with the categories: the app's, or in a test that took one, that test's own.
+#[inline]
+fn with_registry<R>(f: impl FnOnce(&CategoryRegistry) -> R) -> R {
+    #[cfg(test)]
+    {
+        TEST_REGISTRY.with(|slot| match &*slot.borrow() {
+            Some(registry) => f(registry),
+            None => f(&CATEGORY_REGISTRY),
+        })
+    }
+    #[cfg(not(test))]
+    {
+        f(&CATEGORY_REGISTRY)
+    }
+}
+
+/// A test's own, empty categories until this is dropped (on this thread only: not `Send`).
+#[cfg(test)]
+pub(crate) struct IsolatedCategories(std::marker::PhantomData<std::rc::Rc<()>>);
+
+#[cfg(test)]
+pub(crate) fn isolate_categories() -> IsolatedCategories {
+    TEST_REGISTRY.with(|slot| {
+        assert!(
+            slot.borrow().is_none(),
+            "category registry is already isolated"
+        );
+        *slot.borrow_mut() = Some(CategoryRegistry::new());
+    });
+    IsolatedCategories(std::marker::PhantomData)
+}
+
+#[cfg(test)]
+impl Drop for IsolatedCategories {
+    fn drop(&mut self) {
+        TEST_REGISTRY.with(|slot| *slot.borrow_mut() = None);
+    }
+}
+
+/// How many times the categories changed: see [`CategoryRegistry::changes`].
 pub fn categories_changed() -> u64 {
-    CHANGES.load(std::sync::atomic::Ordering::Relaxed)
+    with_registry(|registry| registry.changes.load(std::sync::atomic::Ordering::Relaxed))
 }
 
 /// `f` with the rules, worked out first if the categories changed since.
 fn rules<R>(f: impl FnOnce(&Rules) -> R) -> R {
-    if let Some(rules) = RULES.read().unwrap().as_ref() {
-        return f(rules);
-    }
-    let mut rules = RULES.write().unwrap();
-    f(rules.get_or_insert_with(|| {
-        let custom: Vec<Category> = CUSTOM
-            .read()
-            .unwrap()
-            .iter()
-            .map(|c| Category::Custom(c.id))
-            .collect();
-        // A deleted built-in takes no file: its types go to another category, or to General.
-        custom
-            .into_iter()
-            .chain(Category::BUILT_IN.into_iter().filter(|c| !c.deleted()))
-            .map(|c| (c, c.extensions()))
-            .collect()
-    }))
+    with_registry(|registry| {
+        if let Some(rules) = registry.rules.read().unwrap().as_ref() {
+            return f(rules);
+        }
+        let mut rules = registry.rules.write().unwrap();
+        f(rules.get_or_insert_with(|| {
+            let custom: Vec<Category> = registry
+                .custom
+                .read()
+                .unwrap()
+                .iter()
+                .map(|c| Category::Custom(c.id))
+                .collect();
+            // A deleted built-in takes no file: its types go to another category, or to General.
+            custom
+                .into_iter()
+                .chain(Category::BUILT_IN.into_iter().filter(|c| !c.deleted()))
+                .map(|c| {
+                    let sites = c.sites().iter().map(|s| site_pattern(s)).collect();
+                    (c, c.extensions(), sites)
+                })
+                .collect()
+        }))
+    })
 }
 
 fn builtin(cat: Category) -> Option<BuiltinEdit> {
-    BUILTIN
-        .read()
-        .unwrap()
-        .iter()
-        .find(|e| e.category == cat)
-        .cloned()
+    with_registry(|registry| {
+        registry
+            .builtin
+            .read()
+            .unwrap()
+            .iter()
+            .find(|e| e.category == cat)
+            .cloned()
+    })
 }
 
 /// `types` (`MP3 *.flac, R0*`) as a list of lower-case patterns.
@@ -152,6 +246,76 @@ fn type_matches(pattern: &str, ext: &str) -> bool {
     }
 }
 
+/// The host an address names, lower-cased, without a leading "www." or a trailing dot:
+/// `https://www.A.com:8080/x` → `a.com`. None when the address is not a URL with a host (a
+/// magnet link, a plain file name).
+fn host_of(url: &str) -> Option<String> {
+    let u = Url::parse(url.trim()).ok()?;
+    let h = u.host_str()?.trim_end_matches('.').to_ascii_lowercase();
+    let h = h.strip_prefix("www.").map(str::to_owned).unwrap_or(h);
+    (!h.is_empty()).then_some(h)
+}
+
+/// The host a download's site is read from (#385): the page it was started from, else the page
+/// its Referer names, and the file's own address only when there is neither. A video's own
+/// address is a streaming host's (`googlevideo.com`) and a file host hands out a CDN link, so
+/// the page is what "files from this site" means; a link with no page keeps its own host.
+/// (The page-first rule and its test are @wohusaixing's, from #1303.)
+pub fn site_host(page: Option<&str>, referer: Option<&str>, url: &str) -> Option<String> {
+    [page, referer]
+        .into_iter()
+        .flatten()
+        .find_map(host_of)
+        .or_else(|| host_of(url))
+}
+
+/// Options' Sites box as the matching reads it: one host per word, without the scheme, port,
+/// path or "www." people type by habit (`https://a.com/x a.com` → `a.com a.com`).
+pub fn split_sites(typed: &str) -> Vec<String> {
+    typed
+        .split(|c: char| c.is_whitespace() || c == ',' || c == ';')
+        .map(|s| {
+            let s = s.trim().trim_end_matches('.');
+            let s = s
+                .strip_prefix("https://")
+                .or_else(|| s.strip_prefix("http://"))
+                .unwrap_or(s);
+            let host = s.split(['/', ':']).next().unwrap_or("");
+            host.strip_prefix("www.")
+                .unwrap_or(host)
+                .to_ascii_lowercase()
+        })
+        .filter(|h| !h.is_empty())
+        .collect()
+}
+
+/// A site as typed (`*.bücher.de`) in the form an address's host has (`*.xn--bcher-kva.de`):
+/// lower case, and a name in another script as the address spells it, so a site typed as people
+/// read it matches. Left as it is when it is not a host name.
+fn site_pattern(site: &str) -> String {
+    let (star, base) = match site.strip_prefix("*.") {
+        Some(base) => ("*.", base),
+        None => ("", site),
+    };
+    match url::Host::parse(base) {
+        Ok(url::Host::Domain(d)) => format!("{star}{d}"),
+        _ => site.to_lowercase(),
+    }
+}
+
+/// Whether `host` is one of the sites a category names: an exact host (`a.com`) or, with a
+/// leading `*`, that host and everything under it (`*.a.com` takes `a.com` and `x.a.com`).
+fn site_matches(pattern: &str, host: &str) -> bool {
+    let p = pattern.trim().trim_end_matches('.').to_ascii_lowercase();
+    let p = p.strip_prefix("www.").unwrap_or(&p);
+    let h = host.trim_end_matches('.').to_ascii_lowercase();
+    let h = h.strip_prefix("www.").unwrap_or(&h);
+    match p.strip_prefix("*.") {
+        Some(base) => !base.is_empty() && (h == base || h.ends_with(&format!(".{base}"))),
+        None => !p.is_empty() && h == p,
+    }
+}
+
 impl Category {
     /// IDM's named categories, then Torrents.
     pub const BUILT_IN: [Category; 6] = [
@@ -166,12 +330,14 @@ impl Category {
     /// The named categories: the built-in ones not deleted, then the user's (as in the
     /// Categories tree).
     pub fn named() -> Vec<Category> {
-        let custom = CUSTOM.read().unwrap();
-        Category::BUILT_IN
-            .into_iter()
-            .filter(|c| !c.deleted())
-            .chain(custom.iter().map(|c| Category::Custom(c.id)))
-            .collect()
+        with_registry(|registry| {
+            let custom = registry.custom.read().unwrap();
+            Category::BUILT_IN
+                .into_iter()
+                .filter(|c| !c.deleted())
+                .chain(custom.iter().map(|c| Category::Custom(c.id)))
+                .collect()
+        })
     }
 
     /// A built-in category the user deleted (#93).
@@ -357,20 +523,69 @@ impl Category {
         }
     }
 
-    /// The category a file name falls into: the user's categories first (that is why they made
-    /// one), then IDM's; Torrents only by source, never by name.
+    /// The category a file name falls into when no site is known for it (a file a paired
+    /// device handed over, a tile's colour): the user's categories first (that is why they made
+    /// one), then IDM's; Torrents only by source, never by name. A category limited to sites
+    /// (#385) takes nothing here: a download with an address goes through [`Self::of_site`].
     /// Nothing is listed or copied for a name: the categories' types are worked out once
-    /// ([`RULES`], #1063).
+    /// (cached category rules, #1063).
     pub fn of(file_name: &str) -> Category {
+        Self::of_site(file_name, None)
+    }
+
+    /// The category a download falls into, by its file name and its site's host
+    /// ([`site_host`]: the page it came from, else the file's own address): the user's
+    /// categories first, then IDM's. A category that names sites (Options → Save to → Sites,
+    /// #385) takes a file only from those, so a category made for one site leaves the same file
+    /// type from another to the category it would have gone to anyway; with no host (a magnet
+    /// link) it takes nothing.
+    pub fn of_site(file_name: &str, host: Option<&str>) -> Category {
         let Some((_, ext)) = file_name.rsplit_once('.') else {
             return Category::General;
         };
         rules(|rules| {
             rules
                 .iter()
-                .find(|(_, types)| types.iter().any(|p| type_matches(p, ext)))
-                .map_or(Category::General, |(c, _)| *c)
+                .find(|(_, types, sites)| {
+                    types.iter().any(|p| type_matches(p, ext))
+                        && (sites.is_empty()
+                            || host.is_some_and(|h| sites.iter().any(|p| site_matches(p, h))))
+                })
+                .map_or(Category::General, |(c, _, _)| *c)
         })
+    }
+
+    /// [`Self::of_site`] for a download the browser, the command line or the automation API
+    /// sent: its site is the page or Referer the command carries, else `url`'s host.
+    pub fn of_download(file_name: &str, url: &str, cmd: &mdm_ipc::Command) -> Category {
+        let host = site_host(cmd.page_url.as_deref(), cmd.referer.as_deref(), url);
+        Self::of_site(file_name, host.as_deref())
+    }
+
+    /// The sites this category is limited to, as Options writes them; empty: every site.
+    /// General and Torrents have none (General takes what no other category does).
+    pub fn sites(&self) -> Vec<String> {
+        let typed = match self {
+            Category::Custom(id) => custom(*id).map(|c| c.sites),
+            c if c.editable() => builtin(*c).and_then(|e| e.sites),
+            _ => None,
+        };
+        typed.map(|t| split_sites(&t)).unwrap_or_default()
+    }
+
+    /// Whether `file_name` is a video or a sound file (#1682: Preview opens only what a player
+    /// can show before it is complete; other types shouldn't be opened unfinished). A fixed list
+    /// of media types, never the categories' lists, which the user can widen with patterns.
+    pub fn playable(file_name: &str) -> bool {
+        const MEDIA: &[&str] = &[
+            "avi", "mpg", "mpe", "mpeg", "asf", "wmv", "mov", "qt", "rm", "mp4", "flv", "m4v",
+            "webm", "ogv", "ogg", "mkv", "ts", "m2ts", "mts", "mp3", "wav", "wma", "mpa", "ra",
+            "aac", "aif", "aiff", "m4a", "flac", "opus", "m4b",
+        ];
+        let Some((_, ext)) = file_name.rsplit_once('.') else {
+            return false;
+        };
+        MEDIA.iter().any(|m| ext.eq_ignore_ascii_case(m))
     }
 
     /// [`Self::of`] as it was before #1063 (every category's types listed again for each
@@ -388,12 +603,15 @@ impl Category {
                 None => ext == pattern,
             }
         };
-        let custom: Vec<Category> = CUSTOM
-            .read()
-            .unwrap()
-            .iter()
-            .map(|c| Category::Custom(c.id))
-            .collect();
+        let custom: Vec<Category> = with_registry(|registry| {
+            registry
+                .custom
+                .read()
+                .unwrap()
+                .iter()
+                .map(|c| Category::Custom(c.id))
+                .collect()
+        });
         custom
             .into_iter()
             .chain(Category::BUILT_IN.into_iter().filter(|c| !c.deleted()))
@@ -528,6 +746,10 @@ pub struct OwnRequest {
     /// Its number of connections instead of the site's exception or Options' default.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub connections: Option<u32>,
+    /// Other addresses of the same file (#1693): parts come from them too, each once it proved
+    /// to be the same file (`mdm_engine::mirrors`).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub mirrors: Vec<Url>,
 }
 
 impl OwnRequest {
@@ -556,6 +778,10 @@ pub struct Item {
     pub id: u64,
     pub url: Url,
     pub file_name: String,
+    /// The browser's name for the response, kept apart from the possibly renamed local file.
+    /// One download endpoint can serve different files with the very same URL (#2244).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub browser_file_name: Option<String>,
     pub dest: PathBuf,
     pub size: Option<u64>,
     pub downloaded: u64,
@@ -564,6 +790,10 @@ pub struct Item {
     pub description: String,
     pub last_try: Option<String>,
     pub error: Option<String>,
+    /// The last file request failed with HTTP 401 (#2207). Kept so a phone can offer Sign in
+    /// after reopening its list; the credentials themselves live only in `login`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub http_unauthorized: bool,
     pub resumable: Option<bool>,
     /// The hash the finished file must have (Verify checksum…; beyond IDM, D-015).
     #[serde(default)]
@@ -652,6 +882,11 @@ pub struct Item {
     /// download reaches `Status::Complete`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rename_on_complete: Option<String>,
+    /// What Preview made for it (#1682), by exact path: its preview link, and a part file a
+    /// player kept from being renamed as it finished. Kept with the list, so what a crash left
+    /// is removed at the next start; nothing else is ever removed for Preview.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub preview_made: Vec<PathBuf>,
     /// True when a folder download's destination already held files before MDM added it, so
     /// folder-level deferred rename refuses to sweep untracked files along.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -708,6 +943,10 @@ pub struct Item {
     /// The session's temporary view while a torrent is being checked; never saved.
     #[serde(skip)]
     pub torrent_check: Option<(u64, u64)>,
+    /// A finished torrent's sharing now (#2577), as the torrent session last said
+    /// (`App::torrent_accounts`); never saved.
+    #[serde(skip)]
+    pub sharing: crate::torrents::ShareNow,
     /// The engine's last view of this download (segments, connections).
     #[serde(skip)]
     pub snap: Option<mdm_engine::Snapshot>,
@@ -972,6 +1211,7 @@ fn tool_snapshot(p: mdm_tools::video::Progress, url: &Url) -> mdm_engine::Snapsh
             ConnStatus::Connecting
         },
         speed: p.speed as u64,
+        mirror: None,
     });
     let engine = p.engine.unwrap_or_default();
     let segments = if engine.segments.is_empty() {
@@ -1016,6 +1256,7 @@ fn tool_snapshot(p: mdm_tools::video::Progress, url: &Url) -> mdm_engine::Snapsh
         finishing: p.merging.flatten(),
         kept: None,
         checksum_warning: None,
+        mirrors: Vec::new(),
     }
 }
 
@@ -1153,6 +1394,14 @@ impl Job {
         }
     }
 
+    /// Preview: a file's download goes on from its start onward. Only the engine's own file
+    /// downloads take it (a torrent, a video's helper or a remote job go on as they were).
+    pub fn set_sequential(&self) {
+        if let Job::File(d) = self {
+            d.set_sequential(true);
+        }
+    }
+
     pub fn speed_limit(&self) -> Option<u64> {
         match self {
             Job::File(d) => d.speed_limit(),
@@ -1196,12 +1445,15 @@ pub fn sub_notice(p: &mdm_tools::video::SubProblem, site: &str) -> String {
 
 /// A video download's choice (from "Download video from a page"): the page and yt-dlp's
 /// format selector.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct VideoSpec {
     pub selector: String,
     /// The subtitles saved with it (#68; none in a list saved before them).
     #[serde(default)]
     pub subs: mdm_tools::video::Subs,
+    /// External subtitle URLs captured by the browser extension (`<track>` / network).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub external_subs: Vec<mdm_ipc::ExternalSub>,
     /// What its last run kept beside its file when joining its streams failed, for Resume
     /// (`mdm_tools::video::Progress::merge_failed`): deleting it with its files removes them,
     /// whatever yt-dlp named them (`Talk.faud-English.mp4`).
@@ -1306,6 +1558,12 @@ pub const SHOWN_EVERY: f64 = 0.5;
 /// stops, and that contrast makes the steady 4 a second look stuck (#1441). The speed stays
 /// on its twice-a-second clock ([`SHOWN_EVERY`]).
 pub const SHOWN_PROGRESS_EVERY: f64 = 0.25;
+/// How often the list redraws while downloads run when the windows are drawn on the processor
+/// (WARP, llvmpipe: no graphics card, `renderer::on_processor`): a frame of the main window
+/// costs a good part of a core there, and four a second kept two cores busy for a download
+/// (#2637, #476). Once a second, on a tick of both clocks above (a whole number of each), so
+/// every figure shown moves with it.
+pub const ON_PROCESSOR_EVERY: f64 = 1.0;
 /// No byte for this long (seconds): the speed is 0, not what is left of the average.
 const STILL: f64 = 5.0;
 
@@ -1350,6 +1608,14 @@ fn progress_tick(now: Instant) -> u64 {
 pub fn until_progress_tick(now: Instant) -> std::time::Duration {
     let t = now.saturating_duration_since(shown_epoch()).as_secs_f64();
     let next = ((t / SHOWN_PROGRESS_EVERY).floor() + 1.0) * SHOWN_PROGRESS_EVERY;
+    std::time::Duration::from_secs_f64(next - t + 0.005)
+}
+
+/// How long from `now` to the list's next redraw on the processor ([`ON_PROCESSOR_EVERY`]), a
+/// few milliseconds past it, as [`until_progress_tick`].
+pub fn until_on_processor_tick(now: Instant) -> std::time::Duration {
+    let t = now.saturating_duration_since(shown_epoch()).as_secs_f64();
+    let next = ((t / ON_PROCESSOR_EVERY).floor() + 1.0) * ON_PROCESSOR_EVERY;
     std::time::Duration::from_secs_f64(next - t + 0.005)
 }
 
@@ -1615,6 +1881,7 @@ impl Item {
             description: String::new(),
             last_try: None,
             error: None,
+            http_unauthorized: false,
             resumable: None,
             checksum: None,
             added: Some(now_stamp()),
@@ -1626,6 +1893,7 @@ impl Item {
             gallery: None,
             zip: None,
             log: Vec::new(),
+            browser_file_name: None,
             name_from_url: false,
             number_at_start: false,
             replace_file: None,
@@ -1636,6 +1904,7 @@ impl Item {
             direct: false,
             remote: None,
             rename_on_complete: None,
+            preview_made: Vec::new(),
             preexisting_folder: false,
             moved_away: false,
             referer: None,
@@ -1648,6 +1917,7 @@ impl Item {
             aria2: None,
             live: None,
             torrent_check: None,
+            sharing: Default::default(),
             snap: None,
             login: None,
             context: Default::default(),
@@ -1666,6 +1936,10 @@ impl Item {
             list_bytes: 0,
             list_tick: None,
         }
+    }
+
+    pub(crate) fn needs_http_login(&self) -> bool {
+        self.http_unauthorized && self.status == Status::Error && self.live.is_none()
     }
 
     /// A download of MDM's own engine (not a video, a gallery or a torrent, whose helper or
@@ -1816,7 +2090,12 @@ impl Item {
                 // The guess's category was the address's: the real name's now (the file stays
                 // in the folder it was started in).
                 if guessed {
-                    self.category = Category::of(&self.file_name);
+                    let host = site_host(
+                        self.page.as_deref(),
+                        self.referer.as_deref(),
+                        self.url.as_str(),
+                    );
+                    self.category = Category::of_site(&self.file_name, host.as_deref());
                 }
             }
         }
@@ -1835,6 +2114,11 @@ impl Item {
             live.seen = e.seq;
             push_log(&mut self.log, at, e.text.clone());
         }
+        self.http_unauthorized = s.state == State::Failed
+            && matches!(&*live.dl, Job::File(_))
+            && matches!(&s.failure, Some(mdm_engine::Error::Status(code)) if *code == reqwest::StatusCode::UNAUTHORIZED)
+            && matches!(self.url.scheme(), "http" | "https")
+            && self.url.origin() == s.url.origin();
         self.snap = Some(s.clone());
         let ended = match s.state {
             State::Probing
@@ -2352,6 +2636,13 @@ impl Item {
         if let Some(warning) = self.checksum_warning_text(true) {
             return warning;
         }
+        // A finished torrent being shared, or its sharing paused (#2577).
+        if self.status == Status::Complete
+            && self.torrent.is_some()
+            && let Some(sharing) = self.sharing.text()
+        {
+            return sharing;
+        }
         match self.status {
             // i18n: a download's status (state it is in, not a command): finished
             Status::Complete => crate::i18n::t("Complete").into(),
@@ -2766,6 +3057,30 @@ pub fn duration(ms: u64) -> String {
     }
 }
 
+/// A duration as the phone writes it (rows, the summary card, a download's page, its
+/// notification): `45 s`, `52 min`, `1 h 6 min`, Material's short units; the desktop keeps IDM's
+/// `1 hour(s) 6 min` ([`time`]).
+pub fn phone_time(secs: f64) -> String {
+    let s = if secs.is_finite() && secs > 0.0 {
+        secs.round() as u64
+    } else {
+        0
+    };
+    let n = crate::i18n::integer;
+    let (h, m, sec) = (n(s / 3600), n((s % 3600) / 60), n(s % 60));
+    match s {
+        // i18n: the phone's short time: seconds, as "45 s" (a time left); {s} = seconds
+        0..60 => crate::i18n::fmt(crate::i18n::t("{s} s"), &[("s", &sec)]),
+        // i18n: the phone's short time: minutes, as "52 min" (a time left); {m} = minutes
+        60..3600 => crate::i18n::fmt(crate::i18n::t("{m} min"), &[("m", &m)]),
+        _ => crate::i18n::fmt(
+            // i18n: the phone's short time: hours and minutes, as "1 h 6 min" (a time left); {h} = hours, {m} = minutes
+            crate::i18n::t("{h} h {m} min"),
+            &[("h", &h), ("m", &m)],
+        ),
+    }
+}
+
 /// `14 sec`, `1 min 22 sec`, `2 hour(s) 5 min`.
 pub fn time(secs: f64) -> String {
     let s = secs.round() as u64;
@@ -2783,6 +3098,23 @@ pub fn time(secs: f64) -> String {
         0..60 => format!("{s} sec"), // not translated: English path
         60..3600 => format!("{} min {} sec", s / 60, s % 60), // not translated: English path
         _ => format!("{} hour(s) {} min", s / 3600, (s % 3600) / 60), // not translated: English path
+    }
+}
+
+#[cfg(test)]
+mod phone_time_tests {
+    /// The phone's short times (#2466): seconds, minutes, hours and minutes; never IDM's
+    /// "hour(s)", nothing negative or endless.
+    #[test]
+    fn a_phone_says_times_short() {
+        let t = super::phone_time;
+        assert_eq!(t(45.2), "45 s");
+        assert_eq!(t(59.6), "1 min");
+        assert_eq!(t(52.0 * 60.0 + 13.0), "52 min");
+        assert_eq!(t(3600.0 + 6.0 * 60.0 + 20.0), "1 h 6 min");
+        assert_eq!(t(26.0 * 3600.0), "26 h 0 min");
+        assert_eq!(t(-3.0), "0 s");
+        assert_eq!(t(f64::INFINITY), "0 s");
     }
 }
 
@@ -2824,6 +3156,7 @@ mod file_address_tests {
         i.video = Some(VideoSpec {
             selector: "best".into(),
             subs: Default::default(),
+            external_subs: Vec::new(),
             parts: Vec::new(),
             named: false,
             chapter_files: Vec::new(),
@@ -3090,6 +3423,7 @@ mod tests {
         it.video = Some(VideoSpec {
             selector: "18".into(),
             subs: Default::default(),
+            external_subs: Vec::new(),
             parts: Vec::new(),
             named: false,
             chapter_files: Vec::new(),
@@ -3255,6 +3589,32 @@ mod tests {
         assert_eq!(file.fraction(), Some(1.0));
     }
 
+    /// #385: the Sites box reads as hosts, and a site pattern matches a host.
+    #[test]
+    fn typed_sites_are_hosts_and_match() {
+        assert_eq!(
+            split_sites("https://www.a.com/x  b.com:8080  *.c.com"),
+            ["a.com", "b.com", "*.c.com"]
+        );
+        assert!(site_matches("a.com", "a.com"));
+        assert!(
+            site_matches("a.com", "www.a.com"),
+            "the habit of typing www"
+        );
+        assert!(
+            !site_matches("a.com", "x.a.com"),
+            "an exact host is just that host"
+        );
+        assert!(site_matches("*.a.com", "x.a.com"));
+        assert!(site_matches("*.a.com", "a.com"), "the bare host too");
+        assert!(!site_matches("*.a.com", "a.com.evil"));
+        assert_eq!(
+            host_of("https://www.A.com:8080/x").as_deref(),
+            Some("a.com")
+        );
+        assert_eq!(host_of("magnet:?xt=urn:btih:x"), None);
+    }
+
     /// The list's % is the shown bytes, not the bytes as they are on this frame: a frame
     /// for every mouse movement must not make it race (#1441). Before the first tick, it
     /// is the bytes as they are.
@@ -3315,6 +3675,25 @@ mod tests {
         assert_eq!(Category::of("movie.part.r01"), Category::Compressed);
         assert_eq!(Category::of("setup.exe"), Category::Programs);
         assert_eq!(Category::of("song.mp3"), Category::Music);
+        // #1682: what Preview offers to open before it is complete.
+        for yes in ["film.MKV", "clip.mp4", "song.mp3", "book.m4b"] {
+            assert!(Category::playable(yes), "{yes}");
+        }
+        for no in [
+            "setup.exe",
+            "archive.zip",
+            "paper.pdf",
+            "README",
+            "film.mkv.torrent",
+            "film.mp4.exe",
+            "list.m3u",
+            "clip.ram",
+            "table.tsv",
+            "run.bat",
+            "page.hta",
+        ] {
+            assert!(!Category::playable(no), "{no}");
+        }
         assert_eq!(Category::of("README"), Category::General);
         assert_eq!(Category::of("x.unknown"), Category::General);
     }
@@ -3621,6 +4000,7 @@ mod helper_connection_tests {
             downloaded: 100,
             status: ConnStatus::Receiving,
             speed: 10,
+            mirror: None,
         };
         p.helper = None;
         p.engine = Some(mdm_tools::streams::View {
@@ -3644,8 +4024,8 @@ mod helper_connection_tests {
 #[cfg(test)]
 mod speed_tests {
     use super::{
-        SHOWN_EVERY, SHOWN_PROGRESS_EVERY, STILL, Speed, progress_tick, shown_epoch, shown_tick,
-        until_progress_tick, until_shown,
+        ON_PROCESSOR_EVERY, SHOWN_EVERY, SHOWN_PROGRESS_EVERY, STILL, Speed, progress_tick,
+        shown_epoch, shown_tick, until_progress_tick, until_shown,
     };
     use std::time::{Duration, Instant};
 
@@ -3792,6 +4172,11 @@ mod speed_tests {
     #[test]
     fn the_list_progress_changes_four_times_a_second() {
         assert_eq!(SHOWN_PROGRESS_EVERY, 0.25);
+        // On the processor, a tick of both clocks: a whole number of each (#2637).
+        for every in [SHOWN_EVERY, SHOWN_PROGRESS_EVERY] {
+            let n = ON_PROCESSOR_EVERY / every;
+            assert_eq!(n, n.round());
+        }
         assert_eq!(progress_tick(at(0.1)), progress_tick(at(0.2)));
         assert_ne!(progress_tick(at(0.2)), progress_tick(at(0.3)));
         assert_eq!(progress_tick(at(1.0)), 4);

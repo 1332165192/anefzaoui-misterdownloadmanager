@@ -71,8 +71,21 @@ pub(crate) fn region_formats() -> Option<crate::regional::Regional> {
 pub fn torrent_file_identity(file: &std::fs::File) -> std::io::Result<[u64; 5]> {
     use std::os::unix::fs::MetadataExt;
     let metadata = file.metadata()?;
-    let born = metadata
-        .created()?
+    let born = match metadata.created() {
+        Ok(born) => born,
+        // Android: Rust reads no birth time there at all, and the phone's shared storage (a
+        // FUSE file system) keeps none, so no torrent file had an identity and none was ever
+        // deleted (#2475). From Android 11 the system shows an app only the files it made
+        // itself in shared storage, so the inode tells MDM's own files apart: one MDM didn't
+        // make can't be seen here, and so can't be named by an inode a file of MDM's had.
+        // Android 10 and older let MDM see every file: no identity, the files are kept.
+        #[cfg(target_os = "android")]
+        Err(_) if android_api_level() >= 30 => {
+            return Ok([ANDROID_OWN_FILES, metadata.ino(), 0, 0, 0]);
+        }
+        Err(e) => return Err(e),
+    };
+    let born = born
         .duration_since(std::time::UNIX_EPOCH)
         .map_err(std::io::Error::other)?;
     if born.is_zero() {
@@ -85,6 +98,54 @@ pub fn torrent_file_identity(file: &std::fs::File) -> std::io::Result<[u64; 5]> 
         born.as_secs(),
         u64::from(born.subsec_nanos()),
     ])
+}
+
+/// The first number of an Android identity made without a birth time (an inode the system
+/// shows MDM only for its own files): never a device number, which identities leave at 0.
+#[cfg(target_os = "android")]
+const ANDROID_OWN_FILES: u64 = u64::from_be_bytes(*b"mdm-andr");
+
+/// The phone's Android API level (`ro.build.version.sdk`), read once; 0 when it can't be read.
+#[cfg(target_os = "android")]
+#[allow(unsafe_code)]
+pub fn android_api_level() -> u32 {
+    static LEVEL: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
+    *LEVEL.get_or_init(|| {
+        let mut value = [0u8; 92]; // PROP_VALUE_MAX
+        // SAFETY: the name is NUL-ended and the buffer is PROP_VALUE_MAX bytes, as bionic's
+        // __system_property_get requires; it writes a NUL-ended value of at most that length.
+        let n = unsafe {
+            libc::__system_property_get(
+                c"ro.build.version.sdk".as_ptr(),
+                value.as_mut_ptr().cast::<libc::c_char>(),
+            )
+        };
+        let n = usize::try_from(n).unwrap_or(0).min(value.len());
+        std::str::from_utf8(&value[..n])
+            .ok()
+            .and_then(|s| s.trim().parse().ok())
+            .unwrap_or(0)
+    })
+}
+
+/// Tests only: the processor time the calling thread has used so far. A test that bounds how
+/// much work something is measures this, not the clock: on a busy computer the thread waits for
+/// a processor, and the clock counts that wait too.
+#[cfg(test)]
+#[allow(unsafe_code)]
+pub fn thread_cpu_time() -> std::time::Duration {
+    let mut now = libc::timespec {
+        tv_sec: 0,
+        tv_nsec: 0,
+    };
+    // SAFETY: a timespec to fill; CLOCK_THREAD_CPUTIME_ID is the calling thread's clock (Linux,
+    // Android, macOS 10.12 and later, the BSDs).
+    let ok = unsafe { libc::clock_gettime(libc::CLOCK_THREAD_CPUTIME_ID, &mut now) };
+    assert_eq!(ok, 0, "{}", std::io::Error::last_os_error());
+    std::time::Duration::new(
+        u64::try_from(now.tv_sec).unwrap_or(0),
+        u32::try_from(now.tv_nsec).unwrap_or(0),
+    )
 }
 
 /// The identity of the plain file or folder at `path` (the folders MDM made for a torrent are
@@ -753,15 +814,19 @@ pub fn set_run_at_startup(on: bool) {
     let (Some(file), Some(exe)) = (startup_file(), program()) else {
         return;
     };
+    write_startup_entry(&file, &exe, on);
+}
+
+fn write_startup_entry(file: &Path, exe: &Path, on: bool) {
     if !on {
-        let _ = std::fs::remove_file(&file);
+        let _ = std::fs::remove_file(file);
         return;
     }
-    let text = startup_entry(&exe, cfg!(target_os = "macos"));
+    let text = startup_entry(exe, cfg!(target_os = "macos"));
     if let Some(dir) = file.parent() {
         let _ = std::fs::create_dir_all(dir);
     }
-    let _ = std::fs::write(&file, text);
+    let _ = std::fs::write(file, text);
 }
 
 /// The startup entry written again for this program, at each start: one written without its
@@ -2242,6 +2307,57 @@ pub fn window_system() -> &'static WindowSystem {
     })
 }
 
+/// Whether no program can run from `dir` because its drive is mounted `noexec` (selfcheck.rs, the
+/// helpers' folder, #2544): then yt-dlp and ffmpeg downloaded there don't start. None when the
+/// system can't tell.
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+#[allow(unsafe_code)]
+pub fn mounted_noexec(dir: &std::path::Path) -> Option<bool> {
+    use std::os::unix::ffi::OsStrExt;
+    let path = std::ffi::CString::new(dir.as_os_str().as_bytes()).ok()?;
+    #[cfg(target_os = "linux")]
+    {
+        // SAFETY: a plain C struct, all zeros a valid value; statvfs fills it for the
+        // NUL-terminated path and reads nothing else.
+        let mut st: libc::statvfs = unsafe { std::mem::zeroed() };
+        if unsafe { libc::statvfs(path.as_ptr(), &mut st) } != 0 {
+            return None;
+        }
+        Some(st.f_flag & libc::ST_NOEXEC != 0)
+    }
+    #[cfg(target_os = "macos")]
+    {
+        // SAFETY: as above, with statfs (macOS's statvfs has no noexec flag).
+        let mut st: libc::statfs = unsafe { std::mem::zeroed() };
+        if unsafe { libc::statfs(path.as_ptr(), &mut st) } != 0 {
+            return None;
+        }
+        Some(st.f_flags & libc::MNT_NOEXEC as u32 != 0)
+    }
+}
+
+/// `--self-check` (selfcheck.rs, #2544): the libraries the window system MDM would choose here
+/// lacks (each by its usual name), as [`window_system`] decides, but connecting to no display and
+/// without View → Window system's saved choice (the settings aren't read): `MDM_WAYLAND`, else X11
+/// where both are there, Wayland's when X11's libraries are missing. None without a display
+/// session (a server: `--headless` needs no window).
+#[cfg(target_os = "linux")]
+pub fn window_libraries_missing() -> Option<Vec<&'static str>> {
+    let set = |name: &str| std::env::var_os(name).is_some_and(|v| !v.is_empty());
+    let (wayland, x11) = (set("WAYLAND_DISPLAY"), set("DISPLAY"));
+    if !wayland && !x11 {
+        return None;
+    }
+    let ws = choose_window_system(
+        wayland,
+        x11,
+        Pick::of(std::env::var_os("MDM_WAYLAND").as_deref(), None),
+        || X11Fit::Unscaled,
+        |lib| lib.names.iter().any(|n| loads(n)),
+    );
+    Some(ws.missing.iter().map(|l| l.names[0]).collect())
+}
+
 /// How X11's windows would look here (#624): looked after by the desktop (a settings daemon owns
 /// XSETTINGS on the X server, or the desktop is one that starts one with XWayland,
 /// `desktop_looks_after_x11`), else scaled when a Wayland screen has a scale above 1
@@ -2407,6 +2523,101 @@ pub fn set_main_window(cc: &eframe::CreationContext<'_>) {
         _ => 0,
     };
     MAIN_X11_WINDOW.store(id, std::sync::atomic::Ordering::Relaxed);
+    // Opened now, before the first frame: from then on the window's thread makes no file call
+    // (#1292), and a connection reads its authority file.
+    if id != 0 && !on_wayland() {
+        match FrameReader::open() {
+            Ok(r) => *FRAME_READER.lock().unwrap_or_else(|e| e.into_inner()) = Some(r),
+            Err(e) => tracing::debug!("the main window's frame can't be read: {e}"),
+        }
+    }
+}
+
+/// Linux, X11 and XWayland: what [`main_window_frame`] reads with, opened with the main window.
+#[cfg(target_os = "linux")]
+static FRAME_READER: std::sync::Mutex<Option<FrameReader>> = std::sync::Mutex::new(None);
+
+#[cfg(target_os = "linux")]
+struct FrameReader {
+    conn: x11rb::rust_connection::RustConnection,
+    root: u32,
+    extents: u32,
+}
+
+#[cfg(target_os = "linux")]
+impl FrameReader {
+    fn open() -> Result<Self, Box<dyn std::error::Error>> {
+        use x11rb::connection::Connection;
+        use x11rb::protocol::xproto::ConnectionExt;
+        let (conn, screen) = x11rb::rust_connection::RustConnection::connect(None)?;
+        let root = conn.setup().roots.get(screen).ok_or("no such screen")?.root;
+        let extents = conn
+            .intern_atom(false, b"_NET_FRAME_EXTENTS")?
+            .reply()?
+            .atom;
+        Ok(Self {
+            conn,
+            root,
+            extents,
+        })
+    }
+
+    fn frame(&self, window: u32) -> Result<Option<MainFrame>, Box<dyn std::error::Error>> {
+        use x11rb::protocol::xproto::{AtomEnum, ConnectionExt};
+        // What the window manager says comes first: one that draws the frame without taking the
+        // window into a frame window of its own (its parent stays the root) still says it here,
+        // and a start puts that frame's corner where it was saved (#2418).
+        let reply = self
+            .conn
+            .get_property(false, window, self.extents, AtomEnum::CARDINAL, 0, 4)?
+            .reply()?;
+        // EWMH: left, right, top, bottom.
+        let v: Vec<u32> = reply.value32().map(|v| v.collect()).unwrap_or_default();
+        if v.len() == 4 {
+            return Ok(Some(MainFrame::Said(v[0] as i32, v[2] as i32)));
+        }
+        // Nothing said, and in no frame window of the window manager's: not managed yet, or a
+        // window manager without frames.
+        if self.conn.query_tree(window)?.reply()?.parent == self.root {
+            return Ok(Some(MainFrame::Unframed));
+        }
+        Ok(None)
+    }
+}
+
+/// Linux, X11 and XWayland: the window manager's frame around the main window's client area, as
+/// [`main_window_frame`] reads it, in physical pixels.
+#[cfg(target_os = "linux")]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum MainFrame {
+    /// The left and top of the window's `_NET_FRAME_EXTENTS` (EWMH), as the window manager says
+    /// them: kept while the window stays where it is.
+    Said(i32, i32),
+    /// No `_NET_FRAME_EXTENTS`, and the window in no frame window of the window manager's (not
+    /// managed yet, or a window manager without frames): no frame, for now only.
+    Unframed,
+}
+
+/// Linux, X11 and XWayland: the window manager's frame around the main window's client area
+/// ([`MainFrame`]); None where it can't be told (Wayland, no window yet, an error, a window
+/// manager that frames the window and doesn't say). Read from the X server each time, for
+/// `App::remember_layout` (#2418): what egui reads as the window's outer position comes from
+/// winit's copy of the frame, which some starts on GNOME kept at 0 (saved, the place moved down
+/// by the title bar at each such start).
+#[cfg(target_os = "linux")]
+pub fn main_window_frame() -> Option<MainFrame> {
+    let window = MAIN_X11_WINDOW.load(std::sync::atomic::Ordering::Relaxed);
+    if window == 0 || on_wayland() {
+        return None;
+    }
+    let reader = FRAME_READER.lock().unwrap_or_else(|e| e.into_inner());
+    match reader.as_ref()?.frame(window) {
+        Ok(frame) => frame,
+        Err(e) => {
+            tracing::debug!("the main window's frame couldn't be read: {e}");
+            None
+        }
+    }
 }
 
 /// Linux, X11 and XWayland: the main window out of the taskbar and the window list, hidden in the
@@ -2419,6 +2630,8 @@ pub fn set_main_window(cc: &eframe::CreationContext<'_>) {
 /// finds the window unmapped already, and showing it maps it again, as a new window.
 #[cfg(target_os = "linux")]
 pub fn withdraw_main_window() {
+    // Hidden again: no longer maximized again once shown (#2418).
+    remaximize_cancel();
     let window = MAIN_X11_WINDOW.load(std::sync::atomic::Ordering::Relaxed);
     if window == 0 || on_wayland() {
         return;
@@ -2451,6 +2664,277 @@ fn withdraw(window: u32) -> Result<(), Box<dyn std::error::Error>> {
     )?;
     // A round trip: both requests reached the server before the connection closes.
     conn.get_input_focus()?.reply()?;
+    Ok(())
+}
+
+/// Linux, X11 and XWayland: the main window's wait to be maximized again ([`remaximize_main_window`],
+/// #2418): each new wait (or [`remaximize_cancel`]) moves it on, which ends the one before.
+#[cfg(target_os = "linux")]
+static REMAXIMIZE_ROUND: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// Linux: a wait of [`remaximize_main_window`] is on (its round's number), 0 when none is.
+#[cfg(target_os = "linux")]
+static REMAXIMIZE_PENDING: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// Linux, X11 and XWayland: how long after the window manager first reads the main window as its
+/// own, shown, it may still be maximized again ([`remaximize_main_window`]). Counted from then,
+/// not from the show: a busy computer took minutes to draw a start's first frame (#2418).
+#[cfg(target_os = "linux")]
+const REMAXIMIZE_WITHIN: std::time::Duration = std::time::Duration::from_secs(5);
+
+/// Linux: how long a maximize asked for is given to show before it is asked again.
+#[cfg(target_os = "linux")]
+const REMAXIMIZE_AGAIN: std::time::Duration = std::time::Duration::from_secs(1);
+
+/// Linux: how long [`remaximize_main_window`] waits at most for the window manager to have the
+/// window at all (a window manager that never sets `WM_STATE`, a window never shown).
+#[cfg(target_os = "linux")]
+const REMAXIMIZE_WAIT_AT_MOST: std::time::Duration = std::time::Duration::from_secs(600);
+
+/// Linux, X11 and XWayland: the main window maximized again once the window manager has it
+/// (#2418). Taken out of the window list (the notification area), a window loses its state
+/// (EWMH): KDE Plasma and GNOME brought it back unmaximized. GNOME's mutter also drops a
+/// maximize asked for before it manages the window (winit's at the start, and one sent with the
+/// show), and a state set on the withdrawn window before it is mapped (EWMH's other way); asked
+/// once it manages the window, it holds (the lab's Ubuntu VM, from outside the app first).
+///
+/// So a thread of its own, on an X11 connection of its own, reads the window's ICCCM `WM_STATE`
+/// (which only the window manager sets) and its map state until they say the window manager has
+/// it, shown; then asks for the maximize (EWMH's `_NET_WM_STATE` message, as a pager would) and
+/// reads `_NET_WM_STATE` until it says maximized, asking again each [`REMAXIMIZE_AGAIN`], for
+/// [`REMAXIMIZE_WITHIN`] counted from that first reading. Each check is logged (what was read,
+/// and when), so a window that stays unmaximized says why. Off the window's thread, its timing
+/// doesn't depend on the frames (a busy computer's are slow), and the window's thread makes no
+/// call to the X server for it.
+///
+/// False where it can't be done so: Wayland's own windows, no window yet, no X11 connection;
+/// the caller asks egui instead. [`remaximize_pending`] is true meanwhile.
+#[cfg(target_os = "linux")]
+pub fn remaximize_main_window(why: &'static str) -> bool {
+    use std::sync::atomic::Ordering;
+    #[cfg(test)]
+    REMAXIMIZE_TEST_ASKED.with_borrow_mut(|asked| asked.push(why));
+    let window = MAIN_X11_WINDOW.load(Ordering::Relaxed);
+    if window == 0 || on_wayland() {
+        return false;
+    }
+    let round = REMAXIMIZE_ROUND.fetch_add(1, Ordering::SeqCst) + 1;
+    REMAXIMIZE_PENDING.store(round, Ordering::SeqCst);
+    let spawned = std::thread::Builder::new()
+        .name("remaximize".into())
+        .spawn(move || {
+            if let Err(e) = remaximize_watch(window, round, why) {
+                tracing::warn!("main window: not maximized again ({why}): {e} (#2418)");
+            }
+            // Only this round's own: a newer one keeps its pending.
+            let _ =
+                REMAXIMIZE_PENDING.compare_exchange(round, 0, Ordering::SeqCst, Ordering::SeqCst);
+        });
+    if let Err(e) = spawned {
+        REMAXIMIZE_PENDING.store(0, Ordering::SeqCst);
+        tracing::warn!("main window: the wait to maximize it again didn't start: {e}");
+        return false;
+    }
+    true
+}
+
+/// Linux: the main window hidden again; a wait of [`remaximize_main_window`] ends.
+#[cfg(target_os = "linux")]
+pub fn remaximize_cancel() {
+    use std::sync::atomic::Ordering;
+    REMAXIMIZE_ROUND.fetch_add(1, Ordering::SeqCst);
+    REMAXIMIZE_PENDING.store(0, Ordering::SeqCst);
+}
+
+/// Linux: the main window waits to be maximized again ([`remaximize_main_window`]); its state
+/// and size are not the layout to save meanwhile.
+#[cfg(target_os = "linux")]
+pub fn remaximize_pending() -> bool {
+    #[cfg(test)]
+    if let Some(on) = REMAXIMIZE_TEST_PENDING.get() {
+        return on;
+    }
+    REMAXIMIZE_PENDING.load(std::sync::atomic::Ordering::SeqCst) != 0
+}
+
+// Tests of the callers' wiring (app.rs, `remaximize_wiring_tests`), on the test's own thread: what
+// it asked [`remaximize_main_window`] for (there is no window, so nothing more happens), and a
+// wait to read as on or off in [`remaximize_pending`].
+#[cfg(all(test, target_os = "linux"))]
+thread_local! {
+    pub static REMAXIMIZE_TEST_ASKED: std::cell::RefCell<Vec<&'static str>> =
+        const { std::cell::RefCell::new(Vec::new()) };
+    pub static REMAXIMIZE_TEST_PENDING: std::cell::Cell<Option<bool>> =
+        const { std::cell::Cell::new(None) };
+}
+
+/// What [`remaximize_watch`] read of the main window in one check.
+#[cfg(target_os = "linux")]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+struct WindowReading {
+    /// ICCCM `WM_STATE`: 0 withdrawn, 1 normal, 3 iconic; None while unset.
+    wm_state: Option<u32>,
+    viewable: bool,
+    /// `_NET_WM_STATE` holds both maximized states.
+    maximized: bool,
+}
+
+#[cfg(target_os = "linux")]
+impl WindowReading {
+    /// The window manager has the window: shown, or minimized (iconic, which only it sets: the
+    /// start with the session shows the window so when there is no notification area). KWin
+    /// takes a maximize for a minimized window and keeps it for when it is restored.
+    fn managed(self) -> bool {
+        self.wm_state == Some(1) && self.viewable || self.wm_state == Some(3)
+    }
+}
+
+/// What [`remaximize_watch`] does next, given what it read (`reading`), how long it has waited
+/// for the window manager (`waited`), since when the window manager has had the window
+/// (`managed_for`, None before), and since its last ask (`asked_ago`, None before the first).
+#[cfg(target_os = "linux")]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum RemaximizeStep {
+    /// Not the window manager's yet, or asked a moment ago: read again.
+    Wait,
+    /// Ask (again) for the maximize.
+    Ask,
+    /// It reads maximized.
+    Done,
+    /// No reading of the window manager's in [`REMAXIMIZE_WAIT_AT_MOST`], or not maximized
+    /// [`REMAXIMIZE_WITHIN`] after it had the window.
+    GiveUp,
+}
+
+#[cfg(target_os = "linux")]
+fn remaximize_step(
+    reading: WindowReading,
+    waited: std::time::Duration,
+    managed_for: Option<std::time::Duration>,
+    asked_ago: Option<std::time::Duration>,
+) -> RemaximizeStep {
+    let Some(managed_for) = managed_for else {
+        return if waited >= REMAXIMIZE_WAIT_AT_MOST {
+            RemaximizeStep::GiveUp
+        } else {
+            RemaximizeStep::Wait
+        };
+    };
+    match asked_ago {
+        // Asked once it is the window manager's, even when it may read maximized already:
+        // the same ask again changes nothing then.
+        None => RemaximizeStep::Ask,
+        Some(_) if reading.maximized => RemaximizeStep::Done,
+        Some(_) if managed_for >= REMAXIMIZE_WITHIN => RemaximizeStep::GiveUp,
+        Some(ago) if ago >= REMAXIMIZE_AGAIN && reading.managed() => RemaximizeStep::Ask,
+        Some(_) => RemaximizeStep::Wait,
+    }
+}
+
+/// [`remaximize_main_window`]'s thread, for X11 window `window`, while `round` is the current one.
+#[cfg(target_os = "linux")]
+fn remaximize_watch(window: u32, round: u64, why: &str) -> Result<(), Box<dyn std::error::Error>> {
+    use std::sync::atomic::Ordering;
+    use std::time::{Duration, Instant};
+    use x11rb::connection::Connection;
+    use x11rb::protocol::xproto::{
+        AtomEnum, ClientMessageEvent, ConnectionExt, EventMask, MapState,
+    };
+    let (conn, screen) = x11rb::rust_connection::RustConnection::connect(None)?;
+    let root = conn.setup().roots.get(screen).ok_or("no such screen")?.root;
+    let atom = |name: &[u8]| -> Result<u32, Box<dyn std::error::Error>> {
+        Ok(conn.intern_atom(false, name)?.reply()?.atom)
+    };
+    let wm_state = atom(b"WM_STATE")?;
+    let net_state = atom(b"_NET_WM_STATE")?;
+    let vert = atom(b"_NET_WM_STATE_MAXIMIZED_VERT")?;
+    let horz = atom(b"_NET_WM_STATE_MAXIMIZED_HORZ")?;
+    let read = || -> Result<WindowReading, Box<dyn std::error::Error>> {
+        let state = conn
+            .get_property(false, window, wm_state, wm_state, 0, 2)?
+            .reply()?;
+        let states = conn
+            .get_property(false, window, net_state, AtomEnum::ATOM, 0, 64)?
+            .reply()?;
+        let states: Vec<u32> = states.value32().map(|v| v.collect()).unwrap_or_default();
+        Ok(WindowReading {
+            wm_state: state.value32().and_then(|mut v| v.next()),
+            viewable: conn.get_window_attributes(window)?.reply()?.map_state == MapState::VIEWABLE,
+            maximized: states.contains(&vert) && states.contains(&horz),
+        })
+    };
+    let started = Instant::now();
+    let mut managed_at: Option<Instant> = None;
+    let mut asked_at: Option<Instant> = None;
+    let mut asks = 0u32;
+    let mut last: Option<WindowReading> = None;
+    let mut same = 0u32;
+    for check in 1u32.. {
+        if REMAXIMIZE_ROUND.load(Ordering::SeqCst) != round {
+            tracing::info!(
+                "main window: no longer waiting to maximize it again ({why}): hidden again or a \
+                 newer wait, check {check}, {} ms on (#2418)",
+                started.elapsed().as_millis()
+            );
+            return Ok(());
+        }
+        let reading = read()?;
+        if managed_at.is_none() && reading.managed() {
+            managed_at = Some(Instant::now());
+        }
+        let step = remaximize_step(
+            reading,
+            started.elapsed(),
+            managed_at.map(|t| t.elapsed()),
+            asked_at.map(|t| t.elapsed()),
+        );
+        // Each check logged: a reading like the one before, every tenth time only.
+        same = if last == Some(reading) { same + 1 } else { 0 };
+        last = Some(reading);
+        if same.is_multiple_of(10) || step != RemaximizeStep::Wait {
+            tracing::info!(
+                "main window: maximize again ({why}), check {check} at {} ms: WM_STATE {:?}, \
+                 viewable {}, maximized {}, the window manager's for {:?} ms, asked {asks} \
+                 times: {step:?} (#2418)",
+                started.elapsed().as_millis(),
+                reading.wm_state,
+                reading.viewable,
+                reading.maximized,
+                managed_at.map(|t| t.elapsed().as_millis()),
+            );
+        }
+        match step {
+            RemaximizeStep::Done => return Ok(()),
+            RemaximizeStep::GiveUp => {
+                tracing::warn!(
+                    "main window: not maximized again ({why}): gave up after {} ms (#2418)",
+                    started.elapsed().as_millis()
+                );
+                return Ok(());
+            }
+            RemaximizeStep::Ask => {
+                // EWMH: _NET_WM_STATE, 1 = add, both maximized states, 1 = a normal application.
+                let message = ClientMessageEvent::new(32, window, net_state, [1, vert, horz, 1, 0]);
+                conn.send_event(
+                    false,
+                    root,
+                    EventMask::SUBSTRUCTURE_REDIRECT | EventMask::SUBSTRUCTURE_NOTIFY,
+                    message,
+                )?;
+                conn.flush()?;
+                asks += 1;
+                asked_at = Some(Instant::now());
+            }
+            RemaximizeStep::Wait => {}
+        }
+        // Read often until the window manager has it; a long wait (a window never shown) less.
+        let pause = if started.elapsed() < Duration::from_secs(30) || managed_at.is_some() {
+            Duration::from_millis(100)
+        } else {
+            Duration::from_secs(1)
+        };
+        std::thread::sleep(pause);
+    }
     Ok(())
 }
 
@@ -2665,9 +3149,10 @@ pub fn gl_vendor(gl: &eframe::glow::Context) -> String {
 /// Hyprland gives it no border and doesn't slide or pop it in as it does a new window (it only
 /// fades it, as any X11 menu), where a managed one came down from the top of the screen (#277).
 /// Its type says which menu it is (`menu_window_type`), for the compositors that style each.
-/// Never activated either way: the main window keeps the keyboard, and the menu's keys reach it
-/// (chrome::popup). Native Wayland (`MDM_WAYLAND=1`) ignores both: winit 0.30 has no popup
-/// windows (xdg_popup) there, so a menu is a window the compositor places and animates as any.
+/// Never activated either way: the main window keeps the keyboard. Native Wayland
+/// (`MDM_WAYLAND=1`) ignores both, and draws its menus in the window (chrome::wayland_menus):
+/// winit 0.30 has no popup windows (xdg_popup) there, so a window of its own would come up
+/// wherever the compositor put it.
 #[cfg(target_os = "linux")]
 pub fn menu_window(
     builder: egui::ViewportBuilder,
@@ -3253,6 +3738,47 @@ fn ns_image_rgba(image: &objc2_app_kit::NSImage, side: usize) -> Option<Vec<u8>>
         }
         Some(rgba)
     }
+}
+
+/// Cra's Finder icon at `px` pixels, when it is installed in either Applications folder.
+#[cfg(target_os = "macos")]
+pub fn cra_icon(px: u32) -> Option<Vec<u8>> {
+    use objc2_app_kit::NSWorkspace;
+    use objc2_foundation::NSString;
+    let home = std::env::var_os("HOME").map(PathBuf::from)?;
+    let app = [
+        PathBuf::from("/Applications/Cra.app"),
+        home.join("Applications/Cra.app"),
+    ]
+    .into_iter()
+    .find(|path| path.exists())?;
+    let side = px.clamp(1, 512) as usize;
+    objc2::rc::autoreleasepool(|_| {
+        let icon = NSWorkspace::sharedWorkspace().iconForFile(&NSString::from_str(app.to_str()?));
+        let mut rgba = ns_image_rgba(&icon, side)?;
+        if rgba
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .filter(|pixel| pixel[3] > 128)
+            .count()
+            < 2 * side
+        {
+            return None;
+        }
+        for pixel in rgba.as_chunks_mut::<4>().0 {
+            let alpha = u16::from(pixel[3]);
+            for channel in &mut pixel[..3] {
+                if let Some(value) = (u16::from(*channel) * 255 + alpha / 2).checked_div(alpha) {
+                    *channel = value.min(255) as u8;
+                }
+            }
+        }
+        let image = image::RgbaImage::from_raw(side as u32, side as u32, rgba)?;
+        let mut png = std::io::Cursor::new(Vec::new());
+        image.write_to(&mut png, image::ImageFormat::Png).ok()?;
+        Some(png.into_inner())
+    })
 }
 
 // ---- Thumbnails (preview.rs, #1368) -------------------------------------------------------------
@@ -3896,6 +4422,14 @@ pub fn dump_now() -> bool {
     })
 }
 
+/// The computer's sleep and wake for crash.rs's freeze watchdog (win32.rs has Windows' power
+/// notifications). Not asked for here: Linux's and macOS's monotonic clocks stop while the
+/// computer sleeps and their wall clocks don't, so the watchdog sees every sleep by its clocks,
+/// and a sleep that cuts a report short by the same clocks, after it.
+pub fn watch_power(_power: fn(bool)) -> bool {
+    false
+}
+
 /// This thread's id as the dump knows it: the tid on Linux; on macOS none (the dump's ids are
 /// Mach port names of the monitor's own; the window thread is found as the main thread).
 #[allow(unsafe_code)]
@@ -3925,6 +4459,14 @@ pub fn thread_usage(tid: u32) -> Option<crate::crash::Usage> {
         faults: Some(majflt),
         pageins: None,
     })
+}
+
+/// The process's pages read back from disk so far, where the window thread's use doesn't carry
+/// them (crash.rs's freeze notes, win32.rs counts Windows' hard faults): None here, as Linux's
+/// use already has the window thread's major faults and macOS's the task's page-ins
+/// ([`thread_usage`]).
+pub fn hard_faults() -> Option<u64> {
+    None
 }
 
 /// The window thread's Mach port (macOS): the dump can't name the thread (`thread_id` is 0), so
@@ -4048,6 +4590,94 @@ fn mach_usage(
 #[cfg(not(any(target_os = "linux", target_os = "macos")))]
 pub fn thread_usage(_tid: u32) -> Option<crate::crash::Usage> {
     None
+}
+
+/// macOS: tells the freeze watchdog when the window thread (the main thread, whose run loop
+/// AppKit runs) is in the system's event loop rather than in MDM's code (crash.rs `loop_seen`,
+/// `loop_waits`; #1314, #1349, #1369). Two observers of the main run loop in its common modes,
+/// which in an AppKit app hold the default, the modal panel and the event tracking modes ("Run
+/// Loop Modes", Apple's Threading Programming Guide), so AppKit's own loops (menus, window drags,
+/// live resizes, modal panels) are seen too. Observers of one stage run "in increasing order" of
+/// their `order` (CFRunLoopObserverCreate): every stage but the wait is told first of its
+/// observers, and the wait's start last of the `kCFRunLoopBeforeWaiting` ones (after winit's,
+/// which runs eframe's frames there: crash.rs adds these after it). False when they couldn't be
+/// made.
+#[cfg(target_os = "macos")]
+#[allow(unsafe_code)]
+pub fn watch_run_loop() -> bool {
+    use objc2_core_foundation::{
+        CFIndex, CFRunLoop, CFRunLoopActivity, CFRunLoopObserver, kCFRunLoopCommonModes,
+    };
+    use std::ffi::c_void;
+
+    unsafe extern "C-unwind" fn waits(
+        _: *mut CFRunLoopObserver,
+        _: CFRunLoopActivity,
+        _: *mut c_void,
+    ) {
+        crate::crash::loop_waits();
+    }
+    unsafe extern "C-unwind" fn seen(
+        _: *mut CFRunLoopObserver,
+        activity: CFRunLoopActivity,
+        _: *mut c_void,
+    ) {
+        if activity.contains(CFRunLoopActivity::AfterWaiting) {
+            crate::crash::loop_woke();
+        }
+        crate::crash::loop_seen();
+    }
+
+    let Some(main) = CFRunLoop::main() else {
+        return false;
+    };
+    // SAFETY: the default allocator (None), repeating observers whose callouts only store
+    // atomics and take no context (CF reads none from a null context pointer).
+    let (before, after) = unsafe {
+        (
+            CFRunLoopObserver::new(
+                None,
+                CFRunLoopActivity::BeforeWaiting.0,
+                true,
+                CFIndex::MAX,
+                Some(waits),
+                std::ptr::null_mut(),
+            ),
+            CFRunLoopObserver::new(
+                None,
+                (CFRunLoopActivity::Entry
+                    | CFRunLoopActivity::BeforeTimers
+                    | CFRunLoopActivity::BeforeSources
+                    | CFRunLoopActivity::AfterWaiting
+                    | CFRunLoopActivity::Exit)
+                    .0,
+                true,
+                CFIndex::MIN,
+                Some(seen),
+                std::ptr::null_mut(),
+            ),
+        )
+    };
+    let (Some(before), Some(after)) = (before, after) else {
+        return false;
+    };
+    // SAFETY: a constant Core Foundation exports, read once.
+    let common = unsafe { kCFRunLoopCommonModes };
+    // The run loop keeps the observers (it retains them) for the rest of MDM's run.
+    main.add_observer(Some(&before), common);
+    main.add_observer(Some(&after), common);
+    true
+}
+
+/// macOS: the mode the window thread's run loop runs in now, for the freeze watchdog's log
+/// (crash.rs `loop_mode`); None when it runs none. Asked from the watchdog's thread: Core
+/// Foundation's run loop functions may be called from any thread (Apple's Threading Programming
+/// Guide, "Thread Safety and Run Loop Objects").
+#[cfg(target_os = "macos")]
+pub fn main_loop_mode() -> Option<String> {
+    objc2_core_foundation::CFRunLoop::main()?
+        .current_mode()
+        .map(|mode| mode.to_string())
 }
 
 #[cfg(all(test, target_os = "macos"))]
@@ -4379,7 +5009,8 @@ fn set_xattr(path: &Path, name: &str, value: &str) {
 }
 
 /// Tests: one extended attribute of `path` (`webmark::assert_marked`): None when it has none of
-/// that name; `Err` when its file system takes none at all (ENOTSUP) or it can't be read.
+/// that name; `Err` when its file system takes none at all (ENOTSUP, said as
+/// `ErrorKind::Unsupported`, so the caller needs no libc) or it can't be read.
 #[cfg(test)]
 #[allow(unsafe_code)]
 pub fn xattr(path: &Path, name: &str) -> std::io::Result<Option<String>> {
@@ -4412,6 +5043,8 @@ pub fn xattr(path: &Path, name: &str) -> std::io::Result<Option<String>> {
         let missing = libc::ENODATA;
         return if e.raw_os_error() == Some(missing) {
             Ok(None)
+        } else if e.raw_os_error() == Some(libc::ENOTSUP) {
+            Err(std::io::Error::new(std::io::ErrorKind::Unsupported, e))
         } else {
             Err(e)
         };
@@ -4436,6 +5069,35 @@ fn ns_app() -> Option<*mut objc2::runtime::AnyObject> {
     // SAFETY: on the main thread (just checked); the class method that gives the application.
     let app: *mut AnyObject = unsafe { msg_send![cls, sharedApplication] };
     (!app.is_null()).then_some(app)
+}
+
+/// macOS: whether the system's appearance is dark now (System Settings → Appearance, Auto
+/// included), from `NSApplication.effectiveAppearance`, which follows it live; `None` off the
+/// main thread or before macOS 10.14. Not the window's: MDM sets the window's own appearance to
+/// its light or dark mode (`theme::apply_mode`), and from then on winit reports that one and
+/// hears no change of the system's, so a switch to Dark Mode went unseen until a restart (#2529).
+#[cfg(target_os = "macos")]
+#[allow(unsafe_code)]
+pub fn macos_system_dark() -> Option<bool> {
+    use objc2::runtime::{AnyObject, Bool};
+    use objc2::{msg_send, sel};
+    use objc2_foundation::NSString;
+    // SAFETY: on the main thread (`ns_app`); `effectiveAppearance` is asked only where the
+    // application answers it, and gives an NSAppearance, whose `name` is an NSString.
+    unsafe {
+        let app = ns_app()?;
+        let answers: Bool = msg_send![app, respondsToSelector: sel!(effectiveAppearance)];
+        if !answers.as_bool() {
+            return None;
+        }
+        let appearance: *mut AnyObject = msg_send![app, effectiveAppearance];
+        if appearance.is_null() {
+            return None;
+        }
+        let name: *const NSString = msg_send![appearance, name];
+        // NSAppearanceNameDarkAqua, its high-contrast and vibrant variants.
+        Some(name.as_ref()?.to_string().contains("Dark"))
+    }
 }
 
 /// macOS: whether `NSApplication.sharedApplication` is currently the active foreground app with a
@@ -4480,6 +5142,38 @@ pub fn macos_is_active_and_visible() -> bool {
             }
         }
         false
+    }
+}
+
+/// A login item starts directly in the menu bar, without a Dock tile or a foreground launch.
+#[cfg(target_os = "macos")]
+pub fn login_event_loop_hook() -> eframe::EventLoopBuilderHook {
+    use egui_winit::winit::platform::macos::{ActivationPolicy, EventLoopBuilderExtMacOS};
+
+    Box::new(|builder| {
+        builder
+            .with_activation_policy(ActivationPolicy::Accessory)
+            .with_activate_ignoring_other_apps(false);
+    })
+}
+
+/// An accessory app can present windows and keep its status item while absent from the Dock.
+#[cfg(target_os = "macos")]
+pub fn macos_show_in_dock(show: bool) {
+    use objc2::MainThreadMarker;
+    use objc2_app_kit::{NSApplication, NSApplicationActivationPolicy as Policy};
+
+    let Some(mtm) = MainThreadMarker::new() else {
+        return;
+    };
+    let app = NSApplication::sharedApplication(mtm);
+    let policy = if show {
+        Policy::Regular
+    } else {
+        Policy::Accessory
+    };
+    if app.activationPolicy() != policy && !app.setActivationPolicy(policy) {
+        tracing::warn!("macOS declined the Dock visibility change (show: {show})");
     }
 }
 
@@ -4759,10 +5453,120 @@ pub fn macos_bring_window_forward(title: &str) -> Option<bool> {
         let hidden: Bool = msg_send![app, isHidden];
         let key: Bool = msg_send![target, isKeyWindow];
         let lift = macos_window_needs_lift(active.as_bool(), hidden.as_bool(), key.as_bool());
+        // Another app was in front (or MDM hidden): the window is lifted over it, and
+        // remembered, so that when it closes while still in front that app gets the keyboard
+        // back instead of MDM's main window coming up. A window MDM lifts while it is already
+        // the active app (opened from its own main window, not yet key) is not: closing it
+        // stays in MDM.
+        let over_other_app = !active.as_bool() || hidden.as_bool();
         if lift {
             activate_for_window(app, target);
+            if over_other_app {
+                // MDM's other windows open now: one opened after this (the progress window
+                // Start opens) taking the keyboard as this one closes means the user went on
+                // in MDM.
+                let windows: *mut AnyObject = msg_send![app, windows];
+                let mut before = Vec::new();
+                if !windows.is_null() {
+                    let count: usize = msg_send![windows, count];
+                    for i in 0..count {
+                        let w: *mut AnyObject = msg_send![windows, objectAtIndex: i];
+                        if !w.is_null() && w != target {
+                            before.push(w as usize);
+                        }
+                    }
+                }
+                *LIFTED_BEFORE.lock().unwrap_or_else(|e| e.into_inner()) = before;
+                LIFTED.store(target as usize, std::sync::atomic::Ordering::Relaxed);
+            }
         }
         Some(lift)
+    }
+}
+
+/// The window [`macos_bring_window_forward`] last lifted over another app's (its address, only
+/// compared, never used); 0 when there is none to watch.
+#[cfg(target_os = "macos")]
+static LIFTED: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+/// MDM's other windows (their addresses, only compared) open when [`LIFTED`] was lifted.
+#[cfg(target_os = "macos")]
+static LIFTED_BEFORE: std::sync::Mutex<Vec<usize>> = std::sync::Mutex::new(Vec::new());
+
+/// What [`macos_step_back_if_lifted`] does with a window MDM lifted over another app.
+#[cfg(any(target_os = "macos", test))]
+#[derive(Debug, PartialEq, Eq)]
+enum LiftedWatch {
+    /// Still open and in front: watched on.
+    Keep,
+    /// The user went to another app or to another of MDM's windows: nothing to hand back.
+    Forget,
+    /// Closed while MDM was still active: MDM steps back, and the other app gets the keyboard.
+    StepBack,
+}
+
+/// `app_active`: MDM is the active app; `open`: the lifted window is still one of MDM's;
+/// `other_key`: another of MDM's windows is the key window; `new_key`: that window was opened
+/// after the lift (the progress window Start Download opens).
+#[cfg(any(target_os = "macos", test))]
+fn lifted_watch(app_active: bool, open: bool, other_key: bool, new_key: bool) -> LiftedWatch {
+    if !app_active || (open && other_key) {
+        LiftedWatch::Forget
+    } else if open {
+        LiftedWatch::Keep
+    } else if other_key && new_key {
+        // The window closed into one it opened: the user goes on in MDM.
+        LiftedWatch::Forget
+    } else {
+        LiftedWatch::StepBack
+    }
+}
+
+/// macOS, each frame: a window MDM lifted over another app (Download File Info, the video
+/// button's window, a progress window) that closes while MDM is still active, without the user
+/// having turned to another of MDM's windows meanwhile: MDM steps back (`deactivate`), so the app
+/// the user was in gets the keyboard again. Before, AppKit made the active app's next window key
+/// and brought MDM's main window up over that app.
+#[cfg(target_os = "macos")]
+#[allow(unsafe_code)]
+pub fn macos_step_back_if_lifted() {
+    use objc2::msg_send;
+    use objc2::runtime::{AnyObject, Bool};
+    use std::sync::atomic::Ordering;
+    let lifted = LIFTED.load(Ordering::Relaxed);
+    if lifted == 0 {
+        return;
+    }
+    // SAFETY: on the main thread (`ns_app`); reads NSApp's windows, key window and state.
+    unsafe {
+        let Some(app) = ns_app() else {
+            return;
+        };
+        let active: Bool = msg_send![app, isActive];
+        let windows: *mut AnyObject = msg_send![app, windows];
+        let open = !windows.is_null() && {
+            let count: usize = msg_send![windows, count];
+            (0..count).any(|i| {
+                let w: *mut AnyObject = msg_send![windows, objectAtIndex: i];
+                w as usize == lifted
+            })
+        };
+        let key: *mut AnyObject = msg_send![app, keyWindow];
+        let other_key = !key.is_null() && key as usize != lifted;
+        let new_key = other_key
+            && !LIFTED_BEFORE
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .contains(&(key as usize));
+        match lifted_watch(active.as_bool(), open, other_key, new_key) {
+            LiftedWatch::Keep => {}
+            LiftedWatch::Forget => LIFTED.store(0, Ordering::Relaxed),
+            LiftedWatch::StepBack => {
+                LIFTED.store(0, Ordering::Relaxed);
+                let _: () = msg_send![app, deactivate];
+                tracing::info!("a window lifted over another app closed: MDM steps back");
+            }
+        }
     }
 }
 
@@ -5116,6 +5920,37 @@ mod macos_focus_tests {
         assert!(super::macos_window_needs_lift(true, true, true));
         assert!(super::macos_window_needs_lift(true, false, false));
         assert!(super::macos_window_needs_lift(false, true, false));
+    }
+
+    /// A dialog lifted over the browser that closes while MDM is still active hands the
+    /// keyboard back; the user going to another app or another of MDM's windows ends the watch.
+    #[test]
+    fn a_lifted_window_closing_in_front_steps_back() {
+        use super::{LiftedWatch, lifted_watch};
+        // Open and in front (key, or no key window at all): watched on.
+        assert_eq!(lifted_watch(true, true, false, false), LiftedWatch::Keep);
+        // Closed while MDM is active, into no key window or one open before it was lifted
+        // (the main window AppKit makes key in its place).
+        assert_eq!(
+            lifted_watch(true, false, false, false),
+            LiftedWatch::StepBack
+        );
+        assert_eq!(
+            lifted_watch(true, false, true, false),
+            LiftedWatch::StepBack
+        );
+        // Closed into a window it opened (Start Download's progress window): stays in MDM.
+        assert_eq!(lifted_watch(true, false, true, true), LiftedWatch::Forget);
+        // The user picked another of MDM's windows while it was open.
+        assert_eq!(lifted_watch(true, true, true, false), LiftedWatch::Forget);
+        assert_eq!(lifted_watch(true, true, true, true), LiftedWatch::Forget);
+        // The user went to another app: nothing to hand back, open or closed.
+        assert_eq!(lifted_watch(false, true, false, false), LiftedWatch::Forget);
+        assert_eq!(
+            lifted_watch(false, false, false, false),
+            LiftedWatch::Forget
+        );
+        assert_eq!(lifted_watch(false, true, true, false), LiftedWatch::Forget);
     }
 
     /// AppKit off the main thread does nothing (`ns_app`): Download File Info's same address
@@ -5991,6 +6826,94 @@ fn watch_session_lock() {
     });
 }
 
+/// Whether the X server's active window (EWMH `_NET_ACTIVE_WINDOW`) belongs to another program:
+/// the window in front, as the window manager says, whoever it gave the keyboard to. An open menu
+/// asks while it is open (chrome.rs): XWayland can leave the X input focus with MDM's window
+/// while the user is in another program, so the focus alone can't tell (#859's counterpart for
+/// X11). Every window of MDM's counts as ours by its `_NET_WM_PID`: the main window, a dialog, a
+/// progress window. A window of no known program (a Wayland window has no X window: GNOME's
+/// Mutter leaves a bare placeholder there) is another program's. Unknown, and so left to the
+/// focus and FOCUS_GRACE (#250): no window at all (the desktop, and what Mutter reports in
+/// between), a window manager that says nothing (no EWMH), and no X server.
+#[cfg(target_os = "linux")]
+pub fn active_window_is_another_program() -> bool {
+    use x11rb::connection::Connection;
+    use x11rb::protocol::xproto::{AtomEnum, ConnectionExt};
+    /// The X server's connection for this question, and the atoms it asks with.
+    struct ActiveLook {
+        conn: x11rb::rust_connection::RustConnection,
+        root: u32,
+        active: u32,
+        pid: u32,
+    }
+    // Not tried yet: None; no X server: Some(None).
+    static X11: std::sync::Mutex<Option<Option<ActiveLook>>> = std::sync::Mutex::new(None);
+    if std::env::var_os("DISPLAY").is_none_or(|d| d.is_empty()) {
+        return false;
+    }
+    let Ok(mut x11) = X11.lock() else {
+        return false;
+    };
+    let connect = || -> Result<ActiveLook, Box<dyn std::error::Error>> {
+        let (conn, screen) = x11rb::rust_connection::RustConnection::connect(None)?;
+        let atom = |name: &[u8]| -> Result<u32, Box<dyn std::error::Error>> {
+            Ok(conn.intern_atom(false, name)?.reply()?.atom)
+        };
+        let (active, pid) = (atom(b"_NET_ACTIVE_WINDOW")?, atom(b"_NET_WM_PID")?);
+        Ok(ActiveLook {
+            root: conn.setup().roots[screen].root,
+            conn,
+            active,
+            pid,
+        })
+    };
+    let look = x11.get_or_insert_with(|| connect().ok());
+    let Some(x) = look.as_ref() else {
+        return false;
+    };
+    let ask = || -> Result<bool, Box<dyn std::error::Error>> {
+        let front = x
+            .conn
+            .get_property(false, x.root, x.active, AtomEnum::WINDOW, 0, 1)?
+            .reply()?;
+        // No value: the window manager doesn't say (_NET_ACTIVE_WINDOW is missing, an X11 window
+        // manager without EWMH). Unknown, as before.
+        let Some(window) = front.value32().and_then(|mut v| v.next()) else {
+            return Ok(false);
+        };
+        // No window at all: the desktop, and what Mutter reports between two of MDM's own windows
+        // (0x0). Unknown, as #250 asks: the focus and FOCUS_GRACE decide, so a menu moving between
+        // our windows isn't shut by a gap.
+        if window == x11rb::NONE {
+            return Ok(false);
+        }
+        // A window the window manager names but that is gone before it answers: not MDM's.
+        let pid = match x
+            .conn
+            .get_property(false, window, x.pid, AtomEnum::CARDINAL, 0, 1)
+        {
+            Ok(cookie) => match cookie.reply() {
+                Ok(reply) => reply.value32().and_then(|mut v| v.next()),
+                Err(_) => return Ok(true),
+            },
+            Err(_) => return Ok(true),
+        };
+        // A window with no process id is no window of MDM's (the windows of its own are made by
+        // the window library, which sets one): Mutter's bare placeholder for a Wayland window, or
+        // another program that sets none. Ours, and only then, false.
+        Ok(pid.is_none_or(|pid| pid != std::process::id()))
+    };
+    match ask() {
+        Ok(elsewhere) => elsewhere,
+        Err(_) => {
+            // The window gone between the two questions, or the connection lost: asked again
+            // next time, over a new connection.
+            *x11 = None;
+            false
+        }
+    }
+}
+
 /// The X server's connection for [`active_window_full_screen`], and the atoms it asks with.
 #[cfg(target_os = "linux")]
 struct FullScreenLook {
@@ -6110,6 +7033,20 @@ mod startup_tests {
         assert!(plist.contains(
             "<array><string>/opt/mdm/misterdownloadmanager</string><string>/startup</string></array>"
         ));
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn switching_login_on_and_off_installs_and_removes_the_agent() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("LaunchAgents/mdm.plist");
+        let exe = "/Applications/Mister Download Manager.app/Contents/MacOS/misterdownloadmanager";
+        super::write_startup_entry(&file, Path::new(exe), true);
+        let plist = std::fs::read_to_string(&file).unwrap();
+        assert_eq!(state(&plist, exe, true), StartupState::Ours);
+        assert!(plist.contains("<key>RunAtLoad</key><true/>"));
+        super::write_startup_entry(&file, Path::new(exe), false);
+        assert!(!file.exists());
     }
 
     /// An entry of a version before 0.5.0 for this program is written again; another copy's is not.
@@ -6236,11 +7173,12 @@ mod startup_tests {
 // keyring leaves the secrets in the owner-only settings. macOS: the login keychain's generic
 // passwords (SecItemAdd / SecItemCopyMatching, through security-framework).
 
-// Android: the keystore, exact alarms and wake locks, which the Android app holds (android.rs).
+// Android: the keystore and wake locks, which the Android app holds (android.rs); its exact
+// alarm is set from wake.rs itself (it takes the queue and its start as well).
 #[cfg(target_os = "android")]
 pub use crate::android::{
     default_browser, file_icon, keep_awake, keychain_delete, keychain_list, keychain_probe,
-    keychain_read, keychain_write, thumbnail, wake_at,
+    keychain_read, keychain_write, thumbnail,
 };
 
 #[cfg(target_os = "linux")]
@@ -7006,5 +7944,302 @@ mod fileclip_tests {
         );
         assert_eq!(text, "/home/user/Downloads/a report.pdf\n/tmp/b.zip");
         assert!(super::copied_files(&[std::path::Path::new("relative.zip")]).is_none());
+    }
+}
+
+/// Why MDM can't connect (#2545, netcheck.rs): the outgoing firewalls this computer runs, each
+/// one's name and whether it is known to stop programs' outgoing connections here, read without
+/// root and without changing anything. Linux: OpenSnitch (asks about every program's outgoing
+/// connections), ufw (on, and its default for outgoing connections in /etc/default/ufw),
+/// firewalld (its zones filter incoming connections; outgoing only with rules of its own, which
+/// need root to read) and nftables (its configuration, when readable, with an output chain that
+/// drops). The ruleset in force (`nft list ruleset`, `iptables -S`) needs root: not read.
+#[cfg(target_os = "linux")]
+pub(crate) fn security_products() -> Vec<(String, bool)> {
+    let read = |p: &str| std::fs::read_to_string(p).ok();
+    let mut out = Vec::new();
+    if process_running("opensnitchd") {
+        out.push(("OpenSnitch".to_owned(), true));
+    }
+    if let (Some(conf), Some(defaults)) = (read("/etc/ufw/ufw.conf"), read("/etc/default/ufw"))
+        && let Some(blocks) = crate::netcheck::ufw_blocks_out(&conf, &defaults)
+    {
+        out.push(("ufw".to_owned(), blocks));
+    }
+    if process_running("firewalld") {
+        out.push(("firewalld".to_owned(), false));
+    }
+    if read("/etc/nftables.conf").is_some_and(|c| crate::netcheck::nft_drops_output(&c)) {
+        out.push(("nftables".to_owned(), true));
+    }
+    out
+}
+
+/// Whether a process named `name` runs (its /proc/<pid>/comm, readable by every user).
+#[cfg(target_os = "linux")]
+fn process_running(name: &str) -> bool {
+    let Ok(dir) = std::fs::read_dir("/proc") else {
+        return false;
+    };
+    dir.flatten()
+        .filter(|e| {
+            e.file_name()
+                .to_string_lossy()
+                .bytes()
+                .all(|b| b.is_ascii_digit())
+        })
+        .any(|e| std::fs::read_to_string(e.path().join("comm")).is_ok_and(|c| c.trim_end() == name))
+}
+
+/// macOS: the outgoing firewalls installed (Little Snitch, LuLu), from their apps in
+/// /Applications. macOS's own firewall (System Settings → Network → Firewall) filters incoming
+/// connections only: it never stops MDM's own.
+#[cfg(target_os = "macos")]
+pub(crate) fn security_products() -> Vec<(String, bool)> {
+    [
+        ("/Applications/Little Snitch.app", "Little Snitch"),
+        ("/Applications/LuLu.app", "LuLu"),
+    ]
+    .into_iter()
+    .filter(|(app, _)| Path::new(app).exists())
+    .map(|(_, name)| (name.to_owned(), true))
+    .collect()
+}
+
+/// The connection as NetworkManager describes it (#2577, `crate::metered`): metered when its
+/// `Metered` says yes or guesses yes (a phone's hotspot, a mobile modem, a connection marked so),
+/// and the primary connection's name. None without NetworkManager (on the system bus within 5 s):
+/// nothing counts as metered then.
+#[cfg(target_os = "linux")]
+pub fn network_state() -> Option<crate::metered::NetState> {
+    use std::sync::Mutex;
+    use zbus::blocking::{Connection, Proxy};
+    use zbus::zvariant::{OwnedObjectPath, OwnedValue};
+    const NM: &str = "org.freedesktop.NetworkManager";
+    // One connection to the system bus, made again only after it failed.
+    static CONN: Mutex<Option<Connection>> = Mutex::new(None);
+    let mut held = CONN
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let conn = match held.as_ref() {
+        Some(c) => c.clone(),
+        None => {
+            let c = zbus::blocking::connection::Builder::system()
+                .and_then(|b| b.method_timeout(std::time::Duration::from_secs(5)).build())
+                .ok()?;
+            *held = Some(c.clone());
+            c
+        }
+    };
+    drop(held);
+    let get = |path: &str, iface: &str, name: &str| -> zbus::Result<OwnedValue> {
+        let props: Proxy<'_> = zbus::blocking::proxy::Builder::new(&conn)
+            .destination(NM)?
+            .path(path)?
+            .interface("org.freedesktop.DBus.Properties")?
+            .cache_properties(zbus::proxy::CacheProperties::No)
+            .build()?;
+        props.call("Get", &(iface, name))
+    };
+    let metered = match get("/org/freedesktop/NetworkManager", NM, "Metered") {
+        Ok(v) => u32::try_from(v).unwrap_or(0),
+        Err(e) => {
+            tracing::debug!("metered: no answer from NetworkManager ({e})");
+            if !matches!(e, zbus::Error::MethodError(..)) {
+                *CONN
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
+            }
+            return None;
+        }
+    };
+    let network = get("/org/freedesktop/NetworkManager", NM, "PrimaryConnection")
+        .ok()
+        .and_then(|v| OwnedObjectPath::try_from(v).ok())
+        .filter(|p| p.as_str() != "/")
+        .and_then(|p| {
+            get(
+                p.as_str(),
+                "org.freedesktop.NetworkManager.Connection.Active",
+                "Id",
+            )
+            .ok()
+        })
+        .and_then(|v| String::try_from(v).ok())
+        .unwrap_or_default();
+    // NMMetered: 1 yes, 3 guessed yes (0 unknown, 2 no, 4 guessed no).
+    Some(crate::metered::NetState {
+        metered: matches!(metered, 1 | 3),
+        network,
+    })
+}
+
+/// Windows 7's missing `AddDllDirectory` (win32.rs): not needed here, nothing is missing.
+pub fn dll_directories_missing() -> bool {
+    false
+}
+
+/// win32.rs' `open_held`: opened to read. Nothing here keeps others from changing the file
+/// meanwhile, and nothing needs to: only Windows installs Microsoft's update from it.
+pub fn open_held(path: &std::path::Path) -> std::io::Result<std::fs::File> {
+    std::fs::File::open(path)
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod remaximize_tests {
+    use super::*;
+    use std::time::Duration;
+
+    const MS: fn(u64) -> Duration = Duration::from_millis;
+
+    fn read(wm_state: Option<u32>, viewable: bool, maximized: bool) -> WindowReading {
+        WindowReading {
+            wm_state,
+            viewable,
+            maximized,
+        }
+    }
+
+    /// #2418: nothing is asked before the window manager has the window, however long that
+    /// takes (a busy computer's start took minutes); the limit counts from its first reading.
+    #[test]
+    fn waits_for_the_window_manager_then_asks_and_checks() {
+        let unmanaged = read(None, false, false);
+        let shown = read(Some(1), true, false);
+        let maximized = read(Some(1), true, true);
+        // Two minutes without the window manager: still waiting.
+        assert_eq!(
+            remaximize_step(unmanaged, Duration::from_secs(120), None, None),
+            RemaximizeStep::Wait
+        );
+        assert_eq!(
+            remaximize_step(read(Some(0), true, false), MS(500), None, None),
+            RemaximizeStep::Wait
+        );
+        // The window manager has it, two minutes on: asked at once.
+        assert_eq!(
+            remaximize_step(shown, Duration::from_secs(120), Some(MS(0)), None),
+            RemaximizeStep::Ask
+        );
+        // Asked; it reads maximized: done.
+        assert_eq!(
+            remaximize_step(maximized, MS(300), Some(MS(200)), Some(MS(100))),
+            RemaximizeStep::Done
+        );
+        // Not yet: waits, asks again after a second, gives up five seconds after the first
+        // reading of the window manager's.
+        assert_eq!(
+            remaximize_step(shown, MS(400), Some(MS(300)), Some(MS(300))),
+            RemaximizeStep::Wait
+        );
+        assert_eq!(
+            remaximize_step(shown, MS(1200), Some(MS(1100)), Some(MS(1000))),
+            RemaximizeStep::Ask
+        );
+        assert_eq!(
+            remaximize_step(shown, MS(5200), Some(MS(5000)), Some(MS(500))),
+            RemaximizeStep::GiveUp
+        );
+        // Never the window manager's: given up after the longest wait.
+        assert_eq!(
+            remaximize_step(unmanaged, REMAXIMIZE_WAIT_AT_MOST, None, None),
+            RemaximizeStep::GiveUp
+        );
+    }
+
+    /// #2418: a start with the session and no notification area shows the window minimized:
+    /// iconic, the window manager has it (asked then, kept for when it is restored); withdrawn
+    /// or unset, it doesn't.
+    #[test]
+    fn a_minimized_window_is_the_window_managers() {
+        assert!(read(Some(3), false, false).managed());
+        assert!(read(Some(1), true, false).managed());
+        assert!(!read(Some(1), false, false).managed());
+        assert!(!read(Some(0), false, false).managed());
+        assert!(!read(None, true, false).managed());
+    }
+}
+
+/// win32.rs' `processor_times`: the processors' idle time and all their time since the system
+/// started (summed over every processor), for how busy they are: the first frame's watch
+/// (renderer.rs). Linux: `/proc/stat`, in clock ticks.
+#[cfg(target_os = "linux")]
+#[cfg_attr(not(gpu), allow(dead_code))]
+pub fn processor_times() -> Option<(u64, u64)> {
+    proc_stat_times(&std::fs::read_to_string("/proc/stat").ok()?)
+}
+
+/// `/proc/stat`'s first line, `cpu  user nice system idle iowait irq softirq steal guest
+/// guest_nice`: idle (with the time waiting for a disk, when nothing else ran either) and all
+/// (the guests' time is in the user time already).
+#[cfg(any(target_os = "linux", test))]
+fn proc_stat_times(stat: &str) -> Option<(u64, u64)> {
+    let mut fields = stat.lines().next()?.split_whitespace();
+    if fields.next()? != "cpu" {
+        return None;
+    }
+    let ticks = fields
+        .take(8)
+        .map(|f| f.parse::<u64>().ok())
+        .collect::<Option<Vec<_>>>()?;
+    let idle = ticks.get(3)? + ticks.get(4).copied().unwrap_or(0);
+    Some((idle, ticks.iter().sum()))
+}
+
+/// macOS: the host's processor load (Mach's `host_statistics`), in clock ticks.
+#[cfg(target_os = "macos")]
+// libc marks its Mach calls deprecated in favour of the mach2 crate; they are the system's own.
+#[allow(unsafe_code, deprecated)]
+#[cfg_attr(not(gpu), allow(dead_code))]
+pub fn processor_times() -> Option<(u64, u64)> {
+    use std::sync::OnceLock;
+    // The host's port, asked once: each `mach_host_self` adds a reference to it.
+    static HOST: OnceLock<libc::mach_port_t> = OnceLock::new();
+    // SAFETY: no arguments; it returns a port name (0 when it fails, which the call below
+    // refuses).
+    let host = *HOST.get_or_init(|| unsafe { libc::mach_host_self() });
+    let mut info = libc::host_cpu_load_info {
+        cpu_ticks: [0; libc::CPU_STATE_MAX as usize],
+    };
+    let mut count = libc::HOST_CPU_LOAD_INFO_COUNT;
+    // SAFETY: `info` holds HOST_CPU_LOAD_INFO_COUNT integers, as `count` tells the call.
+    let r = unsafe {
+        libc::host_statistics(
+            host,
+            libc::HOST_CPU_LOAD_INFO,
+            (&raw mut info).cast(),
+            &mut count,
+        )
+    };
+    if r != libc::KERN_SUCCESS {
+        return None;
+    }
+    let ticks = info.cpu_ticks.map(u64::from);
+    Some((ticks[libc::CPU_STATE_IDLE as usize], ticks.iter().sum()))
+}
+
+/// Elsewhere (the BSDs) nothing draws through wgpu, so no start is watched.
+#[cfg(not(any(target_os = "linux", target_os = "macos")))]
+#[allow(dead_code)]
+pub fn processor_times() -> Option<(u64, u64)> {
+    None
+}
+
+#[cfg(test)]
+mod processor_tests {
+    use super::proc_stat_times;
+
+    #[test]
+    fn proc_stat_reads_idle_and_all() {
+        // A 4.x kernel's line: user nice system idle iowait irq softirq steal guest guest_nice.
+        let stat = "cpu  100 5 50 800 20 3 2 0 40 0\ncpu0 50 2 25 400 10 1 1 0 20 0\nintr 1 2";
+        // Idle with the disk's wait; the guests' 40 aren't counted twice.
+        assert_eq!(proc_stat_times(stat), Some((820, 980)));
+        // An old kernel's four fields.
+        assert_eq!(proc_stat_times("cpu 1 2 3 4"), Some((4, 10)));
+        assert_eq!(proc_stat_times("cpu0 1 2 3 4"), None);
+        assert_eq!(proc_stat_times("cpu 1 2 x 4"), None);
+        assert_eq!(proc_stat_times("cpu 1 2"), None);
+        assert_eq!(proc_stat_times(""), None);
     }
 }

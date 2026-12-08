@@ -43,9 +43,9 @@ ctrlc = "3.5"
 name = "launcher"
 harness = false
 
-[target.'cfg(windows)'.build-dependencies]
-# Embeds the version info (build.rs).
-winresource = "0.1"
-
 [lints]
 workspace = true
+
+[target.'cfg(windows)'.build-dependencies]
+# Embeds MDM's icon and version info in the program (build.rs).
+mdm-version = { workspace = true, features = ["winres"] }

@@ -33,6 +33,8 @@ the PR. Check what the diff touches against [REVIEW.md](../../../REVIEW.md) as w
 cargo fmt --all
 cargo clippy --all-targets -- -D warnings
 cargo test -p <every crate the diff touches>
+python tools/ci/lint_rules.py --base origin/main   # review catches as rules (CI runs it too)
+typos website docs README.md CHANGELOG.md   # docs and website spelling (the Docs workflow; words in .typos.toml)
 python tools/i18n/extract.py            # after any new user-visible text; then translate
 python tools/extension/locales.py       # after any add-on text; git diff --exit-code -- extension/_locales
 node tools/extension/test.mjs           # any change under extension/
@@ -40,7 +42,9 @@ tools/dev/check-cross.ps1               # clippy for Linux and macOS from Window
 ```
 
 A test that fails now and then is a bug: never rerun it until it passes, never add a sleep or
-skip it. Find why, or delete it and say why in the PR.
+skip it. Find why, or delete it and say why in the PR. A new or changed test is run 10 times
+before the push, as CI's `flaky` job will (it runs on Linux):
+`python tools/ci/changed_tests.py --base origin/main --runs 10`.
 
 ## 2. Run it for real
 
@@ -59,6 +63,65 @@ Pick what the diff touches:
 | the website's lightbox or dialogs (`website/vitrine/`) | they are Vitrine: change them upstream ([anefzaoui/vitrine](https://github.com/anefzaoui/vitrine), [anefzaoui/vitrine-modal](https://github.com/anefzaoui/vitrine-modal)), where `node test/e2e.mjs` runs them in Chromium and Firefox; then `python tools/website/vitrine.py fetch --lightbox=<sha> --modal=<sha>` and the built site in both browsers |
 
 Write down what you ran and what you saw: commands, numbers, log lines, before and after.
+
+| The change touches | Run |
+|---|---|
+| the version, the installers, the packages (`tools/release/`, `tools/installer/`, `Cargo.toml`'s version) | the sections below: the installer, the Linux packages, the add-on, Android and the update check, each with the version it should say (`python tools/release/version.py json`) |
+| the update check, Update now | a fake release feed (below) |
+| the Android app | an emulator (below) |
+| torrents: downloading, sharing, limits | a local swarm (below) |
+
+### Torrents: a local swarm
+
+Everything on `127.0.0.1`, nothing from the internet. `cargo build -p mdm-torrent --example swarm
+--example leech`; `swarm <folder> <MB> <seeders> <tracker port>` makes a torrent and seeds it (its
+first lines: the `.torrent`, the hash, `peers 127.0.0.1:…`). An off-screen copy (`MDM_OFFSCREEN=1`,
+its own `MDM_DATA_DIR`) with `MDM_LAB_PEERS=<those peers>` tries them first (DHT, local peers and
+UPnP off in its settings); off-screen it listens on loopback only. `leech <torrent> <folder>
+<seconds> 127.0.0.1:<MDM's port> [KB/s]` downloads from MDM alone (stop the swarm first) and prints
+its rate each second: the upload cap and the share-ratio stop show there. `MDM_LAB_METERED=<file>`
+(off-screen only) makes the connection metered while the file starts with `1`.
+
+### The Windows installer
+
+`tools/installer/build.ps1 -Arch x64` (Inno Setup 6) builds `target/dist/`. Check the setup's
+file version (`(Get-Item <setup>).VersionInfo`: FileVersion `version.py get win4`, ProductVersion
+the display form) and `python tools/installer/smoke.py <release folder> x64` with `MDM_DATA_DIR`
+set. Installing it changes the computer's MDM (its AppId is the real one): only where that copy
+may be replaced (a test machine, a GitHub Windows runner, or a maintainer who said so). There, the
+upgrade path: the last release's setup, then this build's, then a later version's (made in a
+throwaway worktree with `python tools/release/version.py set <next>`), each run with
+`/VERYSILENT /SUPPRESSMSGBOXES /NORESTART` (the copy's own privileges: an all-users copy asks for
+elevation; if a prompt blocks, stop and say so). After each: the programs' version
+(`--version` with `MDM_DATA_DIR`, and About), Apps & features (`DisplayVersion` under
+`...\Uninstall\{667DB4D8-32C2-4487-A0E5-5825BF29778C}_is1`, one entry), the settings and list
+kept, nothing left of the old files. Start the installed copy only with the user's consent: it
+uses their data.
+
+### Linux packages
+
+On the Linux test machine: `tools/installer/build-linux.sh`, then `dpkg-deb -f <deb> Version`
+and `rpm -qp --qf '%{VERSION}' <rpm>` against `version.py get deb` / `rpm`, the order with
+`dpkg --compare-versions` and `rpmdev-vercmp`, and an upgrade: `apt install ./<older>.deb`, then
+this build's `.deb`, then a later version's, `dpkg -s misterdownloadmanager` after each.
+
+### Android: an emulator
+
+`node tools/android/build-android.mjs dev --edition full --abi x86_64` (no `--version-name`:
+the build says the workspace's version), then `aapt2 dump badging <apk>`: `versionName` is the
+display form, `versionCode` git's. Install and drive it with the emulator's own adb only
+(`adb -s <serial> install -r`, `shell am start`, `shell input`, `exec-out screencap -p`,
+`shell uiautomator dump`), never the computer's mouse or keyboard; Settings → About shows the
+version. `tools/android/smoke.sh` is CI's whole smoke test (`.github/workflows/android.yml`).
+
+### The update check: a fake release feed
+
+As [tools/lab/update/README.md](../../../tools/lab/update/README.md) says: a release build with
+`--features test-update` and the lab server, a fake release per version with
+`tools/lab/update/mkrel.py --version <v>` served on `127.0.0.1` (`labserver --files`), and an
+off-screen copy started with `MDM_DATA_DIR`, `MDM_UPDATE_FEED=http://127.0.0.1:<port>/latest.json`
+and `/show updates`: an older or the same version says it is the latest, a newer one is offered.
+Update now end to end: `upd-win.ps1` (portable zip) and, on the Linux test machine, `upd-lin.sh`.
 
 ### macOS: the runner
 
@@ -115,6 +178,10 @@ The PR body ends its verification part with two lines:
 Verified: <how: real window / e2e in Chrome, Firefox / Linux test machine / labserver / tests only>
 Not verified: <what wasn't: an OS, a setup, a screen reader, a real site> (or "nothing left")
 ```
+
+An agent's PR names its issues with `Refs #N`, never `Fixes #N`, `Closes #N` or `Resolves #N`:
+those close the issue at the merge, before the fix is checked with its reporter. The maintainer
+closes it after merging, with a note. CI fails an agent's PR that uses them (`pr-refs`).
 
 ## 5. Three strikes
 

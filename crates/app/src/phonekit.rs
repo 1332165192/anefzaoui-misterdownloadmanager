@@ -142,12 +142,27 @@ pub fn reduced_motion() -> bool {
     REDUCED_MOTION.load(Ordering::Relaxed)
 }
 
+/// Android's animator duration scale (1 as made; 0.5 or 5 in the developer options): the kit's
+/// motions (pages, sheets, dialogs) take that much longer, as the system's own do.
+static MOTION_SCALE: AtomicU32 = AtomicU32::new(0x3f80_0000); // 1.0
+
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+pub fn set_motion_scale(scale: f32) {
+    MOTION_SCALE.store(scale.clamp(0.1, 10.0).to_bits(), Ordering::Relaxed);
+}
+
+fn motion_scale() -> f64 {
+    f64::from(f32::from_bits(MOTION_SCALE.load(Ordering::Relaxed)))
+}
+
 /// Material 3's type roles: size and line height in sp, and whether the role is medium weight
-/// (drawn with the interface font's bold, the font MDM has).
+/// (the bold families: on Android the system's Medium, Roboto at 500, `theme::android_medium`).
 // The whole of Material's scale, though not every role is drawn yet.
 #[allow(dead_code)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Type {
+    /// The screen's one large figure: the summary card's transfer rate.
+    DisplaySmall,
     HeadlineMedium,
     HeadlineSmall,
     TitleLarge,
@@ -165,6 +180,7 @@ impl Type {
     /// (size, line height, medium weight), in sp.
     pub const fn spec(self) -> (f32, f32, bool) {
         match self {
+            Type::DisplaySmall => (36.0, 44.0, false),
             Type::HeadlineMedium => (28.0, 36.0, false),
             Type::HeadlineSmall => (24.0, 32.0, false),
             Type::TitleLarge => (22.0, 28.0, false),
@@ -205,90 +221,151 @@ impl Type {
     }
 }
 
-/// A page's tones (Material 3's roles), from the active theme's phone colours: light and dark
-/// as the theme gives them.
-#[derive(Clone, Copy)]
+/// A page's tones: Material 3's colour roles, MDM's own palette (#2466). Fixed, light and dark:
+/// MDM's board blue (the logo's and the website's, #1F63D6) as primary, neutrals tinted toward
+/// the navy in both modes, MDM's green only for what starts a download. The desktop's theme (its
+/// accent, Classic's Windows blue) no longer recolours the phone. `tools/android/phone-tokens.py`
+/// copies these into Android's own views (`mdm_tokens.xml`); the test below measures every pair.
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Tones {
-    /// The page's background, the bars'.
+    /// The page's background, the app bar's, the list's.
     pub surface: Color32,
-    /// A container on the page (a sheet, a dialog, a chip's or a field's face).
+    /// The lowest container: the navigation bar and rail.
+    pub container_low: Color32,
+    /// A container on the page: a sheet, a dialog, the summary card, a chip's or a field's face.
     pub container: Color32,
-    /// A stronger container (a switch's track while off, a skeleton's shape).
+    /// A stronger container: a file's tile, the search bar.
     pub container_high: Color32,
+    /// The strongest container: a switch's track while off, a skeleton's shape.
+    pub container_highest: Color32,
+    /// Titles and values.
     pub on_surface: Color32,
+    /// Summaries, field names, icons.
     pub on_surface_variant: Color32,
+    /// Timestamps and fine print, quieter than `on_surface_variant` (still 4.5:1).
+    // Used by the list's coming refinement (#2466).
+    #[allow(dead_code)]
+    pub text_tertiary: Color32,
+    /// Outlined buttons, chips, a text field's border (3:1 against the page).
     pub outline: Color32,
+    /// Dividers, bars' edges.
     pub outline_variant: Color32,
+    /// MDM's blue: state and navigation (switches, checks, a focused field, section headers,
+    /// text buttons, a progress bar's fill). Text in it reads at 4.5:1 on every container.
     pub primary: Color32,
     pub on_primary: Color32,
-    /// Text and icons in the accent.
-    pub primary_text: Color32,
+    /// A blue container: a floating button for what isn't a download (New queue).
+    pub primary_container: Color32,
+    pub on_primary_container: Color32,
     /// The navigation bar's indicator, a chosen chip, a tonal button.
     pub secondary_container: Color32,
-    pub error: Color32,
-    /// MDM's green go action (Add link, Start download) and its ink.
+    pub on_secondary_container: Color32,
+    /// MDM's green: only actions that start a download (Add link, Start download), and its ink.
     pub go: Color32,
     pub on_go: Color32,
-    /// The snackbar's face and text (inverse surface).
+    /// Done and good: Complete, a delivered mark, "Resume capability: Yes".
+    pub success: Color32,
+    /// Waiting: paused by a queue, low space.
+    // Used by the list's coming refinement (#2466).
+    #[allow(dead_code)]
+    pub warning: Color32,
+    /// Failure and deletion.
+    pub error: Color32,
+    pub on_error: Color32,
+    /// A failed download's badge, an error banner.
+    // Used by the list's coming refinement (#2466).
+    #[allow(dead_code)]
+    pub error_container: Color32,
+    #[allow(dead_code)]
+    pub on_error_container: Color32,
+    /// A determinate progress bar's track (the fill is `primary`).
+    pub progress_track: Color32,
+    /// The snackbar's face and text (inverse surface), and its action.
     pub inverse: Color32,
     pub on_inverse: Color32,
     pub inverse_primary: Color32,
 }
 
+const fn hex(v: u32) -> Color32 {
+    Color32::from_rgb((v >> 16) as u8, (v >> 8) as u8, v as u8)
+}
+
+/// The light palette (`values/mdm_tokens.xml`).
+pub const LIGHT: Tones = Tones {
+    surface: hex(0xFBFCFE),
+    container_low: hex(0xF4F6FA),
+    container: hex(0xEEF1F6),
+    container_high: hex(0xE6EAF1),
+    container_highest: hex(0xDEE3EB),
+    on_surface: hex(0x111318),
+    on_surface_variant: hex(0x434956),
+    text_tertiary: hex(0x5F6676),
+    outline: hex(0x737A89),
+    outline_variant: hex(0xD5DAE3),
+    primary: hex(0x1F63D6),
+    on_primary: hex(0xFFFFFF),
+    primary_container: hex(0xDAE5FB),
+    on_primary_container: hex(0x0B2C69),
+    secondary_container: hex(0xDDE5F3),
+    on_secondary_container: hex(0x14294D),
+    go: hex(0x57CC5A),
+    on_go: hex(0x08200B),
+    success: hex(0x1B7A26),
+    warning: hex(0x8A5300),
+    error: hex(0xB3261E),
+    on_error: hex(0xFFFFFF),
+    error_container: hex(0xFCDAD6),
+    on_error_container: hex(0x5C0A05),
+    progress_track: hex(0xD3DDF0),
+    inverse: hex(0x2B303B),
+    on_inverse: hex(0xEEF1F6),
+    inverse_primary: hex(0xA9C6FF),
+};
+
+/// The dark palette, on MDM's navy (`values-night/mdm_tokens.xml`).
+pub const DARK: Tones = Tones {
+    surface: hex(0x0C1A33),
+    container_low: hex(0x0F1F3C),
+    container: hex(0x142646),
+    container_high: hex(0x1A2E52),
+    container_highest: hex(0x21375E),
+    on_surface: hex(0xEEF1F6),
+    on_surface_variant: hex(0xC3CAD6),
+    text_tertiary: hex(0x98A1B1),
+    outline: hex(0x8590A4),
+    outline_variant: hex(0x2A3D63),
+    primary: hex(0x8DB5FF),
+    on_primary: hex(0x0A2A63),
+    primary_container: hex(0x1D4590),
+    on_primary_container: hex(0xDAE5FF),
+    secondary_container: hex(0x253A63),
+    on_secondary_container: hex(0xD9E3F8),
+    go: hex(0x57CC5A),
+    on_go: hex(0x08200B),
+    success: hex(0x6BDB6E),
+    warning: hex(0xF2C46B),
+    error: hex(0xFFB4AB),
+    on_error: hex(0x690005),
+    error_container: hex(0x8C1D18),
+    on_error_container: hex(0xFFDAD6),
+    progress_track: hex(0x2A4270),
+    inverse: hex(0xE3E8F1),
+    on_inverse: hex(0x1A2236),
+    inverse_primary: hex(0x1957C2),
+};
+
+/// The tones of the mode the app is in (Android's dark theme, or the desktop's when the phone's
+/// layout is looked at there).
 pub fn tones() -> Tones {
-    let c = crate::theme::colors();
-    let dark = c.dark;
-    let mix = crate::derive::mix;
-    // Material's model: the theme's own accent is the seed. Every theme (Classic, Metro,
-    // Emerald, Aero...) sets it, in light and in dark, so the phone's primary colour and its
-    // tonal containers (the navigation bar's indicator, a chosen chip, a switch) follow the
-    // theme chosen; the neutrals are the phone's own (palette.rs phone.*), light or dark as the
-    // theme is, and the page is exactly the launch screen's colour (mdm_tokens.xml).
-    let primary = c.accent;
-    let surface = c.phone_surface;
-    let on_primary = if luminance(primary) > 0.4 {
-        Color32::BLACK
+    if crate::theme::colors().dark {
+        DARK
     } else {
-        Color32::WHITE
-    };
-    // Text in the accent, dark enough on a light page (4.5:1) and light enough on a dark one.
-    let primary_text = if dark {
-        mix(primary, Color32::WHITE, 0.15)
-    } else if luminance(primary) > 0.2 {
-        mix(primary, Color32::BLACK, 0.35)
-    } else {
-        primary
-    };
-    Tones {
-        surface,
-        container: mix(surface, c.phone_text, if dark { 0.08 } else { 0.04 }),
-        container_high: mix(surface, c.phone_text, if dark { 0.16 } else { 0.10 }),
-        on_surface: c.phone_text,
-        on_surface_variant: c.phone_muted,
-        outline: c.phone_switch_off,
-        outline_variant: c.phone_line,
-        primary,
-        on_primary,
-        primary_text,
-        secondary_container: mix(surface, primary, if dark { 0.30 } else { 0.16 }),
-        error: c.error,
-        go: c.go,
-        on_go: c.go_ink,
-        inverse: if dark {
-            c.phone_text
-        } else {
-            mix(c.phone_text, surface, 0.12)
-        },
-        on_inverse: if dark { c.phone_window } else { surface },
-        inverse_primary: if dark {
-            mix(primary, Color32::BLACK, 0.35)
-        } else {
-            mix(primary, Color32::WHITE, 0.45)
-        },
+        LIGHT
     }
 }
 
 /// A colour's relative luminance (WCAG's), 0 to 1.
+#[cfg(test)]
 fn luminance(c: Color32) -> f32 {
     let lin = |v: u8| {
         let v = f32::from(v) / 255.0;
@@ -670,7 +747,7 @@ pub fn row(ui: &mut Ui, id: Id, r: &Row) -> Response {
                     mid(dp::ICON),
                     dp::ICON,
                     Ico::Check,
-                    ink(t.primary_text),
+                    ink(t.primary),
                     2.2,
                 );
             }
@@ -725,7 +802,7 @@ pub fn switch(ui: &Ui, id: Id, track: Rect, on: bool, enabled: bool, down: bool)
     let fade = |c: Color32| if enabled { c } else { disabled(c) };
     let p = ui.painter();
     let r = track.height() / 2.0;
-    let fill = crate::derive::mix(t.container_high, t.primary, k);
+    let fill = crate::derive::mix(t.container_highest, t.primary, k);
     p.rect_filled(track, r, fade(fill));
     if k < 0.999 {
         p.rect_stroke(
@@ -764,6 +841,39 @@ pub fn radio(ui: &Ui, id: Id, c: Pos2, on: bool, enabled: bool) {
     }
 }
 
+/// A check box centred on `c` (18 dp, Material's): an outline while off; MDM's blue with a tick
+/// while on; with a dash while `mixed` (some of what it stands for is chosen: a folder with
+/// some of its files). Its touch target is the caller's.
+pub fn check_box(ui: &Ui, c: Pos2, on: bool, mixed: bool, enabled: bool) {
+    let t = tones();
+    let r = Rect::from_center_size(c, vec2(18.0, 18.0));
+    let p = ui.painter();
+    let ink = |col: Color32| if enabled { col } else { disabled(col) };
+    if on || mixed {
+        p.rect_filled(r, 2.0, ink(t.primary));
+        let mark = egui::Stroke::new(2.0, t.on_primary);
+        if mixed {
+            p.line_segment([pos2(c.x - 5.0, c.y), pos2(c.x + 5.0, c.y)], mark);
+        } else {
+            p.line(
+                vec![
+                    pos2(c.x - 5.0, c.y + 0.5),
+                    pos2(c.x - 1.5, c.y + 4.0),
+                    pos2(c.x + 5.0, c.y - 3.5),
+                ],
+                mark,
+            );
+        }
+    } else {
+        p.rect_stroke(
+            r.shrink(1.0),
+            2.0,
+            egui::Stroke::new(2.0, ink(t.on_surface_variant)),
+            egui::StrokeKind::Middle,
+        );
+    }
+}
+
 /// A section's header in a list (Settings' groups): Title Small in the accent, 16 dp in.
 pub fn section_header(ui: &mut Ui, text: &str) {
     let t = tones();
@@ -772,7 +882,7 @@ pub fn section_header(ui: &mut Ui, text: &str) {
         ui,
         text,
         Type::TitleSmall.font(),
-        t.primary_text,
+        t.primary,
         w - 2.0 * dp::MARGIN,
         0,
     );
@@ -798,20 +908,23 @@ pub fn divider(ui: &mut Ui, inset: f32) {
 
 /// A button's look.
 ///
-/// One colour rule for the whole phone: a screen's main action, the one filled button, is
-/// MDM's green (Add link, Start download, Download, Get started, Open the browser, a dialog's
-/// main button alike); a deletion's is red ([`Style::Danger`]). The theme's accent (blue) marks
-/// state and links only: switches, checks and radios, a chosen chip, the navigation's
+/// The phone's colour rule (#2466, the website's "green by law"): MDM's green fills only an
+/// action that starts or restarts a download ([`Style::Go`]: Start download, Download now, a
+/// failed look-up's Try again), at most one a screen. A screen's other main action is MDM's
+/// blue ([`Style::Primary`]: Move, Save, Get started, a dialog's OK), a deletion's red
+/// ([`Style::Danger`]); what changes state back and forth (Pause and Resume all, a queue's
+/// Start and Stop) is tonal, so it doesn't change colour as it changes what it does. Blue also
+/// marks state and links: switches, checks and radios, a chosen chip, the navigation's
 /// indicator, a focused field, section headers, text buttons.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Style {
-    /// The page's main action: MDM's green, as [`Style::Go`].
-    Filled,
-    /// MDM's green go action (Start download).
+    /// The screen's one filled button when it isn't a download: MDM's blue.
+    Primary,
+    /// MDM's green: an action that starts a download.
     Go,
     /// A main action that deletes: the error colour's face.
     Danger,
-    /// A secondary action: a tonal face.
+    /// A secondary action, or one that toggles: a tonal face.
     Tonal,
     /// An outlined one.
     Outlined,
@@ -836,20 +949,12 @@ pub fn button(
     let live = enabled && !busy;
     let resp = ui.interact(hit, id, if live { Sense::click() } else { Sense::hover() });
     let (fill, ink, edge) = match style {
-        Style::Filled | Style::Go => (Some(t.go), t.on_go, None),
-        Style::Danger => (
-            Some(t.error),
-            // Ink that reads on it: a dark theme's error red is light.
-            if luminance(t.error) > 0.4 {
-                Color32::BLACK
-            } else {
-                Color32::WHITE
-            },
-            None,
-        ),
-        Style::Tonal => (Some(t.secondary_container), t.on_surface, None),
-        Style::Outlined => (None, t.primary_text, Some(t.outline)),
-        Style::Text => (None, t.primary_text, None),
+        Style::Primary => (Some(t.primary), t.on_primary, None),
+        Style::Go => (Some(t.go), t.on_go, None),
+        Style::Danger => (Some(t.error), t.on_error, None),
+        Style::Tonal => (Some(t.secondary_container), t.on_secondary_container, None),
+        Style::Outlined => (None, t.primary, Some(t.outline)),
+        Style::Text => (None, t.primary, None),
     };
     let r = rect.height() / 2.0;
     let p = ui.painter();
@@ -1065,7 +1170,7 @@ pub fn app_bar(ui: &mut Ui, rect: Rect, id: Id, bar: &Bar) -> BarOut {
     crate::winui::expose(&r, egui::Role::Label, title, true, None);
     if gate(ui.ctx(), id.with("busy"), busy) {
         let bar = Rect::from_min_max(pos2(rect.min.x, rect.max.y - 4.0), rect.max);
-        linear_busy(ui, bar, t.primary, t.secondary_container);
+        linear_busy(ui, bar, t.primary, t.progress_track);
     }
     out
 }
@@ -1081,7 +1186,7 @@ pub struct Dest<'a> {
 /// chosen) over its label (Label Medium, always shown). The destination a tap asks for.
 pub fn nav_bar(ui: &mut Ui, rect: Rect, id: Id, dests: &[Dest], chosen: usize) -> Option<usize> {
     let t = tones();
-    ui.painter().rect_filled(rect, 0.0, t.container);
+    ui.painter().rect_filled(rect, 0.0, t.container_low);
     let w = rect.width() / dests.len().max(1) as f32;
     let mut picked = None;
     for (k, d) in dests.iter().enumerate() {
@@ -1297,7 +1402,7 @@ pub fn spinner(ui: &Ui, c: Pos2, radius: f32, color: Color32) {
 pub fn skeleton(ui: &Ui, rect: Rect, corner: f32) {
     let t = tones();
     let p = ui.painter().with_clip_rect(rect.intersect(ui.clip_rect()));
-    p.rect_filled(rect, corner, t.container_high);
+    p.rect_filled(rect, corner, t.container_highest);
     if reduced_motion() {
         return;
     }
@@ -1312,7 +1417,7 @@ pub fn skeleton(ui: &Ui, rect: Rect, corner: f32) {
     } else {
         x
     };
-    let hi = crate::derive::mix(t.container_high, t.surface, 0.6);
+    let hi = crate::derive::mix(t.container_highest, t.surface, 0.6);
     let steps = 12;
     for s in 0..steps {
         let f = s as f32 / steps as f32;
@@ -1431,20 +1536,84 @@ pub fn opening(ctx: &egui::Context, id: Id, secs: f64) -> f32 {
     if reduced_motion() {
         return 1.0;
     }
-    let now = ctx.input(|i| i.time);
     let pass = ctx.cumulative_pass_nr();
     let key = id.with("kit-opening");
-    let since = match ctx.data(|d| d.get_temp::<(f64, u64)>(key)) {
-        Some((since, last)) if last + 1 >= pass => since,
-        _ => now,
-    };
-    ctx.data_mut(|d| d.insert_temp(key, (since, pass)));
-    let t = ((now - since) / secs).clamp(0.0, 1.0) as f32;
+    let secs = secs * motion_scale();
+    let t = motion_clock(ctx, key, pass).map_or(0.0, |dt| (dt / secs).clamp(0.0, 1.0) as f32);
     if t < 1.0 {
         ctx.request_repaint();
     }
     // Material's emphasized deceleration, close enough: fast, then settling.
     1.0 - (1.0 - t).powi(4)
+}
+
+/// The time a motion (kept at `key`) has run, None in its first frame. It starts counting at its
+/// second frame, not its first: the first frame of a page can take long to draw (the language
+/// page loads every script's font), and counted from before it, the motion was over before
+/// anything of it showed. A motion not drawn in the frame before starts again.
+fn motion_clock(ctx: &egui::Context, key: Id, pass: u64) -> Option<f64> {
+    let now = ctx.input(|i| i.time);
+    let since = match ctx.data(|d| d.get_temp::<(f64, u64)>(key)) {
+        // Its first frame marked it NaN: the clock starts now.
+        Some((since, last)) if last + 1 >= pass && since.is_nan() => now,
+        Some((since, last)) if last + 1 >= pass => since,
+        _ => f64::NAN,
+    };
+    ctx.data_mut(|d| d.insert_temp(key, (since, pass)));
+    (!since.is_nan()).then_some(now - since)
+}
+
+/// `id`'s opening counted as done: a page shown again under one that went back (it was there all
+/// along; only what was over it moves), never pushed in a second time.
+pub fn opened(ctx: &egui::Context, id: Id) {
+    let pass = ctx.cumulative_pass_nr();
+    ctx.data_mut(|d| d.insert_temp(id.with("kit-opening"), (f64::NEG_INFINITY, pass)));
+}
+
+/// How long a page takes to go back out (seconds): its push reversed, a little quicker, as
+/// Android's pages do.
+pub const PAGE_BACK: f64 = 0.2;
+
+/// A page going back (`id`'s): how far it has gone, 0 to 1, eased in over [`PAGE_BACK`]; None
+/// while it isn't going. `start` starts it (once; a page already going keeps its time). It goes
+/// on only while it is drawn every frame: a page no longer drawn forgets it. 1 at once with
+/// animations off.
+pub fn leaving(ctx: &egui::Context, id: Id, start: bool) -> Option<f32> {
+    let key = id.with("kit-leaving");
+    let pass = ctx.cumulative_pass_nr();
+    let going = ctx
+        .data(|d| d.get_temp::<(f64, u64)>(key))
+        .is_some_and(|(_, last)| last + 1 >= pass);
+    if !going && !start {
+        ctx.data_mut(|d| d.remove::<(f64, u64)>(key));
+        return None;
+    }
+    let dt = motion_clock(ctx, key, pass);
+    if reduced_motion() {
+        return Some(1.0);
+    }
+    let secs = PAGE_BACK * motion_scale();
+    let t = dt.map_or(0.0, |dt| (dt / secs).clamp(0.0, 1.0) as f32);
+    if t < 1.0 {
+        ctx.request_repaint();
+    }
+    // Material's emphasized acceleration, close enough: slow, then away.
+    Some(t * t * t)
+}
+
+/// `id`'s going back forgotten (it has gone).
+pub fn left(ctx: &egui::Context, id: Id) {
+    ctx.data_mut(|d| d.remove::<(f64, u64)>(id.with("kit-leaving")));
+}
+
+/// Where a pushed page is drawn and how opaque (Material's shared axis along the reading): it
+/// comes in from `share` of `width` on the trailing side (the right; the left in right to
+/// left), fading in, as `shown` goes 0 to 1; going back, as `gone` goes 0 to 1, it does the
+/// same in reverse, out to the trailing side. The x offset and the opacity.
+pub fn push_motion(width: f32, share: f32, shown: f32, gone: f32) -> (f32, f32) {
+    let away = (1.0 - shown).max(gone).clamp(0.0, 1.0);
+    let dx = width * share * away;
+    (if rtl() { -dx } else { dx }, 1.0 - away)
 }
 
 /// The screen's room for what floats over a page (sheets, dialogs, the snackbar), and the
@@ -1632,11 +1801,248 @@ pub struct FieldOut {
     pub response: Response,
 }
 
-/// A full-width outlined text field, allocated where `ui` lays out next: its label above it
-/// (Body Medium, wrapped, never cut), the box 56 dp tall with the text in Body Large, outlined
-/// in the accent (2 dp) while it has the keys and in the error colour with `error` under it.
-/// `keyboard` is the soft keyboard it asks for; `secret` hides what is typed. `hint` shows in
-/// the empty box.
+/// What an [`outlined`] field is beside its text.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct FieldLook<'a> {
+    /// The soft keyboard it asks for.
+    pub keyboard: Keyboard,
+    /// Hides what is typed.
+    pub secret: bool,
+    /// Shown in the empty box.
+    pub hint: &'a str,
+    /// The outline and the label in the error colour (the message itself is the caller's,
+    /// under the box).
+    pub error: bool,
+    /// Lines of text (1: one line; more: Enter starts a new line, the box grows with its text).
+    pub rows: usize,
+    /// A text button inside the box at its end (Add a link's Paste).
+    pub action: Option<&'a str>,
+    /// A unit after the text, inside the box (KB/s).
+    pub suffix: Option<&'a str>,
+}
+
+/// What an [`outlined`] field did this frame.
+pub struct OutlinedOut {
+    pub response: Response,
+    /// Its [`FieldLook::action`] was tapped.
+    pub action: bool,
+}
+
+/// Material 3's outlined text field at `fbox` (screen), the one text field of the phone (#2466):
+/// the outline 1 dp in the outline colour, 2 dp in the accent while it has the keys, in the
+/// error colour with an error; `label` on its top edge, the outline cut round it (no fill, so
+/// it sits on a page or a sheet alike), in the accent while focused; the text in Body Large;
+/// a unit and a text button at its end when asked. `edit_id` is egui's text box's id (focus is
+/// asked by it). The whole box gives it the keys.
+pub fn outlined(
+    ui: &mut Ui,
+    fbox: Rect,
+    id: Id,
+    edit_id: Id,
+    label: Option<&str>,
+    text: &mut String,
+    look: &FieldLook,
+) -> OutlinedOut {
+    let t = tones();
+    let focused = ui.ctx().memory(|m| m.has_focus(edit_id));
+    let accent = if look.error {
+        t.error
+    } else if focused {
+        t.primary
+    } else {
+        t.outline
+    };
+    let stroke = egui::Stroke::new(if focused || look.error { 2.0 } else { 1.0 }, accent);
+    // The label on the top edge, from the reading's start 12 dp in, with 4 dp of room each side.
+    let gap = label.map(|label| {
+        let lg = label_galley(
+            ui,
+            label,
+            Type::BodySmall.font(),
+            if look.error {
+                t.error
+            } else if focused {
+                t.primary
+            } else {
+                t.on_surface_variant
+            },
+            fbox.width() - 32.0,
+        );
+        let (lw, lh) = (lg.size().x, lg.size().y);
+        let lx = if rtl() {
+            fbox.max.x - 12.0 - 4.0 - lw
+        } else {
+            fbox.min.x + 12.0 + 4.0
+        };
+        ui.painter()
+            .galley(pos2(lx, fbox.min.y - lh / 2.0), lg, t.on_surface_variant);
+        (lx - 4.0, lx + lw + 4.0)
+    });
+    notched_outline(ui.painter(), fbox, 4.0, stroke, gap);
+    // The end's parts: the action (a text button), else a unit.
+    let action_w = look.action.map_or(0.0, |a| button_width(ui, a) - 16.0);
+    let suffix_g = look
+        .suffix
+        .map(|u| label_galley(ui, u, Type::BodyLarge.font(), t.on_surface_variant, 120.0));
+    let end_w = if look.action.is_some() {
+        4.0 + action_w + 4.0
+    } else {
+        suffix_g.as_ref().map_or(16.0, |g| 16.0 + g.size().x + 12.0)
+    };
+    let lines = if look.rows > 1 {
+        text.lines().count().max(look.rows)
+    } else {
+        1
+    };
+    let (x0, x1) = if rtl() {
+        (fbox.min.x + end_w, fbox.max.x - 16.0)
+    } else {
+        (fbox.min.x + 16.0, fbox.max.x - end_w)
+    };
+    let text_at = if look.rows > 1 {
+        Rect::from_min_max(pos2(x0, fbox.min.y + 12.0), pos2(x1, fbox.max.y - 12.0))
+    } else {
+        Rect::from_min_max(pos2(x0, fbox.min.y), pos2(x1, fbox.max.y))
+    };
+    let edit = if look.rows > 1 {
+        egui::TextEdit::multiline(text).desired_rows(lines)
+    } else {
+        egui::TextEdit::singleline(text)
+    };
+    let edit = edit
+        .font(Type::BodyLarge.font())
+        .text_color(t.on_surface)
+        .frame(egui::Frame::NONE)
+        .password(look.secret)
+        .hint_text(
+            egui::RichText::new(look.hint)
+                .font(Type::BodyLarge.font())
+                .color(t.on_surface_variant),
+        )
+        // An address, a number or a password reads left to right in every language.
+        .align(egui::Align2([
+            if rtl() && look.keyboard == Keyboard::Text && !look.secret {
+                egui::Align::RIGHT
+            } else {
+                egui::Align::LEFT
+            },
+            egui::Align::Center,
+        ]))
+        .id(edit_id);
+    let mut drawn = None;
+    let mut response = ui.put(text_at, |ui: &mut Ui| {
+        let out = edit.show(ui);
+        drawn = Some((out.galley, out.galley_pos));
+        out.response.response
+    });
+    // The whole box gives it the keys, not only its text's line. Over the text too: a tap on
+    // an egui text box ends the keyboard's composition (egui's IME interrupt), which on Android
+    // hides and shows the soft keyboard again (it jumped, and a held Delete stopped). The
+    // cursor moves with the keyboard's own gestures instead (android.rs, `typed_events`).
+    let box_r = if rtl() {
+        Rect::from_min_max(pos2(fbox.min.x + end_w, fbox.min.y), fbox.max)
+    } else {
+        Rect::from_min_max(fbox.min, pos2(fbox.max.x - end_w, fbox.max.y))
+    };
+    let box_resp = ui.interact(box_r, id.with("kit-field-box"), Sense::click());
+    if box_resp.clicked() {
+        response.request_focus();
+    }
+    // A long press or a double tap selects, as Android's fields do (#2556); not a password's.
+    if !look.secret
+        && let Some((mut galley, origin)) = drawn
+        && crate::phonesel::selectable(
+            ui,
+            crate::phonesel::Selectable {
+                id: edit_id,
+                galley: &mut galley,
+                origin,
+                touch: &box_resp,
+            },
+            crate::phonesel::Text::Field {
+                text,
+                edit: edit_id,
+                lines: look.rows > 1,
+            },
+        )
+    {
+        response.mark_changed();
+    }
+    if let Some(g) = suffix_g {
+        let gw = g.size().x;
+        let gx = if rtl() {
+            fbox.min.x + 16.0
+        } else {
+            fbox.max.x - 16.0 - gw
+        };
+        let gh = g.size().y;
+        ui.painter().galley(
+            pos2(gx, fbox.center().y - gh / 2.0),
+            g,
+            t.on_surface_variant,
+        );
+    }
+    let mut action = false;
+    if let Some(a) = look.action {
+        let h = 40.0;
+        let at = from_end(end_x(fbox, 4.0), fbox.center().y - h / 2.0, action_w, h);
+        action = button(
+            ui,
+            at,
+            id.with("kit-field-action"),
+            a,
+            Style::Text,
+            true,
+            false,
+        )
+        .clicked();
+    }
+    if response.has_focus() {
+        want_keyboard(look.keyboard);
+        if !look.secret {
+            report_text(edit_id, text);
+        }
+    }
+    if let Some(label) = label {
+        crate::winui::name(&response, label);
+    }
+    OutlinedOut { response, action }
+}
+
+/// `r`'s rounded outline with the stretch of its top edge between screen x `gap.0` and `gap.1`
+/// left open (an outlined field's label sits there): the same outline drawn three times, each
+/// clipped to the part around the gap, so whatever is under the field shows through it.
+fn notched_outline(
+    p: &egui::Painter,
+    r: Rect,
+    corner: f32,
+    stroke: egui::Stroke,
+    gap: Option<(f32, f32)>,
+) {
+    let Some((a, b)) = gap else {
+        p.rect_stroke(r, corner, stroke, egui::StrokeKind::Inside);
+        return;
+    };
+    let wide = r.expand(4.0);
+    let parts = [
+        Rect::from_min_max(wide.min, pos2(a, wide.max.y)),
+        Rect::from_min_max(pos2(b, wide.min.y), wide.max),
+        Rect::from_min_max(pos2(a, r.min.y + stroke.width + 1.0), pos2(b, wide.max.y)),
+    ];
+    for clip in parts {
+        p.with_clip_rect(clip.intersect(p.clip_rect())).rect_stroke(
+            r,
+            corner,
+            stroke,
+            egui::StrokeKind::Inside,
+        );
+    }
+}
+
+/// A full-width [`outlined`] field, allocated where `ui` lays out next, its label on its top
+/// edge, its error under it (Body Small). A label too long for the edge (a long language's
+/// question) is written above the box instead, wrapped, never cut. `keyboard` is the soft
+/// keyboard it asks for; `secret` hides what is typed. `hint` shows in the empty box.
 #[allow(clippy::too_many_arguments)]
 pub fn field(
     ui: &mut Ui,
@@ -1692,103 +2098,77 @@ fn field_rows(
     let w = ui.available_width();
     let inner = (w - 2.0 * dp::MARGIN).max(40.0);
     let edit_id = id.with("kit-field");
-    let focused = ui.ctx().memory(|m| m.has_focus(edit_id));
-    let lg = layout(
-        ui,
-        label,
-        Type::BodyMedium.font(),
-        if error.is_some() {
-            t.error
-        } else if focused {
-            t.primary_text
-        } else {
-            t.on_surface_variant
-        },
-        inner,
-        0,
-    );
-    let eg = error.map(|e| layout(ui, e, Type::BodySmall.font(), t.error, inner, 0));
+    // On the edge when it fits there whole; else above the box, wrapped.
+    let on_edge = ui
+        .painter()
+        .layout_no_wrap(label.to_owned(), Type::BodySmall.font(), t.on_surface)
+        .size()
+        .x
+        <= inner - 32.0;
+    let above = (!on_edge).then(|| {
+        let focused = ui.ctx().memory(|m| m.has_focus(edit_id));
+        layout(
+            ui,
+            label,
+            Type::BodyMedium.font(),
+            if error.is_some() {
+                t.error
+            } else if focused {
+                t.primary
+            } else {
+                t.on_surface_variant
+            },
+            inner,
+            0,
+        )
+    });
+    let eg = error.map(|e| layout(ui, e, Type::BodySmall.font(), t.error, inner - 32.0, 0));
     let lines = if rows > 1 {
         text.lines().count().max(rows)
     } else {
         1
     };
     let box_h = (Type::BodyLarge.line() * lines as f32 + 24.0).max(56.0);
-    let h = 8.0 + lg.size().y + 6.0 + box_h + eg.as_ref().map_or(0.0, |g| g.size().y + 4.0) + 8.0;
+    // Room over the box: half the edge label's height, or the label above it.
+    let head = above
+        .as_ref()
+        .map_or(Type::BodySmall.line() / 2.0, |g| g.size().y + 6.0);
+    let h = 8.0 + head + box_h + eg.as_ref().map_or(0.0, |g| g.size().y + 4.0) + 8.0;
     let (rect, _) = ui.allocate_exact_size(vec2(w, h), Sense::hover());
     let x = start_x(rect, dp::MARGIN);
-    let lh = lg.size().y;
-    draw_from_start(ui, lg, x, rect.min.y + 8.0);
+    if let Some(g) = above {
+        draw_from_start(ui, g, x, rect.min.y + 8.0);
+    }
     let fbox = Rect::from_min_size(
-        pos2(rect.min.x + dp::MARGIN, rect.min.y + 8.0 + lh + 6.0),
+        pos2(rect.min.x + dp::MARGIN, rect.min.y + 8.0 + head),
         vec2(inner, box_h),
     );
-    let outline = if error.is_some() {
-        t.error
-    } else if focused {
-        t.primary
-    } else {
-        t.outline
-    };
-    ui.painter().rect_stroke(
+    let out = outlined(
+        ui,
         fbox,
-        4.0,
-        egui::Stroke::new(if focused || error.is_some() { 2.0 } else { 1.0 }, outline),
-        egui::StrokeKind::Inside,
+        id,
+        edit_id,
+        on_edge.then_some(label),
+        text,
+        &FieldLook {
+            keyboard,
+            secret,
+            hint,
+            error: error.is_some(),
+            rows,
+            ..Default::default()
+        },
     );
-    let text_at = if rows > 1 {
-        fbox.shrink2(vec2(16.0, 12.0))
-    } else {
-        fbox.shrink2(vec2(16.0, 0.0))
-    };
-    let edit = if rows > 1 {
-        egui::TextEdit::multiline(text).desired_rows(lines)
-    } else {
-        egui::TextEdit::singleline(text)
-    };
-    let edit = edit
-        .font(Type::BodyLarge.font())
-        .text_color(t.on_surface)
-        .frame(egui::Frame::NONE)
-        .password(secret)
-        .hint_text(
-            egui::RichText::new(hint)
-                .font(Type::BodyLarge.font())
-                .color(t.on_surface_variant),
-        )
-        // An address, a number or a password reads left to right in every language.
-        .align(egui::Align2([
-            if rtl() && keyboard == Keyboard::Text && !secret {
-                egui::Align::RIGHT
-            } else {
-                egui::Align::LEFT
-            },
-            egui::Align::Center,
-        ]))
-        .id(edit_id);
-    let response = ui.put(text_at, edit);
-    // The whole box gives it the keys, not only its text's line. Over the text too: a tap on
-    // an egui text box ends the keyboard's composition (egui's IME interrupt), which on Android
-    // hides and shows the soft keyboard again (it jumped, and a held Delete stopped). The
-    // cursor moves with the keyboard's own gestures instead (android.rs, `typed_events`).
-    let box_resp = ui.interact(fbox, id.with("kit-field-box"), Sense::click());
-    if box_resp.clicked() {
-        response.request_focus();
+    let response = out.response;
+    if !on_edge {
+        crate::winui::name(&response, label);
     }
-    let mut submitted = false;
-    if response.has_focus() {
-        want_keyboard(keyboard);
-        if !secret {
-            report_text(edit_id, text);
-        }
-    }
-    if rows == 1 && response.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
-        submitted = true;
-    }
+    let submitted =
+        rows == 1 && response.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+    // Supporting text: 16 dp in, as the field's text.
     if let Some(g) = eg {
-        draw_from_start(ui, g, x, fbox.max.y + 4.0);
+        draw_from_start(ui, g, start_x(rect, dp::MARGIN + 16.0), fbox.max.y + 4.0);
     }
-    crate::winui::name(&response, label);
     FieldOut {
         changed: response.changed(),
         submitted,
@@ -1990,7 +2370,7 @@ pub fn form_sheet(ctx: &egui::Context, id: Id, f: &mut Form) -> FormOut {
                 go_r,
                 id.with("form-go"),
                 &action,
-                Style::Filled,
+                Style::Primary,
                 true,
                 false,
             )
@@ -2222,69 +2602,60 @@ pub fn dialog(ctx: &egui::Context, id: Id, d: &mut Dialog) -> DialogOut {
                     focused,
                     ..
                 } => {
-                    let lg = layout(
-                        &ui,
-                        label,
-                        Type::BodySmall.font(),
-                        if error.is_some() {
-                            t.error
-                        } else {
-                            t.primary_text
-                        },
-                        w - 48.0,
-                        0,
-                    );
-                    let lh = lg.size().y;
-                    let (lrow, _) = ui.allocate_exact_size(vec2(w, lh + 4.0), Sense::hover());
-                    draw_from_start(&ui, lg, start_x(rect, 24.0), lrow.min.y);
-                    total += lh + 4.0;
+                    // The one outlined field (#2466): its label on its top edge when it fits
+                    // there, else above it; its unit inside its end.
+                    let edit_id = id.with("field");
+                    let on_edge = ui
+                        .painter()
+                        .layout_no_wrap(label.clone(), Type::BodySmall.font(), t.on_surface)
+                        .size()
+                        .x
+                        <= w - 48.0 - 32.0;
+                    let head = if on_edge {
+                        Type::BodySmall.line() / 2.0 + 4.0
+                    } else {
+                        let lg = layout(
+                            &ui,
+                            label,
+                            Type::BodySmall.font(),
+                            if error.is_some() { t.error } else { t.primary },
+                            w - 48.0,
+                            0,
+                        );
+                        let lh = lg.size().y;
+                        let at = ui.cursor().min.y;
+                        draw_from_start(&ui, lg, start_x(rect, 24.0), at);
+                        lh + 4.0
+                    };
+                    let _ = ui.allocate_exact_size(vec2(w, head), Sense::hover());
+                    total += head;
                     let field_h = (Type::BodyLarge.line() + 32.0).max(56.0);
                     let (frow, _) = ui.allocate_exact_size(vec2(w, field_h), Sense::hover());
                     total += field_h;
-                    let unit_w = unit.as_ref().map_or(0.0, |u| {
-                        ui.painter()
-                            .layout_no_wrap(u.clone(), Type::BodyLarge.font(), t.on_surface)
-                            .size()
-                            .x
-                            + 12.0
-                    });
                     let field = Rect::from_min_size(
                         pos2(rect.min.x + 24.0, frow.min.y),
                         vec2(w - 48.0, field_h),
                     );
-                    ui.painter().rect_stroke(
+                    let edit = outlined(
+                        &mut ui,
                         field,
-                        4.0,
-                        egui::Stroke::new(2.0, if error.is_some() { t.error } else { t.primary }),
-                        egui::StrokeKind::Inside,
-                    );
-                    let text_rect = if rtl() {
-                        Rect::from_min_max(
-                            pos2(field.min.x + 16.0 + unit_w, field.min.y),
-                            pos2(field.max.x - 16.0, field.max.y),
-                        )
-                    } else {
-                        Rect::from_min_max(
-                            pos2(field.min.x + 16.0, field.min.y),
-                            pos2(field.max.x - 16.0 - unit_w, field.max.y),
-                        )
-                    };
-                    let edit = ui.put(
-                        text_rect,
-                        egui::TextEdit::singleline(text)
-                            .font(Type::BodyLarge.font())
-                            .text_color(t.on_surface)
-                            .frame(egui::Frame::NONE)
-                            .align(egui::Align2([
-                                if rtl() && !*number {
-                                    egui::Align::RIGHT
-                                } else {
-                                    egui::Align::LEFT
-                                },
-                                egui::Align::Center,
-                            ]))
-                            .id(id.with("field")),
-                    );
+                        id,
+                        edit_id,
+                        on_edge.then_some(label.as_str()),
+                        text,
+                        &FieldLook {
+                            keyboard: if *number {
+                                Keyboard::Number
+                            } else {
+                                Keyboard::Text
+                            },
+                            error: error.is_some(),
+                            rows: 1,
+                            suffix: unit.as_deref(),
+                            ..Default::default()
+                        },
+                    )
+                    .response;
                     if !*focused {
                         edit.request_focus();
                         *focused = true;
@@ -2308,23 +2679,6 @@ pub fn dialog(ctx: &egui::Context, id: Id, d: &mut Dialog) -> DialogOut {
                     }
                     if *number {
                         text.retain(|c| c.is_ascii_digit() || c == '.' || c == ',');
-                    }
-                    if let Some(u) = unit {
-                        let ux = end_x(field, 16.0);
-                        let ug = label_galley(
-                            &ui,
-                            u,
-                            Type::BodyLarge.font(),
-                            t.on_surface_variant,
-                            unit_w,
-                        );
-                        let uh = ug.size().y;
-                        let x = if rtl() { ux } else { ux - ug.size().x };
-                        ui.painter().galley(
-                            pos2(x, field.center().y - uh / 2.0),
-                            ug,
-                            t.on_surface_variant,
-                        );
                     }
                     if let Some(e) = error {
                         let eg =
@@ -2650,10 +3004,16 @@ pub fn chip_width(ui: &Ui, label: &str, on: bool) -> f32 {
 }
 
 /// An extended floating action button whose end and bottom are at `corner` (screen): 56 dp
-/// tall, 16 dp corners, MDM's green go face with its icon and label, and its shadow. Returns its
-/// response and its rect.
+/// tall, 16 dp corners, MDM's green go face with its icon and label, and its shadow: the
+/// screen's download action (Add link). Returns its response and its rect.
 pub fn fab(ui: &mut Ui, corner: Pos2, id: Id, ico: Ico, label: &str) -> (Response, Rect) {
-    fab_folding(ui, corner, id, ico, label, false)
+    fab_with(ui, corner, id, ico, label, false, true)
+}
+
+/// [`fab`] for an action that isn't a download (New queue): MDM's blue container, so green
+/// stays for what starts a download.
+pub fn fab_blue(ui: &mut Ui, corner: Pos2, id: Id, ico: Ico, label: &str) -> (Response, Rect) {
+    fab_with(ui, corner, id, ico, label, false, false)
 }
 
 /// [`fab`] that folds to its icon alone (56 × 56 dp, its label read out still) while `folded`:
@@ -2666,11 +3026,28 @@ pub fn fab_folding(
     label: &str,
     folded: bool,
 ) -> (Response, Rect) {
+    fab_with(ui, corner, id, ico, label, folded, true)
+}
+
+fn fab_with(
+    ui: &mut Ui,
+    corner: Pos2,
+    id: Id,
+    ico: Ico,
+    label: &str,
+    folded: bool,
+    go: bool,
+) -> (Response, Rect) {
     let t = tones();
+    let (face, ink) = if go {
+        (t.go, t.on_go)
+    } else {
+        (t.primary_container, t.on_primary_container)
+    };
     let font = Type::LabelLarge.font_capped(1.5);
     let full = ui
         .painter()
-        .layout_no_wrap(label.to_owned(), font.clone(), t.on_go)
+        .layout_no_wrap(label.to_owned(), font.clone(), ink)
         .size()
         .x
         + 16.0
@@ -2695,8 +3072,8 @@ pub fn fab_folding(
         color: Color32::from_black_alpha(60),
     };
     ui.painter().add(shadow.as_shape(rect, 16.0));
-    ui.painter().rect_filled(rect, 16.0, t.go);
-    pressed(ui, rect, &resp, 16.0, t.on_go);
+    ui.painter().rect_filled(rect, 16.0, face);
+    pressed(ui, rect, &resp, 16.0, ink);
     // The icon 28 dp in: before the label, or in the middle when folded.
     let ix = start_x(rect, 28.0);
     icon(
@@ -2704,11 +3081,11 @@ pub fn fab_folding(
         pos2(ix, rect.center().y),
         dp::ICON,
         ico,
-        t.on_go,
+        ink,
         2.4,
     );
     if open > 0.0 {
-        let g = label_galley(ui, label, font, t.on_go.gamma_multiply(open), full);
+        let g = label_galley(ui, label, font, ink.gamma_multiply(open), full);
         let gh = g.size().y;
         let gx = if rtl() {
             rect.max.x - 16.0 - 24.0 - 12.0 - g.size().x
@@ -2716,7 +3093,7 @@ pub fn fab_folding(
             rect.min.x + 16.0 + 24.0 + 12.0
         };
         let clip = ui.painter().with_clip_rect(rect.intersect(ui.clip_rect()));
-        clip.galley(pos2(gx, rect.center().y - gh / 2.0), g, t.on_go);
+        clip.galley(pos2(gx, rect.center().y - gh / 2.0), g, ink);
     }
     crate::winui::expose(&resp, egui::Role::Button, label, true, None);
     (resp, rect)
@@ -2745,11 +3122,7 @@ pub fn tabs(ui: &mut Ui, rect: Rect, id: Id, labels: &[&str], chosen: usize) -> 
         let resp = ui.interact(cell, id.with(k), Sense::click());
         pressed(ui, cell, &resp, 0.0, t.on_surface);
         let on = k == chosen;
-        let ink = if on {
-            t.primary_text
-        } else {
-            t.on_surface_variant
-        };
+        let ink = if on { t.primary } else { t.on_surface_variant };
         let g = label_galley(ui, label, Type::TitleSmall.font_capped(1.5), ink, w - 16.0);
         let (gw, gh) = (g.size().x, g.size().y);
         ui.painter().galley(
@@ -2944,10 +3317,9 @@ pub fn search_bar(ui: &mut Ui, rect: Rect, id: Id, query: &mut String, hint: &st
             pos2(rect.max.x - end_room, rect.max.y),
         )
     };
-    let resp = ui.put(
-        field,
-        egui::TextEdit::singleline(query)
-            .font(Type::BodyLarge.font())
+    // Selected as every field on the phone is (#2556).
+    let resp = crate::phonesel::text_edit(ui, field, query, |e| {
+        e.font(Type::BodyLarge.font())
             .text_color(t.on_surface)
             .frame(egui::Frame::NONE)
             .hint_text(hint)
@@ -2959,8 +3331,8 @@ pub fn search_bar(ui: &mut Ui, rect: Rect, id: Id, query: &mut String, hint: &st
                 },
                 egui::Align::Center,
             ]))
-            .id(id.with("field")),
-    );
+            .id(id.with("field"))
+    });
     if clear
         && icon_button(
             ui,
@@ -3024,7 +3396,7 @@ pub fn empty_state(
                 b,
                 Id::unique(("kit-empty", title)),
                 a,
-                Style::Filled,
+                Style::Primary,
                 true,
                 false,
             )
@@ -3156,9 +3528,9 @@ impl Parts {
                         vec2(w - 2.0 * dp::MARGIN, 4.0),
                     )
                 };
-                progress(ui, bar_at(r), 0.42, t.primary, t.secondary_container);
+                progress(ui, bar_at(r), 0.42, t.primary, t.progress_track);
                 let (r, _) = ui.allocate_exact_size(vec2(w, 40.0), Sense::hover());
-                linear_busy(ui, bar_at(r), t.primary, t.secondary_container);
+                linear_busy(ui, bar_at(r), t.primary, t.progress_track);
                 let (r, _) = ui.allocate_exact_size(vec2(w, 56.0), Sense::hover());
                 spinner(
                     ui,
@@ -3300,7 +3672,7 @@ impl Parts {
             b,
             id.with(2),
             tr("Connecting..."),
-            Style::Filled,
+            Style::Primary,
             true,
             busy,
         )
@@ -3435,6 +3807,32 @@ impl Parts {
             Ico::Plus,
             tr("Add link"),
         );
+        // Every icon at the size the pages draw it, each named, for the review of their shapes.
+        section_header(ui, "Icons");
+        let t = tones();
+        let cols = 4;
+        let cell = vec2((w - 2.0 * dp::MARGIN) / cols as f32, 72.0);
+        for row in Ico::ALL.chunks(cols) {
+            let (r, _) = ui.allocate_exact_size(vec2(w, cell.y), Sense::hover());
+            for (i, ico) in row.iter().enumerate() {
+                let x = start_x(r, dp::MARGIN + cell.x * (i as f32 + 0.5));
+                icon(
+                    ui.painter(),
+                    pos2(x, r.min.y + 20.0),
+                    dp::ICON,
+                    *ico,
+                    t.on_surface,
+                    2.0,
+                );
+                ui.painter().text(
+                    pos2(x, r.min.y + 48.0),
+                    egui::Align2::CENTER_CENTER,
+                    format!("{ico:?}"),
+                    Type::LabelSmall.font(),
+                    t.on_surface_variant,
+                );
+            }
+        }
         divider(ui, dp::MARGIN);
     }
 
@@ -3637,6 +4035,215 @@ mod tests {
         };
         let mut out = ctx.run_pass(input, |ctx| f(ctx));
         out.textures_delta.clear();
+    }
+
+    /// WCAG's contrast ratio of two colours.
+    fn contrast(a: Color32, b: Color32) -> f32 {
+        let (x, y) = (luminance(a), luminance(b));
+        (x.max(y) + 0.05) / (x.min(y) + 0.05)
+    }
+
+    /// MDM's palette, light and dark (#2466): every text pair reads at 4.5:1 or more, every
+    /// control's edge and a progress bar's fill at 3:1 (WCAG 1.4.3 and 1.4.11), on each surface
+    /// it is drawn on.
+    #[test]
+    fn the_palette_reads() {
+        for (mode, t) in [("light", LIGHT), ("dark", DARK)] {
+            let pages = [t.surface, t.container_low, t.container, t.container_high];
+            let text: [(&str, Color32, &[Color32]); 13] = [
+                ("on_surface", t.on_surface, &pages),
+                ("on_surface_variant", t.on_surface_variant, &pages),
+                ("text_tertiary", t.text_tertiary, &[t.surface, t.container]),
+                ("primary", t.primary, &pages),
+                ("success", t.success, &[t.surface, t.container]),
+                ("warning", t.warning, &[t.surface, t.container]),
+                ("error", t.error, &[t.surface, t.container]),
+                ("on_primary", t.on_primary, &[t.primary]),
+                (
+                    "on_primary_container",
+                    t.on_primary_container,
+                    &[t.primary_container],
+                ),
+                (
+                    "on_secondary_container",
+                    t.on_secondary_container,
+                    &[t.secondary_container],
+                ),
+                ("on_go", t.on_go, &[t.go]),
+                ("on_error", t.on_error, &[t.error]),
+                (
+                    "on_error_container",
+                    t.on_error_container,
+                    &[t.error_container],
+                ),
+            ];
+            for (name, ink, under) in text {
+                for &face in under {
+                    let r = contrast(ink, face);
+                    assert!(r >= 4.5, "{mode} {name} on {face:?}: {r:.2}");
+                }
+            }
+            for (name, ink, face, need) in [
+                ("on_inverse", t.on_inverse, t.inverse, 4.5),
+                ("inverse_primary", t.inverse_primary, t.inverse, 4.5),
+                ("outline", t.outline, t.surface, 3.0),
+                ("outline", t.outline, t.container, 3.0),
+                ("progress fill", t.primary, t.progress_track, 3.0),
+            ] {
+                let r = contrast(ink, face);
+                assert!(r >= need, "{mode} {name}: {r:.2}");
+            }
+        }
+    }
+
+    /// Green by law (#2466): MDM's green fills only what starts or restarts a download, at
+    /// most one a screen. Each `Style::Go` in the app's code is one of those (Start download,
+    /// Download now, a look-up's Try again, Redownload, a queue page's Start now, a grabber's
+    /// Start, a download's or a torrent's Resume, a batch's Add, the video sheet's Download, the
+    /// Home page's Add link);
+    /// a new one means checking the rule, then this list.
+    #[test]
+    fn green_only_starts_downloads() {
+        let allowed: &[(&str, usize)] = &[
+            ("archtest.rs", 1),
+            ("batchphone.rs", 1),
+            ("dialogs.rs", 2),
+            ("galleryphone.rs", 1),
+            ("grabberphone.rs", 1),
+            // The button's own match arm, and the parts page's Start download.
+            ("phonekit.rs", 2),
+            // The Home page's Add link, drawn once nothing is left to download.
+            ("phone.rs", 1),
+            ("phonesystem.rs", 1),
+            ("phonetorrent.rs", 1),
+            ("progress.rs", 1),
+            ("torrentphone.rs", 1),
+            ("videodlg.rs", 1),
+            ("videophone.rs", 1),
+        ];
+        // Split, so this test's own text isn't counted.
+        let go = concat!("Style::", "Go");
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+        let mut found = Vec::new();
+        for entry in std::fs::read_dir(&dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.extension().is_none_or(|e| e != "rs") {
+                continue;
+            }
+            let text = std::fs::read_to_string(&path).unwrap();
+            // Every `Style::Go` outside comments (not `Style::Golden`, were there one).
+            let n: usize = text
+                .lines()
+                .filter(|l| !l.trim_start().starts_with("//"))
+                .map(|l| {
+                    l.match_indices(go)
+                        .filter(|(at, m)| {
+                            l[at + m.len()..]
+                                .chars()
+                                .next()
+                                .is_none_or(|c| !c.is_alphanumeric() && c != '_')
+                        })
+                        .count()
+                })
+                .sum();
+            if n > 0 {
+                found.push((path.file_name().unwrap().to_string_lossy().into_owned(), n));
+            }
+        }
+        found.sort();
+        let mut want: Vec<(String, usize)> =
+            allowed.iter().map(|(f, n)| ((*f).to_owned(), *n)).collect();
+        want.sort();
+        assert_eq!(
+            found, want,
+            "a green button was added or removed: see Style"
+        );
+    }
+
+    /// One text field (#2466): the phone's screens draw text boxes only through
+    /// [`outlined`] (its one line and its several), besides the search bars (the top app bar's,
+    /// Settings', phonekit's own). A new `TextEdit` in a phone file is a second design.
+    #[test]
+    fn one_text_field() {
+        let allowed: &[(&str, usize)] = &[
+            // outlined's one line and several lines.
+            ("phonekit.rs", 2),
+            // The one-line box every search box uses (the search bar, the top app bar's,
+            // Settings'), which selects as the fields do (#2556).
+            ("phonesel.rs", 1),
+        ];
+        // Split, so this test's own text isn't counted.
+        let (one, several) = (
+            concat!("TextEdit::", "singleline("),
+            concat!("TextEdit::", "multiline("),
+        );
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+        let mut found = Vec::new();
+        for entry in std::fs::read_dir(&dir).unwrap() {
+            let path = entry.unwrap().path();
+            let name = path.file_name().unwrap().to_string_lossy().into_owned();
+            let phone = name.starts_with("phone") || name.ends_with("phone.rs");
+            if !phone || path.extension().is_none_or(|e| e != "rs") {
+                continue;
+            }
+            let text = std::fs::read_to_string(&path).unwrap();
+            let n = text
+                .lines()
+                .filter(|l| !l.trim_start().starts_with("//"))
+                .map(|l| l.matches(one).count() + l.matches(several).count())
+                .sum::<usize>();
+            if n > 0 {
+                found.push((name, n));
+            }
+        }
+        found.sort();
+        let mut want: Vec<(String, usize)> =
+            allowed.iter().map(|(f, n)| ((*f).to_owned(), *n)).collect();
+        want.sort();
+        assert_eq!(
+            found, want,
+            "a phone file draws its own text box: use outlined"
+        );
+    }
+
+    /// The phone's colours are MDM's own: the desktop's theme (Classic's Windows blue, Emerald's
+    /// green...) doesn't reach them.
+    #[test]
+    fn the_palette_is_mdms_blue() {
+        assert_eq!(LIGHT.primary, Color32::from_rgb(0x1F, 0x63, 0xD6));
+        assert_eq!(DARK.primary, Color32::from_rgb(0x8D, 0xB5, 0xFF));
+        assert_ne!(LIGHT.primary, crate::palette::CLASSIC.light.accent);
+    }
+
+    /// A sheet shut and opened again over its page comes over the page again (#2454: the page
+    /// rose above it each frame, and the sheet came back under it, unseen).
+    #[test]
+    fn a_sheet_opened_again_is_over_its_page() {
+        let ctx = egui::Context::default();
+        let page = Id::unique("test-page");
+        let sheet = Id::unique("test-sheet");
+        let mut t = 0.0;
+        let run = |with_sheet: bool, t: &mut f64| {
+            for _ in 0..4 {
+                *t += 0.1;
+                frame(&ctx, *t, |ctx| {
+                    let _ = super::page(ctx, page, "", false, with_sheet, |_| {}, 0.0, |_, _| {});
+                    if with_sheet {
+                        let _ = sheet_with_footer(ctx, sheet, None, |_| {}, 0.0, |_, _| {});
+                    }
+                });
+            }
+        };
+        run(true, &mut t);
+        run(false, &mut t);
+        run(true, &mut t);
+        // The sheet's face, at the screen's bottom.
+        let r = ctx.content_rect();
+        let bottom = pos2(r.center().x, r.max.y - 10.0);
+        assert_eq!(
+            ctx.layer_id_at(bottom),
+            Some(egui::LayerId::new(egui::Order::Foreground, sheet))
+        );
     }
 
     /// A short wait shows no loader; a longer one shows it after 300 ms and keeps it 500 ms at
@@ -3905,17 +4512,16 @@ pub fn page<R, F>(
     let room = room(ctx);
     let screen = ctx.viewport_rect();
     let shown = opening(ctx, id, 0.25);
+    let going = leaving(ctx, id, false);
     let key_back =
         !modal && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape));
-    // Opening, it comes in from the trailing side, as Android's pages do.
-    let from = room.width() * 0.15 * (1.0 - shown);
+    // Opening, it comes in from the trailing side, as Android's pages do; going back, it goes
+    // out the same way (the caller hears Back once it has gone).
+    let (dx, opacity) = push_motion(room.width(), 0.15, shown, going.unwrap_or(0.0));
     ctx.set_transform_layer(
         egui::LayerId::new(egui::Order::Foreground, id),
-        egui::emath::TSTransform::from_translation(vec2(if rtl() { -from } else { from }, 0.0)),
+        egui::emath::TSTransform::from_translation(vec2(dx, 0.0)),
     );
-    // Over what was drawn before it (a page opened from another, Helpers from Download video);
-    // the sheets and dialogs drawn after it come over it in turn.
-    ctx.move_to_top(egui::LayerId::new(egui::Order::Foreground, id));
     // Each opening starts at the page's top: a new opening (the page not drawn in the pass
     // before) scrolls a list of its own.
     let gkey = id.with("kit-page-opening");
@@ -3923,19 +4529,26 @@ pub fn page<R, F>(
     let (round, last) = ctx
         .data(|d| d.get_temp::<(u64, u64)>(gkey))
         .unwrap_or((0, 0));
-    let round = if last > 0 && last + 1 >= pass {
-        round
-    } else {
-        round + 1
-    };
+    let new = !(last > 0 && last + 1 >= pass);
+    let round = if new { round + 1 } else { round };
+    // Over what was drawn before it (a page opened from another, Helpers from Download video),
+    // as it opens only: the sheets and dialogs drawn after it come over it in turn. Raised every
+    // frame, it went over a sheet of its own that was shut for a while (Quality's, #2454): egui
+    // keeps the order of the layers that all ask for the top in one frame, so the sheet,
+    // opened again, stayed under the page, unseen, and its page looked dead to the touch.
+    if new {
+        ctx.move_to_top(egui::LayerId::new(egui::Order::Foreground, id));
+    }
     ctx.data_mut(|d| d.insert_temp(gkey, (round, pass)));
-    egui::Area::new(id)
+    let out = egui::Area::new(id)
         .order(egui::Order::Foreground)
         .fixed_pos(screen.min)
         .movable(false)
         .constrain(false)
         .fade_in(false)
+        .interactable(going.is_none())
         .show(ctx, |ui| {
+            ui.multiply_opacity(opacity);
             ui.set_min_size(screen.size());
             ui.set_max_size(screen.size());
             // The page takes the taps that miss its controls; behind the bars too.
@@ -3999,7 +4612,40 @@ pub fn page<R, F>(
                 back: tapped || key_back,
             }
         })
-        .inner
+        .inner;
+    PageOut {
+        back: went_back(ctx, id, going, out.back),
+        ..out
+    }
+}
+
+/// `id`'s page moves with the whole screen this frame (Android's own motion between the app's
+/// screen and the browser's carries it: Download video opened from the browser): it neither
+/// comes in nor goes out by itself, which would move it twice.
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+pub fn moves_with_screen(ctx: &egui::Context, id: Id) {
+    opened(ctx, id);
+    let pass = ctx.cumulative_pass_nr();
+    ctx.data_mut(|d| d.insert_temp(id.with("kit-with-screen"), pass));
+}
+
+/// Back on a page that slides in ([`page`], [`page_plain`]): asked (`asked`) it starts the page
+/// going out ([`leaving`]); true once it has gone (`going` reached 1), when its owner lets it go.
+fn went_back(ctx: &egui::Context, id: Id, going: Option<f32>, asked: bool) -> bool {
+    let pass = ctx.cumulative_pass_nr();
+    let with_screen = ctx
+        .data(|d| d.get_temp::<u64>(id.with("kit-with-screen")))
+        .is_some_and(|at| at == pass);
+    let gone = match going {
+        Some(g) => g >= 1.0,
+        None if asked && with_screen => true,
+        None if asked => leaving(ctx, id, true).is_some_and(|g| g >= 1.0),
+        None => false,
+    };
+    if gone {
+        left(ctx, id);
+    }
+    gone
 }
 
 /// The height [`footer_pair`] `id` needs (as it found when last drawn): one row of two buttons,
@@ -4217,7 +4863,7 @@ pub fn time_sheet(ctx: &egui::Context, id: Id, p: &mut TimePick) -> TimeOut {
                 id.with("set"),
                 // i18n: the phone's time picker (a part of a video): its button that sets the time picked
                 crate::i18n::t("Set"),
-                Style::Filled,
+                Style::Primary,
                 true,
                 false,
             )
@@ -4251,6 +4897,23 @@ pub fn page_plain<R>(
     modal: bool,
     body: impl FnOnce(&mut Ui) -> R,
 ) -> (R, bool) {
+    let (r, (), back) = page_plain_footer(ctx, id, title, modal, body, 0.0, |_, _| ());
+    (r, back)
+}
+
+/// A [`page_plain`] with a footer `footer_h` dp tall that stays at its bottom, above the
+/// system's bars, parted from the body by a hairline (a list's summary of what is chosen, as
+/// [`page`]'s main actions). `footer` draws in its rect (screen). Returns the body's answer, the
+/// footer's and whether it went back.
+pub fn page_plain_footer<R, F>(
+    ctx: &egui::Context,
+    id: Id,
+    title: &str,
+    modal: bool,
+    body: impl FnOnce(&mut Ui) -> R,
+    footer_h: f32,
+    footer: impl FnOnce(&mut Ui, Rect) -> F,
+) -> (R, F, bool) {
     float(ctx);
     let t = tones();
     let room = room(ctx);
@@ -4277,20 +4940,24 @@ pub fn page_plain<R>(
     if new {
         ctx.move_to_top(egui::LayerId::new(egui::Order::Foreground, id));
     }
+    let going = leaving(ctx, id, false);
     let back_key =
         top && !modal && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape));
-    let from = room.width() * 0.25 * (1.0 - shown);
+    // In from the trailing side; going back, out the same way (see `page`).
+    let (dx, opacity) = push_motion(room.width(), 0.25, shown, going.unwrap_or(0.0));
     ctx.set_transform_layer(
         egui::LayerId::new(egui::Order::Foreground, id),
-        egui::emath::TSTransform::from_translation(vec2(if rtl() { -from } else { from }, 0.0)),
+        egui::emath::TSTransform::from_translation(vec2(dx, 0.0)),
     );
-    egui::Area::new(id)
+    let (answer, foot_out, asked) = egui::Area::new(id)
         .order(egui::Order::Foreground)
         .fixed_pos(screen.min)
         .movable(false)
         .constrain(false)
         .fade_in(false)
+        .interactable(going.is_none())
         .show(ctx, |ui| {
+            ui.multiply_opacity(opacity);
             ui.set_min_size(screen.size());
             // The page takes the taps its rows don't (nothing under it gets them), and is a
             // window for a screen reader, named by its title.
@@ -4300,7 +4967,9 @@ pub fn page_plain<R>(
             ui.painter().rect_filled(screen, 0.0, t.surface);
             let _surface = crate::winui::Surface::enter(room.min.x, room.max.x);
             let bar = Rect::from_min_size(room.min, vec2(room.width(), dp::APP_BAR));
-            let below = Rect::from_min_max(pos2(room.min.x, bar.max.y), room.max);
+            let foot = Rect::from_min_max(pos2(room.min.x, room.max.y - footer_h), room.max);
+            let below =
+                Rect::from_min_max(pos2(room.min.x, bar.max.y), pos2(room.max.x, foot.min.y));
             let mut child = ui.new_child(egui::UiBuilder::new().max_rect(below));
             child.set_clip_rect(below.intersect(ui.clip_rect()));
             let scroll = crate::phonekit::scroll(
@@ -4317,6 +4986,21 @@ pub fn page_plain<R>(
                 },
             );
             let scrolled = scroll.state.clamped_offset().y > 1.0;
+            if footer_h > 0.0 {
+                ui.painter().rect_filled(
+                    Rect::from_min_max(foot.min, pos2(foot.max.x, screen.max.y)),
+                    0.0,
+                    t.surface,
+                );
+                ui.painter().hline(
+                    foot.x_range(),
+                    foot.min.y,
+                    egui::Stroke::new(1.0, t.outline_variant),
+                );
+            }
+            let mut foot_ui = ui.new_child(egui::UiBuilder::new().max_rect(foot));
+            foot_ui.set_clip_rect(foot.intersect(ui.clip_rect()));
+            let foot_out = footer(&mut foot_ui, foot);
             let spec = Bar {
                 title,
                 nav: Nav::Back,
@@ -4325,14 +5009,15 @@ pub fn page_plain<R>(
                 busy: false,
             };
             let nav = app_bar(ui, bar, id.with("bar"), &spec).nav;
-            (scroll.inner, nav || back_key)
+            (scroll.inner, foot_out, nav || back_key)
         })
-        .inner
+        .inner;
+    (answer, foot_out, went_back(ctx, id, going, asked))
 }
 
 /// A row that only shows a value: its label (Body Medium, the secondary colour) over the value
-/// (Body Large, or `ink`), both wrapped whole (a path, an address), 16 dp from the sides. No
-/// touch.
+/// (Body Large, or `ink`), both wrapped whole (a path, an address), 16 dp from the sides. Its
+/// value can be selected and copied ([`crate::phonesel`]).
 pub fn info_row(ui: &mut Ui, label: &str, value: &str, ink: Option<Color32>) {
     let t = tones();
     let w = ui.available_width();
@@ -4355,11 +5040,27 @@ pub fn info_row(ui: &mut Ui, label: &str, value: &str, ink: Option<Color32>) {
     );
     let (lh, vh) = (lg.size().y, vg.size().y);
     let h = (12.0 + lh + 2.0 + vh + 12.0).max(dp::ROW_TWO);
-    let (rect, resp) = ui.allocate_exact_size(vec2(w, h), Sense::hover());
+    // Its value is selected as Android's selectable text is (#2556): held, or tapped twice, the
+    // word under the finger, then its handles and Copy, Select all over it.
+    let (rect, resp) = ui.allocate_exact_size(vec2(w, h), crate::winui::pointer_only());
     let x = start_x(rect, dp::MARGIN);
     let y = rect.center().y - (lh + 2.0 + vh) / 2.0;
     draw_from_start(ui, lg, x, y);
-    draw_from_start(ui, vg, x, y + lh + 2.0);
+    let mut vg = vg;
+    let at = pos2(x, y + lh + 2.0);
+    if !value.is_empty() {
+        crate::phonesel::selectable(
+            ui,
+            crate::phonesel::Selectable {
+                id: resp.id,
+                galley: &mut vg,
+                origin: at,
+                touch: &resp,
+            },
+            crate::phonesel::Text::Value(value),
+        );
+    }
+    draw_from_start(ui, vg, at.x, at.y);
     let speech = format!("{label}: {value}");
     crate::winui::expose(&resp, egui::Role::Label, &speech, true, None);
 }
@@ -4431,7 +5132,7 @@ pub fn notice(
         ),
         dp::ICON,
         ico,
-        t.primary_text,
+        t.primary,
         1.8,
     );
     draw_from_start(ui, g, start_x(card, lead), card.min.y + 16.0);
@@ -4593,7 +5294,7 @@ pub fn rail_width(ui: &Ui, labels: &[&str]) -> f32 {
 /// its indicator over its label. The destination a tap asks for.
 pub fn nav_rail(ui: &mut Ui, rect: Rect, id: Id, dests: &[Dest], chosen: usize) -> Option<usize> {
     let t = tones();
-    ui.painter().rect_filled(rect, 0.0, t.container);
+    ui.painter().rect_filled(rect, 0.0, t.container_low);
     let mut picked = None;
     // Each label on up to two lines, centred (a large font, a long language), never cut; the
     // cells grow with them.
