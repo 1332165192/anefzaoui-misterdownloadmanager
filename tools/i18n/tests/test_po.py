@@ -78,12 +78,21 @@ def pick(code, flag):
 
 
 def missing(code):
-    """The first row without a context that the catalog hasn't translated yet."""
-    cat = po.Catalog(catalog_text(code))
+    """A row without a context or placeholders that the catalog lacks, and the catalog text: the
+    first untranslated one, or, when every row is translated, the first one taken out (with the
+    comment and flag lines above it) so the test can add it back."""
+    text = catalog_text(code)
+    cat = po.Catalog(text)
     for key, _, _ in EN:
-        if key not in cat.rows and key[0] == "":
-            return key
-    raise AssertionError(f"{code}: every row is translated")
+        if key not in cat.rows and key[0] == "" and "{" not in key[1]:
+            return key, text
+    for key, _, _ in EN:
+        row = cat.rows.get(key)
+        if row and key[0] == "" and "{" not in key[1]:
+            lines = text.split("\n")
+            assert row["flag_line"] is None or row["flag_line"] >= row["start"], key
+            return key, "\n".join(lines[:row["start"]] + lines[row["line"] + 1:])
+    raise AssertionError(f"{code}: no row to add")
 
 
 def diff(a, b):
@@ -133,16 +142,16 @@ class RoundTrip(unittest.TestCase):
 class WeblateEdits(unittest.TestCase):
     """What a person does on Weblate, written as Weblate writes it, then imported."""
 
-    def apply(self, code, po_text):
-        text = catalog_text(code)
+    def apply(self, code, po_text, text=None):
+        text = catalog_text(code) if text is None else text
         new, report = po.import_one(EN, po_text, po.Catalog(text))
         self.assertIsNotNone(new)
         # Loop-free: the catalog it gives makes the same PO file again.
         self.assertEqual(render(code, new, po.parse_po(po_text)[0]), po_text)
         return text, new, report
 
-    def base(self, code):
-        return render(code, catalog_text(code), header_of(code))
+    def base(self, code, text=None):
+        return render(code, catalog_text(code) if text is None else text, header_of(code))
 
     def test_approving_a_machine_row_removes_exactly_its_machine_line(self):
         for code in ("fr", "ar", "ja"):
@@ -183,9 +192,9 @@ class WeblateEdits(unittest.TestCase):
 
     def test_a_new_translation_is_added_with_its_notes_where_translate_py_puts_it(self):
         code = "ja"
-        key = missing(code)
+        key, start = missing(code)
         text, new, report = self.apply(
-            code, edit(self.base(code), key[1], lambda b: set_msgstr(b, "新しい")))
+            code, edit(self.base(code, start), key[1], lambda b: set_msgstr(b, "新しい")), start)
         removed, added = diff(text, new)
         self.assertEqual(removed, [])
         notes = next(n for k, _, n in EN if k == key)

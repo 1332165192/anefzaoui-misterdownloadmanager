@@ -280,10 +280,11 @@ msgstr[0] "{n}개 다운로드"
 #. count in android.rs
 #. a notification's title over several downloads that completed at once; {n} = how many
 #. {n} = a number (keep the braces as they are)
+#, fuzzy
 msgctxt "@plural"
 msgid "{n} download complete"
 msgid_plural "{n} downloads complete"
-msgstr[0] ""
+msgstr[0] "{n}개 다운로드 완료"
 
 #. count in a dialog box
 #. the summary of downloads added together (the Downloads complete window; the tip of the tray icon): {n} of them finished
@@ -561,10 +562,11 @@ msgstr[0] "{n}개 대기 중"
 #. count in phone.rs
 #. the phone's Home page: downloads that wait in a queue for their turn
 #. {n} = a number (keep the braces as they are)
+#, fuzzy
 msgctxt "@plural"
 msgid "{n} waiting in a queue"
 msgid_plural "{n} waiting in a queue"
-msgstr[0] ""
+msgstr[0] "대기열에서 {n}개 대기 중"
 
 #. count in the main window
 #. the tip of MDM's notification area (tray) icon: {n} windows of MDM (Download complete...) wait while a full-screen game, app or presentation is on, and show when the user is back
@@ -650,8 +652,9 @@ msgstr "적&용"
 #. text in the Link grabber window
 #. Link grabber, right-click menu of the highlighted rows: tick them (their links will be downloaded)
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+#, fuzzy
 msgid "&Check"
-msgstr ""
+msgstr "선택(&C)"
 
 #. text in the Scheduler window; button in standard windows
 #. verb: close the window
@@ -701,8 +704,9 @@ msgstr "튜토리얼(&T)"
 #. text in the Link grabber window
 #. Link grabber, right-click menu of the highlighted rows: untick them (their links will be left out)
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+#, fuzzy
 msgid "&Uncheck"
-msgstr ""
+msgstr "선택 해제(&U)"
 
 #. text in phonesystem.rs
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
@@ -867,8 +871,9 @@ msgstr "이 이름의 파일이 이미 있습니다:"
 
 #. text in netcheck.rs
 #. added to a download's error (#2545): the system itself refused MDM's connection
+#, fuzzy
 msgid "a firewall or security program blocks MDM"
-msgstr ""
+msgstr "방화벽 또는 보안 프로그램이 MDM을 차단함"
 
 #. message or event log entry in the main window
 #. Link grabber added a magnet link whose torrent could not be found; {error} says why
@@ -903,8 +908,9 @@ msgstr "재생 목록의 동영상은 전체가 다운로드됩니다."
 
 #. text in crashui.rs
 #. crash report window: this copy is a test build made between releases, whose symbols (names for the report's lines) are not published
+#, fuzzy
 msgid "A pre-release build: its symbols aren't published, so some lines of the report show addresses instead of names (the developers can still read them)."
-msgstr ""
+msgstr "시험판 빌드: 기호가 게시되지 않아 보고서의 일부 줄에 이름 대신 주소가 표시됩니다(개발자는 여전히 확인할 수 있습니다)."
 
 #. message or event log entry in the main window
 #, fuzzy
@@ -930,8 +936,9 @@ msgstr "프록시가 이 다운로드를 전달합니다. 위치와 시간은 �
 
 #. text in netcheck.rs
 #. added to a download's error (#2545): a proxy that reads secure (HTTPS) connections
+#, fuzzy
 msgid "a proxy may be reading HTTPS"
-msgstr ""
+msgstr "프록시가 HTTPS 연결을 검사하고 있을 수 있음"
 
 #. text in phonesystem.rs
 #. the phone's Queues tab, under the queues: what a queue is and how a download gets into one
@@ -967,7 +974,7 @@ msgstr "규칙은 제목과 일치하는 새 항목이 들어올 때 추가합�
 #. Site rules window: in the empty list of rules, under its title
 #, fuzzy
 msgid "A rule sets the connections, User-Agent, headers or proxy for one site."
-msgstr "규칙은 특정 사이트에 대한 연결, 사용자 에이전트, 헤더 또는 프록시를 설정합니다."
+msgstr "규칙은 사이트별 연결 수, User-Agent, 헤더 또는 프록시를 설정합니다."
 
 #. text in the Options window
 #. Options → Remote → aria2 RPC: the secret typed is too short or has spaces; {n} = the least number of characters
@@ -1050,13 +1057,15 @@ msgstr "WebM 파일은 표지를 포함할 수 없습니다. M4A, MP3, Opus 또�
 
 #. text in netcheck.rs
 #. added to a download's error (#2545): a Windows Firewall rule stops MDM's connections
+#, fuzzy
 msgid "a Windows Firewall rule blocks MDM"
-msgstr ""
+msgstr "Windows 방화벽 규칙이 MDM을 차단함"
 
 #. text in netcheck.rs
 #. the network notice's headline (#2545): Windows Firewall rules ({rules}: their names) block MDM's outgoing connections
+#, fuzzy
 msgid "A Windows Firewall rule blocks MDM's connections ({rules})."
-msgstr ""
+msgstr "Windows 방화벽 규칙이 MDM의 연결을 차단합니다({rules})."
 
 #. text in phonesettings.rs
 #. the phone's Settings: the page of the app's version, its policy and its links
@@ -1164,8 +1173,9 @@ msgstr "링크 추가"
 
 #. text in phone.rs
 #. the phone's Home page, under "Everything is downloaded"
+#, fuzzy
 msgid "Add a link to start another download."
-msgstr ""
+msgstr "링크를 추가하여 다른 다운로드를 시작하세요."
 
 #. text in phoneoptions.rs
 #, fuzzy
@@ -1379,8 +1389,9 @@ msgstr "트래커 추가"
 
 #. text in the Add torrent window
 #. Add torrent: under "Already in the download list"; "Add trackers" is the button: use its translation
+#, fuzzy
 msgid "Add trackers gives the torrent in the list the new trackers."
-msgstr ""
+msgstr "트래커 추가를 누르면 목록의 토렌트에 새 트래커를 추가합니다."
 
 #. text in the Add torrent window
 #. the trailing ... means it is still going on: keep it
@@ -1636,18 +1647,21 @@ msgstr "허용"
 
 #. text in phonesystem.rs
 #. the phone's queue page: a row under the start time when Android's "Alarms & reminders" doesn't allow MDM's alarms; a tap opens that setting
+#, fuzzy
 msgid "Allow alarms to start while closed"
-msgstr ""
+msgstr "앱이 닫혀 있을 때 알람 시작 허용"
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) when no security program is known: {windows} = the steps for Windows' own firewall; {program} = MDM's program file
+#, fuzzy
 msgid "Allow MDM ({program}) in your security program's firewall (its application rules or exceptions). {windows}"
-msgstr ""
+msgstr "보안 프로그램의 방화벽(응용 프로그램 규칙 또는 예외)에서 MDM({program})을 허용하세요. {windows}"
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) on Linux and macOS when the firewall isn't known; {program} = MDM's program file
+#, fuzzy
 msgid "Allow MDM's outgoing connections ({program}) in this computer's firewall, or ask whoever set it up."
-msgstr ""
+msgstr "이 컴퓨터의 방화벽에서 MDM의 아웃바운드 연결({program})을 허용하거나 관리자에게 문의하세요."
 
 #. text in settingsnames.rs
 #. Import settings: Options → Connection: the number of connections may go above 32
@@ -1687,8 +1701,9 @@ msgstr "이미 다운로드 중: {path}"
 
 #. text in the Add torrent window
 #. Add torrent: the title in the empty list of files when the torrent is already in the download list
+#, fuzzy
 msgid "Already in the download list"
-msgstr ""
+msgstr "이미 다운로드 목록에 있음"
 
 #. text in the Link grabber window
 #. Link grabber: the package of links the download list has already
@@ -1727,8 +1742,9 @@ msgstr "로컬 네트워크에서도 허용(원격의 수신 대기)"
 
 #. checkbox in helpers.rs
 #. Helpers: checkbox under "Keep MDM's helpers up to date automatically": also check and update on a connection the system marks as metered (a phone's hotspot, a capped data plan)
+#, fuzzy
 msgid "Also on a metered connection"
-msgstr ""
+msgstr "데이터 통신 연결에서도 수행"
 
 #. checkbox in the Options window; text in settingsnames.rs
 #, fuzzy
@@ -1980,8 +1996,9 @@ msgstr "아르헨티나"
 
 #. window title in the Options window
 #. window title: Options → Remote → aria2 RPC... (aria2 is a program's name: keep it)
+#, fuzzy
 msgid "aria2 RPC"
-msgstr ""
+msgstr "aria2 RPC"
 
 #. text in settingsnames.rs
 #. Import settings: Options → Remote → aria2 RPC: its port
@@ -1998,8 +2015,9 @@ msgstr "aria2 RPC 암호"
 #. button in the Options window
 #. Options → Remote button: opens the settings of the aria2-compatible RPC server (AriaNg, browser add-ons made for aria2)
 #. the trailing ... means it opens a window: keep it
+#, fuzzy
 msgid "aria2 RPC..."
-msgstr ""
+msgstr "aria2 RPC..."
 
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -2032,8 +2050,9 @@ msgstr "시스템 지역 설정에 따름"
 #. text in phonebrowser.rs
 #. the phone's browser, the certificate chain's page: its first line; {host} the site's name
 #. {host} = a server name such as "example.com" (keep the braces as they are)
+#, fuzzy
 msgid "As {host} sent it just now, the site's own certificate first."
-msgstr ""
+msgstr "{host}에서 방금 보낸 순서대로, 사이트 자체 인증서가 맨 위에 표시됩니다."
 
 #. text in phonesettings.rs
 #. the phone's Settings → General: a switch; on, each new download (shared, caught in the browser, from a link) opens a sheet with its name, size and folder before it starts
@@ -2583,8 +2602,9 @@ msgstr "중앙아프리카 공화국"
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: the heading over the site's certificate's details
+#, fuzzy
 msgid "Certificate"
-msgstr ""
+msgstr "인증서"
 
 #. text in the Options window
 #. column title: SHA-256 certificate fingerprint
@@ -2601,8 +2621,9 @@ msgstr "인증서(SHA-256): {fingerprint}"
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: a row (and the page it opens) with every certificate from the site's to its authority's
+#, fuzzy
 msgid "Certificate chain"
-msgstr ""
+msgstr "인증서 체인"
 
 #. text in the Options window
 #. Options → DNS over TLS: label before the name the server's certificate shows
@@ -2620,8 +2641,9 @@ msgstr "인증서..."
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: how many certificates the chain has; {n} a number
 #. {n} = a number (keep the braces as they are)
+#, fuzzy
 msgid "Certificates: {n}"
-msgstr ""
+msgstr "인증서: {n}개"
 
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -2703,8 +2725,9 @@ msgstr "업데이트 확인..."
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) when no server's name is found
+#, fuzzy
 msgid "Check the internet connection. A VPN, a proxy or a security program's web filter can also stop names from being found: turn it off once and try again."
-msgstr ""
+msgstr "인터넷 연결을 확인하세요. VPN, 프록시 또는 보안 프로그램의 웹 필터로 인해 이름을 찾지 못할 수도 있으니 잠시 끄고 다시 시도해 보세요."
 
 #. text in errors.rs
 #. what to do when the proxy set in Options didn't let a helper's download connect; {proxy} = the Options tab Proxy / Socks; {name} = yt-dlp, ffmpeg or gallery-dl; {helpers} and {other} = the buttons Helpers and Use another program
@@ -2792,8 +2815,9 @@ msgstr "파일 확인 중..."
 #. status in the Refresh download address window while checking a caught link; {host} = the server name
 #. {host} = a server name such as "example.com" (keep the braces as they are)
 #. the trailing ... means it is still going on: keep it
+#, fuzzy
 msgid "Checking the new address ({host})..."
-msgstr ""
+msgstr "새 주소 확인 중({host})..."
 
 #. text in helpers.rs
 #. Video helpers: a program just chosen is being checked
@@ -2818,8 +2842,9 @@ msgstr "확인 중..."
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: a value still being asked from the site
+#, fuzzy
 msgid "Checking…"
-msgstr ""
+msgstr "확인 중…"
 
 #. text in the download list (sizes, speeds, status)
 #. a download's status: it finished, but the checksum its server announced didn't match its file (the file is kept). Short: the list's Status column is narrow
@@ -2894,8 +2919,9 @@ msgstr "프로필 폴더 선택"
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for the DNS chosen in MDM's Options that doesn't answer; Connection and DNS are names in MDM's Options
+#, fuzzy
 msgid "Choose the system's DNS, or another one, in Options → Connection → DNS."
-msgstr ""
+msgstr "옵션 → 연결 → DNS에서 시스템 DNS 또는 다른 DNS를 선택하세요."
 
 #. text in helpers.rs; text in the Options window
 #. file picker title; {name} = yt-dlp or ffmpeg
@@ -2949,15 +2975,16 @@ msgstr "삭제됨"
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for LuLu (macOS); Rules, Show..., Edit Rule, Allow are LuLu's own names
+#, fuzzy
 msgid "Click LuLu's icon in the menu bar → Rules → Show..., find Mister Download Manager, and edit its rule (Edit Rule) to Allow."
-msgstr ""
+msgstr "메뉴 막대에서 LuLu 아이콘 → Rules → Show...를 클릭하고 Mister Download Manager을(를) 찾은 다음 규칙을 편집(Edit Rule)하여 Allow로 설정하세요."
 
 #. message or event log entry in the main window; window title in cnl.rs
 #. title of the notice when Click'n'Load couldn't start
 #. window title: a web page used Click'n'Load (a link site's button that sends its links to this program)
 #, fuzzy
 msgid "Click'n'Load"
-msgstr "클릭앤로드"
+msgstr "Click'n'Load"
 
 #. text in cnl.rs
 #. notice: Click'n'Load couldn't start; {port} is 9666; JDownloader is another download manager that uses the same port
@@ -3163,8 +3190,9 @@ msgstr "연결됨: 이제 브라우저에서 다운로드한 파일이 여기로
 #. a connection's state: connecting to one of the download's mirrors (another server with the same file); {host} is its name
 #. {host} = a server name such as "example.com" (keep the braces as they are)
 #. the trailing ... means it is still going on: keep it
+#, fuzzy
 msgid "Connecting to mirror {host}..."
-msgstr ""
+msgstr "미러 {host}에 연결 중..."
 
 #. text in phonekit.rs; text in a download's progress window
 #. the trailing ... means it is still going on: keep it
@@ -3374,8 +3402,9 @@ msgstr "읽을 수 없음: {error}"
 #. text in the Refresh download address window
 #. error in the Refresh download address window when checking a candidate link failed; {error} = the reason
 #. {error} = an error message (keep the braces as they are)
+#, fuzzy
 msgid "Could not check that address: {error}"
-msgstr ""
+msgstr "해당 주소를 확인할 수 없음: {error}"
 
 #. text in errors.rs
 #. a helper (yt-dlp, ffmpeg) couldn't be downloaded: the proxy set in Options ({proxy}, its address) didn't let MDM connect
@@ -3748,8 +3777,9 @@ msgstr "DHT 끔"
 
 #. text in the Refresh download address window
 #. error in the Refresh download address window when the new link's file size differs; {got} = the new link's size, {expected} = this download's size
+#, fuzzy
 msgid "Different file: size is {got}, expected {expected}."
-msgstr ""
+msgstr "다른 파일: 크기는 {got}이며, 예상 크기는 {expected}입니다."
 
 #. text in batchphone.rs
 #. the phone's Batch download: how many digits each number has, zeros in front (001 has 3)
@@ -3759,8 +3789,9 @@ msgstr "자릿수(001은 3자리)"
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) when a VPN may be in the way; split tunneling = a VPN's setting for which programs go through it
+#, fuzzy
 msgid "Disconnect the VPN once and try again. If MDM connects then, let MDM through in the VPN's settings (its split tunneling or allowed apps)."
-msgstr ""
+msgstr "VPN 연결을 잠시 끊고 다시 시도해 보세요. 연결이 되면 VPN 설정(분할 터널링 또는 허용된 앱)에서 MDM을 허용하세요."
 
 #. text in errors.rs
 #. {error} = an error message (keep the braces as they are)
@@ -4532,13 +4563,15 @@ msgstr "새로운 큐의 이름을 입력하세요."
 
 #. text in sharelimits.rs
 #. Share limits: a minutes box holds no whole number above 0
+#, fuzzy
 msgid "Enter a number of minutes above 0"
-msgstr ""
+msgstr "0보다 큰 분 단위 숫자를 입력하세요."
 
 #. text in sharelimits.rs
 #. Share limits: the share ratio box holds no number above 0
+#, fuzzy
 msgid "Enter a share ratio above 0, such as 1.50"
-msgstr ""
+msgstr "1.50과 같이 0보다 큰 공유 비율을 입력하세요."
 
 #. text in the Add torrent window
 #. Add trackers: OK with an empty box
@@ -4649,8 +4682,9 @@ msgstr "모든 항목을 보통 크기(100%)로"
 
 #. text in phone.rs
 #. the phone's Home page, once nothing is left to download
+#, fuzzy
 msgid "Everything is downloaded"
-msgstr ""
+msgstr "모두 다운로드되었습니다"
 
 #. text in the Download video window; text in videophone.rs
 #. choice in Download video's Part: the part is encoded again so it starts and ends exactly at From and To (slower)
@@ -5121,8 +5155,9 @@ msgstr "핀란드"
 
 #. text in netcheck.rs
 #. the network notice's button (#2545): opens Windows' "Allow an app through Windows Firewall" page
+#, fuzzy
 msgid "Firewall settings"
-msgstr ""
+msgstr "방화벽 설정"
 
 #. text in the Options window; text in phoneoptions.rs; text in settingsnames.rs
 #, fuzzy
@@ -5277,8 +5312,9 @@ msgstr "무료 계정: 링크 사용에는 프리미엄 계정 필요"
 
 #. text in phone.rs
 #. the phone's Home page: the storage the downloads folder has left
+#, fuzzy
 msgid "Free space"
-msgstr ""
+msgstr "여유 공간"
 
 #. text in helpers.rs
 #. a promise in the helpers window: the helpers are free, official and checked
@@ -5295,8 +5331,9 @@ msgstr "무료 오픈 소스 및 검증 완료"
 #. text in a dialog box
 #. Download File Info, under the file's size: the free space in the folder it is saved to; {size} a size ("12.3 GB")
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
+#, fuzzy
 msgid "Free: {size}"
-msgstr ""
+msgstr "여유 공간: {size}"
 
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -5779,8 +5816,9 @@ msgstr "탭 숨기기"
 
 #. text in the Options window; text in settingsnames.rs
 #. General checkbox on macOS: closing the main window also hides its Dock icon; downloads continue in the menu bar
+#, fuzzy
 msgid "Hide the Dock icon when closing the main window"
-msgstr ""
+msgstr "기본 창을 닫을 때 Dock 아이콘 숨기기"
 
 #. text in a download's progress window; text in standard windows
 #. tooltip of a button in a download's progress window: hides the window to the notification area (system tray); the download goes on
@@ -5990,13 +6028,15 @@ msgstr "모든"
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for Little Snitch (macOS); Network Monitor and Allow are its own names
+#, fuzzy
 msgid "In Little Snitch, allow Mister Download Manager: choose Allow for its connections in Network Monitor, or add a rule (+) for it with Allow."
-msgstr ""
+msgstr "Little Snitch에서 Mister Download Manager을(를) 허용하세요. Network Monitor에서 연결에 Allow를 선택하거나 Allow로 규칙(+)을 추가하세요."
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for OpenSnitch (Linux); {program} = MDM's program file
+#, fuzzy
 msgid "In OpenSnitch, allow {program}: answer Allow when it asks, or change its rule for this program to allow."
-msgstr ""
+msgstr "OpenSnitch에서 {program}을(를) 허용하세요. 요청 메시지가 나타나면 Allow를 선택하거나 이 프로그램의 규칙을 허용으로 변경하세요."
 
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, fuzzy
@@ -6039,13 +6079,15 @@ msgstr "이 대기열에 있는 항목({n})"
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for Windows' own firewall; Windows Security, Firewall & network protection, Allow an app through firewall, Change settings, Allow another app, Browse, Add, Private, Public are Windows' own names (use Windows' own translations); {program} = MDM's program file
+#, fuzzy
 msgid "In Windows Security, open Firewall & network protection → Allow an app through firewall → Change settings → Allow another app... → Browse, choose {program}, then Add, tick Private and Public, and OK."
-msgstr ""
+msgstr "Windows 보안에서 방화벽 및 네트워크 보호 → 방화벽에서 앱 허용 → 설정 변경 → 다른 앱 허용... → 찾아보기를 열고 {program}을(를) 선택한 다음 추가를 누르고 개인 및 공용에 체크한 후 확인을 클릭합니다."
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) when an antivirus's HTTPS scanning may break MDM's secure connections; {program} = the antivirus
+#, fuzzy
 msgid "In {program}, add MDM ({program_file}) to the exceptions of its web or HTTPS scanning."
-msgstr ""
+msgstr "{program}의 웹 또는 HTTPS 검사 예외 목록에 MDM({program_file})을 추가하세요."
 
 #. text in settingsnames.rs
 #. Import settings: Torrent settings: accept connections from other peers
@@ -6236,13 +6278,15 @@ msgstr "이스라엘"
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: who issued the certificate (its authority)
+#, fuzzy
 msgid "Issued by"
-msgstr ""
+msgstr "발급자"
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: who the certificate was issued to (the site)
+#, fuzzy
 msgid "Issued to"
-msgstr ""
+msgstr "발급 대상"
 
 #. text in a dialog box
 #. Certificate warning: the certificate's issuer (CA or signer)
@@ -6462,8 +6506,9 @@ msgstr "폴더 {folder}에 연결할 수 없습니다."
 
 #. text in sharelimits.rs
 #. Share limits: a choice: this torrent's own limits, set below
+#, fuzzy
 msgid "Its own limits:"
-msgstr ""
+msgstr "개별 제한:"
 
 #. text in the download list (sizes, speeds, status)
 #. why a video download failed: ffmpeg couldn't join its picture and sound into one file; {error} = ffmpeg's reason, in English
@@ -6958,8 +7003,9 @@ msgstr "로드됨, {n}개 규칙"
 
 #. text in torrentfiles.rs
 #. the trailing ... means it is still going on: keep it
+#, fuzzy
 msgid "Loading torrent files..."
-msgstr ""
+msgstr "토렌트 파일 로드 중..."
 
 #. text in the Add torrent window
 #. where a magnet's peers came from: computers on your own network; {peers} = "3 peers"
@@ -7257,8 +7303,9 @@ msgstr "MDM에 네트워크에서 연결할 수 없습니다. 옵션 → 원격�
 
 #. text in netcheck.rs
 #. the network notice's headline (#2545): servers' names (such as github.com) can't be turned into addresses
+#, fuzzy
 msgid "MDM can't find servers' addresses."
-msgstr ""
+msgstr "MDM에서 서버 주소를 찾을 수 없습니다."
 
 #. text in startcheck.rs
 #. the helpers' folder window, at a start where MDM can't make or write its helpers' folder; {folder} = the folder's path
@@ -7282,8 +7329,9 @@ msgstr "MDM이 도우미 폴더({folder})에 쓸 수 없어 yt-dlp, ffmpeg 및 �
 #. text in the Add torrent window
 #. Add torrent: the chosen folder can't be written (read-only, no permission); {error} is the system's reason
 #. {error} = an error message (keep the braces as they are)
+#, fuzzy
 msgid "MDM can't write to this folder ({error}). Choose another folder."
-msgstr ""
+msgstr "MDM에서 이 폴더에 쓸 수 없습니다({error}). 다른 폴더를 선택하세요."
 
 #. text in remote.rs
 #. remote control page (on a phone): the address typed isn't one MDM downloads (not http, https, ftp or magnet)
@@ -7342,13 +7390,15 @@ msgstr "MDM 데이터 폴더(사용자 폴더의 응용 프로그램 데이터)�
 
 #. text in netcheck.rs
 #. the network notice's headline (#2545): {vpn} = a VPN's network adapter that is connected
+#, fuzzy
 msgid "MDM gets no answer from servers while the VPN {vpn} is connected."
-msgstr ""
+msgstr "VPN {vpn}이 연결되어 있는 동안 MDM이 서버로부터 응답을 받지 못합니다."
 
 #. text in netcheck.rs
 #. the network notice's headline (#2545): servers don't answer MDM, and {program} (a security program installed here) is the likely reason
+#, fuzzy
 msgid "MDM gets no answer from servers, and {program} may be blocking it."
-msgstr ""
+msgstr "MDM이 서버로부터 응답을 받지 못하며, {program}이 연결을 차단하고 있을 수 있습니다."
 
 #. text in helpers.rs
 #. Video helpers: MDM can't download this helper on this Windows (ffmpeg on 32-bit Windows); "Use another program" is the button below
@@ -7382,13 +7432,15 @@ msgstr "MDM 브라우저가 아직 {site}에 로그인되어 있지 않습니다
 
 #. text in netcheck.rs
 #. the network notice's headline (#2545): {proxy} = the proxy set in MDM's Options (host:port)
+#, fuzzy
 msgid "MDM's connections go through the proxy {proxy} set in Options, which doesn't answer."
-msgstr ""
+msgstr "MDM의 연결이 옵션에 설정된 프록시 {proxy}를 통과하지만 응답이 없습니다."
 
 #. text in netcheck.rs
 #. the network notice's headline (#2545): {proxy} = the system's proxy (host:port) that every connection goes through
+#, fuzzy
 msgid "MDM's connections go through the system's proxy {proxy}, which doesn't answer."
-msgstr ""
+msgstr "MDM의 연결이 시스템 프록시 {proxy}를 통과하지만 응답이 없습니다."
 
 #. text in settingsnames.rs
 #. Import settings: the public trackers' list MDM uses when none is typed
@@ -7607,13 +7659,15 @@ msgstr "분"
 
 #. text in a download's Properties window
 #. a download's Connection settings on a phone: the row of its mirrors, other addresses of the same file that parts of it come from
+#, fuzzy
 msgid "Mirrors"
-msgstr ""
+msgstr "미러"
 
 #. text in requestedit.rs
 #. a download's Connection settings: label above the box of its mirrors, other addresses of the same file that parts of it may come from, one a line
+#, fuzzy
 msgid "Mirrors, other addresses of the same file, one a line:"
-msgstr ""
+msgstr "동일한 파일의 다른 주소(미러), 한 줄에 하나씩 입력:"
 
 #. text in a download's progress window
 #. legend: pieces not downloaded yet
@@ -7635,21 +7689,24 @@ msgstr "Mister Download Manager에서 창을 열 수 없습니다. 이 시스템
 #. text in lib.rs
 #. Windows 10 and 11: a message box when Mister Download Manager can't draw its windows at all: none of the ways it draws them (Direct3D 12, Windows' software renderer for it, OpenGL) started on this computer; {details} = the system's error, in English
 #. \\n starts a new line: break lines where they fit the translation
+#, fuzzy
 msgid "Mister Download Manager can't open its windows: none of the ways it draws them worked on this computer. Install or update your graphics card's driver (from its maker or Windows Update), then start Mister Download Manager again.\n\n{details}"
-msgstr ""
+msgstr "Mister Download Manager 창을 열 수 없습니다. 이 컴퓨터에서 지원되는 렌더링 방식을 시작하지 못했습니다. 그래픽 카드 드라이버(제조업체 웹 사이트 또는 Windows 업데이트)를 설치하거나 업데이트한 후 Mister Download Manager을(를) 다시 시작하세요.\n\n{details}"
 
 #. text in softgl.rs
 #. Windows 7: a system message box (Yes / No) when Mister Download Manager can't draw its windows because this computer's graphics driver has no OpenGL 2.1 (a PC without its graphics card's driver, a virtual machine, Remote Desktop); Mesa's software renderer (llvmpipe, keep the name) can draw them instead; {size} = its download's size (e.g. 66.3 MB); {details} = the system's error, in English
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #. \\n starts a new line: break lines where they fit the translation
+#, fuzzy
 msgid "Mister Download Manager can't open its windows: on Windows 7 it needs a graphics driver with OpenGL 2.1 or later, and this computer's has none.\n\nMesa's software renderer (llvmpipe) can draw them without one. Download it now ({size}, from Mesa's builds on GitHub)? Mister Download Manager then starts again and draws with it.\n\nOr choose No, install your graphics card's driver (from its maker or Windows Update), and start Mister Download Manager again.\n\n{details}"
-msgstr ""
+msgstr "Mister Download Manager 창을 열 수 없습니다. Windows 7에서는 OpenGL 2.1 이상을 지원하는 그래픽 드라이버가 필요하지만, 현재 컴퓨터에 설치되어 있지 않습니다.\n\nMesa 소프트웨어 렌더러(llvmpipe)를 사용하면 드라이버 없이도 화면을 표시할 수 있습니다. 지금 다운로드하시겠습니까({size}, GitHub의 Mesa 빌드)? 다운로드 후 Mister Download Manager이(가) 다시 시작되어 렌더러를 사용합니다.\n\n‘아니요’를 선택한 경우 그래픽 카드 드라이버(제조업체 웹 사이트 또는 Windows 업데이트)를 설치한 후 Mister Download Manager을(를) 다시 시작하세요.\n\n{details}"
 
 #. text in lib.rs
 #. Windows 7: a message box when Mister Download Manager can't draw its windows at all: Windows 7 has only OpenGL for it, and this computer's graphics driver has no OpenGL 2.1 or later (a PC without its graphics card's driver, a virtual machine, Remote Desktop); {details} = the system's error, in English
 #. \\n starts a new line: break lines where they fit the translation
+#, fuzzy
 msgid "Mister Download Manager can't open its windows: on Windows 7 it needs a graphics driver with OpenGL 2.1 or later, and this computer's has none. Install your graphics card's driver (from its maker or Windows Update), then start Mister Download Manager again.\n\n{details}"
-msgstr ""
+msgstr "Mister Download Manager 창을 열 수 없습니다. Windows 7에서는 OpenGL 2.1 이상을 지원하는 그래픽 드라이버가 필요하지만, 현재 컴퓨터에 설치되어 있지 않습니다. 그래픽 카드 드라이버(제조업체 웹 사이트 또는 Windows 업데이트)를 설치한 후 Mister Download Manager을(를) 다시 시작하세요.\n\n{details}"
 
 #. text in crashui.rs
 #. crash report window heading: MDM crashed and is gone
@@ -7743,8 +7800,9 @@ msgstr "월"
 
 #. text in phone.rs
 #. the phone's Home page: the phone is on its carrier's data, counted by the plan
+#, fuzzy
 msgid "Mobile data"
-msgstr ""
+msgstr "모바일 데이터"
 
 #. text in a download's progress window
 #. Zip preview's column: when the file was last changed, as the ZIP says
@@ -8010,8 +8068,9 @@ msgstr "이름(Z-A)"
 
 #. text in filematch.rs
 #. the hint in the search box over a torrent's files: type part of a name, a pattern such as *.srt, or a regular expression between slashes; keep "*.srt" and "/regex/" as they are
+#, fuzzy
 msgid "Name, *.srt or /regex/"
-msgstr ""
+msgstr "이름, *.srt 또는 /정규식/"
 
 #. text in categories.rs; text in the Link grabber window; text in rssdlg.rs
 #. Link grabber: the package's name (a label before its box)
@@ -8142,8 +8201,9 @@ msgstr "브라우저에서 새 주소({host}): 계속 진행 중"
 #. message or event log entry in the main window
 #. event log: a link copied to the clipboard gave a download that waited for a new address its address, and it goes on from there; {host} = the new address's server
 #. {host} = a server name such as "example.com" (keep the braces as they are)
+#, fuzzy
 msgid "New address from the clipboard ({host}): going on from it"
-msgstr ""
+msgstr "클립보드에서 새 주소를 가져옴({host}): 이어서 다운로드합니다."
 
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -8230,8 +8290,9 @@ msgstr "다음"
 
 #. text in phone.rs
 #. the phone's Home page: when the next scheduled queue starts
+#, fuzzy
 msgid "Next run"
-msgstr ""
+msgstr "다음 실행"
 
 #. text in settingsnames.rs
 #. Import settings: Options → Connection → DNS settings: the NextDNS configuration's ID
@@ -8329,8 +8390,9 @@ msgstr "토렌트용 데이터 폴더 없음"
 #. message or event log entry in the main window
 #. event log entry: a torrent got no data for {n} minutes (no peers, or none sending); it keeps looking, and its queue may start the next download meanwhile
 #. {n} = a number (keep the braces as they are)
+#, fuzzy
 msgid "No data for {n} minute: it keeps looking for peers, and its queue may start the next download meanwhile"
-msgstr ""
+msgstr "{n}분 동안 데이터를 받지 못함: 피어를 계속 찾는 중이며, 그동안 큐에서 다음 다운로드를 시작할 수 있습니다."
 
 #. text in phonesystem.rs
 #. the phone's queue: no day is chosen, so the schedule never starts it
@@ -8481,8 +8543,9 @@ msgstr "현재 로컬 네트워크 없음: 컴퓨터가 네트워크에 연결�
 
 #. message or event log entry in the main window
 #. event log entry: a finished torrent's Files tab got more files ticked; it waits, paused, and Resume downloads them
+#, fuzzy
 msgid "No longer complete: Resume downloads the files ticked now"
-msgstr ""
+msgstr "완료 상태가 아님: '이어받기'를 누르면 새로 선택된 파일을 다운로드합니다."
 
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #. Tell a friend: Email found no mail program
@@ -8556,8 +8619,9 @@ msgstr "프록시/SOCKS 없음"
 
 #. text in netcheck.rs
 #. added to a download's error (#2545): no server name is found (no connection, or the DNS)
+#, fuzzy
 msgid "no server's name is found"
-msgstr ""
+msgstr "서버 이름을 찾을 수 없음"
 
 #. text in phonesettings.rs
 #, fuzzy
@@ -8602,8 +8666,9 @@ msgstr "트래커 없음"
 
 #. text in the Download video window
 #. the phone's Download video page: yt-dlp found no video on the page; "Video found" is the name of the button MDM's browser shows over a page that plays a video
+#, fuzzy
 msgid "No video found on this page. Open it in MDM's browser, play the video, then tap Video found."
-msgstr ""
+msgstr "이 페이지에서 비디오를 찾을 수 없습니다. MDM 브라우저에서 페이지를 열고 비디오를 재생한 다음 ‘비디오 찾음’을 누르세요."
 
 #. text in the Download video window
 #. the Download video window: yt-dlp found no video on the page
@@ -8709,13 +8774,15 @@ msgstr "트래커 주소가 아닙니다: {line}"
 
 #. text in filematch.rs
 #. under the search box over a torrent's files: what was typed between slashes is not a valid regular expression, so the list shows every file
+#, fuzzy
 msgid "Not a valid regular expression: every file is shown"
-msgstr ""
+msgstr "올바른 정규식이 아닙니다. 모든 파일이 표시됩니다."
 
 #. text in requestedit.rs
 #. a download's Connection settings: a line of the Mirrors box isn't a web address; {address} is what was typed; keep https:// as it is
+#, fuzzy
 msgid "Not a web address: {address} (type each mirror whole, from https://)"
-msgstr ""
+msgstr "올바른 웹 주소가 아님: {address}(https://부터 시작하는 전체 미러 주소를 입력하세요)"
 
 #. text in android.rs
 #. why a web page couldn't be opened on the phone: the address isn't a web page
@@ -8824,8 +8891,9 @@ msgstr "예약되지 않음"
 #. text in phonetorrent.rs; text in torrent downloads
 #. the phone's torrent page: a finished torrent isn't shared with other people now
 #. a finished torrent's sharing in its progress window: it isn't shared now
+#, fuzzy
 msgid "Not sharing"
-msgstr ""
+msgstr "공유 안 함"
 
 #. text in debrid.rs
 #. Options → Accounts: the service doesn't take this file host (shouldn't happen when signing in)
@@ -9025,8 +9093,9 @@ msgstr "클립보드에 복사된 링크 다운로드 제안"
 
 #. text in phone.rs
 #. the phone's Home page: the phone has no network that reaches the internet
+#, fuzzy
 msgid "Offline"
-msgstr ""
+msgstr "오프라인"
 
 #. text in the Link grabber window
 #. Link grabber, a link's status: the server hasn't the file; {status} is the HTTP code (404)
@@ -9208,8 +9277,9 @@ msgstr "페어링된 장치만 모든 것을 보거나 변경할 수 있습니�
 
 #. text in the Add torrent window
 #. Torrent settings: the hover text of "Save .torrent links as a normal download"
+#, fuzzy
 msgid "Only the .torrent file is downloaded, like any file. Magnet links and .torrent files on this computer are not affected."
-msgstr ""
+msgstr ".torrent 파일만 일반 파일처럼 다운로드합니다. 마그넷 링크와 이 컴퓨터의 .torrent 파일에는 영향을 주지 않습니다."
 
 #. text in playlistdlg.rs; text in playlistphone.rs
 #. in Download video, a list longer than MDM lists: only its first {n} videos are shown
@@ -9257,23 +9327,27 @@ msgstr "토렌트 파일 열기"
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for Avast; Protection, Firewall, Settings, View Firewall rules, Application rules, Apps, Blocked, Unblock are Avast's own names
+#, fuzzy
 msgid "Open Avast → Protection → Firewall → Settings → View Firewall rules → Application rules, and let Mister Download Manager connect. If it is listed under Firewall → Apps → Blocked, choose Unblock."
-msgstr ""
+msgstr "Avast → 보호 → 방화벽 → 설정 → 방화벽 규칙 보기 → 애플리케이션 규칙을 열고 Mister Download Manager의 연결을 허용하세요. 방화벽 → 앱 → 차단됨에 나열되어 있다면 차단 해제를 선택하세요."
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for AVG; Menu, Settings, Basic Protection, Enhanced Firewall, View Firewall Rules, Application Rules, More, Allow new app are AVG's own names; {program} = MDM's program file
+#, fuzzy
 msgid "Open AVG → Menu → Settings → Basic Protection → Enhanced Firewall → View Firewall Rules → Application Rules → More → Allow new app, and choose {program}."
-msgstr ""
+msgstr "AVG → 메뉴 → 설정 → 기본 보호 → 강화된 방화벽 → 방화벽 규칙 보기 → 애플리케이션 규칙 → 자세히 → 새 앱 허용을 열고 {program}을(를) 선택하세요."
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for Bitdefender; Protection, Firewall, Settings, Rules, Add rule, Browse, Allow, Outbound, Save are Bitdefender's own names; {program} = MDM's program file
+#, fuzzy
 msgid "Open Bitdefender → Protection → Firewall → Settings → Rules → Add rule: Browse to {program}, Permission Allow, direction Outbound, then Save."
-msgstr ""
+msgstr "Bitdefender → 보호 → 방화벽 → 설정 → 규칙 → 규칙 추가를 열고 {program}을(를) 찾아보기로 선택한 후 권한을 허용, 방향을 아웃바운드로 설정하고 저장을 누르세요."
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for ESET; Advanced setup, Protections, Network access protection, Firewall, Rules, Edit, Add, Allow, Out, Application are ESET's own names; {program} = MDM's program file
+#, fuzzy
 msgid "Open ESET and press F5 (Advanced setup) → Protections → Network access protection → Firewall → Rules → Edit → Add: Action Allow, Direction Out, Application {program}, then OK."
-msgstr ""
+msgstr "ESET을 열고 F5 키(고급 설정) → 보호 → 네트워크 액세스 보호 → 방화벽 → 규칙 → 편집 → 추가를 누른 다음 작업: 허용, 방향: 송신, 애플리케이션: {program}을(를) 설정하고 확인을 누르세요."
 
 #. text in crashui.rs; button in a dialog box; text in a dialog box; text in moved.rs; text in phonedl.rs; text in a download's progress window; text in startcheck.rs; button in torrentfiles.rs; text in torrentfiles.rs
 #. crash report window button: show the report's file in its folder
@@ -9317,8 +9391,9 @@ msgstr "브라우저 탭에서 해당 페이지를 엽니다. 동영상이 발�
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for Kaspersky; Settings, Security settings, Firewall, Application rules, Details and rules, Allow are Kaspersky's own names
+#, fuzzy
 msgid "Open Kaspersky → Settings → Security settings → Firewall → Application rules, find Mister Download Manager, open Details and rules, and set its network rules to Allow."
-msgstr ""
+msgstr "Kaspersky → 설정 → 보안 설정 → 방화벽 → 응용 프로그램 규칙을 열고 Mister Download Manager을(를) 찾아 세부 정보 및 규칙을 연 후 네트워크 규칙을 허용으로 설정하세요."
 
 #. text in phonesystem.rs
 #. the phone's first start: a row that opens Android's "Open by default" settings of MDM
@@ -9333,8 +9408,9 @@ msgstr "Mister Download Manager에서 마그넷 링크 및 .torrent 파일 열�
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for McAfee; Firewall, Settings, Internet Connections for Programs, Add are McAfee's own names; {program} = MDM's program file
+#, fuzzy
 msgid "Open McAfee → Firewall → Settings → Internet Connections for Programs, and give Mister Download Manager full access (or Add {program})."
-msgstr ""
+msgstr "McAfee → 방화벽 → 설정 → 프로그램의 인터넷 연결을 열고 Mister Download Manager에 모든 권한을 부여하세요(또는 {program} 추가)."
 
 #. text in the tray icon's menu; text in traypanel.rs
 #. the notification-area icon's panel (#1365): its button that opens the main window (also the tray menu's first item)
@@ -9344,13 +9420,15 @@ msgstr "Mister Download Manager 열기"
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for Norton; Security, Advanced Security, Network, Smart Firewall, Program Control, Allow are Norton's own names
+#, fuzzy
 msgid "Open Norton → Security → Advanced Security → Network → Smart Firewall → Program Control, choose Mister Download Manager and set its access to Allow."
-msgstr ""
+msgstr "Norton → 보안 → 고급 보안 → 네트워크 → 스마트 방화벽 → 프로그램 제어를 열고 Mister Download Manager을(를) 선택한 다음 액세스를 허용으로 설정하세요."
 
 #. button in the Refresh download address window
 #. verb: open the download's web page in the browser
+#, fuzzy
 msgid "Open page"
-msgstr ""
+msgstr "페이지 열기"
 
 #. text in extension.rs
 #. step 2 of turning on the Safari extension; Cmd is the Command key
@@ -9366,8 +9444,9 @@ msgstr "Safari를 엽니다."
 
 #. text in phonesystem.rs
 #. the phone's dialog's button: opens Android's "Alarms & reminders" setting for MDM
+#, fuzzy
 msgid "Open settings"
-msgstr ""
+msgstr "설정 열기"
 
 #. text in phone.rs
 #. the phone's empty list: a button that opens the app's browser
@@ -9406,8 +9485,9 @@ msgstr "페이지 열기"
 
 #. text in the Refresh download address window
 #. instruction in the Refresh download address window while waiting for a fresh link
+#, fuzzy
 msgid "Open the page you downloaded it from and click the download again, or copy the new link."
-msgstr ""
+msgstr "다운로드한 페이지를 열고 다운로드를 다시 클릭하거나 새 링크를 복사하세요."
 
 #. text in crashui.rs
 #. crash report window button: open the GitHub issue already filed (and copy the report to add it there)
@@ -9451,8 +9531,9 @@ msgstr "다른 이름으로 열기..."
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for a security program MDM has no steps for; {name} = its name; {program} = MDM's program file
 #. {name} = a file name (keep the braces as they are)
+#, fuzzy
 msgid "Open {name} and allow MDM ({program}) in its firewall's application rules (or exceptions)."
-msgstr ""
+msgstr "{name}을(를) 열고 방화벽의 응용 프로그램 규칙(또는 예외)에서 MDM({program})을 허용하세요."
 
 #. text in a dialog box
 #. the phone's duplicate-link sheet: under "Use the one in the list"
@@ -9510,8 +9591,9 @@ msgstr "기타"
 
 #. text in a download's Properties window
 #. a download's Connection settings on a phone: the label of the box of its mirrors, other addresses of the same file
+#, fuzzy
 msgid "Other addresses of the same file, separated by spaces"
-msgstr ""
+msgstr "동일한 파일의 다른 주소(공백으로 구분)"
 
 #. text in settingsio.rs
 #. Import settings: heading over the rest of the changes
@@ -9644,8 +9726,9 @@ msgstr "부분"
 
 #. text in filematch.rs
 #. tooltip of the search box over a torrent's files; keep the examples (*.srt, *.mkv *.mp4, Season 1/*.srt, !*sample*, /e0[1-5]/) exactly as they are
+#, fuzzy
 msgid "Part of a name or folder; patterns: *.srt, *.mkv *.mp4 (any of them), Season 1/*.srt (in that folder); !*sample* leaves out; /e0[1-5]/ is a regular expression."
-msgstr ""
+msgstr "이름 또는 폴더의 일부. 패턴 예: *.srt, *.mkv *.mp4(둘 중 하나), Season 1/*.srt(해당 폴더 내부), !*sample*(제외), /e0[1-5]/(정규식)."
 
 #. text in the Batch download window; text in batchphone.rs; text in a dialog box; label in the Options window; text in the Options window; text in phonedl.rs; text in phoneoptions.rs; text in a download's Properties window
 #, fuzzy
@@ -9674,8 +9757,9 @@ msgstr "마그넷 링크를 붙여넣거나 .torrent 파일을 선택한 다음,
 
 #. button in the Refresh download address window
 #. verb: check the download link currently on the clipboard
+#, fuzzy
 msgid "Paste link"
-msgstr ""
+msgstr "링크 붙여넣기"
 
 #. text in grabberphone.rs
 #. the phone's Link grabber: takes the links copied to the clipboard
@@ -9779,8 +9863,9 @@ msgstr "데이터 통신 연결 동안 일시 중지됨"
 
 #. message or event log entry in the main window
 #. the phone's empty Unfinished filter: under its title
+#, fuzzy
 msgid "Paused, waiting and failed downloads show here."
-msgstr ""
+msgstr "일시 중지되었거나 대기 중인 다운로드 및 실패한 다운로드가 여기에 표시됩니다."
 
 #. text in phonetorrent.rs; text in a download's progress window
 #. tab title: the other computers sharing the torrent
@@ -10011,8 +10096,9 @@ msgstr "선택한 다운로드 속성"
 #. button in the Refresh download address window
 #. verb: open the download's File Properties window to enter the address by hand
 #. the trailing ... means it opens a window: keep it
+#, fuzzy
 msgid "Properties..."
-msgstr ""
+msgstr "속성..."
 
 #. text in a download's progress window
 #, fuzzy
@@ -10294,8 +10380,9 @@ msgstr "{device}에서 받음"
 #. a connection's state: receiving data from one of the download's mirrors (another server with the same file); {host} is its name
 #. {host} = a server name such as "example.com" (keep the braces as they are)
 #. the trailing ... means it is still going on: keep it
+#, fuzzy
 msgid "Receiving data from mirror {host}..."
-msgstr ""
+msgstr "미러 {host}에서 데이터를 받는 중..."
 
 #. text in a download's progress window
 #. the trailing ... means it is still going on: keep it
@@ -10347,8 +10434,9 @@ msgid "Refresh"
 msgstr "새로 고침"
 
 #. window title in the Refresh download address window
+#, fuzzy
 msgid "Refresh download address"
-msgstr ""
+msgstr "다운로드 주소 새로 고침"
 
 #. text in the Link grabber window; text in phonedl.rs
 #. Link grabber, a link's status: the remedy from the failure's sentence, for a download link that expired. The sentence is the cell's hover tip
@@ -10450,13 +10538,15 @@ msgstr "대기열에서 제거"
 #. text in sharelimits.rs
 #. Share limits, what happens once a limit is reached: the torrent goes from the list and the files MDM made for it are deleted
 #. the question's window title before a torrent is set to be deleted with its files once it reaches a share limit
+#, fuzzy
 msgid "Remove it and its files"
-msgstr ""
+msgstr "토렌트 및 파일 삭제"
 
 #. text in sharelimits.rs
 #. Share limits, what happens once a limit is reached: the torrent goes from the download list; its files stay
+#, fuzzy
 msgid "Remove it from the list"
-msgstr ""
+msgstr "목록에서 제거"
 
 #. text in a dialog box
 #. choice in Delete category: its downloads leave the list (not their files; running ones move to General)
@@ -10755,8 +10845,9 @@ msgstr "산마리노"
 
 #. text in a dialog box
 #. Certificate warning: Subject Alternative Names (SAN) on the certificate
+#, fuzzy
 msgid "SAN: {san}"
-msgstr ""
+msgstr "주체 대체 이름(SAN): {san}"
 
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -10783,13 +10874,15 @@ msgstr "저장"
 
 #. message or event log entry in the main window
 #. a message's window title: saving a torrent's .torrent file failed
+#, fuzzy
 msgid "Save .torrent file"
-msgstr ""
+msgstr ".torrent 파일 저장"
 
 #. text in settingsnames.rs; checkbox in the Add torrent window
 #. Torrent settings: download http/https .torrent links as normal files instead of opening Add torrent (#1958)
+#, fuzzy
 msgid "Save .torrent links as a normal download"
-msgstr ""
+msgstr ".torrent 링크를 일반 다운로드로 저장"
 
 #. text in a dialog box
 #, fuzzy
@@ -10811,8 +10904,9 @@ msgstr "모든 다운로드를 \"{category}\" 카테고리 폴더에 저장"
 
 #. text in phonedl.rs
 #. the phone's selection menu: save a copy of the torrent's .torrent file in a folder
+#, fuzzy
 msgid "Save the .torrent file"
-msgstr ""
+msgstr ".torrent 파일 저장"
 
 #. text in batchphone.rs; text in a dialog box; text in gallerydlg.rs; text in galleryphone.rs; text in grabberphone.rs; text in the Options window; text in phonesettings.rs; text in a download's Properties window; text in the Add torrent window; text in torrentphone.rs; text in the Download video window; text in videophone.rs
 #. the phone's Add a link sheet: where the file is saved
@@ -10931,13 +11025,15 @@ msgstr "암호:"
 
 #. text in netcheck.rs
 #. the network notice's headline (#2545): secure (HTTPS) connections fail through the proxy in use
+#, fuzzy
 msgid "Secure connections fail: the proxy in use may be reading them."
-msgstr ""
+msgstr "보안 연결 실패: 사용 중인 프록시가 연결을 감시하고 있을 수 있습니다."
 
 #. text in netcheck.rs
 #. the network notice's headline (#2545): secure (HTTPS) connections fail; {program} = an antivirus installed here, whose web or HTTPS scanning may cause it
+#, fuzzy
 msgid "Secure connections fail: {program}'s HTTPS scanning may be reading them."
-msgstr ""
+msgstr "보안 연결 실패: {program}의 HTTPS 검사에서 감시 중일 수 있습니다."
 
 #. text in a dialog box
 #. window title when a server's HTTPS certificate is refused
@@ -11236,8 +11332,9 @@ msgstr "세이셸"
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: the certificate's SHA-256 fingerprint (a technical term, keep "SHA-256")
+#, fuzzy
 msgid "SHA-256 fingerprint"
-msgstr ""
+msgstr "SHA-256 지문"
 
 #. text in a dialog box; text in phonebrowser.rs; text in phonedl.rs; text in phonesel.rs
 #. the phone's message when no app opens a file: send it to another app instead
@@ -11263,18 +11360,21 @@ msgstr "다른 앱에서 Mister Download Manager 링크를 공유하거나, 링�
 #. text in phonedl.rs; window title in sharelimits.rs; text in sharelimits.rs
 #. the phone's selection menu: the torrent's own share limits
 #. Share limits window title (a torrent's own limits for sharing it once finished)
+#, fuzzy
 msgid "Share limits"
-msgstr ""
+msgstr "공유 제한"
 
 #. message or event log entry in the main window
 #. event log entry: the torrent got share limits of its own (Share limits...)
+#, fuzzy
 msgid "Share limits: its own"
-msgstr ""
+msgstr "공유 제한: 개별 설정"
 
 #. message or event log entry in the main window
 #. event log entry: the torrent's share limits are Torrent settings' for all torrents again
+#, fuzzy
 msgid "Share limits: those in Torrent settings"
-msgstr ""
+msgstr "공유 제한: 토렌트 설정 적용"
 
 #. text in phonebrowser.rs
 #. the phone's browser: a link's long-press sheet: share its address
@@ -11316,8 +11416,9 @@ msgstr "공유 중"
 
 #. text in phonetorrent.rs
 #. the phone's torrent page: a finished torrent is being shared with other people now
+#, fuzzy
 msgid "Sharing now"
-msgstr ""
+msgstr "지금 공유 중"
 
 #. message or event log entry in the main window
 #. "Keep sharing?" window: what sharing a finished torrent means, for someone who never used torrents
@@ -11334,8 +11435,9 @@ msgstr "공유를 중지했습니다."
 #. message or event log entry in the main window
 #. event log entry, past tense: a finished torrent stopped being shared after sending nothing to anyone for the time set in its Share limits; {time} = e.g. 30 min
 #. {time} = a time of day (keep the braces as they are)
+#, fuzzy
 msgid "Sharing stopped after sending nothing for {time}"
-msgstr ""
+msgstr "{time} 동안 업로드하지 않아 공유를 중지했습니다."
 
 #. message or event log entry in the main window
 #. event log entry, past tense: a finished torrent stopped being shared to others after the time set in Torrent settings; {time} = e.g. 1 hour(s) 15 min
@@ -12094,18 +12196,21 @@ msgstr "연결별 시작 위치 및 다운로드 진행률"
 
 #. text in phonetorrent.rs
 #. the phone's torrent page: a button: share a finished torrent with other people again
+#, fuzzy
 msgid "Start sharing"
-msgstr ""
+msgstr "공유 시작"
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for the proxy set in MDM's Options that doesn't answer
+#, fuzzy
 msgid "Start the proxy's program again, or change the proxy in Options → Proxy / Socks."
-msgstr ""
+msgstr "프록시 프로그램을 다시 시작하거나 옵션 → 프록시 / Socks에서 프록시를 변경하세요."
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for the system's proxy that doesn't answer; Proxy / Socks is the tab of MDM's Options, "No proxy/socks" its choice
+#, fuzzy
 msgid "Start the proxy's program again, or turn the proxy off in the system's settings. Or choose \"No proxy/socks\" in Options → Proxy / Socks."
-msgstr ""
+msgstr "프록시 프로그램을 다시 시작하거나 시스템 설정에서 프록시를 끄세요. 또는 옵션 → 프록시 / Socks에서 \"프록시/Socks 사용 안 함\"을 선택하세요."
 
 #. checkbox in a dialog box; text in a dialog box
 #, fuzzy
@@ -12114,8 +12219,9 @@ msgstr "지금 큐 시작"
 
 #. text in phonesystem.rs
 #. the phone's dialog after a queue's start time is set: title
+#, fuzzy
 msgid "Start the queue on time?"
-msgstr ""
+msgstr "지정된 시간에 대기열을 시작하시겠습니까?"
 
 #. text in phonesettings.rs
 #. the phone's Settings → General: what "Add new downloads without starting them" does
@@ -12175,8 +12281,9 @@ msgstr "yt-dlp {version} ({format})로 시작됨"
 #. text in android.rs
 #. the phone's notification while Mister Download Manager, closed, waits a moment for a queue's start time to start it; {queue} = the queue's name
 #. {queue} = a queue name such as "Main queue" (keep the braces as they are)
+#, fuzzy
 msgid "Starting the queue \"{queue}\" at its start time"
-msgstr ""
+msgstr "시작 시간에 \"{queue}\" 대기열을 시작하는 중"
 
 #. text in helpers.rs
 #. the first start's video helpers: a helper's download has started, its size not known yet
@@ -12252,18 +12359,21 @@ msgstr "공유 시간 후 중지"
 
 #. text in sharelimits.rs
 #. the phone's Share limits page: a switch; the time without uploading is under it
+#, fuzzy
 msgid "Stop after a time without uploading"
-msgstr ""
+msgstr "업로드 없이 일정 시간이 지나면 중지"
 
 #. checkbox in sharelimits.rs
 #. Share limits: stop once nothing was sent to anyone for the number of minutes in the box after it
+#, fuzzy
 msgid "Stop after sending nothing for"
-msgstr ""
+msgstr "전송 없이 경과 시 중지:"
 
 #. checkbox in sharelimits.rs
 #. Share limits: stop after sharing it for the number of minutes in the box after it
+#, fuzzy
 msgid "Stop after sharing for"
-msgstr ""
+msgstr "공유 시간 경과 시 중지:"
 
 #. text in a download's progress window
 #. button in the progress window of a download that never ends by itself (an internet radio, a camera feed: no size, can't be resumed): stop it and keep what has arrived as the finished file
@@ -12291,8 +12401,9 @@ msgstr "공유 비율에서 중지"
 
 #. checkbox in sharelimits.rs
 #. Share limits: stop once its share ratio (sent ÷ what it has) reaches the number in the box after it
+#, fuzzy
 msgid "Stop at a share ratio of"
-msgstr ""
+msgstr "공유 비율 도달 시 중지:"
 
 #. text in the Scheduler window; checkbox in the Scheduler window
 #, fuzzy
@@ -12313,8 +12424,9 @@ msgstr "기본 다운로드 대기열 중지"
 #. text in phonetorrent.rs; text in sharelimits.rs
 #. the phone's torrent page: a button: stop sharing a finished torrent with other people
 #. Share limits, what happens once a limit is reached: the torrent stops being shared and stays in the list
+#, fuzzy
 msgid "Stop sharing"
-msgstr ""
+msgstr "공유 중지"
 
 #. text in the Add torrent window
 #. Torrent settings, under "Keep sharing": or stop sharing a finished torrent after sharing it for the number of minutes in the box after it
@@ -12410,8 +12522,9 @@ msgstr "읽을 하위 폴더 수준"
 #. text in videolookup.rs
 #. fallback label in the video subtitle list when a captured track has no name or language ({n} = 1, 2…, {ext} = VTT, SRT…)
 #. {n} = a number (keep the braces as they are)
+#, fuzzy
 msgid "Subtitle {n} ({ext})"
-msgstr ""
+msgstr "자막 {n} ({ext})"
 
 #. text in settingsnames.rs; text in the Download video window; text in videophone.rs
 #. label before the list of a video's subtitle languages
@@ -12474,8 +12587,9 @@ msgstr "스웨덴"
 
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #. button: replace MDM's Windows 7 copy with the regular one (the list and settings stay), then restart
+#, fuzzy
 msgid "Switch now"
-msgstr ""
+msgstr "지금 전환"
 
 #. text in extension.rs
 #. step 3 of turning on the Safari extension; the quoted tab name is what Safari's settings show in this language: use Apple's own word for it, or keep the English name when unsure
@@ -12498,8 +12612,9 @@ msgstr "“확장 프로그램” 탭(퍼즐 조각 아이콘)으로 전환합�
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #. Check for updates, under the line saying this copy is made for Windows 7: the offer; {version} = the regular copy's version, like 0.6.0
 #. {version} = a version number (keep the braces as they are)
+#, fuzzy
 msgid "Switch to the regular copy ({version})? Your list and settings stay."
-msgstr ""
+msgstr "정식 버전({version})으로 전환하시겠습니까? 목록과 설정은 그대로 유지됩니다."
 
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -12580,8 +12695,9 @@ msgstr "탭하여 열고 다시 시도하세요"
 
 #. text in android.rs
 #. the phone's notice at a queue's start time, under "The queue … is due to start": a tap opens Mister Download Manager and starts the queue
+#, fuzzy
 msgid "Tap to start it now"
-msgstr ""
+msgstr "지금 시작하려면 탭하세요"
 
 #. text in phoneoptions.rs
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
@@ -12684,8 +12800,9 @@ msgstr "100,000개 이상의 파일입니다. 범위를 더 작게 만드세요.
 
 #. text in the Refresh download address window
 #. error in the Refresh download address window when the copied link is the expired one
+#, fuzzy
 msgid "That is the same address. Get a fresh link from the page."
-msgstr ""
+msgstr "동일한 주소입니다. 웹 페이지에서 새 링크를 가져오세요."
 
 #. text in the Options window
 #. Options → Archives, in red: the program chosen with "Use another program..." isn't 7-Zip's command line program (an archiver's window was picked instead); 7z.exe is that program's file name
@@ -12695,8 +12812,9 @@ msgstr "7-Zip 명령줄 프로그램(7z.exe)이 아닙니다."
 
 #. text in the Refresh download address window
 #. error in the Refresh download address window when the new link leads to an HTML page
+#, fuzzy
 msgid "That link leads to a web page, not the file."
-msgstr ""
+msgstr "파일이 아닌 웹 페이지로 연결되는 링크입니다."
 
 #. text in the Download video window
 #. why Download Now is greyed in Download video: Part's times are the whole video's (untick Only a part to download it whole)
@@ -12707,8 +12825,9 @@ msgstr "전체 동영상입니다. 시작 또는 종료 시간을 변경하거�
 #. message or event log entry in the main window
 #. a message: the torrent's .torrent file could not be written where the user chose; {error} is the system's reason
 #. {error} = an error message (keep the braces as they are)
+#, fuzzy
 msgid "The .torrent file could not be saved: {error}"
-msgstr ""
+msgstr ".torrent 파일을 저장할 수 없음: {error}"
 
 #. text in torrent downloads
 #. an error: the copy of the .torrent file the app keeps is missing
@@ -12829,38 +12948,45 @@ msgstr "브라우저가 올바른 항목보다 먼저 이 항목을 읽으며, �
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: why a site's certificate isn't valid
+#, fuzzy
 msgid "The certificate has expired."
-msgstr ""
+msgstr "인증서가 만료되었습니다."
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: why a site's certificate isn't valid (it names another site)
+#, fuzzy
 msgid "The certificate is for another site."
-msgstr ""
+msgstr "인증서가 다른 사이트용입니다."
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: why a site's certificate isn't valid (an unknown certificate authority)
+#, fuzzy
 msgid "The certificate isn't from an authority this phone trusts."
-msgstr ""
+msgstr "이 휴대폰에서 신뢰하는 기관의 인증서가 아닙니다."
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: why a site's certificate isn't valid (its start date is still to come)
+#, fuzzy
 msgid "The certificate isn't valid yet."
-msgstr ""
+msgstr "인증서의 유효 기간이 아직 시작되지 않았습니다."
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: why a site's certificate isn't valid (any other reason)
+#, fuzzy
 msgid "The certificate isn't valid."
-msgstr ""
+msgstr "인증서가 유효하지 않습니다."
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: why a site's certificate isn't valid
+#, fuzzy
 msgid "The certificate's dates aren't valid."
-msgstr ""
+msgstr "인증서의 유효 날짜가 올바르지 않습니다."
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: the site didn't answer the check for its certificate chain
+#, fuzzy
 msgid "The chain couldn't be read."
-msgstr ""
+msgstr "인증서 체인을 읽을 수 없습니다."
 
 #. text in the Options window
 #. Options → Remote → Status: the settings were changed; they apply on OK
@@ -12870,13 +12996,15 @@ msgstr "변경 내용은 확인을 클릭하면 적용됩니다."
 
 #. text in the Refresh download address window
 #. error in the Refresh download address window when the clipboard holds no supported download link
+#, fuzzy
 msgid "The clipboard does not hold a valid download link."
-msgstr ""
+msgstr "클립보드에 올바른 다운로드 링크가 없습니다."
 
 #. text in the Refresh download address window
 #. error in the Refresh download address window when the clipboard is empty
+#, fuzzy
 msgid "The clipboard holds no text."
-msgstr ""
+msgstr "클립보드에 텍스트가 없습니다."
 
 #. message or event log entry in the main window
 #, fuzzy
@@ -13010,13 +13138,15 @@ msgstr "디스크가 가득 찼습니다."
 
 #. text in netcheck.rs
 #. added to a download's error (#2545): {dns} = the DNS chosen in Options (Cloudflare (DNS over HTTPS)...)
+#, fuzzy
 msgid "the DNS chosen in Options ({dns}) doesn't answer"
-msgstr ""
+msgstr "옵션에서 선택한 DNS({dns})가 응답하지 않음"
 
 #. text in netcheck.rs
 #. the network notice's headline (#2545): {dns} = the DNS chosen in MDM's Options; the system's own DNS finds the server
+#, fuzzy
 msgid "The DNS chosen in Options ({dns}) doesn't answer, while the system's does."
-msgstr ""
+msgstr "시스템 DNS는 응답하지만 옵션에서 선택한 DNS({dns})가 응답하지 않습니다."
 
 #. text in errors.rs
 #. a helper (yt-dlp, ffmpeg) couldn't be downloaded: the connection to its server ({host}) closed before all of it came
@@ -13112,8 +13242,9 @@ msgstr "파일이 손상된 상태로 도착했습니다. 다시 보내세요."
 
 #. text in the Refresh download address window
 #. error in the Refresh download address window when the file on the server changed (different ETag, date, or digest)
+#, fuzzy
 msgid "The file at that address has changed on the server."
-msgstr ""
+msgstr "해당 주소의 파일이 서버에서 변경되었습니다."
 
 #. text in errors.rs
 #, fuzzy
@@ -13164,14 +13295,16 @@ msgstr "파일이 일치합니다({algorithm})."
 
 #. text in a dialog box
 #. why Start Download is greyed in Download File Info (and Save As is red): the name typed, with the temporary files saved beside it while it downloads, is longer than the system allows in that folder
+#, fuzzy
 msgid "The file name is too long for this folder: shorten it"
-msgstr ""
+msgstr "이 폴더에 저장하기에는 파일 이름이 너무 깁니다. 이름을 줄이세요"
 
 #. text in the Download video window
 #. why Download Now is greyed in Download video (and the File name box is red): the name, with the temporary files saved beside it while it downloads, is longer than the system allows in this folder; {count} = how many characters to remove
 #. {count} = a number (keep the braces as they are)
+#, fuzzy
 msgid "The file name is too long for this folder: shorten it by {count} characters"
-msgstr ""
+msgstr "이 폴더에 저장하기에는 파일 이름이 너무 깁니다. {count}자 줄이세요"
 
 #. text in errors.rs
 #. why a download failed on Linux or macOS (#1102): the file name is longer than the system allows ({limit} bytes, 255; a letter can take several bytes), counting the temporary files saved beside the file while it downloads. {path} = the path
@@ -13273,8 +13406,9 @@ msgstr "로컬 네트워크"
 
 #. text in moving downloads to another folder
 #. why a download could not be moved (after "The file could not be moved: "): MDM's own thread for moves failed; the user can try the move again
+#, fuzzy
 msgid "the move stopped unexpectedly, try again"
-msgstr ""
+msgstr "이동이 예기치 않게 중단되었습니다. 다시 시도하세요"
 
 #. text in a download's progress window
 #. reason shown on the Rename box when the entered name exceeds the length limit
@@ -13284,8 +13418,9 @@ msgstr "이름이 너무 깁니다"
 
 #. text in a download's progress window
 #. reason shown on the Rename box when the entered name is too long for the download's folder (the system's limit, counting the temporary files saved beside the file while it downloads)
+#, fuzzy
 msgid "The name is too long for this folder"
-msgstr ""
+msgstr "이 폴더에 저장하기에는 이름이 너무 깁니다"
 
 #. text in errors.rs; text in torrent downloads
 #. an error: the network adapter chosen in Options (a VPN's, usually) is off or gone; {adapter} its name
@@ -13331,8 +13466,9 @@ msgstr "Windows에서 허용하는 경로 길이를 초과했습니다. 다운�
 
 #. text in netcheck.rs
 #. added to a download's error (#2545): {proxy} = the proxy's address (host:port)
+#, fuzzy
 msgid "the proxy {proxy} doesn't answer"
-msgstr ""
+msgstr "{proxy} 프록시가 응답하지 않음"
 
 #. text in requestedit.rs
 #. Site rule: the proxy's user name or password holds a control character (a line break, a tab)
@@ -13343,8 +13479,9 @@ msgstr "프록시 사용자 이름과 암호에는 줄 바꿈이나 탭을 사�
 #. text in android.rs
 #. the phone's notice at a queue's start time when Android doesn't let Mister Download Manager start it while it is closed; {queue} = the queue's name
 #. {queue} = a queue name such as "Main queue" (keep the braces as they are)
+#, fuzzy
 msgid "The queue \"{queue}\" is due to start"
-msgstr ""
+msgstr "\"{queue}\" 대기열이 시작될 예정입니다"
 
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #. why updates could not be checked: the newest release on the site has no number
@@ -13383,18 +13520,21 @@ msgstr "보고서가 클립보드에 있습니다. 문제에 대한 설명에 �
 
 #. text in netcheck.rs
 #. the network notice (#2545) once the Windows Firewall rule that blocked MDM is off
+#, fuzzy
 msgid "The rule is off: MDM can connect again."
-msgstr ""
+msgstr "규칙이 해제되었습니다. MDM이 다시 연결할 수 있습니다."
 
 #. text in netcheck.rs
 #. the network notice (#2545): the firewall rule couldn't be turned off; {reason} = why (the system's words, or the rules still on)
+#, fuzzy
 msgid "The rule wasn't changed ({reason})."
-msgstr ""
+msgstr "규칙을 변경하지 못했습니다({reason})."
 
 #. text in netcheck.rs
 #. the network notice (#2545): the user answered No to Windows' permission prompt
+#, fuzzy
 msgid "The rule wasn't changed: Windows' permission was not given."
-msgstr ""
+msgstr "규칙이 변경되지 않았습니다. Windows 권한이 부여되지 않았습니다."
 
 #. text in torrent downloads
 #. error when deleting a torrent: the .torrent file MDM kept is another torrent's
@@ -13507,8 +13647,9 @@ msgstr "브라우저 파일이 {size}인데 서버에서 {sent}만 보냈습니�
 
 #. text in errors.rs
 #. why a download failed (#2643): the server sent the file compressed for the way ({coding} is the compression's name, such as gzip, left as is) and what arrived doesn't uncompress: it was damaged or cut short on the way
+#, fuzzy
 msgid "the server sent the file compressed ({coding}) and it doesn't uncompress: it arrived damaged (download it again)"
-msgstr ""
+msgstr "서버에서 압축({coding})된 파일을 보냈으나 압축을 해제할 수 없습니다. 손상된 상태로 수신되었습니다(다시 다운로드하세요)"
 
 #. text in debrid.rs
 #. Options → Accounts: the service doesn't say whether the account is premium (Mega-Debrid, signed in with an API key); a free account's links are refused when downloading
@@ -13525,8 +13666,9 @@ msgstr "설정을 저장할 수 없습니다: {error}"
 
 #. text in phonebrowser.rs
 #. the phone's browser, the certificate chain's page: the chain read for this page starts with another certificate than the page's (a site with several certificates)
+#, fuzzy
 msgid "The site answered this check with another certificate than the page's: sites with several certificates do."
-msgstr ""
+msgstr "사이트에서 이 확인에 대해 페이지와 다른 인증서로 응답했습니다. 여러 인증서를 사용하는 사이트에서 발생할 수 있습니다."
 
 #. text in the Download video window
 #. the phone's Download video page: the site's name couldn't be looked up (no internet, or a mistyped address)
@@ -13751,8 +13893,9 @@ msgstr "User-Agent에 헤더가 포함할 수 없는 문자가 있습니다."
 
 #. text in netcheck.rs
 #. added to a download's error (#2545): {vpn} = a VPN's network adapter (ProtonVPN, wg0...)
+#, fuzzy
 msgid "the VPN {vpn} may be in the way"
-msgstr ""
+msgstr "VPN {vpn}이 영향을 주고 있을 수 있음"
 
 #. text in a download's Properties window
 #, fuzzy
@@ -13796,8 +13939,9 @@ msgstr "그런 다음 압축 파일을 휴지통으로 이동"
 
 #. text in netcheck.rs
 #. the network notice's last line (#2545): the downloads that failed can be resumed once the cause is fixed
+#, fuzzy
 msgid "Then resume the downloads that failed."
-msgstr ""
+msgstr "그 후 실패한 다운로드를 다시 시작하세요."
 
 #. text in categories.rs
 #, fuzzy
@@ -13836,8 +13980,9 @@ msgstr "사용 가능한 공간이 부족합니다. ({needed} 필요, {free} 사
 
 #. text in a dialog box
 #. Download File Info's notice as Start Download is pressed, when the file won't fit in the folder it is saved to; {needed} the space the download needs there (the file and some room kept free) and {free} the free space there, sizes ("1.2 GB"). OK goes back to the dialog
+#, fuzzy
 msgid "There isn't enough free space there: {needed} needed, {free} free. Choose another folder, or use Download Later and start it once there is room."
-msgstr ""
+msgstr "사용 가능한 공간이 부족합니다. 필요 공간: {needed}, 여유 공간: {free}. 다른 폴더를 선택하거나 [나중에 다운로드]를 사용해 공간이 확보된 후 시작하세요."
 
 #. text in settingsio.rs
 #, fuzzy
@@ -13925,13 +14070,15 @@ msgstr "이 컴퓨터만 (127.0.0.1)"
 
 #. text in netcheck.rs
 #. the network notice's headline (#2545) on Linux and macOS: the system itself refused MDM's connection, as a firewall's block does
+#, fuzzy
 msgid "This computer refused MDM's connection: a firewall is blocking MDM."
-msgstr ""
+msgstr "이 컴퓨터에서 MDM의 연결을 거부했습니다. 방화벽이 MDM을 차단하고 있습니다."
 
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #. Check for updates, offered once by the copy of MDM made for Windows 7 when it runs on Windows 10 or 11: what it is
+#, fuzzy
 msgid "This copy of Mister Download Manager is made for Windows 7, and this PC runs a newer Windows."
-msgstr ""
+msgstr "이 Mister Download Manager 버전은 Windows 7용이며, 이 PC는 더 최신 Windows를 실행 중입니다."
 
 #. text in extension.rs
 #. a check of Test browser integration: MDM was started from inside a zip (or from the temporary folder), which is deleted after it quits, so it can't be connected to the browsers
@@ -14207,8 +14354,9 @@ msgstr "이 토렌트는 이미 다운로드 목록에 있습니다."
 #. text in the Add torrent window
 #. Add torrent, a question: the torrent added is already in the download list, and the new .torrent or magnet link has {n} trackers the list's copy doesn't; answered with the Add trackers button
 #. {n} = a number (keep the braces as they are)
+#, fuzzy
 msgid "This torrent is already in the download list. Add its {n} new tracker to it?"
-msgstr ""
+msgstr "이 토렌트는 이미 다운로드 목록에 있습니다. 새 트래커 {n}개를 추가하시겠습니까?"
 
 #. message or event log entry in the main window
 #. said when a torrent is added again while an action on the same torrent is still running
@@ -14284,8 +14432,9 @@ msgstr "이 ZIP의 파일 목록이 너무 커서 서버에서 읽을 수 없습
 #. text in errors.rs
 #. a download's error: a file-sending site's link leads to nothing any more (the transfer expired or its sender deleted it); {site} = the site's name (WeTransfer)
 #. {site} = a web site's name such as "example.com" (keep the braces as they are)
+#, fuzzy
 msgid "this {site} link has expired or was deleted: ask whoever sent it for a new one"
-msgstr ""
+msgstr "이 {site} 링크는 만료되었거나 삭제되었습니다. 보낸 사람에게 새 링크를 요청하세요"
 
 #. text in errors.rs
 #. a download's error: the address is a site's web page that needs a browser, not the file; {site} = the site's name (gofile)
@@ -14348,8 +14497,9 @@ msgstr "남은 시간"
 
 #. text in sharelimits.rs
 #. the phone's Share limits page: how long a finished torrent may share without sending anything to anyone
+#, fuzzy
 msgid "Time without uploading"
-msgstr ""
+msgstr "업로드 없는 시간"
 
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -14383,8 +14533,9 @@ msgstr "종료 시간은 시작 시간보다 늦어야 합니다."
 
 #. text in phonesystem.rs
 #. the phone's dialog after a queue's start time is set, when Android's "Alarms & reminders" doesn't allow MDM's alarms; "Alarms & reminders" is the name of Android's setting
+#, fuzzy
 msgid "To start the queue at its start time while Mister Download Manager is closed, Android needs it allowed in Alarms & reminders. Without it, the queue starts by itself only while the app is open; otherwise a notice around the start time lets you start it."
-msgstr ""
+msgstr "Mister Download Manager이 닫혀 있을 때 시작 시간에 맞춰 대기열을 시작하려면 Android의 '알람 및 알림' 설정에서 허용해야 합니다. 허용하지 않으면 앱이 열려 있을 때만 자동으로 시작되며, 그렇지 않은 경우 시작 시간 무렵에 표시되는 알림을 통해 시작할 수 있습니다."
 
 #. text in the Batch download window; text in batchphone.rs
 #, fuzzy
@@ -14419,8 +14570,9 @@ msgstr "토켈라우"
 #. text in phone.rs
 #. the phone's Home page: when the next scheduled queue starts, tomorrow; {time} = 08:00 or 8:00 AM
 #. {time} = a time of day (keep the braces as they are)
+#, fuzzy
 msgid "Tomorrow {time}"
-msgstr ""
+msgstr "내일 {time}"
 
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -14464,8 +14616,9 @@ msgid "Torrent downloads (magnet links and .torrent files)"
 msgstr "토렌트 다운로드(마그넷 링크 및 .torrent 파일)"
 
 #. text in torrentphone.rs
+#, fuzzy
 msgid "Torrent file"
-msgstr ""
+msgstr "토렌트 파일"
 
 #. message or event log entry in the main window; text in phonedl.rs; text in a download's Properties window; text in the Add torrent window; window title in torrentfiles.rs; text in torrentfiles.rs; text in torrentphone.rs
 #. the kind of file the Open dialog lists
@@ -14475,8 +14628,9 @@ msgid "Torrent files"
 msgstr "토렌트 파일"
 
 #. text in torrentfiles.rs
+#, fuzzy
 msgid "Torrent files could not be read."
-msgstr ""
+msgstr "토렌트 파일을 읽을 수 없습니다."
 
 #. text in settingsnames.rs
 #. Import settings: Torrent settings: the port torrents listen on
@@ -14689,8 +14843,9 @@ msgstr "먼저 원격 제어를 켜세요."
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) when the proxy may break MDM's secure connections
+#, fuzzy
 msgid "Turn the proxy off once and try again, or ask whoever runs it to let MDM through."
-msgstr ""
+msgstr "프록시를 한 번 끄고 다시 시도하거나, 관리자에게 MDM을 허용하도록 요청하세요."
 
 #. text in the Add torrent window
 #. Torrent settings, under the public tracker list's address: turning the switch off doesn't take away the trackers it added to torrents
@@ -14830,8 +14985,9 @@ msgstr "튀르키예"
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for ufw (Linux), whose default blocks outgoing connections; the commands stay as they are
+#, fuzzy
 msgid "ufw blocks outgoing connections here. In a terminal: sudo ufw allow out proto tcp to any port 80,443 (or sudo ufw default allow outgoing)."
-msgstr ""
+msgstr "여기서는 ufw가 아웃바운드 연결을 차단합니다. 터미널에서 다음을 실행하세요: sudo ufw allow out proto tcp to any port 80,443 (또는 sudo ufw default allow outgoing)."
 
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -14847,13 +15003,15 @@ msgstr "우크라이나"
 
 #. text in netcheck.rs
 #. the network notice's button (#2545): turns off the Windows Firewall rule that blocks MDM (Windows asks for permission)
+#, fuzzy
 msgid "Unblock"
-msgstr ""
+msgstr "차단 해제"
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for a Windows Firewall rule that blocks MDM; Unblock is the notice's button; Windows Defender Firewall → Advanced settings → Outbound Rules are Windows' own names
+#, fuzzy
 msgid "Unblock turns off just that rule (Windows asks for permission). Or turn it off yourself: Windows Defender Firewall → Advanced settings → Outbound Rules."
-msgstr ""
+msgstr "[차단 해제]를 누르면 해당 규칙만 꺼집니다(Windows에서 권한을 요청함). 또는 직접 끄세요: Windows Defender 방화벽 → 고급 설정 → 아웃바운드 규칙."
 
 #. text in the Link grabber window
 #. Link grabber button (IDM's): untick every link
@@ -15023,8 +15181,9 @@ msgstr "업데이트 중…"
 
 #. text in phone.rs
 #. the phone's Home page: the speed the torrents upload at
+#, fuzzy
 msgid "Upload"
-msgstr ""
+msgstr "업로드"
 
 #. text in phonesettings.rs; text in settingsnames.rs
 #. the phone's Settings → Torrents: the speed all torrents upload at, at most
@@ -15169,8 +15328,9 @@ msgstr "브라우저가 포착한 다운로드에 브라우저 프록시 사용"
 
 #. text in sharelimits.rs
 #. Share limits: a choice: the limits of Torrent settings, for all torrents
+#, fuzzy
 msgid "Use the limits in Torrent settings"
-msgstr ""
+msgstr "토렌트 설정의 제한 사용"
 
 #. text in a dialog box
 #. the phone's duplicate-link sheet: use the download already in the list
@@ -15244,7 +15404,7 @@ msgstr "서버/사이트 사용자 이름 및 암호"
 #. Site rules: column title: the User-Agent the rule sends (the name a browser or program gives itself to sites)
 #, fuzzy
 msgid "User-Agent"
-msgstr "사용자 에이전트"
+msgstr "User-Agent"
 
 #. text in the Options window; text in phoneoptions.rs; text in settingsnames.rs
 #, fuzzy
@@ -15255,7 +15415,7 @@ msgstr "수동으로 추가된 다운로드의 User-Agent:"
 #. Site rule / a download's Connection settings: label before the User-Agent box (the name the browser or program gives itself to sites)
 #, fuzzy
 msgid "User-Agent:"
-msgstr "사용자 에이전트:"
+msgstr "User-Agent:"
 
 #. text in the Options window
 #, fuzzy
@@ -15281,13 +15441,15 @@ msgstr "우즈베키스탄"
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: the first day the certificate is valid
+#, fuzzy
 msgid "Valid from"
-msgstr ""
+msgstr "유효 기간 시작"
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: the last day the certificate is valid
+#, fuzzy
 msgid "Valid until"
-msgstr ""
+msgstr "유효 기간 만료"
 
 #. text in a dialog box
 #. Certificate warning: certificate start date when end date is unavailable; {from} is YYYY-MM-DD
@@ -15521,8 +15683,9 @@ msgstr "브라우저에서 새 주소를 기다리는 중"
 #. text in the Refresh download address window
 #. status in the Refresh download address window while listening for a link
 #. the trailing ... means it is still going on: keep it
+#, fuzzy
 msgid "Waiting for a new address from the browser or clipboard..."
-msgstr ""
+msgstr "브라우저나 클립보드에서 새 주소를 기다리는 중..."
 
 #. text in phonesystem.rs
 #. the phone's queue page: a download that waits for its turn in the queue
@@ -15553,8 +15716,9 @@ msgstr "대기열 기다리는 중..."
 #. text in netcheck.rs
 #. the network notice (#2545) while Windows asks for permission to turn off the firewall rule that blocks MDM
 #. the trailing ... means it is still going on: keep it
+#, fuzzy
 msgid "Waiting for Windows' permission..."
-msgstr ""
+msgstr "Windows 권한을 기다리는 중..."
 
 #. text in torrent downloads
 #. a finished torrent's sharing in its progress window: it waits for the answer to "Keep sharing?"
@@ -15665,13 +15829,15 @@ msgstr "무엇을 하고 있었습니까? (선택 사항)"
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: under "Connection is not secure" (a page over plain HTTP)
+#, fuzzy
 msgid "What you send and see here can be read or changed on its way: don't type a password or a card number on this site."
-msgstr ""
+msgstr "여기서 보내거나 보는 내용이 전송 중에 유출되거나 변경될 수 있습니다. 이 사이트에 암호나 카드 번호를 입력하지 마세요."
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: under "Connection is secure"
+#, fuzzy
 msgid "What you send and see here is encrypted on its way to and from this site."
-msgstr ""
+msgstr "이 사이트를 오가는 동안 여기서 보내고 보는 내용이 암호화됩니다."
 
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, fuzzy
@@ -15692,8 +15858,9 @@ msgstr "“다운로드할 때마다 묻기”가 해제된 경우"
 
 #. text in sharelimits.rs
 #. Share limits: before the list of what happens once a limit is reached
+#, fuzzy
 msgid "When a limit is reached:"
-msgstr ""
+msgstr "한도 도달 시:"
 
 #. text in phonesettings.rs
 #. the phone's Settings → General: a row; what happens when a link added is one already in the downloads list
@@ -15715,14 +15882,16 @@ msgstr "대기열이 완료되면"
 #. text in sharelimits.rs
 #. asked once, when "Remove it and its files" is chosen in Share limits; {name} is the torrent's name
 #. {name} = a file name (keep the braces as they are)
+#, fuzzy
 msgid "When {name} reaches a share limit, it will be taken off the list and the files MDM made for it deleted from the disk. Files that were already there stay. Do that?"
-msgstr ""
+msgstr "{name} 항목이 공유 한도에 도달하면 목록에서 제거되고 MDM이 생성한 파일이 디스크에서 삭제됩니다. 이미 있던 파일은 유지됩니다. 계속하시겠습니까?"
 
 #. text in sharelimits.rs
 #. Share limits: the first line; {name} is the torrent's name
 #. {name} = a file name (keep the braces as they are)
+#, fuzzy
 msgid "When {name} stops being shared once finished:"
-msgstr ""
+msgstr "완료 후 {name} 공유가 중지될 때:"
 
 #. text in settingsio.rs
 #. Import settings: what a changed setting does (the categories' folders)
@@ -15762,13 +15931,15 @@ msgstr "다운로드가 중지된 이유는 무엇입니까?"
 
 #. message or event log entry in the main window; text in netcheck.rs
 #. the window's title (#2545): why MDM can't connect to servers, and what to do
+#, fuzzy
 msgid "Why MDM can't connect"
-msgstr ""
+msgstr "MDM이 연결할 수 없는 이유"
 
 #. text in phone.rs
 #. the phone's Home page: the phone is on a Wi-Fi network
+#, fuzzy
 msgid "Wi-Fi"
-msgstr ""
+msgstr "Wi-Fi"
 
 #. text in the Batch download window
 #, fuzzy
@@ -15813,8 +15984,9 @@ msgstr "Windows에서 거부했습니다."
 
 #. text in netcheck.rs
 #. the network notice's headline (#2545): Windows itself refused MDM's connection (error 10013), as a security program's or a firewall's block does
+#, fuzzy
 msgid "Windows refused MDM's connection: a security program or a firewall is blocking MDM."
-msgstr ""
+msgstr "Windows에서 MDM의 연결을 거부했습니다. 보안 프로그램이나 방화벽이 MDM을 차단하고 있습니다."
 
 #. text in winupdate.rs
 #. Windows 7: Windows' installer says the update doesn't apply to this computer
@@ -15853,8 +16025,9 @@ msgstr "EasyList 및 EasyPrivacy 목록을 사용합니다. 각 사이트의 보
 
 #. text in phonesystem.rs
 #. the phone's queue page: under "Allow alarms to start while closed"
+#, fuzzy
 msgid "Without Alarms & reminders, the queue starts by itself only while the app is open; otherwise a notice around the start time lets you start it."
-msgstr ""
+msgstr "알람 및 미리 알림 권한이 없으면 앱이 열려 있는 동안에만 대기열이 자동으로 시작됩니다. 그렇지 않으면 시작 시간 무렵에 알림을 통해 시작할 수 있습니다."
 
 #. text in rssdlg.rs
 #. RSS feeds window, Download rules: under the boxes; | separates alternatives, * and ? are wildcards, 1x2 is season 1 episode 2
@@ -15988,13 +16161,13 @@ msgstr "사용 중인 브라우저"
 #. text in the Options window
 #, fuzzy
 msgid "Your default browser isn't one MDM knows: a current Chrome's User-Agent"
-msgstr "기본 브라우저가 MDM이 아는 브라우저가 아닙니다. 현재 Chrome의 사용자 에이전트입니다."
+msgstr "기본 브라우저를 MDM에서 인식할 수 없습니다. 최신 Chrome의 User-Agent를 사용합니다."
 
 #. text in the Options window
 #. tooltip; {browser} is a browser and its version, e.g. "Brave 157"
 #, fuzzy
 msgid "Your default browser's User-Agent: {browser}"
-msgstr "기본 브라우저의 사용자 에이전트: {browser}"
+msgstr "기본 브라우저의 User-Agent: {browser}"
 
 #. text in the settings
 #. Options → DNS: the name of a DNS the user typed in, in messages: "your DNS (DNS over TLS)"
@@ -16249,8 +16422,9 @@ msgstr "{column}에 포함"
 #. text in phone.rs
 #. a count on the phone's Home page, and what is counted: "3 downloading"
 #. {count} = a number (keep the braces as they are)
+#, fuzzy
 msgid "{count} {label}"
-msgstr ""
+msgstr "{count} {label}"
 
 #. text in android/notices.rs; message or event log entry in the main window
 #. {count} = "2 downloading"; {speed} = all of them together, like "1.25 MB/sec"
@@ -16300,8 +16474,9 @@ msgstr "{ext} 파일"
 
 #. text in a dialog box
 #. Preview of an unfinished download on a drive (FAT32, exFAT) where it can't be opened under its own name
+#, fuzzy
 msgid "{file} can't be previewed on this drive."
-msgstr ""
+msgstr "이 드라이브에서는 {file} 파일을 미리 볼 수 없습니다."
 
 #. text in the main window's messages (deleting downloads' files); text in torrent downloads
 #. a message: a deleted download's file stayed on the disk; {file} = its name
@@ -16348,8 +16523,9 @@ msgstr "{file}은(는) 주소 목록으로 사용하기에는 너무 큽니다({
 
 #. text in a dialog box
 #. Preview of a download with no data on the disk yet (or already finished)
+#, fuzzy
 msgid "{file} isn't there: nothing of it is on the disk yet."
-msgstr ""
+msgstr "{file} 파일이 없습니다. 디스크에 아직 데이터가 저장되지 않았습니다."
 
 #. text in phonesystem.rs
 #. the phone's dialog: {file} leaves the queue but stays in the downloads
@@ -16396,8 +16572,9 @@ msgstr "{folder}: 처음 {n}개 파일만"
 
 #. text in the Download video window
 #. frames a second of a video's choice, "24 fps"
+#, fuzzy
 msgid "{fps} fps"
-msgstr ""
+msgstr "{fps} fps"
 
 #. text in videophone.rs
 #. the phone's Download video page while a helper downloads: how much of it came; {got} and {total} are sizes ("4.2 MB")
@@ -16463,8 +16640,9 @@ msgstr "{host}에서 요청 거부({status}): 현재 네트워크에서 너무 �
 #. text in the download list (sizes, speeds, status)
 #. the phone's short time: hours and minutes, as "1 h 6 min" (a time left); {h} = hours, {m} = minutes
 #. {h} = hours; {m} = minutes (keep the braces as they are)
+#, fuzzy
 msgid "{h} h {m} min"
-msgstr ""
+msgstr "{h}시간 {m}분"
 
 #. text in the download list (sizes, speeds, status)
 #. {h} = hours; {m} = minutes (keep the braces as they are)
@@ -16543,8 +16721,9 @@ msgstr "{month} {year}"
 #. text in the download list (sizes, speeds, status)
 #. the phone's short time: minutes, as "52 min" (a time left); {m} = minutes
 #. {m} = minutes (keep the braces as they are)
+#, fuzzy
 msgid "{m} min"
-msgstr ""
+msgstr "{m}분"
 
 #. text in the download list (sizes, speeds, status)
 #. {m} = minutes; {s} = seconds (keep the braces as they are)
@@ -16771,28 +16950,33 @@ msgstr "{problem}. {advice}"
 
 #. text in netcheck.rs
 #. a download's error ({problem}, such as "cannot connect to the server") and its likely cause on this computer ({cause}, such as "Avast may be blocking MDM"), #2545
+#, fuzzy
 msgid "{problem}: {cause}"
-msgstr ""
+msgstr "{problem}: {cause}"
 
 #. text in netcheck.rs
 #. added to a download's error (#2545): {program} = a security program (Avast, Kaspersky...) that stops MDM's connections
+#, fuzzy
 msgid "{program} blocks MDM"
-msgstr ""
+msgstr "{program}이(가) MDM 차단 중"
 
 #. text in netcheck.rs
 #. the network notice's headline (#2545): {program} = the security program (Avast Premium Security...) that stops MDM's connections; the browser still connects
+#, fuzzy
 msgid "{program} is blocking MDM's connections to the internet."
-msgstr ""
+msgstr "{program}이(가) MDM의 인터넷 연결을 차단하고 있습니다."
 
 #. text in netcheck.rs
 #. added to a download's error (#2545): {program} = a security program installed here (Avast, Kaspersky...) that is the likely reason
+#, fuzzy
 msgid "{program} may be blocking MDM"
-msgstr ""
+msgstr "{program}이(가) MDM을 차단하고 있을 수 있음"
 
 #. text in netcheck.rs
 #. added to a download's error (#2545): {program} = an antivirus that may read secure (HTTPS) connections
+#, fuzzy
 msgid "{program}'s HTTPS scanning may be in the way"
-msgstr ""
+msgstr "{program}의 HTTPS 검사가 영향을 줄 수 있음"
 
 #. text in phonedl.rs
 #. the phone's Add to queue list: a queue a finished download can't join; {queue} = its name
@@ -17024,8 +17208,9 @@ msgstr "{size}는 이 {file_system} 드라이브에 너무 큽니다(파일 최�
 #. text in the download list (sizes, speeds, status)
 #. the phone's short time: seconds, as "45 s" (a time left); {s} = seconds
 #. {s} = seconds (keep the braces as they are)
+#, fuzzy
 msgid "{s} s"
-msgstr ""
+msgstr "{s}초"
 
 #. text in the download list (sizes, speeds, status)
 #. {s} = seconds (keep the braces as they are)
@@ -19211,9 +19396,10 @@ msgstr "비디오 다운로드(&V)"
 #. menu command in the main window
 #. View → Window system: Wayland's own windows (the name of a Linux display system, usually kept as is)
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+#, fuzzy
 msgctxt "menu"
 msgid "&Wayland"
-msgstr ""
+msgstr "&Wayland"
 
 #. menu command in the main window
 #. View menu: submenu choosing the window system MDM's windows use on Linux (X11 through XWayland, or Wayland)
@@ -19226,9 +19412,10 @@ msgstr "창 시스템(&W)"
 #. menu command in the main window
 #. View → Window system: X11's windows, through XWayland in a Wayland session (names of Linux display systems, usually kept as is)
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+#, fuzzy
 msgctxt "menu"
 msgid "&X11 (XWayland)"
-msgstr ""
+msgstr "&X11 (XWayland)"
 
 #. menu command in the main window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
@@ -19508,9 +19695,10 @@ msgstr "누락된 항목 삭제"
 #. menu command in the main window
 #. right-click → Torrent submenu: open the selected torrent's own window (its files, peers, trackers, pieces and sharing), also once it has finished
 #. the trailing ... means it opens a window: keep it
+#, fuzzy
 msgctxt "menu"
 msgid "Details..."
-msgstr ""
+msgstr "자세한 정보..."
 
 #. menu command in the main window
 #. View → Draw with: a graphics system's name (Microsoft's), usually kept as is
@@ -19589,7 +19777,7 @@ msgstr "큐 편집"
 #, fuzzy
 msgctxt "menu"
 msgid "Emerald"
-msgstr "에메랄드"
+msgstr "Emerald"
 
 #. menu command in the main window
 #. verb: unpack the downloaded archive (zip, 7z, rar) into its folder
@@ -19735,7 +19923,7 @@ msgstr "Metal은 소프트웨어 렌더러로 그립니다."
 #, fuzzy
 msgctxt "menu"
 msgid "Metro"
-msgstr "메트로"
+msgstr "Metro"
 
 #. menu command in the main window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
@@ -19865,9 +20053,10 @@ msgstr "장치 페어링..."
 
 #. menu command in the main window
 #. verb: plays a file that is still downloading (it then downloads in order)
+#, fuzzy
 msgctxt "menu"
 msgid "Preview"
-msgstr ""
+msgstr "미리 보기"
 
 #. menu command in the main window; menu command in phonedl.rs; menu command in a download's progress window
 #. what double-clicking a download does — noun: show its properties
@@ -19973,9 +20162,10 @@ msgstr "큐 중지(&P)"
 #. menu command in the main window
 #. right-click → Torrent: save a copy of the torrent's .torrent file (its list of files and pieces) where the user chooses
 #. the trailing ... means it opens a window: keep it
+#, fuzzy
 msgctxt "menu"
 msgid "Save .torrent file as..."
-msgstr ""
+msgstr ".torrent 파일을 다른 이름으로 저장..."
 
 #. menu command in the main window
 #. command: opens this queue's schedule (when it starts and stops)
@@ -20001,9 +20191,10 @@ msgstr "보내기"
 #. menu command in the main window
 #. right-click → Torrent: a window for the torrent's own share limits (share ratio, time shared) and what happens when one is reached
 #. the trailing ... means it opens a window: keep it
+#, fuzzy
 msgctxt "menu"
 msgid "Share limits..."
-msgstr ""
+msgstr "공유 한도..."
 
 #. menu command in the main window
 #. verb: sends the downloaded file to another app (Android's share sheet)
@@ -20117,9 +20308,10 @@ msgid "The graphics card was lost twice in 10 minutes"
 msgstr "그래픽 카드가 10분 안에 두 번 손실되었습니다."
 
 #. menu command in the main window
+#, fuzzy
 msgctxt "menu"
 msgid "The window froze inside the graphics driver with it"
-msgstr ""
+msgstr "그래픽 드라이버 내부에서 창이 멈춤"
 
 #. menu command in the main window
 #. View menu: submenu choosing MDM's look (colours, sizes, icons): Classic, Native…
@@ -20252,9 +20444,10 @@ msgstr "미리 보기"
 
 #. text in phonesel.rs
 #. the phone's text selection toolbar: take the selected text out to the clipboard
+#, fuzzy
 msgctxt "text selection"
 msgid "Cut"
-msgstr ""
+msgstr "잘라내기"
 
 #. toolbar button in the main window
 #, fuzzy

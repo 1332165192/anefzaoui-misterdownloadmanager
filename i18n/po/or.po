@@ -309,11 +309,12 @@ msgstr[1] "{n}ଟି ଡାଉନଲୋଡ୍"
 #. count in android.rs
 #. a notification's title over several downloads that completed at once; {n} = how many
 #. {n} = a number (keep the braces as they are)
+#, fuzzy
 msgctxt "@plural"
 msgid "{n} download complete"
 msgid_plural "{n} downloads complete"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{n}ଟି ଡାଉନଲୋଡ୍ ସମାପ୍ତ ହେଲା"
+msgstr[1] "{n}ଟି ଡାଉନଲୋଡ୍ ସମାପ୍ତ ହେଲା"
 
 #. count in a dialog box
 #. the summary of downloads added together (the Downloads complete window; the tip of the tray icon): {n} of them finished
@@ -622,11 +623,12 @@ msgstr[1] "{n}ଟି ଅପେକ୍ଷା କରୁଛି"
 #. count in phone.rs
 #. the phone's Home page: downloads that wait in a queue for their turn
 #. {n} = a number (keep the braces as they are)
+#, fuzzy
 msgctxt "@plural"
 msgid "{n} waiting in a queue"
 msgid_plural "{n} waiting in a queue"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "ଧାଡ଼ିରେ {n}ଟି ଅପେକ୍ଷା କରୁଛି"
+msgstr[1] "ଧାଡ଼ିରେ {n}ଟି ଅପେକ୍ଷା କରୁଛି"
 
 #. count in the main window
 #. the tip of MDM's notification area (tray) icon: {n} windows of MDM (Download complete...) wait while a full-screen game, app or presentation is on, and show when the user is back
@@ -719,8 +721,9 @@ msgstr "ଆ&ବେଦନ କରନ୍ତୁ"
 #. text in the Link grabber window
 #. Link grabber, right-click menu of the highlighted rows: tick them (their links will be downloaded)
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+#, fuzzy
 msgid "&Check"
-msgstr ""
+msgstr "&ଚିହ୍ନିତ କରନ୍ତୁ"
 
 #. text in the Scheduler window; button in standard windows
 #. verb: close the window
@@ -770,8 +773,9 @@ msgstr "ଟ୍ୟୁଟୋରିଆଲ୍(&T)"
 #. text in the Link grabber window
 #. Link grabber, right-click menu of the highlighted rows: untick them (their links will be left out)
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+#, fuzzy
 msgid "&Uncheck"
-msgstr ""
+msgstr "ଚିହ୍ନ &ହଟାନ୍ତୁ"
 
 #. text in phonesystem.rs
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
@@ -936,8 +940,9 @@ msgstr "ଏହି ନାମରେ ଏକ ଫାଇଲ୍ ପୂର୍ବରୁ �
 
 #. text in netcheck.rs
 #. added to a download's error (#2545): the system itself refused MDM's connection
+#, fuzzy
 msgid "a firewall or security program blocks MDM"
-msgstr ""
+msgstr "ଗୋଟିଏ ଫାୟାରୱାଲ୍ କିମ୍ବା ସୁରକ୍ଷା ପ୍ରୋଗ୍ରାମ୍ MDMକୁ ଅବରୋଧ କରୁଛି"
 
 #. message or event log entry in the main window
 #. Link grabber added a magnet link whose torrent could not be found; {error} says why
@@ -972,8 +977,9 @@ msgstr "ଏକ ପ୍ଲେଲିଷ୍ଟର ଭିଡିଓଗୁଡ଼ିକ 
 
 #. text in crashui.rs
 #. crash report window: this copy is a test build made between releases, whose symbols (names for the report's lines) are not published
+#, fuzzy
 msgid "A pre-release build: its symbols aren't published, so some lines of the report show addresses instead of names (the developers can still read them)."
-msgstr ""
+msgstr "ଏହା ଏକ ପୂର୍ବ-ପ୍ରକାଶନ ବିଲ୍ଡ: ଏହାର ସିମ୍ବଲ୍ ପ୍ରକାଶିତ ହୋଇନାହିଁ, ତେଣୁ ରିପୋର୍ଟର କିଛି ଧାଡ଼ିରେ ନାମ ବଦଳରେ ଠିକଣା ଦେଖାଯାଉଛି (ଡେଭଲପର୍‌ମାନେ ଏବେ ମଧ୍ୟ ଏହାକୁ ପଢ଼ିପାରିବେ)।"
 
 #. message or event log entry in the main window
 #, fuzzy
@@ -999,8 +1005,9 @@ msgstr "ଏହି ଡାଉନଲୋଡ୍‌କୁ ଏକ ପ୍ରକ୍ସି
 
 #. text in netcheck.rs
 #. added to a download's error (#2545): a proxy that reads secure (HTTPS) connections
+#, fuzzy
 msgid "a proxy may be reading HTTPS"
-msgstr ""
+msgstr "ଏକ ପ୍ରକ୍ସି HTTPS ପଢ଼ୁଥାଇପାରେ"
 
 #. text in phonesystem.rs
 #. the phone's Queues tab, under the queues: what a queue is and how a download gets into one
@@ -1036,7 +1043,7 @@ msgstr "ଏକ ନିୟମ ତାହାର ଶୀର୍ଷକ ସହ ମେଳ 
 #. Site rules window: in the empty list of rules, under its title
 #, fuzzy
 msgid "A rule sets the connections, User-Agent, headers or proxy for one site."
-msgstr "ଏକ ନିୟମ ଗୋଟିଏ ସାଇଟ୍ ପାଇଁ କନେକ୍ସନ୍, ୟୁଜର୍-ଏଜେଣ୍ଟ୍, ହେଡର୍ କିମ୍ବା ପ୍ରକ୍ସି ସେଟ୍ କରେ।"
+msgstr "ଗୋଟିଏ ନିୟମ ଗୋଟିଏ ସାଇଟ୍ ପାଇଁ ସଂଯୋଗ, User-Agent, ହେଡର୍ କିମ୍ବା ପ୍ରକ୍ସି ସେଟ୍ କରେ।"
 
 #. text in the Options window
 #. Options → Remote → aria2 RPC: the secret typed is too short or has spaces; {n} = the least number of characters
@@ -1119,13 +1126,15 @@ msgstr "WebM ଫାଇଲ୍‌ରେ କଭର୍ ରଖିହେବ ନାହ�
 
 #. text in netcheck.rs
 #. added to a download's error (#2545): a Windows Firewall rule stops MDM's connections
+#, fuzzy
 msgid "a Windows Firewall rule blocks MDM"
-msgstr ""
+msgstr "ଏକ Windows Firewall ନିୟମ MDMକୁ ଅବରୋଧ କରୁଛି"
 
 #. text in netcheck.rs
 #. the network notice's headline (#2545): Windows Firewall rules ({rules}: their names) block MDM's outgoing connections
+#, fuzzy
 msgid "A Windows Firewall rule blocks MDM's connections ({rules})."
-msgstr ""
+msgstr "ଏକ Windows Firewall ନିୟମ MDMର ସଂଯୋଗକୁ ଅବରୋଧ କରୁଛି ({rules})।"
 
 #. text in phonesettings.rs
 #. the phone's Settings: the page of the app's version, its policy and its links
@@ -1233,8 +1242,9 @@ msgstr "ଏକ ଲିଙ୍କ୍ ଯୋଡ଼ନ୍ତୁ"
 
 #. text in phone.rs
 #. the phone's Home page, under "Everything is downloaded"
+#, fuzzy
 msgid "Add a link to start another download."
-msgstr ""
+msgstr "ଅନ୍ୟ ଏକ ଡାଉନଲୋଡ୍ ଆରମ୍ଭ କରିବା ପାଇଁ ଲିଙ୍କ୍ ଯୋଡ଼ନ୍ତୁ।"
 
 #. text in phoneoptions.rs
 #, fuzzy
@@ -1448,8 +1458,9 @@ msgstr "ଟ୍ରାକର୍ ଯୋଡ଼ନ୍ତୁ"
 
 #. text in the Add torrent window
 #. Add torrent: under "Already in the download list"; "Add trackers" is the button: use its translation
+#, fuzzy
 msgid "Add trackers gives the torrent in the list the new trackers."
-msgstr ""
+msgstr "ଟ୍ରାକର୍ ଯୋଡ଼ନ୍ତୁ ବଟନ୍‌ଟି ତାଲିକାରେ ଥିବା ଟରେଣ୍ଟ୍‌ରେ ନୂତନ ଟ୍ରାକର୍ ଯୋଡ଼େ।"
 
 #. text in the Add torrent window
 #. the trailing ... means it is still going on: keep it
@@ -1705,18 +1716,21 @@ msgstr "ଅନୁମତି ଦିଅନ୍ତୁ"
 
 #. text in phonesystem.rs
 #. the phone's queue page: a row under the start time when Android's "Alarms & reminders" doesn't allow MDM's alarms; a tap opens that setting
+#, fuzzy
 msgid "Allow alarms to start while closed"
-msgstr ""
+msgstr "ଆପ୍ ବନ୍ଦ ଥିବାବେଳେ ଆଲାର୍ମ ଆରମ୍ଭ ହେବାକୁ ଅନୁମତି ଦିଅନ୍ତୁ"
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) when no security program is known: {windows} = the steps for Windows' own firewall; {program} = MDM's program file
+#, fuzzy
 msgid "Allow MDM ({program}) in your security program's firewall (its application rules or exceptions). {windows}"
-msgstr ""
+msgstr "ଆପଣଙ୍କ ସୁରକ୍ଷା ପ୍ରୋଗ୍ରାମ୍‌ର ଫାୟାରୱାଲ୍‌ରେ (ଏହାର ଆପ୍ଲିକେସନ୍ ନିୟମ ବା ବ୍ୟତିକ୍ରମରେ) MDM ({program})କୁ ଅନୁମତି ଦିଅନ୍ତୁ। {windows}"
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) on Linux and macOS when the firewall isn't known; {program} = MDM's program file
+#, fuzzy
 msgid "Allow MDM's outgoing connections ({program}) in this computer's firewall, or ask whoever set it up."
-msgstr ""
+msgstr "ଏହି କମ୍ପ୍ୟୁଟର୍‌ର ଫାୟାରୱାଲ୍‌ରେ MDMର ଆଉଟଗୋଇଂ ସଂଯୋଗକୁ ({program}) ଅନୁମତି ଦିଅନ୍ତୁ, କିମ୍ବା ଏହାକୁ ସେଟ୍‌ଅପ୍ କରିଥିବା ବ୍ୟକ୍ତିଙ୍କୁ ପଚାରନ୍ତୁ।"
 
 #. text in settingsnames.rs
 #. Import settings: Options → Connection: the number of connections may go above 32
@@ -1756,8 +1770,9 @@ msgstr "ପୂର୍ବରୁ ଡାଉନଲୋଡ୍ ହେଉଛି: {path}"
 
 #. text in the Add torrent window
 #. Add torrent: the title in the empty list of files when the torrent is already in the download list
+#, fuzzy
 msgid "Already in the download list"
-msgstr ""
+msgstr "ଡାଉନଲୋଡ୍ ତାଲିକାରେ ପୂର୍ବରୁ ଅଛି"
 
 #. text in the Link grabber window
 #. Link grabber: the package of links the download list has already
@@ -1796,8 +1811,9 @@ msgstr "ସ୍ଥାନୀୟ ନେଟୱର୍କରୁ ମଧ୍ୟ (ରି�
 
 #. checkbox in helpers.rs
 #. Helpers: checkbox under "Keep MDM's helpers up to date automatically": also check and update on a connection the system marks as metered (a phone's hotspot, a capped data plan)
+#, fuzzy
 msgid "Also on a metered connection"
-msgstr ""
+msgstr "ମିଟରଯୁକ୍ତ ସଂଯୋଗରେ ମଧ୍ୟ"
 
 #. checkbox in the Options window; text in settingsnames.rs
 #, fuzzy
@@ -2049,8 +2065,9 @@ msgstr "ଆର୍ଜେଣ୍ଟିନା"
 
 #. window title in the Options window
 #. window title: Options → Remote → aria2 RPC... (aria2 is a program's name: keep it)
+#, fuzzy
 msgid "aria2 RPC"
-msgstr ""
+msgstr "aria2 RPC"
 
 #. text in settingsnames.rs
 #. Import settings: Options → Remote → aria2 RPC: its port
@@ -2067,8 +2084,9 @@ msgstr "aria2 RPC ସିକ୍ରେଟ୍"
 #. button in the Options window
 #. Options → Remote button: opens the settings of the aria2-compatible RPC server (AriaNg, browser add-ons made for aria2)
 #. the trailing ... means it opens a window: keep it
+#, fuzzy
 msgid "aria2 RPC..."
-msgstr ""
+msgstr "aria2 RPC..."
 
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -2101,8 +2119,9 @@ msgstr "ସିଷ୍ଟମର ଅଞ୍ଚଳ ଯେପରି ଲେଖେ"
 #. text in phonebrowser.rs
 #. the phone's browser, the certificate chain's page: its first line; {host} the site's name
 #. {host} = a server name such as "example.com" (keep the braces as they are)
+#, fuzzy
 msgid "As {host} sent it just now, the site's own certificate first."
-msgstr ""
+msgstr "{host} ଯେପରି ବର୍ତ୍ତମାନ ପଠାଇଛି, ପ୍ରଥମେ ସାଇଟ୍‌ର ନିଜ ପ୍ରମାଣପତ୍ର।"
 
 #. text in phonesettings.rs
 #. the phone's Settings → General: a switch; on, each new download (shared, caught in the browser, from a link) opens a sheet with its name, size and folder before it starts
@@ -2652,8 +2671,9 @@ msgstr "ମଧ୍ୟ ଆଫ୍ରିକୀୟ ଗଣରାଜ୍ୟ"
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: the heading over the site's certificate's details
+#, fuzzy
 msgid "Certificate"
-msgstr ""
+msgstr "ପ୍ରମାଣପତ୍ର"
 
 #. text in the Options window
 #. column title: SHA-256 certificate fingerprint
@@ -2670,8 +2690,9 @@ msgstr "ପ୍ରମାଣପତ୍ର (SHA-256): {fingerprint}"
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: a row (and the page it opens) with every certificate from the site's to its authority's
+#, fuzzy
 msgid "Certificate chain"
-msgstr ""
+msgstr "ପ୍ରମାଣପତ୍ର ଶୃଙ୍ଖଳା"
 
 #. text in the Options window
 #. Options → DNS over TLS: label before the name the server's certificate shows
@@ -2689,8 +2710,9 @@ msgstr "ସାର୍ଟିଫିକେଟ୍..."
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: how many certificates the chain has; {n} a number
 #. {n} = a number (keep the braces as they are)
+#, fuzzy
 msgid "Certificates: {n}"
-msgstr ""
+msgstr "ପ୍ରମାଣପତ୍ର: {n}"
 
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -2772,8 +2794,9 @@ msgstr "ଅପଡେଟ୍ ଯାଞ୍ଚ କରନ୍ତୁ..."
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) when no server's name is found
+#, fuzzy
 msgid "Check the internet connection. A VPN, a proxy or a security program's web filter can also stop names from being found: turn it off once and try again."
-msgstr ""
+msgstr "ଇଣ୍ଟରନେଟ୍ ସଂଯୋଗ ଯାଞ୍ଚ କରନ୍ତୁ। VPN, ପ୍ରକ୍ସି କିମ୍ବା କୌଣସି ସୁରକ୍ଷା ପ୍ରୋଗ୍ରାମ୍‌ର ୱେବ୍ ଫିଲ୍ଟର୍ ମଧ୍ୟ ନାମ ଖୋଜିବାରେ ବାଧା ଦେଇପାରେ: ଥରେ ଏହାକୁ ବନ୍ଦ କରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।"
 
 #. text in errors.rs
 #. what to do when the proxy set in Options didn't let a helper's download connect; {proxy} = the Options tab Proxy / Socks; {name} = yt-dlp, ffmpeg or gallery-dl; {helpers} and {other} = the buttons Helpers and Use another program
@@ -2861,8 +2884,9 @@ msgstr "ଫାଇଲ୍ ଯାଞ୍ଚ ହେଉଛି..."
 #. status in the Refresh download address window while checking a caught link; {host} = the server name
 #. {host} = a server name such as "example.com" (keep the braces as they are)
 #. the trailing ... means it is still going on: keep it
+#, fuzzy
 msgid "Checking the new address ({host})..."
-msgstr ""
+msgstr "ନୂତନ ଠିକଣା ଯାଞ୍ଚ କରୁଛି ({host})..."
 
 #. text in helpers.rs
 #. Video helpers: a program just chosen is being checked
@@ -2887,8 +2911,9 @@ msgstr "ଯାଞ୍ଚ ହେଉଛି..."
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: a value still being asked from the site
+#, fuzzy
 msgid "Checking…"
-msgstr ""
+msgstr "ଯାଞ୍ଚ କରୁଛି…"
 
 #. text in the download list (sizes, speeds, status)
 #. a download's status: it finished, but the checksum its server announced didn't match its file (the file is kept). Short: the list's Status column is narrow
@@ -2963,8 +2988,9 @@ msgstr "ପ୍ରୋଫାଇଲର ଫୋଲ୍ଡର ବାଛନ୍ତୁ"
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for the DNS chosen in MDM's Options that doesn't answer; Connection and DNS are names in MDM's Options
+#, fuzzy
 msgid "Choose the system's DNS, or another one, in Options → Connection → DNS."
-msgstr ""
+msgstr "Options → Connection → DNSରେ ସିଷ୍ଟମ୍‌ର DNS କିମ୍ବା ଅନ୍ୟ ଏକ DNS ବାଛନ୍ତୁ।"
 
 #. text in helpers.rs; text in the Options window
 #. file picker title; {name} = yt-dlp or ffmpeg
@@ -3018,14 +3044,16 @@ msgstr "ସଫା ହେଲା"
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for LuLu (macOS); Rules, Show..., Edit Rule, Allow are LuLu's own names
+#, fuzzy
 msgid "Click LuLu's icon in the menu bar → Rules → Show..., find Mister Download Manager, and edit its rule (Edit Rule) to Allow."
-msgstr ""
+msgstr "ମେନୁ ବାର୍‌ରେ LuLu ଆଇକନ୍ କ୍ଲିକ୍ କରନ୍ତୁ → Rules → Show..., Mister Download Manager ଖୋଜନ୍ତୁ ଏବଂ ଏହାର ନିୟମକୁ (Edit Rule) Allowରେ ସମ୍ପାଦନ କରନ୍ତୁ।"
 
 #. message or event log entry in the main window; window title in cnl.rs
 #. title of the notice when Click'n'Load couldn't start
 #. window title: a web page used Click'n'Load (a link site's button that sends its links to this program)
+#, fuzzy
 msgid "Click'n'Load"
-msgstr ""
+msgstr "Click'n'Load"
 
 #. text in cnl.rs
 #. notice: Click'n'Load couldn't start; {port} is 9666; JDownloader is another download manager that uses the same port
@@ -3231,8 +3259,9 @@ msgstr "ସଂଯୁକ୍ତ: ଆପଣଙ୍କ ବ୍ରାଉଜରରୁ �
 #. a connection's state: connecting to one of the download's mirrors (another server with the same file); {host} is its name
 #. {host} = a server name such as "example.com" (keep the braces as they are)
 #. the trailing ... means it is still going on: keep it
+#, fuzzy
 msgid "Connecting to mirror {host}..."
-msgstr ""
+msgstr "ମିରର୍ {host} ସହିତ ସଂଯୋଗ କରୁଛି..."
 
 #. text in phonekit.rs; text in a download's progress window
 #. the trailing ... means it is still going on: keep it
@@ -3442,8 +3471,9 @@ msgstr "ପଢ଼ାଯାଇପାରିଲା ନାହିଁ: {error}"
 #. text in the Refresh download address window
 #. error in the Refresh download address window when checking a candidate link failed; {error} = the reason
 #. {error} = an error message (keep the braces as they are)
+#, fuzzy
 msgid "Could not check that address: {error}"
-msgstr ""
+msgstr "ସେହି ଠିକଣା ଯାଞ୍ଚ କରିହେଲା ନାହିଁ: {error}"
 
 #. text in errors.rs
 #. a helper (yt-dlp, ffmpeg) couldn't be downloaded: the proxy set in Options ({proxy}, its address) didn't let MDM connect
@@ -3816,8 +3846,9 @@ msgstr "DHT ବନ୍ଦ"
 
 #. text in the Refresh download address window
 #. error in the Refresh download address window when the new link's file size differs; {got} = the new link's size, {expected} = this download's size
+#, fuzzy
 msgid "Different file: size is {got}, expected {expected}."
-msgstr ""
+msgstr "ଭିନ୍ନ ଫାଇଲ୍: ଆକାର {got}, ଆଶା କରାଯାଇଥିଲା {expected}।"
 
 #. text in batchphone.rs
 #. the phone's Batch download: how many digits each number has, zeros in front (001 has 3)
@@ -3827,8 +3858,9 @@ msgstr "ଅଙ୍କ (001ରେ 3)"
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) when a VPN may be in the way; split tunneling = a VPN's setting for which programs go through it
+#, fuzzy
 msgid "Disconnect the VPN once and try again. If MDM connects then, let MDM through in the VPN's settings (its split tunneling or allowed apps)."
-msgstr ""
+msgstr "ଥରେ VPN ସଂଯୋଗ ବିଚ୍ଛିନ୍ନ କରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ। ଯଦି MDM ସଂଯୋଗ ହୁଏ, ତେବେ VPNର ସେଟିଂସ୍‌ରେ (ଏହାର split tunneling କିମ୍ବା ଅନୁମୋଦିତ ଆପ୍‌ରେ) MDMକୁ ଅନୁମତି ଦିଅନ୍ତୁ।"
 
 #. text in errors.rs
 #. {error} = an error message (keep the braces as they are)
@@ -4600,13 +4632,15 @@ msgstr "ନୂତନ କ୍ୟୁ ପାଇଁ ଏକ ନାମ ପ୍ରବେ�
 
 #. text in sharelimits.rs
 #. Share limits: a minutes box holds no whole number above 0
+#, fuzzy
 msgid "Enter a number of minutes above 0"
-msgstr ""
+msgstr "0ରୁ ଅଧିକ ମିନିଟ୍ ସଂଖ୍ୟା ପ୍ରବେଶ କରନ୍ତୁ"
 
 #. text in sharelimits.rs
 #. Share limits: the share ratio box holds no number above 0
+#, fuzzy
 msgid "Enter a share ratio above 0, such as 1.50"
-msgstr ""
+msgstr "0ରୁ ଅଧିକ ସେୟାର୍ ଅନୁପାତ ପ୍ରବେଶ କରନ୍ତୁ, ଯେପରିକି 1.50"
 
 #. text in the Add torrent window
 #. Add trackers: OK with an empty box
@@ -4717,8 +4751,9 @@ msgstr "ସବୁକିଛି ସାଧାରଣ ଆକାରରେ (100%)"
 
 #. text in phone.rs
 #. the phone's Home page, once nothing is left to download
+#, fuzzy
 msgid "Everything is downloaded"
-msgstr ""
+msgstr "ସବୁକିଛି ଡାଉନଲୋଡ୍ ହୋଇସାରିଛି"
 
 #. text in the Download video window; text in videophone.rs
 #. choice in Download video's Part: the part is encoded again so it starts and ends exactly at From and To (slower)
@@ -5177,8 +5212,9 @@ msgstr "ସମାପ୍ତ କରୁଛି..."
 
 #. text in the download list (sizes, speeds, status)
 #. a video download's status once every byte is in, during the video tool's last steps
+#, fuzzy
 msgid "Finishing…"
-msgstr ""
+msgstr "ସମାପ୍ତ କରୁଛି…"
 
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -5188,8 +5224,9 @@ msgstr "ଫିନଲ୍ୟାଣ୍ଡ"
 
 #. text in netcheck.rs
 #. the network notice's button (#2545): opens Windows' "Allow an app through Windows Firewall" page
+#, fuzzy
 msgid "Firewall settings"
-msgstr ""
+msgstr "ଫାୟାରୱାଲ୍ ସେଟିଂସ୍"
 
 #. text in the Options window; text in phoneoptions.rs; text in settingsnames.rs
 #, fuzzy
@@ -5344,8 +5381,9 @@ msgstr "ମାଗଣା ଆକାଉଣ୍ଟ୍: ଲିଙ୍କ୍ ପାଇ�
 
 #. text in phone.rs
 #. the phone's Home page: the storage the downloads folder has left
+#, fuzzy
 msgid "Free space"
-msgstr ""
+msgstr "ଖାଲି ସ୍ଥାନ"
 
 #. text in helpers.rs
 #. a promise in the helpers window: the helpers are free, official and checked
@@ -5362,8 +5400,9 @@ msgstr "ମାଗଣା, ଓପନ୍ ସୋର୍ସ୍ ଏବଂ ଯାଞ୍�
 #. text in a dialog box
 #. Download File Info, under the file's size: the free space in the folder it is saved to; {size} a size ("12.3 GB")
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
+#, fuzzy
 msgid "Free: {size}"
-msgstr ""
+msgstr "ଖାଲି: {size}"
 
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -5625,8 +5664,9 @@ msgstr "ଭିଡିଓ ପାଉଛି..."
 
 #. text in the download list (sizes, speeds, status)
 #. a video download's status while the video tool reads its page, before any byte comes
+#, fuzzy
 msgid "Getting the video…"
-msgstr ""
+msgstr "ଭିଡିଓ ଆଣୁଛି…"
 
 #. text in phonekit.rs
 #. a download's stage on the phone while a magnet link's torrent is asked of its peers
@@ -5845,8 +5885,9 @@ msgstr "ଟ୍ୟାବ୍ ଲୁଚାନ୍ତୁ"
 
 #. text in the Options window; text in settingsnames.rs
 #. General checkbox on macOS: closing the main window also hides its Dock icon; downloads continue in the menu bar
+#, fuzzy
 msgid "Hide the Dock icon when closing the main window"
-msgstr ""
+msgstr "ମୁଖ୍ୟ ୱିଣ୍ଡୋ ବନ୍ଦ କରିବା ସମୟରେ Dock ଆଇକନ୍ ଲୁଚାନ୍ତୁ"
 
 #. text in a download's progress window; text in standard windows
 #. tooltip of a button in a download's progress window: hides the window to the notification area (system tray); the download goes on
@@ -6056,13 +6097,15 @@ msgstr "ପ୍ରତ୍ୟେକରେ"
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for Little Snitch (macOS); Network Monitor and Allow are its own names
+#, fuzzy
 msgid "In Little Snitch, allow Mister Download Manager: choose Allow for its connections in Network Monitor, or add a rule (+) for it with Allow."
-msgstr ""
+msgstr "Little Snitch ରେ, Mister Download Manager କୁ ଅନୁମତି ଦିଅନ୍ତୁ: Network Monitor ରେ ଏହାର ସଂଯୋଗଗୁଡ଼ିକ ପାଇଁ Allow ବାଛନ୍ତୁ, କିମ୍ବା Allow ସହିତ ଏହା ପାଇଁ ଏକ ନିୟମ (+) ଯୋଡ଼ନ୍ତୁ।"
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for OpenSnitch (Linux); {program} = MDM's program file
+#, fuzzy
 msgid "In OpenSnitch, allow {program}: answer Allow when it asks, or change its rule for this program to allow."
-msgstr ""
+msgstr "OpenSnitch ରେ, {program} କୁ ଅନୁମତି ଦିଅନ୍ତୁ: ଏହା ପଚାରିବା ବେଳେ Allow ଉତ୍ତର ଦିଅନ୍ତୁ, କିମ୍ବା ଏହି ପ୍ରୋଗ୍ରାମ୍ ପାଇଁ ଏହାର ନିୟମକୁ ଅନୁମତି ଦେବାକୁ ପରିବର୍ତ୍ତନ କରନ୍ତୁ।"
 
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, fuzzy
@@ -6105,13 +6148,15 @@ msgstr "ଏହି ଧାଡ଼ିରେ ({n})"
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for Windows' own firewall; Windows Security, Firewall & network protection, Allow an app through firewall, Change settings, Allow another app, Browse, Add, Private, Public are Windows' own names (use Windows' own translations); {program} = MDM's program file
+#, fuzzy
 msgid "In Windows Security, open Firewall & network protection → Allow an app through firewall → Change settings → Allow another app... → Browse, choose {program}, then Add, tick Private and Public, and OK."
-msgstr ""
+msgstr "Windows Security ରେ, Firewall & network protection ଖୋଲନ୍ତୁ → Allow an app through firewall → Change settings → Allow another app... → Browse, {program} ବାଛନ୍ତୁ, ତା'ପରେ Add, Private ଏବଂ Public ଟିକ୍ କରନ୍ତୁ, ଏବଂ OK ଦବାନ୍ତୁ।"
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) when an antivirus's HTTPS scanning may break MDM's secure connections; {program} = the antivirus
+#, fuzzy
 msgid "In {program}, add MDM ({program_file}) to the exceptions of its web or HTTPS scanning."
-msgstr ""
+msgstr "{program} ରେ, ଏହାର ୱେବ୍ ବା HTTPS ସ୍କାନିଂର ବ୍ୟତିକ୍ରମ ତାଲିକାରେ MDM ({program_file}) କୁ ଯୋଡ଼ନ୍ତୁ।"
 
 #. text in settingsnames.rs
 #. Import settings: Torrent settings: accept connections from other peers
@@ -6302,13 +6347,15 @@ msgstr "ଇସ୍ରାଏଲ୍"
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: who issued the certificate (its authority)
+#, fuzzy
 msgid "Issued by"
-msgstr ""
+msgstr "ପ୍ରଦାନକାରୀ"
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: who the certificate was issued to (the site)
+#, fuzzy
 msgid "Issued to"
-msgstr ""
+msgstr "ପ୍ରାପ୍ତକର୍ତ୍ତା"
 
 #. text in a dialog box
 #. Certificate warning: the certificate's issuer (CA or signer)
@@ -6528,8 +6575,9 @@ msgstr "ଏହାର ଫୋଲ୍ଡର୍ {folder}ରେ ପହଞ୍ଚି ହ
 
 #. text in sharelimits.rs
 #. Share limits: a choice: this torrent's own limits, set below
+#, fuzzy
 msgid "Its own limits:"
-msgstr ""
+msgstr "ଏହାର ନିଜସ୍ୱ ସୀମା:"
 
 #. text in the download list (sizes, speeds, status)
 #. why a video download failed: ffmpeg couldn't join its picture and sound into one file; {error} = ffmpeg's reason, in English
@@ -7024,8 +7072,9 @@ msgstr "ଲୋଡ୍ ହୋଇଛି, {n} ନିୟମ"
 
 #. text in torrentfiles.rs
 #. the trailing ... means it is still going on: keep it
+#, fuzzy
 msgid "Loading torrent files..."
-msgstr ""
+msgstr "ଟରେଣ୍ଟ ଫାଇଲ୍‌ଗୁଡ଼ିକ ଲୋଡ୍ ହେଉଛି..."
 
 #. text in the Add torrent window
 #. where a magnet's peers came from: computers on your own network; {peers} = "3 peers"
@@ -7323,8 +7372,9 @@ msgstr "MDM ବର୍ତ୍ତମାନ ନେଟୱର୍କରେ ପହଞ୍
 
 #. text in netcheck.rs
 #. the network notice's headline (#2545): servers' names (such as github.com) can't be turned into addresses
+#, fuzzy
 msgid "MDM can't find servers' addresses."
-msgstr ""
+msgstr "MDM ସର୍ଭରଗୁଡ଼ିକର ଠିକଣା ପାଇପାରୁ ନାହିଁ।"
 
 #. text in startcheck.rs
 #. the helpers' folder window, at a start where MDM can't make or write its helpers' folder; {folder} = the folder's path
@@ -7348,8 +7398,9 @@ msgstr "MDM ଏହାର ସହାୟକ ଫୋଲ୍ଡର୍ ({folder}) ରେ
 #. text in the Add torrent window
 #. Add torrent: the chosen folder can't be written (read-only, no permission); {error} is the system's reason
 #. {error} = an error message (keep the braces as they are)
+#, fuzzy
 msgid "MDM can't write to this folder ({error}). Choose another folder."
-msgstr ""
+msgstr "MDM ଏହି ଫୋଲ୍ଡର୍‌ରେ ଲେଖିପାରୁ ନାହିଁ ({error})। ଅନ୍ୟ ଏକ ଫୋଲ୍ଡର୍ ବାଛନ୍ତୁ।"
 
 #. text in remote.rs
 #. remote control page (on a phone): the address typed isn't one MDM downloads (not http, https, ftp or magnet)
@@ -7408,13 +7459,15 @@ msgstr "MDM ଏହାର ଡାଟା ପାଇଁ କୌଣସି ଫୋଲ୍�
 
 #. text in netcheck.rs
 #. the network notice's headline (#2545): {vpn} = a VPN's network adapter that is connected
+#, fuzzy
 msgid "MDM gets no answer from servers while the VPN {vpn} is connected."
-msgstr ""
+msgstr "VPN {vpn} ସଂଯୁକ୍ତ ଥିବା ସମୟରେ MDM ସର୍ଭରଗୁଡ଼ିକରୁ କୌଣସି ପ୍ରତିକ୍ରିୟା ପାଉନାହିଁ।"
 
 #. text in netcheck.rs
 #. the network notice's headline (#2545): servers don't answer MDM, and {program} (a security program installed here) is the likely reason
+#, fuzzy
 msgid "MDM gets no answer from servers, and {program} may be blocking it."
-msgstr ""
+msgstr "MDM ସର୍ଭରଗୁଡ଼ିକରୁ କୌଣସି ପ୍ରତିକ୍ରିୟା ପାଉନାହିଁ, ଏବଂ {program} ଏହାକୁ ଅବରୋଧ କରୁଥାଇପାରେ।"
 
 #. text in helpers.rs
 #. Video helpers: MDM can't download this helper on this Windows (ffmpeg on 32-bit Windows); "Use another program" is the button below
@@ -7448,13 +7501,15 @@ msgstr "MDM ର ବ୍ରାଉଜର୍ ଏପର୍ଯ୍ୟନ୍ତ {site} �
 
 #. text in netcheck.rs
 #. the network notice's headline (#2545): {proxy} = the proxy set in MDM's Options (host:port)
+#, fuzzy
 msgid "MDM's connections go through the proxy {proxy} set in Options, which doesn't answer."
-msgstr ""
+msgstr "MDM ର ସଂଯୋଗ Options ରେ ସେଟ୍ ହୋଇଥିବା ପ୍ରକ୍ସି {proxy} ମାଧ୍ୟମରେ ଯାଉଛି, ଯାହା ପ୍ରତିକ୍ରିୟା ଦେଉନାହିଁ।"
 
 #. text in netcheck.rs
 #. the network notice's headline (#2545): {proxy} = the system's proxy (host:port) that every connection goes through
+#, fuzzy
 msgid "MDM's connections go through the system's proxy {proxy}, which doesn't answer."
-msgstr ""
+msgstr "MDM ର ସଂଯୋଗ ସିଷ୍ଟମ୍‌ର ପ୍ରକ୍ସି {proxy} ମାଧ୍ୟମରେ ଯାଉଛି, ଯାହା ପ୍ରତିକ୍ରିୟା ଦେଉନାହିଁ।"
 
 #. text in settingsnames.rs
 #. Import settings: the public trackers' list MDM uses when none is typed
@@ -7673,13 +7728,15 @@ msgstr "ମିନିଟ୍"
 
 #. text in a download's Properties window
 #. a download's Connection settings on a phone: the row of its mirrors, other addresses of the same file that parts of it come from
+#, fuzzy
 msgid "Mirrors"
-msgstr ""
+msgstr "ମିରର୍‌ଗୁଡ଼ିକ"
 
 #. text in requestedit.rs
 #. a download's Connection settings: label above the box of its mirrors, other addresses of the same file that parts of it may come from, one a line
+#, fuzzy
 msgid "Mirrors, other addresses of the same file, one a line:"
-msgstr ""
+msgstr "ମିରର୍‌, ସମାନ ଫାଇଲ୍‌ର ଅନ୍ୟ ଠିକଣା, ଧାଡ଼ି ପ୍ରତି ଗୋଟିଏ:"
 
 #. text in a download's progress window
 #. legend: pieces not downloaded yet
@@ -7701,21 +7758,24 @@ msgstr "Mister Download Manager ଏହାର ୱିଣ୍ଡୋ ଖୋଲିପ�
 #. text in lib.rs
 #. Windows 10 and 11: a message box when Mister Download Manager can't draw its windows at all: none of the ways it draws them (Direct3D 12, Windows' software renderer for it, OpenGL) started on this computer; {details} = the system's error, in English
 #. \\n starts a new line: break lines where they fit the translation
+#, fuzzy
 msgid "Mister Download Manager can't open its windows: none of the ways it draws them worked on this computer. Install or update your graphics card's driver (from its maker or Windows Update), then start Mister Download Manager again.\n\n{details}"
-msgstr ""
+msgstr "Mister Download Manager ଏହାର ୱିଣ୍ଡୋଗୁଡ଼ିକ ଖୋଲିପାରୁ ନାହିଁ: ଏହି କମ୍ପ୍ୟୁଟର୍‌ରେ ଏଗୁଡ଼ିକୁ ରେଣ୍ଡର୍ କରିବାର କୌଣସି ଉପାୟ କାର୍ଯ୍ୟ କଲାନାହିଁ। ଆପଣଙ୍କ ଗ୍ରାଫିକ୍ସ କାର୍ଡ୍‌ର ଡ୍ରାଇଭର୍ ଇନଷ୍ଟଲ୍ କରନ୍ତୁ କିମ୍ବା ଅପଡେଟ୍ କରନ୍ତୁ (ଏହାର ନିର୍ମାତା କିମ୍ବା Windows Update ରୁ), ତା'ପରେ Mister Download Manager କୁ ପୁଣି ଆରମ୍ଭ କରନ୍ତୁ।\n\n{details}"
 
 #. text in softgl.rs
 #. Windows 7: a system message box (Yes / No) when Mister Download Manager can't draw its windows because this computer's graphics driver has no OpenGL 2.1 (a PC without its graphics card's driver, a virtual machine, Remote Desktop); Mesa's software renderer (llvmpipe, keep the name) can draw them instead; {size} = its download's size (e.g. 66.3 MB); {details} = the system's error, in English
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #. \\n starts a new line: break lines where they fit the translation
+#, fuzzy
 msgid "Mister Download Manager can't open its windows: on Windows 7 it needs a graphics driver with OpenGL 2.1 or later, and this computer's has none.\n\nMesa's software renderer (llvmpipe) can draw them without one. Download it now ({size}, from Mesa's builds on GitHub)? Mister Download Manager then starts again and draws with it.\n\nOr choose No, install your graphics card's driver (from its maker or Windows Update), and start Mister Download Manager again.\n\n{details}"
-msgstr ""
+msgstr "Mister Download Manager ଏହାର ୱିଣ୍ଡୋଗୁଡ଼ିକ ଖୋଲିପାରୁ ନାହିଁ: Windows 7 ରେ ଏଥିପାଇଁ OpenGL 2.1 ବା ପରବର୍ତ୍ତୀ ସଂସ୍କରଣ ବିଶିଷ୍ଟ ଏକ ଗ୍ରାଫିକ୍ସ ଡ୍ରାଇଭର୍ ଆବଶ୍ୟକ, ଏବଂ ଏହି କମ୍ପ୍ୟୁଟର୍‌ରେ ତାହା ନାହିଁ।\n\nMesa ର ସଫ୍ଟୱେର୍ ରେଣ୍ଡରର୍ (llvmpipe) ଏହା ବିନା ମଧ୍ୟ ଏଗୁଡ଼ିକୁ ପ୍ରଦର୍ଶିତ କରିପାରିବ। ଏହାକୁ ବର୍ତ୍ତମାନ ଡାଉନଲୋଡ୍ କରିବେ କି ({size}, GitHub ରେ ଥିବା Mesa ର ବିଲ୍ଡ୍‌ସରୁ)? ତା'ପରେ Mister Download Manager ପୁଣି ଆରମ୍ଭ ହୋଇ ଏହା ସହିତ କାର୍ଯ୍ୟ କରିବ।\n\nକିମ୍ବା No ବାଛନ୍ତୁ, ଆପଣଙ୍କ ଗ୍ରାଫିକ୍ସ କାର୍ଡ୍‌ର ଡ୍ରାଇଭର୍ ଇନଷ୍ଟଲ୍ କରନ୍ତୁ (ଏହାର ନିର୍ମାତା କିମ୍ବା Windows Update ରୁ), ଏବଂ Mister Download Manager କୁ ପୁଣି ଆରମ୍ଭ କରନ୍ତୁ।\n\n{details}"
 
 #. text in lib.rs
 #. Windows 7: a message box when Mister Download Manager can't draw its windows at all: Windows 7 has only OpenGL for it, and this computer's graphics driver has no OpenGL 2.1 or later (a PC without its graphics card's driver, a virtual machine, Remote Desktop); {details} = the system's error, in English
 #. \\n starts a new line: break lines where they fit the translation
+#, fuzzy
 msgid "Mister Download Manager can't open its windows: on Windows 7 it needs a graphics driver with OpenGL 2.1 or later, and this computer's has none. Install your graphics card's driver (from its maker or Windows Update), then start Mister Download Manager again.\n\n{details}"
-msgstr ""
+msgstr "Mister Download Manager ଏହାର ୱିଣ୍ଡୋଗୁଡ଼ିକ ଖୋଲିପାରୁ ନାହିଁ: Windows 7 ରେ ଏଥିପାଇଁ କେବଳ OpenGL ଉପଲବ୍ଧ, ଏବଂ ଏହି କମ୍ପ୍ୟୁଟର୍‌ର ଗ୍ରାଫିକ୍ସ ଡ୍ରାଇଭର୍‌ରେ OpenGL 2.1 ବା ପରବର୍ତ୍ତୀ ସଂସ୍କରଣ ନାହିଁ। ଆପଣଙ୍କ ଗ୍ରାଫିକ୍ସ କାର୍ଡ୍‌ର ଡ୍ରାଇଭର୍ ଇନଷ୍ଟଲ୍ କରନ୍ତୁ (ଏହାର ନିର୍ମାତା କିମ୍ବା Windows Update ରୁ), ତା'ପରେ Mister Download Manager କୁ ପୁଣି ଆରମ୍ଭ କରନ୍ତୁ।\n\n{details}"
 
 #. text in crashui.rs
 #. crash report window heading: MDM crashed and is gone
@@ -7809,8 +7869,9 @@ msgstr "ସୋ"
 
 #. text in phone.rs
 #. the phone's Home page: the phone is on its carrier's data, counted by the plan
+#, fuzzy
 msgid "Mobile data"
-msgstr ""
+msgstr "ମୋବାଇଲ୍ ଡାଟା"
 
 #. text in a download's progress window
 #. Zip preview's column: when the file was last changed, as the ZIP says
@@ -8076,8 +8137,9 @@ msgstr "ନାମ (Z ରୁ A)"
 
 #. text in filematch.rs
 #. the hint in the search box over a torrent's files: type part of a name, a pattern such as *.srt, or a regular expression between slashes; keep "*.srt" and "/regex/" as they are
+#, fuzzy
 msgid "Name, *.srt or /regex/"
-msgstr ""
+msgstr "ନାମ, *.srt କିମ୍ବା /regex/"
 
 #. text in categories.rs; text in the Link grabber window; text in rssdlg.rs
 #. Link grabber: the package's name (a label before its box)
@@ -8208,8 +8270,9 @@ msgstr "ବ୍ରାଉଜର୍‌ରୁ ନୂଆ ଠିକଣା ({host}): �
 #. message or event log entry in the main window
 #. event log: a link copied to the clipboard gave a download that waited for a new address its address, and it goes on from there; {host} = the new address's server
 #. {host} = a server name such as "example.com" (keep the braces as they are)
+#, fuzzy
 msgid "New address from the clipboard ({host}): going on from it"
-msgstr ""
+msgstr "କ୍ଲିପ୍‌ବୋର୍ଡ୍‌ରୁ ନୂଆ ଠିକଣା ({host}): ଏହାଠାରୁ ଆଗକୁ ବଢ଼ୁଛି"
 
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -8296,8 +8359,9 @@ msgstr "ପରବର୍ତ୍ତୀ"
 
 #. text in phone.rs
 #. the phone's Home page: when the next scheduled queue starts
+#, fuzzy
 msgid "Next run"
-msgstr ""
+msgstr "ପରବର୍ତ୍ତୀ ଚାଳନ"
 
 #. text in settingsnames.rs
 #. Import settings: Options → Connection → DNS settings: the NextDNS configuration's ID
@@ -8395,8 +8459,9 @@ msgstr "ଟରେଣ୍ଟ ପାଇଁ ଡାଟା ଫୋଲ୍ଡର ନା�
 #. message or event log entry in the main window
 #. event log entry: a torrent got no data for {n} minutes (no peers, or none sending); it keeps looking, and its queue may start the next download meanwhile
 #. {n} = a number (keep the braces as they are)
+#, fuzzy
 msgid "No data for {n} minute: it keeps looking for peers, and its queue may start the next download meanwhile"
-msgstr ""
+msgstr "{n} ମିନିଟ୍ ଧରି କୌଣସି ଡାଟା ନାହିଁ: ଏହା ପିଅର୍‌ଗୁଡ଼ିକୁ ଖୋଜିବା ଜାରି ରଖିଛି, ଏବଂ ଏହି ସମୟରେ ଏହାର ଧାଡ଼ି ପରବର୍ତ୍ତୀ ଡାଉନଲୋଡ୍ ଆରମ୍ଭ କରିପାରେ"
 
 #. text in phonesystem.rs
 #. the phone's queue: no day is chosen, so the schedule never starts it
@@ -8547,8 +8612,9 @@ msgstr "ବର୍ତ୍ତମାନ କୌଣସି ସ୍ଥାନୀୟ ନେ
 
 #. message or event log entry in the main window
 #. event log entry: a finished torrent's Files tab got more files ticked; it waits, paused, and Resume downloads them
+#, fuzzy
 msgid "No longer complete: Resume downloads the files ticked now"
-msgstr ""
+msgstr "ଆଉ ସମ୍ପୂର୍ଣ୍ଣ ହୋଇ ନାହିଁ: ‘ପୁନରାରମ୍ଭ କରନ୍ତୁ’ ବର୍ତ୍ତମାନ ଚୟନ କରାଯାଇଥିବା ଫାଇଲ୍‌ଗୁଡ଼ିକୁ ଡାଉନଲୋଡ୍ କରିବ"
 
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #. Tell a friend: Email found no mail program
@@ -8622,8 +8688,9 @@ msgstr "କୌଣସି ପ୍ରକ୍ସି/SOCKS ନାହିଁ"
 
 #. text in netcheck.rs
 #. added to a download's error (#2545): no server name is found (no connection, or the DNS)
+#, fuzzy
 msgid "no server's name is found"
-msgstr ""
+msgstr "କୌଣସି ସର୍ଭରର ନାମ ମିଳିଲା ନାହିଁ"
 
 #. text in phonesettings.rs
 #, fuzzy
@@ -8668,8 +8735,9 @@ msgstr "କୌଣସି ଟ୍ରାକର୍ ନାହିଁ"
 
 #. text in the Download video window
 #. the phone's Download video page: yt-dlp found no video on the page; "Video found" is the name of the button MDM's browser shows over a page that plays a video
+#, fuzzy
 msgid "No video found on this page. Open it in MDM's browser, play the video, then tap Video found."
-msgstr ""
+msgstr "ଏହି ପୃଷ୍ଠାରେ କୌଣସି ଭିଡିଓ ମିଳିଲା ନାହିଁ। ଏହାକୁ MDM ର ବ୍ରାଉଜର୍‌ରେ ଖୋଲନ୍ତୁ, ଭିଡିଓ ଚଲାନ୍ତୁ, ତା'ପରେ Video found ରେ ଟ୍ୟାପ୍ କରନ୍ତୁ।"
 
 #. text in the Download video window
 #. the Download video window: yt-dlp found no video on the page
@@ -8775,13 +8843,15 @@ msgstr "ଏକ ଟ୍ରାକର୍ ଠିକଣା ନୁହେଁ: {line}"
 
 #. text in filematch.rs
 #. under the search box over a torrent's files: what was typed between slashes is not a valid regular expression, so the list shows every file
+#, fuzzy
 msgid "Not a valid regular expression: every file is shown"
-msgstr ""
+msgstr "ଏକ ବୈଧ ରେଗୁଲାର୍ ଏକ୍ସପ୍ରେସନ୍ ନୁହେଁ: ପ୍ରତ୍ୟେକ ଫାଇଲ୍ ପ୍ରଦର୍ଶିତ ହେଉଛି"
 
 #. text in requestedit.rs
 #. a download's Connection settings: a line of the Mirrors box isn't a web address; {address} is what was typed; keep https:// as it is
+#, fuzzy
 msgid "Not a web address: {address} (type each mirror whole, from https://)"
-msgstr ""
+msgstr "ଏକ ୱେବ୍ ଠିକଣା ନୁହେଁ: {address} (https:// ରୁ ଆରମ୍ଭ କରି ପ୍ରତ୍ୟେକ ମିରର୍ ସମ୍ପୂର୍ଣ୍ଣ ଲେଖନ୍ତୁ)"
 
 #. text in android.rs
 #. why a web page couldn't be opened on the phone: the address isn't a web page
@@ -8890,8 +8960,9 @@ msgstr "ସମୟ ନିର୍ଘଣ୍ଟ ହୋଇନାହିଁ"
 #. text in phonetorrent.rs; text in torrent downloads
 #. the phone's torrent page: a finished torrent isn't shared with other people now
 #. a finished torrent's sharing in its progress window: it isn't shared now
+#, fuzzy
 msgid "Not sharing"
-msgstr ""
+msgstr "ସେୟାର୍ ହେଉନାହିଁ"
 
 #. text in debrid.rs
 #. Options → Accounts: the service doesn't take this file host (shouldn't happen when signing in)
@@ -9091,8 +9162,9 @@ msgstr "କ୍ଲିପବୋର୍ଡକୁ କପି ହୋଇଥିବା ଲ
 
 #. text in phone.rs
 #. the phone's Home page: the phone has no network that reaches the internet
+#, fuzzy
 msgid "Offline"
-msgstr ""
+msgstr "ଅଫଲାଇନ୍"
 
 #. text in the Link grabber window
 #. Link grabber, a link's status: the server hasn't the file; {status} is the HTTP code (404)
@@ -9274,8 +9346,9 @@ msgstr "କେବଳ ଯୋଡ଼ା ହୋଇଥିବା ଡିଭାଇସ୍
 
 #. text in the Add torrent window
 #. Torrent settings: the hover text of "Save .torrent links as a normal download"
+#, fuzzy
 msgid "Only the .torrent file is downloaded, like any file. Magnet links and .torrent files on this computer are not affected."
-msgstr ""
+msgstr "ଯେକୌଣସି ଫାଇଲ୍ ଭଳି କେବଳ .torrent ଫାଇଲ୍ ଡାଉନଲୋଡ୍ ହୁଏ। ଏହି କମ୍ପ୍ୟୁଟର୍‌ରେ ଥିବା ମ୍ୟାଗ୍ନେଟ୍ ଲିଙ୍କ୍ ଏବଂ .torrent ଫାଇଲ୍‌ଗୁଡ଼ିକ ପ୍ରଭାବିତ ହୁଅନ୍ତି ନାହିଁ।"
 
 #. text in playlistdlg.rs; text in playlistphone.rs
 #. in Download video, a list longer than MDM lists: only its first {n} videos are shown
@@ -9323,23 +9396,27 @@ msgstr "ଏକ ଟୋରେଣ୍ଟ ଫାଇଲ୍ ଖୋଲନ୍ତୁ"
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for Avast; Protection, Firewall, Settings, View Firewall rules, Application rules, Apps, Blocked, Unblock are Avast's own names
+#, fuzzy
 msgid "Open Avast → Protection → Firewall → Settings → View Firewall rules → Application rules, and let Mister Download Manager connect. If it is listed under Firewall → Apps → Blocked, choose Unblock."
-msgstr ""
+msgstr "Avast ଖୋଲନ୍ତୁ → Protection → Firewall → Settings → View Firewall rules → Application rules, ଏବଂ Mister Download Manager କୁ ସଂଯୋଗ କରିବାକୁ ଦିଅନ୍ତୁ। ଯଦି ଏହା Firewall → Apps → Blocked ଅଧୀନରେ ତାଲିକାଭୁକ୍ତ ଅଛି, ତେବେ Unblock ବାଛନ୍ତୁ।"
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for AVG; Menu, Settings, Basic Protection, Enhanced Firewall, View Firewall Rules, Application Rules, More, Allow new app are AVG's own names; {program} = MDM's program file
+#, fuzzy
 msgid "Open AVG → Menu → Settings → Basic Protection → Enhanced Firewall → View Firewall Rules → Application Rules → More → Allow new app, and choose {program}."
-msgstr ""
+msgstr "AVG ଖୋଲନ୍ତୁ → Menu → Settings → Basic Protection → Enhanced Firewall → View Firewall Rules → Application Rules → More → Allow new app, ଏବଂ {program} ବାଛନ୍ତୁ।"
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for Bitdefender; Protection, Firewall, Settings, Rules, Add rule, Browse, Allow, Outbound, Save are Bitdefender's own names; {program} = MDM's program file
+#, fuzzy
 msgid "Open Bitdefender → Protection → Firewall → Settings → Rules → Add rule: Browse to {program}, Permission Allow, direction Outbound, then Save."
-msgstr ""
+msgstr "Bitdefender ଖୋଲନ୍ତୁ → Protection → Firewall → Settings → Rules → Add rule: {program} ପାଇଁ Browse କରନ୍ତୁ, Permission Allow, direction Outbound ବାଛନ୍ତୁ, ତା'ପରେ Save କରନ୍ତୁ।"
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for ESET; Advanced setup, Protections, Network access protection, Firewall, Rules, Edit, Add, Allow, Out, Application are ESET's own names; {program} = MDM's program file
+#, fuzzy
 msgid "Open ESET and press F5 (Advanced setup) → Protections → Network access protection → Firewall → Rules → Edit → Add: Action Allow, Direction Out, Application {program}, then OK."
-msgstr ""
+msgstr "ESET ଖୋଲନ୍ତୁ ଏବଂ F5 (Advanced setup) ଦବାନ୍ତୁ → Protections → Network access protection → Firewall → Rules → Edit → Add: Action Allow, Direction Out, Application {program}, ତା'ପରେ OK ଦବାନ୍ତୁ।"
 
 #. text in crashui.rs; button in a dialog box; text in a dialog box; text in moved.rs; text in phonedl.rs; text in a download's progress window; text in startcheck.rs; button in torrentfiles.rs; text in torrentfiles.rs
 #. crash report window button: show the report's file in its folder
@@ -9383,8 +9460,9 @@ msgstr "ବ୍ରାଉଜର୍ ଟାବ୍‌ରେ ଏହାର ପୃଷ୍
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for Kaspersky; Settings, Security settings, Firewall, Application rules, Details and rules, Allow are Kaspersky's own names
+#, fuzzy
 msgid "Open Kaspersky → Settings → Security settings → Firewall → Application rules, find Mister Download Manager, open Details and rules, and set its network rules to Allow."
-msgstr ""
+msgstr "Kaspersky ଖୋଲନ୍ତୁ → Settings → Security settings → Firewall → Application rules, Mister Download Manager ଖୋଜନ୍ତୁ, Details and rules ଖୋଲନ୍ତୁ, ଏବଂ ଏହାର ନେଟୱାର୍କ ନିୟମଗୁଡ଼ିକୁ Allow ରେ ସେଟ୍ କରନ୍ତୁ।"
 
 #. text in phonesystem.rs
 #. the phone's first start: a row that opens Android's "Open by default" settings of MDM
@@ -9399,8 +9477,9 @@ msgstr "Mister Download Manager ସହିତ ମ୍ୟାଗ୍ନେଟ୍ ଲ�
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for McAfee; Firewall, Settings, Internet Connections for Programs, Add are McAfee's own names; {program} = MDM's program file
+#, fuzzy
 msgid "Open McAfee → Firewall → Settings → Internet Connections for Programs, and give Mister Download Manager full access (or Add {program})."
-msgstr ""
+msgstr "McAfee ଖୋଲନ୍ତୁ → Firewall → Settings → Internet Connections for Programs, ଏବଂ Mister Download Manager କୁ ସମ୍ପୂର୍ଣ୍ଣ ଆକ୍ସେସ୍ ଦିଅନ୍ତୁ (କିମ୍ବା {program} Add କରନ୍ତୁ)।"
 
 #. text in the tray icon's menu; text in traypanel.rs
 #. the notification-area icon's panel (#1365): its button that opens the main window (also the tray menu's first item)
@@ -9410,13 +9489,15 @@ msgstr "Mister Download Manager ଖୋଲନ୍ତୁ"
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for Norton; Security, Advanced Security, Network, Smart Firewall, Program Control, Allow are Norton's own names
+#, fuzzy
 msgid "Open Norton → Security → Advanced Security → Network → Smart Firewall → Program Control, choose Mister Download Manager and set its access to Allow."
-msgstr ""
+msgstr "Norton ଖୋଲନ୍ତୁ → Security → Advanced Security → Network → Smart Firewall → Program Control, Mister Download Manager ବାଛନ୍ତୁ ଏବଂ ଏହାର ଆକ୍ସେସ୍ Allow ରେ ସେଟ୍ କରନ୍ତୁ।"
 
 #. button in the Refresh download address window
 #. verb: open the download's web page in the browser
+#, fuzzy
 msgid "Open page"
-msgstr ""
+msgstr "ପୃଷ୍ଠା ଖୋଲନ୍ତୁ"
 
 #. text in extension.rs
 #. step 2 of turning on the Safari extension; Cmd is the Command key
@@ -9432,8 +9513,9 @@ msgstr "Safari ଖୋଲନ୍ତୁ।"
 
 #. text in phonesystem.rs
 #. the phone's dialog's button: opens Android's "Alarms & reminders" setting for MDM
+#, fuzzy
 msgid "Open settings"
-msgstr ""
+msgstr "ସେଟିଂସ୍ ଖୋଲନ୍ତୁ"
 
 #. text in phone.rs
 #. the phone's empty list: a button that opens the app's browser
@@ -9472,8 +9554,9 @@ msgstr "ପୃଷ୍ଠା ଖୋଲନ୍ତୁ"
 
 #. text in the Refresh download address window
 #. instruction in the Refresh download address window while waiting for a fresh link
+#, fuzzy
 msgid "Open the page you downloaded it from and click the download again, or copy the new link."
-msgstr ""
+msgstr "ଯେଉଁ ପୃଷ୍ଠାରୁ ଡାଉନଲୋଡ୍ କରିଥିଲେ ତାହା ଖୋଲନ୍ତୁ ଏବଂ ପୁଣି ଡାଉନଲୋଡ୍‌ରେ କ୍ଲିକ୍ କରନ୍ତୁ, କିମ୍ବା ନୂତନ ଲିଙ୍କ୍ କପି କରନ୍ତୁ।"
 
 #. text in crashui.rs
 #. crash report window button: open the GitHub issue already filed (and copy the report to add it there)
@@ -9517,8 +9600,9 @@ msgstr "ଏହା ସହିତ ଖୋଲନ୍ତୁ..."
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for a security program MDM has no steps for; {name} = its name; {program} = MDM's program file
 #. {name} = a file name (keep the braces as they are)
+#, fuzzy
 msgid "Open {name} and allow MDM ({program}) in its firewall's application rules (or exceptions)."
-msgstr ""
+msgstr "{name} ଖୋଲନ୍ତୁ ଏବଂ ଏହାର firewall ର ପ୍ରୟୋଗ ନିୟମାବଳୀ (ବା ବ୍ୟତିକ୍ରମ) ରେ MDM ({program}) କୁ ଅନୁମତି ଦିଅନ୍ତୁ।"
 
 #. text in a dialog box
 #. the phone's duplicate-link sheet: under "Use the one in the list"
@@ -9576,8 +9660,9 @@ msgstr "ଅନ୍ୟାନ୍ୟ"
 
 #. text in a download's Properties window
 #. a download's Connection settings on a phone: the label of the box of its mirrors, other addresses of the same file
+#, fuzzy
 msgid "Other addresses of the same file, separated by spaces"
-msgstr ""
+msgstr "ସମାନ ଫାଇଲ୍‌ର ଅନ୍ୟ ଠିକଣାଗୁଡ଼ିକ, ଖାଲି ସ୍ଥାନ ଦ୍ୱାରା ପୃଥକ"
 
 #. text in settingsio.rs
 #. Import settings: heading over the rest of the changes
@@ -9710,8 +9795,9 @@ msgstr "ଅଂଶ"
 
 #. text in filematch.rs
 #. tooltip of the search box over a torrent's files; keep the examples (*.srt, *.mkv *.mp4, Season 1/*.srt, !*sample*, /e0[1-5]/) exactly as they are
+#, fuzzy
 msgid "Part of a name or folder; patterns: *.srt, *.mkv *.mp4 (any of them), Season 1/*.srt (in that folder); !*sample* leaves out; /e0[1-5]/ is a regular expression."
-msgstr ""
+msgstr "ନାମ ବା ଫୋଲ୍ଡର୍‌ର ଅଂଶ; ପାଟର୍ନଗୁଡ଼ିକ: *.srt, *.mkv *.mp4 (ଏଥିରୁ କୌଣସି), Season 1/*.srt (ସେହି ଫୋଲ୍ଡର୍‌ରେ); !*sample* ବାଦ୍ ଦିଏ; /e0[1-5]/ ଏକ ରେଗୁଲାର୍ ଏକ୍ସପ୍ରେସନ୍ ଅଟେ।"
 
 #. text in the Batch download window; text in batchphone.rs; text in a dialog box; label in the Options window; text in the Options window; text in phonedl.rs; text in phoneoptions.rs; text in a download's Properties window
 #, fuzzy
@@ -9740,8 +9826,9 @@ msgstr "ଏକ ମ୍ୟାଗ୍ନେଟ୍ ଲିଙ୍କ୍ ପେଷ୍ଟ
 
 #. button in the Refresh download address window
 #. verb: check the download link currently on the clipboard
+#, fuzzy
 msgid "Paste link"
-msgstr ""
+msgstr "ଲିଙ୍କ୍ ପେଷ୍ଟ କରନ୍ତୁ"
 
 #. text in grabberphone.rs
 #. the phone's Link grabber: takes the links copied to the clipboard
@@ -9845,8 +9932,9 @@ msgstr "ସଂଯୋଗ ମିଟର୍ ହୋଇଥିବା ବେଳେ ସ�
 
 #. message or event log entry in the main window
 #. the phone's empty Unfinished filter: under its title
+#, fuzzy
 msgid "Paused, waiting and failed downloads show here."
-msgstr ""
+msgstr "ସ୍ଥଗିତ, ଅପେକ୍ଷାରତ ଓ ବିଫଳ ଡାଉନଲୋଡ୍ ଏଠାରେ ଦେଖାଯାଏ।"
 
 #. text in phonetorrent.rs; text in a download's progress window
 #. tab title: the other computers sharing the torrent
@@ -10077,8 +10165,9 @@ msgstr "ଚୟନିତ ଡାଉନଲୋଡ୍‌ର ଗୁଣଧର୍ମ"
 #. button in the Refresh download address window
 #. verb: open the download's File Properties window to enter the address by hand
 #. the trailing ... means it opens a window: keep it
+#, fuzzy
 msgid "Properties..."
-msgstr ""
+msgstr "ବୈଶିଷ୍ଟ୍ୟଗୁଡ଼ିକ..."
 
 #. text in a download's progress window
 #, fuzzy
@@ -10360,8 +10449,9 @@ msgstr "{device}ରୁ ଗ୍ରହଣ କରାଗଲା"
 #. a connection's state: receiving data from one of the download's mirrors (another server with the same file); {host} is its name
 #. {host} = a server name such as "example.com" (keep the braces as they are)
 #. the trailing ... means it is still going on: keep it
+#, fuzzy
 msgid "Receiving data from mirror {host}..."
-msgstr ""
+msgstr "ମିରର୍ {host} ରୁ ଡାଟା ଗ୍ରହଣ କରୁଛି..."
 
 #. text in a download's progress window
 #. the trailing ... means it is still going on: keep it
@@ -10413,8 +10503,9 @@ msgid "Refresh"
 msgstr "ରିଫ୍ରେସ୍ କରନ୍ତୁ"
 
 #. window title in the Refresh download address window
+#, fuzzy
 msgid "Refresh download address"
-msgstr ""
+msgstr "ଡାଉନଲୋଡ୍ ଠିକଣା ରିଫ୍ରେଶ୍ କରନ୍ତୁ"
 
 #. text in the Link grabber window; text in phonedl.rs
 #. Link grabber, a link's status: the remedy from the failure's sentence, for a download link that expired. The sentence is the cell's hover tip
@@ -10516,13 +10607,15 @@ msgstr "କ୍ୟୁରୁ ବାହାର କରନ୍ତୁ"
 #. text in sharelimits.rs
 #. Share limits, what happens once a limit is reached: the torrent goes from the list and the files MDM made for it are deleted
 #. the question's window title before a torrent is set to be deleted with its files once it reaches a share limit
+#, fuzzy
 msgid "Remove it and its files"
-msgstr ""
+msgstr "ଏହାକୁ ଏବଂ ଏହାର ଫାଇଲ୍‌ଗୁଡ଼ିକୁ କାଢ଼ନ୍ତୁ"
 
 #. text in sharelimits.rs
 #. Share limits, what happens once a limit is reached: the torrent goes from the download list; its files stay
+#, fuzzy
 msgid "Remove it from the list"
-msgstr ""
+msgstr "ତାଲିକାରୁ ଏହାକୁ କାଢ଼ନ୍ତୁ"
 
 #. text in a dialog box
 #. choice in Delete category: its downloads leave the list (not their files; running ones move to General)
@@ -10821,8 +10914,9 @@ msgstr "ସାନ୍ ମାରିନୋ"
 
 #. text in a dialog box
 #. Certificate warning: Subject Alternative Names (SAN) on the certificate
+#, fuzzy
 msgid "SAN: {san}"
-msgstr ""
+msgstr "SAN: {san}"
 
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -10849,13 +10943,15 @@ msgstr "ସେଭ୍ କରନ୍ତୁ"
 
 #. message or event log entry in the main window
 #. a message's window title: saving a torrent's .torrent file failed
+#, fuzzy
 msgid "Save .torrent file"
-msgstr ""
+msgstr ".torrent ଫାଇଲ୍ ସେଭ୍ କରନ୍ତୁ"
 
 #. text in settingsnames.rs; checkbox in the Add torrent window
 #. Torrent settings: download http/https .torrent links as normal files instead of opening Add torrent (#1958)
+#, fuzzy
 msgid "Save .torrent links as a normal download"
-msgstr ""
+msgstr ".torrent ଲିଙ୍କ୍‌ଗୁଡ଼ିକୁ ସାଧାରଣ ଡାଉନଲୋଡ୍ ଭାବେ ସେଭ୍ କରନ୍ତୁ"
 
 #. text in a dialog box
 #, fuzzy
@@ -10877,8 +10973,9 @@ msgstr "ପ୍ରତ୍ୟେକ ଡାଉନଲୋଡ୍‌କୁ \"{category}\
 
 #. text in phonedl.rs
 #. the phone's selection menu: save a copy of the torrent's .torrent file in a folder
+#, fuzzy
 msgid "Save the .torrent file"
-msgstr ""
+msgstr ".torrent ଫାଇଲ୍ ସେଭ୍ କରନ୍ତୁ"
 
 #. text in batchphone.rs; text in a dialog box; text in gallerydlg.rs; text in galleryphone.rs; text in grabberphone.rs; text in the Options window; text in phonesettings.rs; text in a download's Properties window; text in the Add torrent window; text in torrentphone.rs; text in the Download video window; text in videophone.rs
 #. the phone's Add a link sheet: where the file is saved
@@ -10997,13 +11094,15 @@ msgstr "ସିକ୍ରେଟ୍:"
 
 #. text in netcheck.rs
 #. the network notice's headline (#2545): secure (HTTPS) connections fail through the proxy in use
+#, fuzzy
 msgid "Secure connections fail: the proxy in use may be reading them."
-msgstr ""
+msgstr "ସୁରକ୍ଷିତ ସଂଯୋଗ ବିଫଳ ହେଲା: ବ୍ୟବହୃତ ପ୍ରକ୍ସି ଏଗୁଡ଼ିକୁ ପଢ଼ୁଥାଇପାରେ।"
 
 #. text in netcheck.rs
 #. the network notice's headline (#2545): secure (HTTPS) connections fail; {program} = an antivirus installed here, whose web or HTTPS scanning may cause it
+#, fuzzy
 msgid "Secure connections fail: {program}'s HTTPS scanning may be reading them."
-msgstr ""
+msgstr "ସୁରକ୍ଷିତ ସଂଯୋଗ ବିଫଳ ହେଲା: {program} ର HTTPS ସ୍କାନିଂ ଏଗୁଡ଼ିକୁ ପଢ଼ୁଥାଇପାରେ।"
 
 #. text in a dialog box
 #. window title when a server's HTTPS certificate is refused
@@ -11302,8 +11401,9 @@ msgstr "ସେଚେଲ୍ସ"
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: the certificate's SHA-256 fingerprint (a technical term, keep "SHA-256")
+#, fuzzy
 msgid "SHA-256 fingerprint"
-msgstr ""
+msgstr "SHA-256 ଫିଙ୍ଗରପ୍ରିଣ୍ଟ୍"
 
 #. text in a dialog box; text in phonebrowser.rs; text in phonedl.rs; text in phonesel.rs
 #. the phone's message when no app opens a file: send it to another app instead
@@ -11329,18 +11429,21 @@ msgstr "ଯେକୌଣସି ଆପ୍‌ରୁ Mister Download Manager କୁ 
 #. text in phonedl.rs; window title in sharelimits.rs; text in sharelimits.rs
 #. the phone's selection menu: the torrent's own share limits
 #. Share limits window title (a torrent's own limits for sharing it once finished)
+#, fuzzy
 msgid "Share limits"
-msgstr ""
+msgstr "ସେୟାର୍ ସୀମା"
 
 #. message or event log entry in the main window
 #. event log entry: the torrent got share limits of its own (Share limits...)
+#, fuzzy
 msgid "Share limits: its own"
-msgstr ""
+msgstr "ସେୟାର୍ ସୀମା: ଏହାର ନିଜର"
 
 #. message or event log entry in the main window
 #. event log entry: the torrent's share limits are Torrent settings' for all torrents again
+#, fuzzy
 msgid "Share limits: those in Torrent settings"
-msgstr ""
+msgstr "ସେୟାର୍ ସୀମା: ଟରେଣ୍ଟ ସେଟିଂସ୍‌ରେ ଥିବା ସୀମା"
 
 #. text in phonebrowser.rs
 #. the phone's browser: a link's long-press sheet: share its address
@@ -11382,8 +11485,9 @@ msgstr "ସେୟାର୍ କରୁଛି"
 
 #. text in phonetorrent.rs
 #. the phone's torrent page: a finished torrent is being shared with other people now
+#, fuzzy
 msgid "Sharing now"
-msgstr ""
+msgstr "ବର୍ତ୍ତମାନ ସେୟାର୍ ହେଉଛି"
 
 #. message or event log entry in the main window
 #. "Keep sharing?" window: what sharing a finished torrent means, for someone who never used torrents
@@ -11400,8 +11504,9 @@ msgstr "ସେୟାର୍ କରିବା ବନ୍ଦ ହେଲା"
 #. message or event log entry in the main window
 #. event log entry, past tense: a finished torrent stopped being shared after sending nothing to anyone for the time set in its Share limits; {time} = e.g. 30 min
 #. {time} = a time of day (keep the braces as they are)
+#, fuzzy
 msgid "Sharing stopped after sending nothing for {time}"
-msgstr ""
+msgstr "{time} ଧରି କିଛି ନ ପଠାଇବା ପରେ ସେୟାରିଂ ବନ୍ଦ ହେଲା"
 
 #. message or event log entry in the main window
 #. event log entry, past tense: a finished torrent stopped being shared to others after the time set in Torrent settings; {time} = e.g. 1 hour(s) 15 min
@@ -12160,18 +12265,21 @@ msgstr "ସଂଯୋଗଗୁଡ଼ିକ ଦ୍ୱାରା ଆରମ୍ଭ ସ
 
 #. text in phonetorrent.rs
 #. the phone's torrent page: a button: share a finished torrent with other people again
+#, fuzzy
 msgid "Start sharing"
-msgstr ""
+msgstr "ସେୟାର୍ କରିବା ଆରମ୍ଭ କରନ୍ତୁ"
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for the proxy set in MDM's Options that doesn't answer
+#, fuzzy
 msgid "Start the proxy's program again, or change the proxy in Options → Proxy / Socks."
-msgstr ""
+msgstr "ପ୍ରକ୍ସିର ପ୍ରୋଗ୍ରାମ୍ ପୁଣି ଆରମ୍ଭ କରନ୍ତୁ, କିମ୍ବା ବିକଳ୍ପ → Proxy / Socks ରେ ପ୍ରକ୍ସି ବଦଳାନ୍ତୁ।"
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for the system's proxy that doesn't answer; Proxy / Socks is the tab of MDM's Options, "No proxy/socks" its choice
+#, fuzzy
 msgid "Start the proxy's program again, or turn the proxy off in the system's settings. Or choose \"No proxy/socks\" in Options → Proxy / Socks."
-msgstr ""
+msgstr "ପ୍ରକ୍ସିର ପ୍ରୋଗ୍ରାମ୍ ପୁଣି ଆରମ୍ଭ କରନ୍ତୁ, କିମ୍ବା ସିଷ୍ଟମ୍ ସେଟିଂସ୍‌ରେ ପ୍ରକ୍ସି ବନ୍ଦ କରନ୍ତୁ। କିମ୍ବା ବିକଳ୍ପ → Proxy / Socks ରେ \"No proxy/socks\" ବାଛନ୍ତୁ।"
 
 #. checkbox in a dialog box; text in a dialog box
 #, fuzzy
@@ -12180,8 +12288,9 @@ msgstr "ବର୍ତ୍ତମାନ କ୍ୟୁ ଆରମ୍ଭ କରନ୍ତ
 
 #. text in phonesystem.rs
 #. the phone's dialog after a queue's start time is set: title
+#, fuzzy
 msgid "Start the queue on time?"
-msgstr ""
+msgstr "ନିର୍ଦ୍ଦିଷ୍ଟ ସମୟରେ ଧାଡ଼ି ଆରମ୍ଭ କରିବେ କି?"
 
 #. text in phonesettings.rs
 #. the phone's Settings → General: what "Add new downloads without starting them" does
@@ -12241,8 +12350,9 @@ msgstr "yt-dlp {version} ({format}) ସହିତ ଆରମ୍ଭ ହେଲା"
 #. text in android.rs
 #. the phone's notification while Mister Download Manager, closed, waits a moment for a queue's start time to start it; {queue} = the queue's name
 #. {queue} = a queue name such as "Main queue" (keep the braces as they are)
+#, fuzzy
 msgid "Starting the queue \"{queue}\" at its start time"
-msgstr ""
+msgstr "ନିର୍ଦ୍ଦିଷ୍ଟ ସମୟରେ \"{queue}\" ଧାଡ଼ି ଆରମ୍ଭ ହେଉଛି"
 
 #. text in helpers.rs
 #. the first start's video helpers: a helper's download has started, its size not known yet
@@ -12318,18 +12428,21 @@ msgstr "ସେୟାର୍ କରିବାର ସମୟ ପରେ ବନ୍ଦ �
 
 #. text in sharelimits.rs
 #. the phone's Share limits page: a switch; the time without uploading is under it
+#, fuzzy
 msgid "Stop after a time without uploading"
-msgstr ""
+msgstr "ଅପଲୋଡ୍ ନ ହୋଇ କିଛି ସମୟ ବିତିଲେ ବନ୍ଦ କରନ୍ତୁ"
 
 #. checkbox in sharelimits.rs
 #. Share limits: stop once nothing was sent to anyone for the number of minutes in the box after it
+#, fuzzy
 msgid "Stop after sending nothing for"
-msgstr ""
+msgstr "ଏତିକି ସମୟ କିଛି ନ ପଠାଇବା ପରେ ବନ୍ଦ କରନ୍ତୁ:"
 
 #. checkbox in sharelimits.rs
 #. Share limits: stop after sharing it for the number of minutes in the box after it
+#, fuzzy
 msgid "Stop after sharing for"
-msgstr ""
+msgstr "ଏତିକି ସମୟ ସେୟାର୍ କରିବା ପରେ ବନ୍ଦ କରନ୍ତୁ:"
 
 #. text in a download's progress window
 #. button in the progress window of a download that never ends by itself (an internet radio, a camera feed: no size, can't be resumed): stop it and keep what has arrived as the finished file
@@ -12357,8 +12470,9 @@ msgstr "ସେୟାର୍ ଅନୁପାତରେ ବନ୍ଦ କରନ୍ତ
 
 #. checkbox in sharelimits.rs
 #. Share limits: stop once its share ratio (sent ÷ what it has) reaches the number in the box after it
+#, fuzzy
 msgid "Stop at a share ratio of"
-msgstr ""
+msgstr "ଏହି ସେୟାର୍ ଅନୁପାତରେ ପହଞ୍ଚିଲେ ବନ୍ଦ କରନ୍ତୁ:"
 
 #. text in the Scheduler window; checkbox in the Scheduler window
 #, fuzzy
@@ -12379,8 +12493,9 @@ msgstr "ମୁଖ୍ୟ ଡାଉନଲୋଡ୍ କ୍ୟୁ ବନ୍ଦ କ�
 #. text in phonetorrent.rs; text in sharelimits.rs
 #. the phone's torrent page: a button: stop sharing a finished torrent with other people
 #. Share limits, what happens once a limit is reached: the torrent stops being shared and stays in the list
+#, fuzzy
 msgid "Stop sharing"
-msgstr ""
+msgstr "ସେୟାର୍ କରିବା ବନ୍ଦ କରନ୍ତୁ"
 
 #. text in the Add torrent window
 #. Torrent settings, under "Keep sharing": or stop sharing a finished torrent after sharing it for the number of minutes in the box after it
@@ -12476,8 +12591,9 @@ msgstr "ପଢ଼ାଯାଇଥିବା ସବ୍‌ଫୋଲ୍ଡର୍ ସ�
 #. text in videolookup.rs
 #. fallback label in the video subtitle list when a captured track has no name or language ({n} = 1, 2…, {ext} = VTT, SRT…)
 #. {n} = a number (keep the braces as they are)
+#, fuzzy
 msgid "Subtitle {n} ({ext})"
-msgstr ""
+msgstr "ଉପଶୀର୍ଷକ {n} ({ext})"
 
 #. text in settingsnames.rs; text in the Download video window; text in videophone.rs
 #. label before the list of a video's subtitle languages
@@ -12540,8 +12656,9 @@ msgstr "ସ୍ୱିଡେନ୍"
 
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #. button: replace MDM's Windows 7 copy with the regular one (the list and settings stay), then restart
+#, fuzzy
 msgid "Switch now"
-msgstr ""
+msgstr "ବର୍ତ୍ତମାନ ସୁଇଚ୍ କରନ୍ତୁ"
 
 #. text in extension.rs
 #. step 3 of turning on the Safari extension; the quoted tab name is what Safari's settings show in this language: use Apple's own word for it, or keep the English name when unsure
@@ -12564,8 +12681,9 @@ msgstr "\"Extensions\" ଟ୍ୟାବ୍‌କୁ ଯାଆନ୍ତୁ (ପଜ
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #. Check for updates, under the line saying this copy is made for Windows 7: the offer; {version} = the regular copy's version, like 0.6.0
 #. {version} = a version number (keep the braces as they are)
+#, fuzzy
 msgid "Switch to the regular copy ({version})? Your list and settings stay."
-msgstr ""
+msgstr "ନିୟମିତ କପି ({version}) କୁ ସୁଇଚ୍ କରିବେ କି? ଆପଣଙ୍କ ତାଲିକା ଏବଂ ସେଟିଂସ୍ ରହିବ।"
 
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -12646,8 +12764,9 @@ msgstr "ଏହାକୁ ଖୋଲିବା ଏବଂ ପୁଣି ଚେଷ୍�
 
 #. text in android.rs
 #. the phone's notice at a queue's start time, under "The queue … is due to start": a tap opens Mister Download Manager and starts the queue
+#, fuzzy
 msgid "Tap to start it now"
-msgstr ""
+msgstr "ଏହାକୁ ବର୍ତ୍ତମାନ ଆରମ୍ଭ କରିବା ପାଇଁ ଟ୍ୟାପ୍ କରନ୍ତୁ"
 
 #. text in phoneoptions.rs
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
@@ -12750,8 +12869,9 @@ msgstr "ଏହା 100,000 ରୁ ଅଧିକ ଫାଇଲ୍: ପରିସର�
 
 #. text in the Refresh download address window
 #. error in the Refresh download address window when the copied link is the expired one
+#, fuzzy
 msgid "That is the same address. Get a fresh link from the page."
-msgstr ""
+msgstr "ତାହା ସମାନ ଠିକଣା ଅଟେ। ପୃଷ୍ଠାରୁ ଏକ ନୂତନ ଲିଙ୍କ୍ ପ୍ରାପ୍ତ କରନ୍ତୁ।"
 
 #. text in the Options window
 #. Options → Archives, in red: the program chosen with "Use another program..." isn't 7-Zip's command line program (an archiver's window was picked instead); 7z.exe is that program's file name
@@ -12761,8 +12881,9 @@ msgstr "ତାହା 7-Zip ର କମାଣ୍ଡ ଲାଇନ୍ ପ୍ରୋ�
 
 #. text in the Refresh download address window
 #. error in the Refresh download address window when the new link leads to an HTML page
+#, fuzzy
 msgid "That link leads to a web page, not the file."
-msgstr ""
+msgstr "ସେହି ଲିଙ୍କ୍‌ଟି ଏକ ୱେବ୍ ପୃଷ୍ଠାକୁ ନେଇଯାଉଛି, ଫାଇଲ୍‌କୁ ନୁହେଁ।"
 
 #. text in the Download video window
 #. why Download Now is greyed in Download video: Part's times are the whole video's (untick Only a part to download it whole)
@@ -12773,8 +12894,9 @@ msgstr "ତାହା ସମ୍ପୂର୍ଣ୍ଣ ଭିଡିଓ: From ବା
 #. message or event log entry in the main window
 #. a message: the torrent's .torrent file could not be written where the user chose; {error} is the system's reason
 #. {error} = an error message (keep the braces as they are)
+#, fuzzy
 msgid "The .torrent file could not be saved: {error}"
-msgstr ""
+msgstr ".torrent ଫାଇଲ୍ ସଂରକ୍ଷଣ ହୋଇପାରିଲା ନାହିଁ: {error}"
 
 #. text in torrent downloads
 #. an error: the copy of the .torrent file the app keeps is missing
@@ -12895,38 +13017,45 @@ msgstr "ବ୍ରାଉଜର୍‌ଗୁଡ଼ିକ ସଠିକ୍ ଏଣ୍�
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: why a site's certificate isn't valid
+#, fuzzy
 msgid "The certificate has expired."
-msgstr ""
+msgstr "ପ୍ରମାଣପତ୍ରର ଅବଧି ଶେଷ ହୋଇଯାଇଛି।"
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: why a site's certificate isn't valid (it names another site)
+#, fuzzy
 msgid "The certificate is for another site."
-msgstr ""
+msgstr "ପ୍ରମାଣପତ୍ରଟି ଅନ୍ୟ ଏକ ସାଇଟ୍ ପାଇଁ ଉଦ୍ଦିଷ୍ଟ।"
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: why a site's certificate isn't valid (an unknown certificate authority)
+#, fuzzy
 msgid "The certificate isn't from an authority this phone trusts."
-msgstr ""
+msgstr "ପ୍ରମାଣପତ୍ରଟି ଏହି ଫୋନ୍ ବିଶ୍ୱାସ କରୁଥିବା କୌଣସି ପ୍ରାଧିକରଣରୁ ଆସିନାହିଁ।"
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: why a site's certificate isn't valid (its start date is still to come)
+#, fuzzy
 msgid "The certificate isn't valid yet."
-msgstr ""
+msgstr "ପ୍ରମାଣପତ୍ରଟି ଏପର୍ଯ୍ୟନ୍ତ ବୈଧ ହୋଇନାହିଁ।"
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: why a site's certificate isn't valid (any other reason)
+#, fuzzy
 msgid "The certificate isn't valid."
-msgstr ""
+msgstr "ପ୍ରମାଣପତ୍ରଟି ବୈଧ ନୁହେଁ।"
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: why a site's certificate isn't valid
+#, fuzzy
 msgid "The certificate's dates aren't valid."
-msgstr ""
+msgstr "ପ୍ରମାଣପତ୍ରର ତାରିଖଗୁଡ଼ିକ ବୈଧ ନୁହେଁ।"
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: the site didn't answer the check for its certificate chain
+#, fuzzy
 msgid "The chain couldn't be read."
-msgstr ""
+msgstr "ଚେନ୍ ପଢ଼ିହେଲା ନାହିଁ।"
 
 #. text in the Options window
 #. Options → Remote → Status: the settings were changed; they apply on OK
@@ -12936,13 +13065,15 @@ msgstr "ଆପଣ OK କ୍ଲିକ୍ କଲେ ପରିବର୍ତ୍ତନ
 
 #. text in the Refresh download address window
 #. error in the Refresh download address window when the clipboard holds no supported download link
+#, fuzzy
 msgid "The clipboard does not hold a valid download link."
-msgstr ""
+msgstr "କ୍ଲିପ୍‌ବୋର୍ଡ୍‌ରେ କୌଣସି ବୈଧ ଡାଉନଲୋଡ୍ ଲିଙ୍କ୍ ନାହିଁ।"
 
 #. text in the Refresh download address window
 #. error in the Refresh download address window when the clipboard is empty
+#, fuzzy
 msgid "The clipboard holds no text."
-msgstr ""
+msgstr "କ୍ଲିପ୍‌ବୋର୍ଡ୍‌ରେ କୌଣସି ଲେଖା ନାହିଁ।"
 
 #. message or event log entry in the main window
 #, fuzzy
@@ -13076,13 +13207,15 @@ msgstr "ଡିସ୍କ ପୂର୍ଣ୍ଣ ହୋଇଛି"
 
 #. text in netcheck.rs
 #. added to a download's error (#2545): {dns} = the DNS chosen in Options (Cloudflare (DNS over HTTPS)...)
+#, fuzzy
 msgid "the DNS chosen in Options ({dns}) doesn't answer"
-msgstr ""
+msgstr "ବିକଳ୍ପରେ ବଛାଯାଇଥିବା DNS ({dns}) ଉତ୍ତର ଦେଉନାହିଁ"
 
 #. text in netcheck.rs
 #. the network notice's headline (#2545): {dns} = the DNS chosen in MDM's Options; the system's own DNS finds the server
+#, fuzzy
 msgid "The DNS chosen in Options ({dns}) doesn't answer, while the system's does."
-msgstr ""
+msgstr "ବିକଳ୍ପରେ ବଛାଯାଇଥିବା DNS ({dns}) ଉତ୍ତର ଦେଉନାହିଁ, ଯେତେବେଳେ କି ସିଷ୍ଟମ୍‌ର DNS କାମ କରୁଛି।"
 
 #. text in errors.rs
 #. a helper (yt-dlp, ffmpeg) couldn't be downloaded: the connection to its server ({host}) closed before all of it came
@@ -13178,8 +13311,9 @@ msgstr "ଫାଇଲ୍ କ୍ଷତିଗ୍ରସ୍ତ ହୋଇ ପହଞ୍
 
 #. text in the Refresh download address window
 #. error in the Refresh download address window when the file on the server changed (different ETag, date, or digest)
+#, fuzzy
 msgid "The file at that address has changed on the server."
-msgstr ""
+msgstr "ସେହି ଠିକଣାରେ ଥିବା ଫାଇଲ୍ ସର୍ଭର୍‌ରେ ବଦଳିଯାଇଛି।"
 
 #. text in errors.rs
 #, fuzzy
@@ -13230,14 +13364,16 @@ msgstr "ଫାଇଲ୍‌ ମେଳ ଖାଉଛି ({algorithm})"
 
 #. text in a dialog box
 #. why Start Download is greyed in Download File Info (and Save As is red): the name typed, with the temporary files saved beside it while it downloads, is longer than the system allows in that folder
+#, fuzzy
 msgid "The file name is too long for this folder: shorten it"
-msgstr ""
+msgstr "ଏହି ଫୋଲ୍ଡର୍ ପାଇଁ ଫାଇଲ୍ ନାମ ବହୁତ ଲମ୍ବା ଅଟେ: ଏହାକୁ ଛୋଟ କରନ୍ତୁ"
 
 #. text in the Download video window
 #. why Download Now is greyed in Download video (and the File name box is red): the name, with the temporary files saved beside it while it downloads, is longer than the system allows in this folder; {count} = how many characters to remove
 #. {count} = a number (keep the braces as they are)
+#, fuzzy
 msgid "The file name is too long for this folder: shorten it by {count} characters"
-msgstr ""
+msgstr "ଏହି ଫୋଲ୍ଡର୍ ପାଇଁ ଫାଇଲ୍ ନାମ ବହୁତ ଲମ୍ବା ଅଟେ: ଏହାକୁ {count}ଟି ଅକ୍ଷର ଛୋଟ କରନ୍ତୁ"
 
 #. text in errors.rs
 #. why a download failed on Linux or macOS (#1102): the file name is longer than the system allows ({limit} bytes, 255; a letter can take several bytes), counting the temporary files saved beside the file while it downloads. {path} = the path
@@ -13339,8 +13475,9 @@ msgstr "ସ୍ଥାନୀୟ ନେଟୱର୍କ"
 
 #. text in moving downloads to another folder
 #. why a download could not be moved (after "The file could not be moved: "): MDM's own thread for moves failed; the user can try the move again
+#, fuzzy
 msgid "the move stopped unexpectedly, try again"
-msgstr ""
+msgstr "ସ୍ଥାନାନ୍ତର ଅପ୍ରତ୍ୟାଶିତ ଭାବେ ବନ୍ଦ ହୋଇଗଲା, ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ"
 
 #. text in a download's progress window
 #. reason shown on the Rename box when the entered name exceeds the length limit
@@ -13350,8 +13487,9 @@ msgstr "ନାମଟି ଅତ୍ୟଧିକ ଲମ୍ବା"
 
 #. text in a download's progress window
 #. reason shown on the Rename box when the entered name is too long for the download's folder (the system's limit, counting the temporary files saved beside the file while it downloads)
+#, fuzzy
 msgid "The name is too long for this folder"
-msgstr ""
+msgstr "ଏହି ଫୋଲ୍ଡର୍ ପାଇଁ ନାମଟି ବହୁତ ଲମ୍ବା ଅଟେ"
 
 #. text in errors.rs; text in torrent downloads
 #. an error: the network adapter chosen in Options (a VPN's, usually) is off or gone; {adapter} its name
@@ -13397,8 +13535,9 @@ msgstr "Windows ପାଇଁ ପଥ ଅତ୍ୟଧିକ ଲମ୍ବା: ଡ�
 
 #. text in netcheck.rs
 #. added to a download's error (#2545): {proxy} = the proxy's address (host:port)
+#, fuzzy
 msgid "the proxy {proxy} doesn't answer"
-msgstr ""
+msgstr "ପ୍ରକ୍ସି {proxy} ଉତ୍ତର ଦେଉନାହିଁ"
 
 #. text in requestedit.rs
 #. Site rule: the proxy's user name or password holds a control character (a line break, a tab)
@@ -13409,8 +13548,9 @@ msgstr "ପ୍ରକ୍ସିର ଉପଭୋକ୍ତା ନାମ ଏବଂ �
 #. text in android.rs
 #. the phone's notice at a queue's start time when Android doesn't let Mister Download Manager start it while it is closed; {queue} = the queue's name
 #. {queue} = a queue name such as "Main queue" (keep the braces as they are)
+#, fuzzy
 msgid "The queue \"{queue}\" is due to start"
-msgstr ""
+msgstr "ଧାଡ଼ି \"{queue}\" ଆରମ୍ଭ ହେବାର ସମୟ ହୋଇଛି"
 
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #. why updates could not be checked: the newest release on the site has no number
@@ -13449,18 +13589,21 @@ msgstr "ରିପୋର୍ଟ ଆପଣଙ୍କ କ୍ଲିପବୋର୍ଡ�
 
 #. text in netcheck.rs
 #. the network notice (#2545) once the Windows Firewall rule that blocked MDM is off
+#, fuzzy
 msgid "The rule is off: MDM can connect again."
-msgstr ""
+msgstr "ନିୟମ ବନ୍ଦ ହୋଇଛି: MDM ପୁଣି ସଂଯୋଗ କରିପାରିବ।"
 
 #. text in netcheck.rs
 #. the network notice (#2545): the firewall rule couldn't be turned off; {reason} = why (the system's words, or the rules still on)
+#, fuzzy
 msgid "The rule wasn't changed ({reason})."
-msgstr ""
+msgstr "ନିୟମ ବଦଳାଯାଇ ପାରିଲା ନାହିଁ ({reason})।"
 
 #. text in netcheck.rs
 #. the network notice (#2545): the user answered No to Windows' permission prompt
+#, fuzzy
 msgid "The rule wasn't changed: Windows' permission was not given."
-msgstr ""
+msgstr "ନିୟମ ବଦଳାଯାଇ ପାରିଲା ନାହିଁ: Windows ଅନୁମତି ମିଳିଲା ନାହିଁ।"
 
 #. text in torrent downloads
 #. error when deleting a torrent: the .torrent file MDM kept is another torrent's
@@ -13573,8 +13716,9 @@ msgstr "ସର୍ଭର କେବଳ {sent} ପଠାଇଲା ଯେଉଁଠ�
 
 #. text in errors.rs
 #. why a download failed (#2643): the server sent the file compressed for the way ({coding} is the compression's name, such as gzip, left as is) and what arrived doesn't uncompress: it was damaged or cut short on the way
+#, fuzzy
 msgid "the server sent the file compressed ({coding}) and it doesn't uncompress: it arrived damaged (download it again)"
-msgstr ""
+msgstr "ସର୍ଭର୍ ଫାଇଲ୍‌ଟିକୁ ସଙ୍କୁଚିତ କରି ପଠାଇଥିଲା ({coding}) ଏବଂ ଏହା ଅସଙ୍କୁଚିତ ହେଉନାହିଁ: ଏହା କ୍ଷତିଗ୍ରସ୍ତ ହୋଇ ପହଞ୍ଚିଛି (ଏହାକୁ ପୁଣି ଡାଉନଲୋଡ୍ କରନ୍ତୁ)"
 
 #. text in debrid.rs
 #. Options → Accounts: the service doesn't say whether the account is premium (Mega-Debrid, signed in with an API key); a free account's links are refused when downloading
@@ -13591,8 +13735,9 @@ msgstr "ସେଟିଂସ୍ ସେଭ୍ ହୋଇପାରିଲା ନାହ
 
 #. text in phonebrowser.rs
 #. the phone's browser, the certificate chain's page: the chain read for this page starts with another certificate than the page's (a site with several certificates)
+#, fuzzy
 msgid "The site answered this check with another certificate than the page's: sites with several certificates do."
-msgstr ""
+msgstr "ସାଇଟ୍ ଏହି ଯାଞ୍ଚର ଉତ୍ତର ପୃଷ୍ଠାର ପ୍ରମାଣପତ୍ରଠାରୁ ଭିନ୍ନ ଏକ ପ୍ରମାଣପତ୍ର ସହିତ ଦେଇଛି: ଏକାଧିକ ପ୍ରମାଣପତ୍ର ଥିବା ସାଇଟ୍‌ଗୁଡ଼ିକ ଏପରି କରନ୍ତି।"
 
 #. text in the Download video window
 #. the phone's Download video page: the site's name couldn't be looked up (no internet, or a mistyped address)
@@ -13817,8 +13962,9 @@ msgstr "User-Agentରେ ଏକ ଅକ୍ଷର ଅଛି ଯାହା ଏକ �
 
 #. text in netcheck.rs
 #. added to a download's error (#2545): {vpn} = a VPN's network adapter (ProtonVPN, wg0...)
+#, fuzzy
 msgid "the VPN {vpn} may be in the way"
-msgstr ""
+msgstr "VPN {vpn} ବାଧା ସୃଷ୍ଟି କରୁଥାଇପାରେ"
 
 #. text in a download's Properties window
 #, fuzzy
@@ -13862,8 +14008,9 @@ msgstr "ତା’ପରେ ଆର୍କାଇଭ୍‌ଗୁଡ଼ିକୁ ଟ�
 
 #. text in netcheck.rs
 #. the network notice's last line (#2545): the downloads that failed can be resumed once the cause is fixed
+#, fuzzy
 msgid "Then resume the downloads that failed."
-msgstr ""
+msgstr "ତା’ପରେ ବିଫଳ ହୋଇଥିବା ଡାଉନଲୋଡ୍‌ଗୁଡ଼ିକୁ ପୁନରାରମ୍ଭ କରନ୍ତୁ।"
 
 #. text in categories.rs
 #, fuzzy
@@ -13902,8 +14049,9 @@ msgstr "ସେଠାରେ ପର୍ଯ୍ୟାପ୍ତ ଖାଲି ସ୍ଥ
 
 #. text in a dialog box
 #. Download File Info's notice as Start Download is pressed, when the file won't fit in the folder it is saved to; {needed} the space the download needs there (the file and some room kept free) and {free} the free space there, sizes ("1.2 GB"). OK goes back to the dialog
+#, fuzzy
 msgid "There isn't enough free space there: {needed} needed, {free} free. Choose another folder, or use Download Later and start it once there is room."
-msgstr ""
+msgstr "ସେଠାରେ ପର୍ଯ୍ୟାପ୍ତ ଖାଲି ସ୍ଥାନ ନାହିଁ: {needed} ଆବଶ୍ୟକ, {free} ଖାଲି ଅଛି। ଅନ୍ୟ ଏକ ଫୋଲ୍ଡର୍ ବାଛନ୍ତୁ, କିମ୍ବା ‘ପରେ ଡାଉନଲୋଡ୍ କରନ୍ତୁ’ ବ୍ୟବହାର କରନ୍ତୁ ଏବଂ ସ୍ଥାନ ଉପଲବ୍ଧ ହେଲେ ଆରମ୍ଭ କରନ୍ତୁ।"
 
 #. text in settingsio.rs
 #, fuzzy
@@ -13991,13 +14139,15 @@ msgstr "କେବଳ ଏହି କମ୍ପ୍ୟୁଟର (127.0.0.1)"
 
 #. text in netcheck.rs
 #. the network notice's headline (#2545) on Linux and macOS: the system itself refused MDM's connection, as a firewall's block does
+#, fuzzy
 msgid "This computer refused MDM's connection: a firewall is blocking MDM."
-msgstr ""
+msgstr "ଏହି କମ୍ପ୍ୟୁଟର୍ MDM ର ସଂଯୋଗକୁ ପ୍ରତ୍ୟାଖ୍ୟାନ କରିଛି: ଏକ ଫାୟାରୱାଲ୍ MDM କୁ ଅବରୋଧ କରୁଛି।"
 
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #. Check for updates, offered once by the copy of MDM made for Windows 7 when it runs on Windows 10 or 11: what it is
+#, fuzzy
 msgid "This copy of Mister Download Manager is made for Windows 7, and this PC runs a newer Windows."
-msgstr ""
+msgstr "Mister Download Manager ର ଏହି କପି Windows 7 ପାଇଁ ନିର୍ମିତ, ଏବଂ ଏହି PC ଏକ ନୂତନ Windows ଚଳାଉଛି।"
 
 #. text in extension.rs
 #. a check of Test browser integration: MDM was started from inside a zip (or from the temporary folder), which is deleted after it quits, so it can't be connected to the browsers
@@ -14273,8 +14423,9 @@ msgstr "ଏହି ଟରେଣ୍ଟ ପୂର୍ବରୁ ଡାଉନଲୋଡ
 #. text in the Add torrent window
 #. Add torrent, a question: the torrent added is already in the download list, and the new .torrent or magnet link has {n} trackers the list's copy doesn't; answered with the Add trackers button
 #. {n} = a number (keep the braces as they are)
+#, fuzzy
 msgid "This torrent is already in the download list. Add its {n} new tracker to it?"
-msgstr ""
+msgstr "ଏହି torrent ପୂର୍ବରୁ ଡାଉନଲୋଡ୍ ତାଲିକାରେ ଅଛି। ଏଥିରେ ଏହାର {n} ନୂତନ ଟ୍ରାକର୍ ଯୋଡ଼ିବେ କି?"
 
 #. message or event log entry in the main window
 #. said when a torrent is added again while an action on the same torrent is still running
@@ -14350,8 +14501,9 @@ msgstr "ଏହି ZIP ର ଫାଇଲ୍ ତାଲିକା ସର୍ଭରର�
 #. text in errors.rs
 #. a download's error: a file-sending site's link leads to nothing any more (the transfer expired or its sender deleted it); {site} = the site's name (WeTransfer)
 #. {site} = a web site's name such as "example.com" (keep the braces as they are)
+#, fuzzy
 msgid "this {site} link has expired or was deleted: ask whoever sent it for a new one"
-msgstr ""
+msgstr "ଏହି {site} ଲିଙ୍କ୍‌ର ଅବଧି ଶେଷ ହୋଇଯାଇଛି କିମ୍ବା ଏହାକୁ ଡିଲିଟ୍ କରାଯାଇଛି: ଯିଏ ଏହାକୁ ପଠାଇଥିଲେ ତାଙ୍କୁ ଏକ ନୂତନ ଲିଙ୍କ୍ ମାଗନ୍ତୁ"
 
 #. text in errors.rs
 #. a download's error: the address is a site's web page that needs a browser, not the file; {site} = the site's name (gofile)
@@ -14414,8 +14566,9 @@ msgstr "ବାକି ସମୟ"
 
 #. text in sharelimits.rs
 #. the phone's Share limits page: how long a finished torrent may share without sending anything to anyone
+#, fuzzy
 msgid "Time without uploading"
-msgstr ""
+msgstr "ଅପଲୋଡ୍ ନକରି ସମୟ"
 
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -14449,8 +14602,9 @@ msgstr "To, From ପରେ ଆସିବା ଆବଶ୍ୟକ"
 
 #. text in phonesystem.rs
 #. the phone's dialog after a queue's start time is set, when Android's "Alarms & reminders" doesn't allow MDM's alarms; "Alarms & reminders" is the name of Android's setting
+#, fuzzy
 msgid "To start the queue at its start time while Mister Download Manager is closed, Android needs it allowed in Alarms & reminders. Without it, the queue starts by itself only while the app is open; otherwise a notice around the start time lets you start it."
-msgstr ""
+msgstr "Mister Download Manager ବନ୍ଦ ଥିବା ସମୟରେ ଧାଡ଼ିକୁ ଏହାର ନିର୍ଦ୍ଧାରିତ ସମୟରେ ଆରମ୍ଭ କରିବା ପାଇଁ, Android ର ‘Alarms & reminders’ ରେ ଏହା ଅନୁମୋଦିତ ହେବା ଆବଶ୍ୟକ। ଏହା ବିନା, ଆପ୍ ଖୋଲା ଥିବା ବେଳେ ହିଁ ଧାଡ଼ି ନିଜେ ଆରମ୍ଭ ହୁଏ; ଅନ୍ୟଥା ଆରମ୍ଭ ସମୟ ଆଖପାଖରେ ଏକ ସୂଚନା ଆପଣଙ୍କୁ ଏହା ଆରମ୍ଭ କରିବାକୁ ଦିଏ।"
 
 #. text in the Batch download window; text in batchphone.rs
 #, fuzzy
@@ -14485,8 +14639,9 @@ msgstr "ଟୋକେଲାଉ"
 #. text in phone.rs
 #. the phone's Home page: when the next scheduled queue starts, tomorrow; {time} = 08:00 or 8:00 AM
 #. {time} = a time of day (keep the braces as they are)
+#, fuzzy
 msgid "Tomorrow {time}"
-msgstr ""
+msgstr "ଆସନ୍ତାକାଲି {time}"
 
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -14530,8 +14685,9 @@ msgid "Torrent downloads (magnet links and .torrent files)"
 msgstr "ଟରେଣ୍ଟ ଡାଉନଲୋଡ୍‌ଗୁଡ଼ିକ (ମ୍ୟାଗ୍ନେଟ୍‌ ଲିଙ୍କ୍‌ ଏବଂ .torrent ଫାଇଲ୍‌ଗୁଡ଼ିକ)"
 
 #. text in torrentphone.rs
+#, fuzzy
 msgid "Torrent file"
-msgstr ""
+msgstr "ଟୋରେଣ୍ଟ୍ ଫାଇଲ୍"
 
 #. message or event log entry in the main window; text in phonedl.rs; text in a download's Properties window; text in the Add torrent window; window title in torrentfiles.rs; text in torrentfiles.rs; text in torrentphone.rs
 #. the kind of file the Open dialog lists
@@ -14541,8 +14697,9 @@ msgid "Torrent files"
 msgstr "ଟରେଣ୍ଟ ଫାଇଲ୍‌ଗୁଡ଼ିକ"
 
 #. text in torrentfiles.rs
+#, fuzzy
 msgid "Torrent files could not be read."
-msgstr ""
+msgstr "ଟୋରେଣ୍ଟ୍ ଫାଇଲ୍‌ଗୁଡ଼ିକ ପଢ଼ିହେଲା ନାହିଁ।"
 
 #. text in settingsnames.rs
 #. Import settings: Torrent settings: the port torrents listen on
@@ -14755,8 +14912,9 @@ msgstr "ପ୍ରଥମେ ରିମୋଟ୍ ନିୟନ୍ତ୍ରଣ ଚା
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) when the proxy may break MDM's secure connections
+#, fuzzy
 msgid "Turn the proxy off once and try again, or ask whoever runs it to let MDM through."
-msgstr ""
+msgstr "ଥରେ ପ୍ରକ୍ସି ବନ୍ଦ କରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ, କିମ୍ବା ଯିଏ ଏହାକୁ ଚଳାଉଛନ୍ତି ତାଙ୍କୁ MDM କୁ ଅନୁମତି ଦେବା ପାଇଁ କୁହନ୍ତୁ।"
 
 #. text in the Add torrent window
 #. Torrent settings, under the public tracker list's address: turning the switch off doesn't take away the trackers it added to torrents
@@ -14896,8 +15054,9 @@ msgstr "ତୁର୍କୀ"
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for ufw (Linux), whose default blocks outgoing connections; the commands stay as they are
+#, fuzzy
 msgid "ufw blocks outgoing connections here. In a terminal: sudo ufw allow out proto tcp to any port 80,443 (or sudo ufw default allow outgoing)."
-msgstr ""
+msgstr "ufw ଏଠାରେ ବାହାରକୁ ଯାଉଥିବା ସଂଯୋଗଗୁଡ଼ିକୁ ଅବରୋଧ କରୁଛି। ଟର୍ମିନାଲ୍‌ରେ: sudo ufw allow out proto tcp to any port 80,443 (କିମ୍ବା sudo ufw default allow outgoing)।"
 
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -14913,13 +15072,15 @@ msgstr "ୟୁକ୍ରେନ"
 
 #. text in netcheck.rs
 #. the network notice's button (#2545): turns off the Windows Firewall rule that blocks MDM (Windows asks for permission)
+#, fuzzy
 msgid "Unblock"
-msgstr ""
+msgstr "ଅନ୍‌ବ୍ଲକ୍ କରନ୍ତୁ"
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for a Windows Firewall rule that blocks MDM; Unblock is the notice's button; Windows Defender Firewall → Advanced settings → Outbound Rules are Windows' own names
+#, fuzzy
 msgid "Unblock turns off just that rule (Windows asks for permission). Or turn it off yourself: Windows Defender Firewall → Advanced settings → Outbound Rules."
-msgstr ""
+msgstr "ଅନ୍‌ବ୍ଲକ୍ କେବଳ ସେହି ନିୟମକୁ ଅକ୍ଷମ କରେ (Windows ଅନୁମତି ମାଗିବ)। କିମ୍ବା ନିଜେ ଏହାକୁ ଅକ୍ଷମ କରନ୍ତୁ: Windows Defender Firewall → Advanced settings → Outbound Rules।"
 
 #. text in the Link grabber window
 #. Link grabber button (IDM's): untick every link
@@ -15089,8 +15250,9 @@ msgstr "ଅପଡେଟ୍ କରୁଛି…"
 
 #. text in phone.rs
 #. the phone's Home page: the speed the torrents upload at
+#, fuzzy
 msgid "Upload"
-msgstr ""
+msgstr "ଅପ୍‌ଲୋଡ୍"
 
 #. text in phonesettings.rs; text in settingsnames.rs
 #. the phone's Settings → Torrents: the speed all torrents upload at, at most
@@ -15235,8 +15397,9 @@ msgstr "ବ୍ରାଉଜର୍ ଧରିଥିବା ଡାଉନଲୋଡ୍�
 
 #. text in sharelimits.rs
 #. Share limits: a choice: the limits of Torrent settings, for all torrents
+#, fuzzy
 msgid "Use the limits in Torrent settings"
-msgstr ""
+msgstr "Torrent ସେଟିଂସ୍‌ରେ ଥିବା ସୀମା ବ୍ୟବହାର କରନ୍ତୁ"
 
 #. text in a dialog box
 #. the phone's duplicate-link sheet: use the download already in the list
@@ -15310,18 +15473,18 @@ msgstr "ସର୍ଭର୍/ସାଇଟ୍‌ଗୁଡ଼ିକ ପାଇଁ ଉ
 #. Site rules: column title: the User-Agent the rule sends (the name a browser or program gives itself to sites)
 #, fuzzy
 msgid "User-Agent"
-msgstr "ୟୁଜର୍-ଏଜେଣ୍ଟ୍"
+msgstr "User-Agent"
 
 #. text in the Options window; text in phoneoptions.rs; text in settingsnames.rs
 #, fuzzy
 msgid "User-Agent for manually added downloads:"
-msgstr "ମାନୁଆଲ୍ ଭାବରେ ଯୋଡ଼ାଯାଇଥିବା ଡାଉନଲୋଡ୍‌ଗୁଡ଼ିକ ପାଇଁ ଉପଭୋକ୍ତା-ଏଜେଣ୍ଟ:"
+msgstr "ମାନୁଆଲି ଯୋଡ଼ାଯାଇଥିବା ଡାଉନଲୋଡ୍ ପାଇଁ User-Agent:"
 
 #. text in a download's Properties window; text in requestedit.rs
 #. Site rule / a download's Connection settings: label before the User-Agent box (the name the browser or program gives itself to sites)
 #, fuzzy
 msgid "User-Agent:"
-msgstr "ୟୁଜର୍-ଏଜେଣ୍ଟ୍:"
+msgstr "User-Agent:"
 
 #. text in the Options window
 #, fuzzy
@@ -15347,13 +15510,15 @@ msgstr "ଉଜବେକିସ୍ତାନ"
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: the first day the certificate is valid
+#, fuzzy
 msgid "Valid from"
-msgstr ""
+msgstr "ଠାରୁ ବୈଧ"
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: the last day the certificate is valid
+#, fuzzy
 msgid "Valid until"
-msgstr ""
+msgstr "ପର୍ଯ୍ୟନ୍ତ ବୈଧ"
 
 #. text in a dialog box
 #. Certificate warning: certificate start date when end date is unavailable; {from} is YYYY-MM-DD
@@ -15587,8 +15752,9 @@ msgstr "ବ୍ରାଉଜର୍‌ରୁ ଏକ ନୂଆ ଠିକଣା ପ�
 #. text in the Refresh download address window
 #. status in the Refresh download address window while listening for a link
 #. the trailing ... means it is still going on: keep it
+#, fuzzy
 msgid "Waiting for a new address from the browser or clipboard..."
-msgstr ""
+msgstr "ବ୍ରାଉଜର୍ କିମ୍ବା କ୍ଲିପ୍‌ବୋର୍ଡରୁ ନୂଆ ଠିକଣା ପାଇଁ ଅପେକ୍ଷା କରୁଛି..."
 
 #. text in phonesystem.rs
 #. the phone's queue page: a download that waits for its turn in the queue
@@ -15619,8 +15785,9 @@ msgstr "କ୍ୟୁ ପାଇଁ ଅପେକ୍ଷା କରୁଛି..."
 #. text in netcheck.rs
 #. the network notice (#2545) while Windows asks for permission to turn off the firewall rule that blocks MDM
 #. the trailing ... means it is still going on: keep it
+#, fuzzy
 msgid "Waiting for Windows' permission..."
-msgstr ""
+msgstr "Windowsର ଅନୁମତି ପାଇଁ ଅପେକ୍ଷା କରୁଛି..."
 
 #. text in torrent downloads
 #. a finished torrent's sharing in its progress window: it waits for the answer to "Keep sharing?"
@@ -15731,13 +15898,15 @@ msgstr "ଆପଣ କ’ଣ କରୁଥିଲେ? (ବୈକଳ୍ପିକ)"
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: under "Connection is not secure" (a page over plain HTTP)
+#, fuzzy
 msgid "What you send and see here can be read or changed on its way: don't type a password or a card number on this site."
-msgstr ""
+msgstr "ଆପଣ ଏଠାରେ ଯାହା ପଠାଉଛନ୍ତି ଏବଂ ଦେଖୁଛନ୍ତି, ତାହା ଯିବା ବାଟରେ ପଢ଼ା କିମ୍ବା ପରିବର୍ତ୍ତନ କରାଯାଇପାରେ: ଏହି ସାଇଟ୍‌ରେ ପାସୱାର୍ଡ କିମ୍ବା କାର୍ଡ ନମ୍ବର ଲେଖନ୍ତୁ ନାହିଁ।"
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: under "Connection is secure"
+#, fuzzy
 msgid "What you send and see here is encrypted on its way to and from this site."
-msgstr ""
+msgstr "ଏହି ସାଇଟ୍‌କୁ ଓ ଏଠାରୁ ପଠାଯାଉଥିବା ଆପଣଙ୍କ ତଥ୍ୟ ଯିବା ବାଟରେ ଏନ୍‌କ୍ରିପ୍ଟ ହୋଇଥାଏ।"
 
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, fuzzy
@@ -15758,8 +15927,9 @@ msgstr "ଯେତେବେଳେ \"ପ୍ରତ୍ୟେକ ଡାଉନଲୋ�
 
 #. text in sharelimits.rs
 #. Share limits: before the list of what happens once a limit is reached
+#, fuzzy
 msgid "When a limit is reached:"
-msgstr ""
+msgstr "ସୀମା ପହଞ୍ଚିବା ପରେ:"
 
 #. text in phonesettings.rs
 #. the phone's Settings → General: a row; what happens when a link added is one already in the downloads list
@@ -15781,14 +15951,16 @@ msgstr "କ୍ୟୁ ସମାପ୍ତ ହେଲେ"
 #. text in sharelimits.rs
 #. asked once, when "Remove it and its files" is chosen in Share limits; {name} is the torrent's name
 #. {name} = a file name (keep the braces as they are)
+#, fuzzy
 msgid "When {name} reaches a share limit, it will be taken off the list and the files MDM made for it deleted from the disk. Files that were already there stay. Do that?"
-msgstr ""
+msgstr "ଯେତେବେଳେ {name} ଏକ ସେୟାର୍ ସୀମାରେ ପହଞ୍ଚିବ, ଏହାକୁ ତାଲିକାରୁ ହଟାଇ ଦିଆଯିବ ଏବଂ ଏଥିପାଇଁ MDM ତିଆରି କରିଥିବା ଫାଇଲ୍‌ଗୁଡ଼ିକ ଡିସ୍କରୁ ବିଲୋପ ହେବ। ପୂର୍ବରୁ ଥିବା ଫାଇଲ୍‌ଗୁଡ଼ିକ ରହିବ। ଏହା କରିବେ କି?"
 
 #. text in sharelimits.rs
 #. Share limits: the first line; {name} is the torrent's name
 #. {name} = a file name (keep the braces as they are)
+#, fuzzy
 msgid "When {name} stops being shared once finished:"
-msgstr ""
+msgstr "{name} ସମାପ୍ତ ହେବା ପରେ ସେୟାର୍ ହେବା ବନ୍ଦ ହେଲେ:"
 
 #. text in settingsio.rs
 #. Import settings: what a changed setting does (the categories' folders)
@@ -15828,13 +16000,15 @@ msgstr "ଏକ ଡାଉନଲୋଡ୍ କାହିଁକି ବନ୍ଦ ହ�
 
 #. message or event log entry in the main window; text in netcheck.rs
 #. the window's title (#2545): why MDM can't connect to servers, and what to do
+#, fuzzy
 msgid "Why MDM can't connect"
-msgstr ""
+msgstr "MDM କାହିଁକି ସଂଯୋଗ କରିପାରୁ ନାହିଁ"
 
 #. text in phone.rs
 #. the phone's Home page: the phone is on a Wi-Fi network
+#, fuzzy
 msgid "Wi-Fi"
-msgstr ""
+msgstr "ୱାଇ-ଫାଇ"
 
 #. text in the Batch download window
 #, fuzzy
@@ -15879,8 +16053,9 @@ msgstr "Windows ପ୍ରତ୍ୟାଖ୍ୟାନ କଲା"
 
 #. text in netcheck.rs
 #. the network notice's headline (#2545): Windows itself refused MDM's connection (error 10013), as a security program's or a firewall's block does
+#, fuzzy
 msgid "Windows refused MDM's connection: a security program or a firewall is blocking MDM."
-msgstr ""
+msgstr "Windows MDMର ସଂଯୋଗକୁ ପ୍ରତ୍ୟାଖ୍ୟାନ କଲା: ଏକ ସୁରକ୍ଷା ପ୍ରୋଗ୍ରାମ୍ କିମ୍ବା ଫାୟାରୱାଲ୍ MDMକୁ ଅବରୋଧ କରୁଛି।"
 
 #. text in winupdate.rs
 #. Windows 7: Windows' installer says the update doesn't apply to this computer
@@ -15919,8 +16094,9 @@ msgstr "EasyList ଏବଂ EasyPrivacy ତାଲିକା ସହିତ। ପ୍
 
 #. text in phonesystem.rs
 #. the phone's queue page: under "Allow alarms to start while closed"
+#, fuzzy
 msgid "Without Alarms & reminders, the queue starts by itself only while the app is open; otherwise a notice around the start time lets you start it."
-msgstr ""
+msgstr "Alarms & reminders ବିନା, ଆପ୍ ଖୋଲା ଥିବା ସମୟରେ ହିଁ କ୍ୟୁ ଆପେ ଆରମ୍ଭ ହୁଏ; ନଚେତ୍ ଆରମ୍ଭ ସମୟ ପାଖାପାଖି ଏକ ବିଜ୍ଞପ୍ତି ଆପଣଙ୍କୁ ଏହା ଆରମ୍ଭ କରିବାକୁ ଦିଏ।"
 
 #. text in rssdlg.rs
 #. RSS feeds window, Download rules: under the boxes; | separates alternatives, * and ? are wildcards, 1x2 is season 1 episode 2
@@ -16315,8 +16491,9 @@ msgstr "{column} ଧାରଣ କରେ"
 #. text in phone.rs
 #. a count on the phone's Home page, and what is counted: "3 downloading"
 #. {count} = a number (keep the braces as they are)
+#, fuzzy
 msgid "{count} {label}"
-msgstr ""
+msgstr "{count} {label}"
 
 #. text in android/notices.rs; message or event log entry in the main window
 #. {count} = "2 downloading"; {speed} = all of them together, like "1.25 MB/sec"
@@ -16366,8 +16543,9 @@ msgstr "{ext} ଫାଇଲ୍"
 
 #. text in a dialog box
 #. Preview of an unfinished download on a drive (FAT32, exFAT) where it can't be opened under its own name
+#, fuzzy
 msgid "{file} can't be previewed on this drive."
-msgstr ""
+msgstr "ଏହି ଡ୍ରାଇଭ୍‌ରେ {file}ର ପ୍ରିଭ୍ୟୁ ଦେଖାଯାଇପାରିବ ନାହିଁ।"
 
 #. text in the main window's messages (deleting downloads' files); text in torrent downloads
 #. a message: a deleted download's file stayed on the disk; {file} = its name
@@ -16414,8 +16592,9 @@ msgstr "{file} ଏକ ଠିକଣା ତାଲିକା ହେବା ପାଇ�
 
 #. text in a dialog box
 #. Preview of a download with no data on the disk yet (or already finished)
+#, fuzzy
 msgid "{file} isn't there: nothing of it is on the disk yet."
-msgstr ""
+msgstr "{file} ଉପଲବ୍ଧ ନାହିଁ: ଏହାର କିଛି ବି ତଥ୍ୟ ଏପର୍ଯ୍ୟନ୍ତ ଡିସ୍କରେ ନାହିଁ।"
 
 #. text in phonesystem.rs
 #. the phone's dialog: {file} leaves the queue but stays in the downloads
@@ -16462,8 +16641,9 @@ msgstr "{folder}: କେବଳ ଏହାର ପ୍ରଥମ {n}ଟି ଫାଇ�
 
 #. text in the Download video window
 #. frames a second of a video's choice, "24 fps"
+#, fuzzy
 msgid "{fps} fps"
-msgstr ""
+msgstr "{fps} fps"
 
 #. text in videophone.rs
 #. the phone's Download video page while a helper downloads: how much of it came; {got} and {total} are sizes ("4.2 MB")
@@ -16529,8 +16709,9 @@ msgstr "{host} ଅନୁରୋଧକୁ ପ୍ରତ୍ୟାଖ୍ୟାନ କ
 #. text in the download list (sizes, speeds, status)
 #. the phone's short time: hours and minutes, as "1 h 6 min" (a time left); {h} = hours, {m} = minutes
 #. {h} = hours; {m} = minutes (keep the braces as they are)
+#, fuzzy
 msgid "{h} h {m} min"
-msgstr ""
+msgstr "{h} ଘ {m} ମି"
 
 #. text in the download list (sizes, speeds, status)
 #. {h} = hours; {m} = minutes (keep the braces as they are)
@@ -16609,8 +16790,9 @@ msgstr "{month} {year}"
 #. text in the download list (sizes, speeds, status)
 #. the phone's short time: minutes, as "52 min" (a time left); {m} = minutes
 #. {m} = minutes (keep the braces as they are)
+#, fuzzy
 msgid "{m} min"
-msgstr ""
+msgstr "{m} ମି"
 
 #. text in the download list (sizes, speeds, status)
 #. {m} = minutes; {s} = seconds (keep the braces as they are)
@@ -16837,28 +17019,33 @@ msgstr "{problem}. {advice}"
 
 #. text in netcheck.rs
 #. a download's error ({problem}, such as "cannot connect to the server") and its likely cause on this computer ({cause}, such as "Avast may be blocking MDM"), #2545
+#, fuzzy
 msgid "{problem}: {cause}"
-msgstr ""
+msgstr "{problem}: {cause}"
 
 #. text in netcheck.rs
 #. added to a download's error (#2545): {program} = a security program (Avast, Kaspersky...) that stops MDM's connections
+#, fuzzy
 msgid "{program} blocks MDM"
-msgstr ""
+msgstr "{program} MDMକୁ ଅବରୋଧ କରୁଛି"
 
 #. text in netcheck.rs
 #. the network notice's headline (#2545): {program} = the security program (Avast Premium Security...) that stops MDM's connections; the browser still connects
+#, fuzzy
 msgid "{program} is blocking MDM's connections to the internet."
-msgstr ""
+msgstr "{program} ଇଣ୍ଟରନେଟ୍‌କୁ MDMର ସଂଯୋଗ ଅବରୋଧ କରୁଛି।"
 
 #. text in netcheck.rs
 #. added to a download's error (#2545): {program} = a security program installed here (Avast, Kaspersky...) that is the likely reason
+#, fuzzy
 msgid "{program} may be blocking MDM"
-msgstr ""
+msgstr "{program} MDMକୁ ଅବରୋଧ କରୁଥାଇପାରେ"
 
 #. text in netcheck.rs
 #. added to a download's error (#2545): {program} = an antivirus that may read secure (HTTPS) connections
+#, fuzzy
 msgid "{program}'s HTTPS scanning may be in the way"
-msgstr ""
+msgstr "{program}ର HTTPS ସ୍କାନିଂ ବାଧା ସୃଷ୍ଟି କରୁଥାଇପାରେ"
 
 #. text in phonedl.rs
 #. the phone's Add to queue list: a queue a finished download can't join; {queue} = its name
@@ -17090,8 +17277,9 @@ msgstr "ଏହି {file_system} ଡ୍ରାଇଭ୍ ପାଇଁ {size} ବହ
 #. text in the download list (sizes, speeds, status)
 #. the phone's short time: seconds, as "45 s" (a time left); {s} = seconds
 #. {s} = seconds (keep the braces as they are)
+#, fuzzy
 msgid "{s} s"
-msgstr ""
+msgstr "{s} ସେ"
 
 #. text in the download list (sizes, speeds, status)
 #. {s} = seconds (keep the braces as they are)
@@ -18105,9 +18293,10 @@ msgstr "ଏଠାରେ ଡାଉନଲୋଡ୍ କରିବାକୁ କୌଣ
 
 #. text in the browser extension
 #. video overlay menu chip to download video without subtitles
+#, fuzzy
 msgctxt "extension"
 msgid "None"
-msgstr ""
+msgstr "କିଛି ନାହିଁ"
 
 #. text in the browser extension
 #. under the extension's name in the toolbar button's popup: the browser can't reach the app (why is said below it); short
@@ -18511,9 +18700,10 @@ msgstr "ଆରମ୍ଭ ହେଉଛି..."
 
 #. text in the browser extension
 #. video overlay menu filter label for subtitle track selection
+#, fuzzy
 msgctxt "extension"
 msgid "Subtitles"
-msgstr ""
+msgstr "ସବ୍‌ଟାଇଟଲ୍"
 
 #. text in the browser extension
 #. link at the foot of the toolbar button's popup to the creator's GitHub Sponsors page (MDM is free; this is an optional donation)
@@ -19278,7 +19468,7 @@ msgstr "ଭିଡିଓ ଡାଉନଲୋଡ୍(&V)"
 #, fuzzy
 msgctxt "menu"
 msgid "&Wayland"
-msgstr "ୱେଲ୍ୟାଣ୍ଡ(&W)"
+msgstr "&Wayland"
 
 #. menu command in the main window
 #. View menu: submenu choosing the window system MDM's windows use on Linux (X11 through XWayland, or Wayland)
@@ -19291,9 +19481,10 @@ msgstr "ୱିଣ୍ଡୋ ସିଷ୍ଟମ୍(&W)"
 #. menu command in the main window
 #. View → Window system: X11's windows, through XWayland in a Wayland session (names of Linux display systems, usually kept as is)
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+#, fuzzy
 msgctxt "menu"
 msgid "&X11 (XWayland)"
-msgstr ""
+msgstr "&X11 (XWayland)"
 
 #. menu command in the main window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
@@ -19573,9 +19764,10 @@ msgstr "ଫାଇଲ୍ ନଥିବା ଡାଉନଲୋଡ୍ ହଟାନ୍
 #. menu command in the main window
 #. right-click → Torrent submenu: open the selected torrent's own window (its files, peers, trackers, pieces and sharing), also once it has finished
 #. the trailing ... means it opens a window: keep it
+#, fuzzy
 msgctxt "menu"
 msgid "Details..."
-msgstr ""
+msgstr "ବିବରଣୀ..."
 
 #. menu command in the main window
 #. View → Draw with: a graphics system's name (Microsoft's), usually kept as is
@@ -19654,7 +19846,7 @@ msgstr "କ୍ୟୁ ସମ୍ପାଦନା କରନ୍ତୁ"
 #, fuzzy
 msgctxt "menu"
 msgid "Emerald"
-msgstr "ଏମେରାଲ୍ଡ"
+msgstr "Emerald"
 
 #. menu command in the main window
 #. verb: unpack the downloaded archive (zip, 7z, rar) into its folder
@@ -19737,7 +19929,7 @@ msgstr "ଉଚ୍ଚ କଣ୍ଟ୍ରାଷ୍ଟ"
 #, fuzzy
 msgctxt "menu"
 msgid "In use: Wayland"
-msgstr "ବ୍ୟବହାରରେ: ୱେଲ୍ୟାଣ୍ଡ"
+msgstr "ବ୍ୟବହାରରେ ଅଛି: Wayland"
 
 #. menu command in the main window
 #. View → Window system: a greyed note; MDM's windows are X11's (through XWayland) now
@@ -19800,7 +19992,7 @@ msgstr "Metal ଏକ ସଫ୍ଟୱେର୍ ରେଣ୍ଡରର୍ ବ୍ୟ
 #, fuzzy
 msgctxt "menu"
 msgid "Metro"
-msgstr "ମେଟ୍ରୋ"
+msgstr "Metro"
 
 #. menu command in the main window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
@@ -19930,9 +20122,10 @@ msgstr "ଏକ ଡିଭାଇସ୍ ପେୟାର୍ କରନ୍ତୁ..."
 
 #. menu command in the main window
 #. verb: plays a file that is still downloading (it then downloads in order)
+#, fuzzy
 msgctxt "menu"
 msgid "Preview"
-msgstr ""
+msgstr "ପ୍ରିଭ୍ୟୁ ଦେଖନ୍ତୁ"
 
 #. menu command in the main window; menu command in phonedl.rs; menu command in a download's progress window
 #. what double-clicking a download does — noun: show its properties
@@ -20038,9 +20231,10 @@ msgstr "କ୍ୟୁ ବନ୍ଦ କରନ୍ତୁ(&T)"
 #. menu command in the main window
 #. right-click → Torrent: save a copy of the torrent's .torrent file (its list of files and pieces) where the user chooses
 #. the trailing ... means it opens a window: keep it
+#, fuzzy
 msgctxt "menu"
 msgid "Save .torrent file as..."
-msgstr ""
+msgstr ".torrent ଫାଇଲ୍ ଏହିପରି ସେଭ୍ କରନ୍ତୁ..."
 
 #. menu command in the main window
 #. command: opens this queue's schedule (when it starts and stops)
@@ -20066,9 +20260,10 @@ msgstr "ଏହାକୁ ପଠାନ୍ତୁ"
 #. menu command in the main window
 #. right-click → Torrent: a window for the torrent's own share limits (share ratio, time shared) and what happens when one is reached
 #. the trailing ... means it opens a window: keep it
+#, fuzzy
 msgctxt "menu"
 msgid "Share limits..."
-msgstr ""
+msgstr "ସେୟାର୍ ସୀମା..."
 
 #. menu command in the main window
 #. verb: sends the downloaded file to another app (Android's share sheet)
@@ -20182,9 +20377,10 @@ msgid "The graphics card was lost twice in 10 minutes"
 msgstr "ଗ୍ରାଫିକ୍ସ କାର୍ଡ 10 ମିନିଟ୍ ମଧ୍ୟରେ ଦୁଇଥର କାମ କରିବା ବନ୍ଦ କରିଥିଲା"
 
 #. menu command in the main window
+#, fuzzy
 msgctxt "menu"
 msgid "The window froze inside the graphics driver with it"
-msgstr ""
+msgstr "ଏହା ସହିତ ଗ୍ରାଫିକ୍ସ ଡ୍ରାଇଭର୍ ଭିତରେ ୱିଣ୍ଡୋ ସ୍ଥଗିତ ହୋଇଗଲା"
 
 #. menu command in the main window
 #. View menu: submenu choosing MDM's look (colours, sizes, icons): Classic, Native…
@@ -20317,9 +20513,10 @@ msgstr "ପୂର୍ବାବଲୋକନ"
 
 #. text in phonesel.rs
 #. the phone's text selection toolbar: take the selected text out to the clipboard
+#, fuzzy
 msgctxt "text selection"
 msgid "Cut"
-msgstr ""
+msgstr "କାଟନ୍ତୁ"
 
 #. toolbar button in the main window
 #, fuzzy

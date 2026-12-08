@@ -77,7 +77,8 @@ KEEP = ["Mister Download Manager", "MDM", "IDM", "Internet Download Manager", "W
         "GitHub", "librqbit", "URL", "HTTP", "HTTPS", "FTP", "SOCKS", "MD5", "SHA-1", "SHA-256",
         "DNS", "TLS", "TCP", "UDP", "IP", "Cloudflare", "Google", "Quad9", "AdGuard", "NextDNS",
         "IPv4", "IPv6", "ftps://", "OpenGL", "Direct3D", "Adwaita", "Breeze", "Luna", "Aero",
-        "Aqua", "Vulkan", "Metal"]
+        "Aqua", "Vulkan", "Metal", "Metro", "Emerald", "pywal", "Wayland", "XWayland", "X11",
+        "aria2", "RPC", "Click'n'Load", "User-Agent", "SAN"]
 
 # The script a language's text must contain (a letter of it), from Unicode character names.
 SCRIPT = {
@@ -370,7 +371,7 @@ def check(code, source, translation):
 LATIN = re.compile(r"\b(Ctrl|Shift|Alt|Enter|Esc|Delete|Del|Home|End|Page Up|Page Down|Tab|Space|Up|Down|Left|Right|"
                    r"Insert|Ins|F\d{1,2}|https?|ftp|Web|KB|MB|GB|TB|KBytes|MBytes|GBytes|KB/s|MB/s|"
                    # Loanwords many scripts keep in Latin letters (Greek, Chinese software).
-                   r"Torrents?|Trackers?|Email|[Bb]ytes?|bit)\b")
+                   r"Torrents?|Trackers?|Email|[Bb]ytes?|bit|fps|Proxy)\b")
 
 
 def latin_words(source):

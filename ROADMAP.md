@@ -84,6 +84,8 @@ Everything below ships together, in version 0.5.0.
   again against them
 - ✅ The newest texts of the program and the website translated into every language (machine
   translations, marked for review; a person's rows untouched)
+- ✅ The texts added since then (the phone app, torrents, Windows 7, the video helpers) translated
+  into every language, about 190 per language (machine translations, marked for review)
 - ✅ The translation tool moved to a current model after its old one was retired, so new texts keep
   reaching every language
 - ✅ Linux: browser integration reaches Brave Origin (and the Beta, Dev and Nightly versions of
@@ -198,6 +200,8 @@ Everything below ships together, in version 0.5.0.
 - ✅ The Linux test machine also has KDE Plasma, Cinnamon and XFCE copies, which test a build
   without making it; store packages and theme windows are checked there too (part of
   [#164](https://github.com/anefzaoui/misterdownloadmanager/issues/164))
+- ✅ The Linux test machine's setup script also prepares Fedora (dnf) and Arch (pacman), detected
+  from `/etc/os-release`, and was run on both (a Fedora KDE and an Arch Xfce machine)
 - ✅ The lab's VM helper takes the machine's name (`vm.ps1 -Vm mdm-ubuntu-2 ...`), so several Linux
   test machines run side by side, each a linked clone with its own hostname (part of
   [#164](https://github.com/anefzaoui/misterdownloadmanager/issues/164))
@@ -586,6 +590,8 @@ Bug fixes from the first days of 0.5.0, a Safari extension, and more file types.
 
 Everything below ships together, in version 0.6.0, the next release.
 
+- ✅ Linux: the clipboard watch sets the clipboard up once, instead of every 2 seconds (each time a warning in a GNOME Wayland session) ([#2444](https://github.com/anefzaoui/misterdownloadmanager/issues/2444))
+- ✅ Linux: a normal Exit ends without the window system's clean-up, which crashed on some systems after everything was saved ([#2526](https://github.com/anefzaoui/misterdownloadmanager/issues/2526))
 - ✅ A Windows Internet Shortcut (`.url`) dropped on the window or the drop target downloads the
   address it holds, as a dropped link does
   ([#2684](https://github.com/anefzaoui/misterdownloadmanager/issues/2684))
@@ -727,6 +733,15 @@ Everything below ships together, in version 0.6.0, the next release.
 - ✅ Windows 7 without a graphics driver: Mesa's software renderer (llvmpipe) offered, installed
   and drawn with, as on Windows 10 and 11, on 64-bit and 32-bit Windows 7
   ([#2651](https://github.com/anefzaoui/misterdownloadmanager/issues/2651))
+- ✅ Windows 7 with its Basic or Classic theme (no desktop composition): the windows whose title bar MDM draws
+  have a one-pixel border, as on Windows 10 and 11, instead of a light 7-pixel band down three sides, and
+  resize from every edge ([#2733](https://github.com/anefzaoui/misterdownloadmanager/issues/2733))
+- ✅ Drawn title bars: caption buttons on whole pixels at every scale, Metro's inside the
+  window's border (Metro's Close no longer a pixel higher and farther out)
+  ([#2729](https://github.com/anefzaoui/misterdownloadmanager/issues/2729))
+- ✅ Themes: the title bar in the theme file (`[chrome]`): buttons' sizes, places and colours per
+  state, from a preset; the Windows 11 and Metro buttons' colours first, the other looks next
+  (part of [#2729](https://github.com/anefzaoui/misterdownloadmanager/issues/2729))
 - ✅ Every theme's title bar and frame reviewed at once: one command takes every theme light and
   dark at each scale, and shows what a change did to each window's corners and caption buttons
   against the build before it (part of [#2729](https://github.com/anefzaoui/misterdownloadmanager/issues/2729))
@@ -903,6 +918,9 @@ Everything below ships together, in version 0.6.0, the next release.
   several rows, which Space or the right-click menu's **Check** / **Uncheck** tick or untick
   together ([#973](https://github.com/anefzaoui/misterdownloadmanager/discussions/973),
   [#972](https://github.com/anefzaoui/misterdownloadmanager/discussions/972))
+- ✅ Download File Info can be made wider (its address, Save As and description boxes widen with
+  it, and the next one opens as wide), and Save As shows the whole path on hover
+  ([#2488](https://github.com/anefzaoui/misterdownloadmanager/issues/2488), from [discussion #2355](https://github.com/anefzaoui/misterdownloadmanager/discussions/2355))
 - ✅ Silence automatic 7-Zip reminders across restarts while keeping the explanation for manual extraction
   ([#2152](https://github.com/anefzaoui/misterdownloadmanager/issues/2152))
 - ✅ Archives: a chosen 7-Zip is judged by its answer, not by how fast it answers on a busy
@@ -3097,6 +3115,10 @@ Everything below ships together, in version 0.6.0, the next release.
   their own files, test servers on 127.0.0.1 only, a test copy with its own data folder, deletes
   by full path, no secrets or conflict markers, no English copied in as a translation); a few
   scripts and a test fixed to match
+- ✅ One command runs the standard verification: `tools/dev/verify.ps1` (and `verify.sh` on Linux
+  and macOS) checks the format, lint, tests, review catches, translation catalog, add-on and
+  website for what a change touches, makes a real download through the lab server and the real
+  program, and prints the `Verified:` and `Not verified:` lines for the pull request
 - ✅ More checks in CI: every translation keeps its English text's placeholders, no debugging
   left-overs in the program's code, no local paths in public files or pull requests, a reminder
   to word security fixes in the changelog vaguely, and the docs and the website checked for

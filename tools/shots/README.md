@@ -141,5 +141,10 @@ changed; the contact sheet boxes them in magenta too.
   composition: MDM paints the frame), a Linux desktop (its window manager's frame). Each lab
   machine's own runner takes them; `--import win7-classic=<folder> --no-host` makes its sheets.
 
-Hover and pressed states aren't in it: an off-screen window takes no pointer, and nothing here
-moves the real one.
+- `--states rest,hover:close,pressed:close` adds the caption buttons under the pointer and
+  pressed (`hover:` or `pressed:` with `close`, `maximize`, `minimize` or `tray`): an off-screen
+  window takes no pointer, so those runs set `MDM_TEST_CAPTION_STATE`, which only paints the
+  buttons so; nothing moves the real pointer or clicks.
+- `--lang en,de,ar` adds a run per language: a long one (German) and a right-to-left one (Arabic,
+  whose crops are mirrored: the buttons at the window's left). The sheet's last column is the
+  dialog's whole title bar at 1x, where a cut title shows.
