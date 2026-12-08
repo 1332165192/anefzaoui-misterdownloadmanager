@@ -467,9 +467,9 @@ impl VideoDialog {
             match &*found {
                 crate::videolookup::Found::Looking => State::Looking,
                 crate::videolookup::Found::Video(video, _) => State::Video(video.clone()),
-                crate::videolookup::Found::List | crate::videolookup::Found::Failed(_) => {
-                    State::Retry
-                }
+                crate::videolookup::Found::List
+                | crate::videolookup::Found::Failed(_)
+                | crate::videolookup::Found::NotLooked(..) => State::Retry,
             }
         };
         match state {
@@ -917,9 +917,9 @@ impl VideoDialog {
             let action = match &*shared.lock().unwrap_or_else(|e| e.into_inner()) {
                 crate::videolookup::Found::Looking => Action::Wait,
                 crate::videolookup::Found::Video(video, _) => Action::Video(video.clone()),
-                crate::videolookup::Found::List | crate::videolookup::Found::Failed(_) => {
-                    Action::Retry
-                }
+                crate::videolookup::Found::List
+                | crate::videolookup::Found::Failed(_)
+                | crate::videolookup::Found::NotLooked(..) => Action::Retry,
             };
             match action {
                 Action::Wait => ctx.request_repaint_after(std::time::Duration::from_millis(50)),

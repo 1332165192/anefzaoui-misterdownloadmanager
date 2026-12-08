@@ -10,7 +10,8 @@
 //! - when a helper is installed, updated, removed or chosen (mdm_tools' `autoupdate::generation`
 //!   moves: [`tick`], every frame, reads them again);
 //! - when a window that shows them opens and the copy is older than [`FRESH`] ([`opened`]);
-//! - right before a video or a gallery starts ([`read_now`] beside the window, app.rs).
+//! - right before a video or a gallery starts, when the copy is older than [`FRESH`] ([`current`]
+//!   beside the window for a video, a read waited for by a gallery, app.rs).
 //!
 //! The window's thread only takes the latest copy ([`latest`]): until the first is in, there is
 //! none, and the windows say "Checking helpers…" where they would say one is missing.
@@ -151,8 +152,25 @@ impl Shared {
     fn read_loop(&self) {
         loop {
             let ticket = self.state().asked;
+            let began = Instant::now();
             let status = self.read_status(ticket);
             let mut st = self.state();
+            if st.latest.is_none() {
+                tracing::info!(
+                    "helpers: first read in after {} ms (yt-dlp {}, ffmpeg {})",
+                    began.elapsed().as_millis(),
+                    if status.found.ytdlp.is_some() {
+                        "found"
+                    } else {
+                        "missing"
+                    },
+                    if status.found.ffmpeg.is_some() {
+                        "found"
+                    } else {
+                        "missing"
+                    },
+                );
+            }
             Self::publish(&mut st, status);
             let done = st.asked == ticket;
             if done {
@@ -207,6 +225,17 @@ impl Shared {
         Self::publish(&mut self.state(), status.clone());
         self.told();
         status
+    }
+
+    /// The latest copy when it is fresh (read less than [`FRESH`] ago, and the helpers' files
+    /// unchanged since), else read now on the calling thread ([`Shared::read_now`]; never the
+    /// window's): a video's start (its place looked up beside the window) takes what is there
+    /// now, and a playlist's many starts read them once.
+    pub fn current(&self) -> Arc<Status> {
+        let fresh = self
+            .latest()
+            .filter(|l| l.at.elapsed() < FRESH && l.generation == (self.generation)());
+        fresh.unwrap_or_else(|| self.read_now())
     }
 
     /// Each frame: when the helpers' files changed since the latest copy was read (an install, an
@@ -264,9 +293,33 @@ fn generation() -> u64 {
     moved
 }
 
+/// Off-screen test copies, `MDM_TEST_SLOW_HELPERS=<ms>`: each read of the helpers waits that long
+/// first, as a slow folder in PATH makes it (a browser's look-up that comes before the first read
+/// is in, tried for real).
+fn test_slow_read() {
+    if !crate::offscreen() {
+        return;
+    }
+    let ms: u64 = std::env::var("MDM_TEST_SLOW_HELPERS")
+        .ok()
+        .and_then(|v| v.trim().parse().ok())
+        .unwrap_or(0);
+    if ms > 0 {
+        std::thread::sleep(Duration::from_millis(ms)); // sleep-ok: a test copy's slow helpers, asked for by MDM_TEST_SLOW_HELPERS
+    }
+}
+
 /// The app's shared status: the tools folder `mdm_tools::tools_dir` names.
-static SHARED: LazyLock<Shared> =
-    LazyLock::new(|| Shared::new(mdm_tools::tools_dir, Found::read, generation));
+static SHARED: LazyLock<Shared> = LazyLock::new(|| {
+    Shared::new(
+        mdm_tools::tools_dir,
+        |dir| {
+            test_slow_read();
+            Found::read(dir)
+        },
+        generation,
+    )
+});
 
 /// The app's shared status.
 pub fn shared() -> &'static Shared {
@@ -288,9 +341,9 @@ pub fn refresh() -> u64 {
     shared().refresh()
 }
 
-/// [`Shared::read_now`] of the app's.
-pub fn read_now() -> Arc<Status> {
-    shared().read_now()
+/// [`Shared::current`] of the app's.
+pub fn current() -> Arc<Status> {
+    shared().current()
 }
 
 /// [`Shared::tick`] of the app's.
@@ -437,6 +490,20 @@ mod tests {
         assert!(now.ticket > first.ticket);
         assert_eq!(shared.latest().unwrap().ticket, now.ticket);
         assert!(shared.wait_first(Duration::from_millis(20)).is_some());
+
+        // A start beside the window takes the fresh copy without reading (a playlist's many
+        // starts read once)...
+        let reads = READS.load(Ordering::SeqCst);
+        for _ in 0..200 {
+            assert_eq!(shared.current().ticket, now.ticket);
+        }
+        assert_eq!(READS.load(Ordering::SeqCst), reads, "fresh: read once");
+        // ...and reads again right after an install (the generation moved), however fresh.
+        GENERATION.fetch_add(1, Ordering::SeqCst);
+        let after = shared.current();
+        assert_eq!(READS.load(Ordering::SeqCst), reads + 1);
+        assert_eq!(after.generation, GENERATION.load(Ordering::SeqCst));
+        assert_eq!(shared.current().ticket, after.ticket, "then fresh again");
     }
 
     /// A read asked while one runs is answered by one more read after it, never lost.

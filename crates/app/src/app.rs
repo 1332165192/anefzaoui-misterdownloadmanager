@@ -2845,11 +2845,13 @@ impl App {
             }),
             gone_known: None,
             state_reads: Default::default(),
-            // The helpers are read again with a video's place, beside the window: a start that
-            // follows takes the yt-dlp and ffmpeg there now (helperstatus.rs).
+            // With a video's place, beside the window, the helpers are read again when the
+            // shared copy is older than FRESH or they changed since (an install): a start that
+            // follows takes the yt-dlp and ffmpeg there now; a playlist's 200 starts read them
+            // once (helperstatus.rs).
             video_places: crate::videoplace::VideoPlaces::new(std::sync::Arc::new(
                 |item: &Item, items: &[Item]| {
-                    crate::helperstatus::read_now();
+                    crate::helperstatus::current();
                     video_place(item, items)
                 },
             )),
@@ -9091,20 +9093,17 @@ impl App {
         if let Some(ask) = &cmd.video_lookup {
             // yt-dlp and ffmpeg as the shared status has them (read beside the window,
             // helperstatus.rs). A look-up that came as MDM started, before the first read was
-            // in (the browser started MDM for it), waits for it a moment; MDM is busy past that.
-            let status = crate::helperstatus::latest().or_else(|| {
-                crate::helperstatus::shared().wait_first(std::time::Duration::from_secs(2))
-            });
-            let Some(status) = status else {
-                return VideoLookupAnswer::of(lookup::BUSY);
+            // in (the browser started MDM for it), is answered `pending` all the same: its own
+            // thread waits for them, never this one.
+            let helpers = crate::videolookup::helpers_for(
+                crate::helperstatus::latest(),
+                crate::helperstatus::shared(),
+                crate::videolookup::HELPERS_WAIT,
+            );
+            return match helpers {
+                Ok(helpers) => self.lookups.start(ask, cmd, helpers, self.rt.clone(), now),
+                Err(missing) => missing.answer(),
             };
-            let Some(tool) = status.found.ytdlp.clone() else {
-                return VideoLookupAnswer::failed(lookup::NO_YTDLP, None);
-            };
-            let merge = status.found.ffmpeg.is_some();
-            return self
-                .lookups
-                .start(ask, cmd, tool.exe, merge, self.rt.clone(), now);
         }
         if let Some(token) = &cmd.video_poll {
             return self.lookups.poll(token, now);

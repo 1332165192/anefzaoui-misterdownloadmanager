@@ -585,7 +585,8 @@ Everything below ships together, in version 0.6.0, the next release.
 
 - ✅ Download video from a page, Download a gallery and Helpers open without looking for yt-dlp,
   ffmpeg, gallery-dl and Node.js on the window's thread: one status of the helpers is kept up to
-  date beside the window, and they say "Checking helpers..." for the moment it takes
+  date beside the window, and they say "Checking helpers..." for the moment it takes; the browser's
+  quality menu answers at once right after MDM starts
   ([#2728](https://github.com/anefzaoui/misterdownloadmanager/issues/2728))
 
 - ✅ Torrents: share limits for each torrent (share ratio, time shared, time without sending anything) and what happens when one is reached: stop sharing, remove from the list, or remove with its files, asked once ([#2738](https://github.com/anefzaoui/misterdownloadmanager/issues/2738))
