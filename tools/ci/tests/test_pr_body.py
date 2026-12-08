@@ -107,6 +107,28 @@ class Who(unittest.TestCase):
             self.assertEqual([r.level for r in got], ["notice"])
 
 
+class Refs(unittest.TestCase):
+    FOOTER = "\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n"
+
+    def test_agent_closing_words_fail(self):
+        for words in ("Fixes #12", "fixes: #12", "Closes #12", "closed #12", "Resolves #12",
+                      "resolved owner/project#12", "Fix #12",
+                      "fixes https://github.com/owner/project/issues/12"):
+            with self.subTest(words=words):
+                body = f"{GOOD}\n{words}\n{self.FOOTER}"
+                self.assertEqual(rules(pr_body.check(event(body), [])), {"pr-refs": "error"})
+
+    def test_agent_refs_and_prose_pass(self):
+        for words in ("Refs #12", "the bug fixed in #12 came back", "a prefix #12",
+                      "fixes the window (#12)", "Fixed: the title bar", "suffixes #12"):
+            with self.subTest(words=words):
+                body = f"{GOOD}\n{words}\n{self.FOOTER}"
+                self.assertEqual(pr_body.check(event(body), []), [])
+
+    def test_a_persons_pull_request_may_close_issues(self):
+        self.assertEqual(pr_body.check(event(f"{GOOD}\nFixes #12\n"), []), [])
+
+
 class Main(unittest.TestCase):
     def test_exit_codes(self):
         with tempfile.TemporaryDirectory() as d:

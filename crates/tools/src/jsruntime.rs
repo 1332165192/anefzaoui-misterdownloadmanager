@@ -715,11 +715,16 @@ mod tests {
     }
 
     /// MDM's own: its Node.js, else the Deno an earlier version installed; once Node.js is in
-    /// place that Deno is removed, and nothing else in the tools folder is.
+    /// place that Deno is removed, and nothing else in the tools folder is. Windows 7's build
+    /// never uses either as its own runtime (only the QuickJS beside its yt-dlp), but retires
+    /// the Deno all the same.
     #[test]
     fn mdms_deno_gives_way_to_its_node() {
         let dir = tempfile::tempdir().unwrap();
         let d = dir.path();
+        let mine = || own(d).map(|r| (r.kind, r.exe));
+        let expected =
+            |kind, exe: &Path| (!crate::update::WINDOWS_7).then(|| (kind, exe.to_path_buf()));
         assert_eq!(own(d), None);
         let put = |tool: &str, version: &str, program: &str| {
             let root = d.join(tool);
@@ -739,18 +744,16 @@ mod tests {
         };
         let deno = put("deno", "2.5.0", "deno");
         std::fs::create_dir_all(d.join("yt-dlp")).unwrap();
-        assert_eq!(own(d).unwrap().kind, Kind::Deno);
-        assert_eq!(own(d).unwrap().exe, deno.exe);
+        assert_eq!(mine(), expected(Kind::Deno, &deno.exe));
         // Without MDM's Node.js, its Deno stays.
         assert!(!retire_deno(d));
         assert!(deno.exe.is_file());
         let node = put("node", "26.13.1", "node");
-        let now = own(d).unwrap();
-        assert_eq!((now.kind, now.exe.clone()), (Kind::Node, node.exe.clone()));
+        assert_eq!(mine(), expected(Kind::Node, &node.exe));
         assert!(retire_deno(d));
         assert!(!d.join("deno").exists());
         assert!(node.exe.is_file());
         assert!(d.join("yt-dlp").is_dir());
-        assert_eq!(own(d).unwrap().exe, node.exe);
+        assert_eq!(mine(), expected(Kind::Node, &node.exe));
     }
 }
