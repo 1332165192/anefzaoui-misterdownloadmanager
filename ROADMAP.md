@@ -707,6 +707,8 @@ Everything below ships together, in version 0.6.0, the next release.
   ([#2649](https://github.com/anefzaoui/misterdownloadmanager/issues/2649))
 - ✅ Windows 7's build: a weekly run tries Rust's newest nightly for it (both processors, the
   import check and the tests) and proposes the new pin when all pass
+- ✅ Windows 7's build: Rust's nightly-2026-12-07 (was nightly-2026-11-12), checked on the 64-bit and
+  32-bit Windows 7 test machines ([#2818](https://github.com/anefzaoui/misterdownloadmanager/issues/2818))
 - ✅ Windows 7's build: windows-link's one Windows 7 change comes from a fork,
   [anefzaoui/windows-link](https://github.com/anefzaoui/windows-link), pinned by commit, instead
   of a copy in this repository; CI checks the pinned commit is the published crate with that one
