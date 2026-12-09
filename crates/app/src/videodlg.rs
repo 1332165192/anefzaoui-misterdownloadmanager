@@ -4899,7 +4899,7 @@ mod tests {
             .unwrap();
         let (video, _) = dirs();
         let mut d = VideoDialog::blank(video);
-        d.tools = Some((None, None, None));
+        d.tools = Some((None, None, None, None));
         let detail = "no such page on the server ".repeat(40);
         d.error = Some(format!("The page could not be looked up: {detail}"));
         let ctx = first_frame(&mut d, rt.handle());
