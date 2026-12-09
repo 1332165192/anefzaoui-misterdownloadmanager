@@ -605,6 +605,11 @@ pub const NAMES: &[(&str, &str, How)] = &[
         How::Plain,
     ),
     (
+        "exit_when_all_done",
+        crate::i18n::mark("Exit MDM when all downloads finish"),
+        How::Plain,
+    ),
+    (
         "duplicate_action",
         crate::i18n::mark("If a duplicate download link is added:"),
         How::Words(DUPLICATE, false),

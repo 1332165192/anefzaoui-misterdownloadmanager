@@ -2450,27 +2450,42 @@ impl OptionsDialog {
             "Start downloading immediately while displaying \"Download File Info\" dialog",
             crate::app::EARLY_START,
         );
+        // Five rows 16 apart (#2487: were four 20 apart), ending where they ended.
         winui::checkbox_light(
             ui,
-            o + vec2(24.0, 251.0),
+            o + vec2(24.0, 247.0),
             &mut s.queue_panel_later,
             "Show queue selection panel on pressing \"Download Later\" button",
             true,
         );
         winui::checkbox_light(
             ui,
-            o + vec2(24.0, 271.0),
+            o + vec2(24.0, 263.0),
             &mut s.queue_panel_batch,
             "Show queue selection panel on closing batch download dialogs",
             true,
         );
         winui::checkbox_light(
             ui,
-            o + vec2(24.0, 291.0),
+            o + vec2(24.0, 279.0),
             &mut s.ignore_mtime,
             "Ignore file modification time changes when resuming a download",
             true,
         );
+        let exit = winui::checkbox_light(
+            ui,
+            o + vec2(24.0, 295.0),
+            &mut s.exit_when_all_done,
+            // i18n: checkbox, Options → Downloads (#2487): MDM exits once every download is finished
+            "Exit MDM when all downloads finish",
+            true,
+        );
+        if exit.hovered() {
+            // i18n: tooltip of "Exit MDM when all downloads finish"
+            exit.on_hover_text(crate::i18n::t(
+                "When a download finishes and nothing else is downloading, waiting in a running queue or waiting for a queue's start time, MDM exits. Torrents that are only sharing don't keep it open, and exiting stops their sharing",
+            ));
+        }
         winui::etched_h(&p, o.x + 21.0, o.y + 314.0, 381.0);
         text(
             &p,

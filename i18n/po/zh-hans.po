@@ -3964,6 +3964,11 @@ msgstr "例外："
 msgid "Exit"
 msgstr "退出"
 
+#. text in the Options window; text in settingsnames.rs
+#. checkbox, Options → Downloads (#2487): MDM exits once every download is finished
+msgid "Exit MDM when all downloads finish"
+msgstr ""
+
 #. checkbox in a download's progress window; checkbox in the Scheduler window
 msgid "Exit Mister Download Manager when done"
 msgstr "完成后退出 Mister Download Manager"
@@ -13239,6 +13244,11 @@ msgstr "何时"
 #. the phone's Settings → General: why "Add new downloads without starting them" can't be changed now
 msgid "When \"Ask before each download\" is off"
 msgstr "当“每次下载前询问”关闭时"
+
+#. text in the Options window
+#. tooltip of "Exit MDM when all downloads finish"
+msgid "When a download finishes and nothing else is downloading, waiting in a running queue or waiting for a queue's start time, MDM exits. Torrents that are only sharing don't keep it open, and exiting stops their sharing"
+msgstr ""
 
 #. text in sharelimits.rs
 #. Share limits: before the list of what happens once a limit is reached

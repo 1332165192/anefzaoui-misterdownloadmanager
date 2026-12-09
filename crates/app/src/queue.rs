@@ -83,6 +83,21 @@ impl Schedule {
             None => self.days[weekday % 7],
         }
     }
+
+    /// A start time still to come (#2487): "Once at" a date and time not reached yet on
+    /// `date` at `now_s` seconds past midnight, or a daily start on any ticked day.
+    pub fn start_to_come(&self, date: (i32, u32, u32), now_s: u32) -> bool {
+        let Some((h, m, s)) = self.start_at else {
+            return false;
+        };
+        match self.once {
+            Some(d) => {
+                d > date
+                    || (d == date && u32::from(h) * 3600 + u32::from(m) * 60 + u32::from(s) > now_s)
+            }
+            None => self.days.iter().any(|&d| d),
+        }
+    }
 }
 
 impl TurnOff {
