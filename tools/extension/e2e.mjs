@@ -3545,12 +3545,13 @@ const CASES = {
   // download before creating it.
   async othernames(t) {
     const files = [
-      [`${LAB}/gen/1M/export-${t.name}.zip?deck=1`, `Deck 01 - Intro ${t.name}.zip`, `Deck 01 - Intro ${t.name}.zip`],
-      [`${LAB}/gen/1M/export-${t.name}.zip?deck=2`, `slides/deck 02 ${t.name}.zip`, `deck 02 ${t.name}.zip`],
+      [`${LAB}/gen/1M/export-${t.name}-1.zip`, `Deck 01 - Intro ${t.name}.zip`, `Deck 01 - Intro ${t.name}.zip`],
+      [`${LAB}/gen/1M/export-${t.name}-2.zip`, `slides/deck 02 ${t.name}.zip`, `deck 02 ${t.name}.zip`],
     ];
     let undo;
+    let page = null;
     if (t.kind === "chromium") {
-      const page = await t.session.loadExtension(folderExtension(), "page.html", "downloads");
+      page = await t.session.loadExtension(folderExtension(), "page.html", "downloads");
       undo = () => page.close();
       for (const [url, filename] of files) await page.evaluate(`chrome.downloads.download({ url: ${JSON.stringify(url)}, filename: ${JSON.stringify(filename)} })`);
     } else {
@@ -3565,12 +3566,32 @@ const CASES = {
         } catch (e) {
           const wrong = (await mdmList().catch(() => [])).filter((d) => d.file.startsWith(`export-${t.name}`)).map((d) => d.file);
           if (wrong.length) e.message += ` (MDM has it as ${wrong.join(", ")})`;
+          const kept = [];
+          const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).forEach((f) => (f.isDirectory() ? walk(path.join(d, f.name)) : kept.push(path.relative(t.dl, path.join(d, f.name)))));
+          walk(t.dl);
+          if (kept.length) e.message += ` (the browser kept ${kept.join(", ")})`;
           throw e;
         }
         got.push(want);
       }
-      await keptNothing(t.dl);
-      return `MDM saved ${got.map((f) => JSON.stringify(f)).join(" and ")}`;
+      // No file kept by the browser. The folder the browser made for the extension's name may
+      // stay behind, empty (Firefox makes it before the download starts): said, then removed.
+      let kept = [];
+      let folders = [];
+      const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).forEach((f) => (f.isDirectory() ? (folders.push(path.relative(t.dl, path.join(d, f.name))), walk(path.join(d, f.name))) : kept.push(path.relative(t.dl, path.join(d, f.name)))));
+      await sleep(1000);
+      for (const end = Date.now() + 9000; ; await sleep(250)) {
+        [kept, folders] = [[], []];
+        walk(t.dl);
+        if (!kept.length || Date.now() > end) break;
+      }
+      if (kept.length) {
+        // What the browser says of them (Chromium: the stand-in's own view of its downloads).
+        const said = page ? await page.evaluate(`chrome.downloads.search({}).then((l) => JSON.stringify(l.map((d) => [d.id, d.state, d.paused, d.exists, d.error || "", d.filename])))`).catch((e) => e.message) : "";
+        throw new Error(`the browser kept: ${kept.join(", ")}${said ? ` (its downloads: ${said})` : ""}`);
+      }
+      for (const f of fs.readdirSync(t.dl)) fs.rmSync(path.join(t.dl, f), { force: true, recursive: true });
+      return `MDM saved ${got.map((f) => JSON.stringify(f)).join(" and ")}; the browser kept no file${folders.length ? ` (an empty folder it made: ${folders.join(", ")})` : ""}`;
     } finally {
       await undo();
     }
