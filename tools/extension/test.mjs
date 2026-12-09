@@ -108,6 +108,8 @@ function fakeApi({
   };
   if (firefox) downloads.onCreated = event("created");
   else downloads.onDeterminingFilename = event("determining");
+  // A download's changes (#2896: the name the browser gave it, once all its listeners answered).
+  downloads.onChanged = event("downloadChanged");
   const api = {
     downloads,
     storage: {
@@ -564,6 +566,58 @@ const ok = (what) => {
   assert.equal(determined("", [{ filename: "Pic/b.jpg" }, undefined]), "", "and the older extension's");
   assert.equal(determined("", [undefined, { filename: "Pic/b.jpg" }]), "Pic/b.jpg", "an older suggest() loses");
   ok("Chrome: a download left alone keeps another extension's name and folder (#578)");
+
+  // #2896: one MDM takes keeps that name too. Chromium's item names the download as the browser
+  // would (its address, its answer), never the name another extension asked for: that one is
+  // the browser's only once every listener answered, as `filename` in downloads.onChanged. MDM
+  // answers with no name, waits for it, then offers the download under it. A page's download is
+  // still taken at its name, as before.
+  const slides = "https://slides.test/export?deck=7";
+  for (const [what, item, creator, path, want] of [
+    ["a downloads.download filename", { id: 80, url: slides, filename: "export.pdf", mime: "application/pdf", byExtensionId: "slidegrabber" }, "Deck 01 - Intro.pdf", "C:\\dl\\Deck 01 - Intro.pdf", "Deck 01 - Intro.pdf"],
+    ["one in a folder", { id: 81, url: `${slides}&p=1`, filename: "export.png", mime: "image/png", byExtensionId: "slidegrabber" }, "slides/deck 01.png", "C:\\dl\\slides\\deck 01.png", "deck 01.png"],
+    ["one with no name of its own", { id: 82, url: "https://x/pack.zip", filename: "pack.zip", byExtensionId: "slidegrabber" }, "", "C:\\dl\\pack.zip", "pack.zip"],
+  ]) {
+    const { api, calls, listeners } = fakeApi({ firefox: false, types: "PDF PNG ZIP" });
+    load(api, false);
+    let mdm = "none";
+    listeners.determining(item, (s) => (mdm = s));
+    await settle();
+    assert.deepEqual(natives(calls).map((m) => m.filename), [], `${what}: not offered under the browser's own name (${item.filename})`);
+    assert.notEqual(mdm, "none", `${what}: answered, the download doesn't wait`);
+    assert.equal(determined(creator, [mdm]), creator, `${what}: the browser names it as the extension asked`);
+    listeners.downloadChanged({ id: item.id, filename: { previous: "", current: path } });
+    await settle();
+    const sent = natives(calls);
+    assert.deepEqual(sent.map((m) => [m.filename, Boolean(m.nameGuessed)]), [[want, false]], `${what}: offered under its name`);
+    assert.deepEqual(steps(calls), ["pause", "cancel", "erase"], `${what}: held at its name, then taken`);
+  }
+  {
+    const { api, calls, listeners } = fakeApi({ firefox: false, types: "PDF ZIP" });
+    load(api, false);
+    let suggested = false;
+    listeners.determining({ id: 83, url: "https://x/page-made.zip", filename: "page-made.zip" }, () => (suggested = true));
+    await settle();
+    assert.ok(!suggested, "a page's download: taken at its name");
+    assert.deepEqual(natives(calls).map((m) => m.filename), ["page-made.zip"]);
+    // A name change of a download it didn't wait for is nothing to it.
+    listeners.downloadChanged({ id: 83, filename: { previous: "", current: "C:\\dl\\other.zip" } });
+    listeners.downloadChanged({ id: 99, filename: { previous: "", current: "C:\\dl\\x.zip" } });
+    await settle();
+    assert.equal(natives(calls).length, 1);
+    // Another extension's download MDM doesn't take (declined): it goes on.
+  }
+  {
+    const { api, calls, listeners } = fakeApi({ firefox: false, types: "PDF", reply: { ok: false } });
+    load(api, false);
+    listeners.determining({ id: 84, url: slides, filename: "export.pdf", byExtensionId: "slidegrabber" }, () => {});
+    await settle();
+    listeners.downloadChanged({ id: 84, filename: { previous: "", current: "C:\\dl\\Deck 02.pdf" } });
+    await settle();
+    assert.deepEqual(natives(calls).map((m) => m.filename), ["Deck 02.pdf"]);
+    assert.deepEqual(steps(calls), ["pause", "resume"], "declined by the app: the browser's again");
+  }
+  ok("Chrome: another extension's download MDM takes keeps that extension's name (#2896)");
 }
 
 // Firefox: a small file finished before it could be stopped: the browser's copy is removed.

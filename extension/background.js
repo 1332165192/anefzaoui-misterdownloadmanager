@@ -3228,6 +3228,38 @@ function addressNamed(item, url, name) {
   return Boolean(own) && stem(name) === stem(own);
 }
 
+// Chromium: a download another extension started (`byExtensionId`; never MDM's own, which starts
+// none), held from its name's determination until the browser names it (#2896).
+const othersNamed = new Map();
+
+function byOtherExtension(item) {
+  return Boolean(item.byExtensionId) && item.byExtensionId !== ext.runtime.id;
+}
+
+// Another extension's download, named now (`path`, the browser's whole path: the name that
+// extension asked for, its folders under the download folder included). Offered to the app
+// under that file name, as Firefox offers it (it names a download before it is created); paused
+// meanwhile, as Firefox's are, so it is never kept by both: taken, it is cancelled (a small file
+// finished already is removed), else resumed. When the browser's name is still its own (the
+// extension asked for none), it is the address's guess as before (`addressNamed`, #948).
+async function namedByOther(item, url, path) {
+  const own = item.filename || "";
+  const named = { ...item, filename: path };
+  const c = await candidate(named, url).catch(() => null);
+  if (!c || c.left) return leftAlone(c, named, url);
+  let paused = false;
+  try {
+    await ext.downloads.pause(item.id);
+    paused = true;
+  } catch {
+    // Not pausable (no resume support), or finished already.
+  }
+  const guessed = c.name === own.split(/[\\/]/).pop() && addressNamed(item, url, c.name);
+  const taken = await offer(named, url, c.name, guessed).catch(() => false);
+  if (taken) drop(named);
+  else if (paused) ext.downloads.resume(item.id).catch(() => {});
+}
+
 if (SAFARI) {
   // Nothing to listen to: see `link`.
 } else if (!FIREFOX) {
@@ -3237,6 +3269,16 @@ if (SAFARI) {
   // asks the address once more: a form's download is posted again with its body).
   ext.downloads.onDeterminingFilename.addListener((item, suggest) => {
     const url = item.finalUrl || item.url;
+    if (byOtherExtension(item)) {
+      // Another extension's (`downloads.download`, #2896): the name it asked for isn't in
+      // `item` (Chromium's own name is, from the address and the answer), and becomes the
+      // download's only once every listener answered. So MDM answers with none, and decides
+      // when the browser says the name (`namedByOther`, below).
+      forget(othersNamed, 120000);
+      othersNamed.set(item.id, { item, url, at: Date.now() });
+      noName(suggest);
+      return undefined;
+    }
     candidate(item, url)
       .then(async (c) => {
         const taken =
@@ -3248,6 +3290,13 @@ if (SAFARI) {
       })
       .catch(() => noName(suggest));
     return true; // suggest() comes later
+  });
+  ext.downloads.onChanged.addListener((delta) => {
+    const named = delta.filename && delta.filename.current;
+    const waiting = named ? othersNamed.get(delta.id) : null;
+    if (!waiting) return;
+    othersNamed.delete(delta.id);
+    namedByOther(waiting.item, waiting.url, named).catch(() => {});
   });
 } else {
   // Firefox names the file before the download is created and has no such pause. Most are

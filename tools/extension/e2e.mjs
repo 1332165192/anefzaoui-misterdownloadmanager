@@ -14,7 +14,8 @@
 // (Waterfox's default), not only in the ask case.
 //
 // The cases (per browser): folders (another extension's download in a folder of its own keeps
-// it, #578), link (a .zip link, throttled and not), ask (Firefox set to ask what to
+// it, #578), othernames (another extension's download MDM takes keeps the name that extension
+// gave it, #2896), link (a .zip link, throttled and not), ask (Firefox set to ask what to
 // do with each new type, as Waterfox is: caught before its dialog, #208), cookie (cookies and referrer
 // forwarded), chaincookie (a link that redirects to another host: the browser's cookie for that
 // host goes to MDM, which sends each host its own cookies only, #1540), startedfrom (the page a download was started from goes whole, where its Referer is
@@ -3007,6 +3008,29 @@ function folderExtension() {
   return dir;
 }
 
+// #2896's stand-in for an extension that names the files it downloads (SlideGrabber), for Firefox:
+// as it starts, it downloads each of `files` ([url, filename]) with `downloads.download`.
+function firefoxNamingExtension(files) {
+  const dir = path.join(work, "naming-addon");
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(
+    path.join(dir, "manifest.json"),
+    JSON.stringify({
+      manifest_version: 2,
+      name: "MDM e2e stand-in slide saver",
+      version: "1.0",
+      permissions: ["downloads", "<all_urls>"],
+      background: { scripts: ["background.js"] },
+      browser_specific_settings: { gecko: { id: "naming-e2e@misterdownloadmanager.com" } },
+    }),
+  );
+  fs.writeFileSync(
+    path.join(dir, "background.js"),
+    `for (const [url, filename] of ${JSON.stringify(files)}) browser.downloads.download({ url, filename });`,
+  );
+  return dir;
+}
+
 // Firefox's stand-in VPN add-on: it sends the lab's host (lab.mdm.test) through the test proxy
 // per request (proxy.onRequest), leaving the browser's proxy settings alone.
 function firefoxVpnExtension() {
@@ -3511,6 +3535,44 @@ const CASES = {
       return `download ${id} saved in ${path.join(sub, file)}, MDM left it (the lab's log: ${got.join("; ")})`;
     } finally {
       await page.close();
+    }
+  },
+  // #2896: a download another extension starts with a name of its own (`downloads.download` with
+  // a `filename`, as SlideGrabber names its slides), of a type MDM takes, goes to MDM under that
+  // name, not its address's (`export-…`): one plain, one in a folder of the extension's (only its
+  // file name goes, as for any name). The browser keeps nothing. Chromium: the name is the
+  // browser's only after onDeterminingFilename (the add-on waits for it); Firefox names the
+  // download before creating it.
+  async othernames(t) {
+    const files = [
+      [`${LAB}/gen/1M/export-${t.name}.zip?deck=1`, `Deck 01 - Intro ${t.name}.zip`, `Deck 01 - Intro ${t.name}.zip`],
+      [`${LAB}/gen/1M/export-${t.name}.zip?deck=2`, `slides/deck 02 ${t.name}.zip`, `deck 02 ${t.name}.zip`],
+    ];
+    let undo;
+    if (t.kind === "chromium") {
+      const page = await t.session.loadExtension(folderExtension(), "page.html", "downloads");
+      undo = () => page.close();
+      for (const [url, filename] of files) await page.evaluate(`chrome.downloads.download({ url: ${JSON.stringify(url)}, filename: ${JSON.stringify(filename)} })`);
+    } else {
+      const id = await t.session.install(firefoxNamingExtension(files.map(([url, filename]) => [url, filename])));
+      undo = () => t.session.uninstall(id);
+    }
+    try {
+      const got = [];
+      for (const [, , want] of files) {
+        try {
+          await arrived(want, 1 << 20);
+        } catch (e) {
+          const wrong = (await mdmList().catch(() => [])).filter((d) => d.file.startsWith(`export-${t.name}`)).map((d) => d.file);
+          if (wrong.length) e.message += ` (MDM has it as ${wrong.join(", ")})`;
+          throw e;
+        }
+        got.push(want);
+      }
+      await keptNothing(t.dl);
+      return `MDM saved ${got.map((f) => JSON.stringify(f)).join(" and ")}`;
+    } finally {
+      await undo();
     }
   },
   // #42: the browser behind a proxy (a VPN or proxy extension's). The file's host (lab.mdm.test) is
