@@ -301,6 +301,8 @@ kernel32.dll	WideCharToMultiByte	5.0	docs: sdk-api-src/content/stringapiset/nf-s
 kernel32.dll	WriteConsoleW	5.0	the Console docs (learn.microsoft.com/windows/console/writeconsolew): Windows 2000 Professional
 kernel32.dll	WriteFile	5.1	docs: sdk-api-src/content/fileapi/nf-fileapi-writefile.md (Windows XP [desktop apps | UWP apps])
 kernel32.dll	WriteFileEx	5.1	docs: sdk-api-src/content/fileapi/nf-fileapi-writefileex.md (Windows XP [desktop apps | UWP apps])
+msimg32.dll	*	5.0	exports AlphaBlend since Windows 5.0 (docs)
+msimg32.dll	AlphaBlend	5.0	docs: sdk-api-src/content/wingdi/nf-wingdi-alphablend.md (Windows 2000 Professional [desktop apps only])
 ntdll.dll	*	3.1	NT's native API, every Windows NT
 ntdll.dll	NtCancelIoFileEx	6.0	NT's native API, CancelIoEx's (Windows Vista). Rust's std for the win7 targets imports it (tested on Windows 7 by the target's maintainer: doc.rust-lang.org/nightly/rustc/platform-support/win7-windows-msvc.html); tokio's mio too
 ntdll.dll	NtCreateFile	5.0	docs: sdk-api winternl/nf-winternl-ntcreatefile.md (no version; NT's native API). Rust's std for the win7 targets imports it (tested on Windows 7 by the target's maintainer: doc.rust-lang.org/nightly/rustc/platform-support/win7-windows-msvc.html)
