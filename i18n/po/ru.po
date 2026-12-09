@@ -2,14 +2,7 @@
 # tools/i18n/po.py. Translate it on https://hosted.weblate.org/projects/mister-download-manager/,
 # or edit i18n/ru.tsv (see CONTRIBUTING.md).
 msgid ""
-msgstr ""
-"Project-Id-Version: Mister Download Manager\n"
-"Report-Msgid-Bugs-To: https://github.com/anefzaoui/misterdownloadmanager/issues\n"
-"Language: ru\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
-"Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=3; plural=((((((0 == 0)) && (((n % 10) >= 2 && (n % 10) <= 4))) && (!(((n % 100) >= 12 && (n % 100) <= 14))))) ? 1 : (((((0 == 0)) && (((n % 10) == 1))) && (!(((n % 100) == 11))))) ? 0 : 2);\n"
+msgstr "Project-Id-Version: Mister Download Manager\nReport-Msgid-Bugs-To: https://github.com/anefzaoui/misterdownloadmanager/issues\nLanguage: ru\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\nPO-Revision-Date: 2026-12-09 21:51+0000\nLast-Translator: solovyov-jenya2004 <solovyov-jenya2004@users.noreply.hosted.weblate.org>\nLanguage-Team: Russian <https://hosted.weblate.org/projects/mister-download-manager/interface/ru/>\nX-Generator: Weblate 2026.12.2.dev0\n"
 
 #. this language's own name, as its speakers write it (the language menu shows it)
 msgctxt "@id"
@@ -144,9 +137,9 @@ msgstr[2] "Сейчас найдено {n} статей (добавляются 
 msgctxt "@plural"
 msgid "Remove {n} missing download from the list? Only the list entry will be removed; no files on disk will be deleted."
 msgid_plural "Remove {n} missing downloads from the list? Only the list entries will be removed; no files on disk will be deleted."
-msgstr[0] "Удалить {n} отсутствующую загрузку из списка? Будет удалена только запись из списка, файлы на диске затронуты не будут."
-msgstr[1] "Удалить {n} отсутствующие загрузки из списка? Будут удалены только записи из списка, файлы на диске затронуты не будут."
-msgstr[2] "Удалить {n} отсутствующих загрузок из списка? Будут удалены только записи из списка, файлы на диске затронуты не будут."
+msgstr[0] "Удалить {n} загрузку без файла на диске? Из списка пропадет только запись — файл не удалится."
+msgstr[1] "Удалить {n} загрузки без файлов на диске? Из списка пропадут только записи — файлы не удалятся."
+msgstr[2] "Удалить {n} загрузок без файлов на диске? Из списка пропадут только записи — файлы не удалятся."
 
 #. count in archtest.rs
 #. in a download's log: the archive test found files in it that don't read back whole; {n} how many, {files} their names
@@ -184,9 +177,9 @@ msgstr[2] "Будут удалены {n} загруженных файлов."
 msgctxt "@plural"
 msgid "This import changes {n} setting. Check it, then choose Apply."
 msgid_plural "This import changes {n} settings. Check them, then choose Apply."
-msgstr[0] "Этот импорт изменит {n} параметр. Проверьте его, затем нажмите «Применить»."
-msgstr[1] "Этот импорт изменит {n} параметра. Проверьте их, затем нажмите «Применить»."
-msgstr[2] "Этот импорт изменит {n} параметров. Проверьте их, затем нажмите «Применить»."
+msgstr[0] "При импорте будет изменён {n} параметр. Проверьте список ниже и нажмите «Применить»."
+msgstr[1] "При импорте будут изменены {n} параметра. Проверьте список ниже и нажмите «Применить»."
+msgstr[2] "При импорте будет изменено {n} параметров. Проверьте список ниже и нажмите «Применить»."
 
 #. count in a dialog box
 #. the Turn off computer / Exit when done window: it waits until no download is still running or finishing (writing its file, being extracted…); {n} = how many are left
@@ -194,9 +187,9 @@ msgstr[2] "Этот импорт изменит {n} параметров. Про
 msgctxt "@plural"
 msgid "Waiting for {n} download to finish."
 msgid_plural "Waiting for {n} downloads to finish."
-msgstr[0] "Ожидание завершения {n} загрузки."
-msgstr[1] "Ожидание завершения {n} загрузок."
-msgstr[2] "Ожидание завершения {n} загрузок."
+msgstr[0] "Ожидаю завершения {n} загрузки."
+msgstr[1] "Ожидаю завершения {n} загрузок."
+msgstr[2] "Ожидаю завершения {n} загрузок."
 
 #. count in a dialog box
 #. under the first failed downloads in the summary of a group of downloads: {n} more failed (Show in list shows them all)
@@ -225,7 +218,7 @@ msgctxt "@plural"
 msgid "{chosen} of {n} file · {size}"
 msgid_plural "{chosen} of {n} files · {size}"
 msgstr[0] "{chosen} из {n} файла · {size}"
-msgstr[1] "{chosen} из {n} файла · {size}"
+msgstr[1] "{chosen} из {n} файлов · {size}"
 msgstr[2] "{chosen} из {n} файлов · {size}"
 
 #. count in a download's progress window
@@ -292,9 +285,9 @@ msgstr[2] "{n} вариантов"
 msgctxt "@plural"
 msgid "{n} connection"
 msgid_plural "{n} connections"
-msgstr[0] "{n} подключение"
-msgstr[1] "{n} подключения"
-msgstr[2] "{n} подключений"
+msgstr[0] "{n} соединение"
+msgstr[1] "{n} соединения"
+msgstr[2] "{n} соединений"
 
 #. count in the main window; count in phone.rs; count in phonesystem.rs
 #. the phone's queue card: how many downloads the queue holds
@@ -986,7 +979,7 @@ msgstr "Правило добавляет новые статьи по мере 
 #. text in the Options window
 #. Site rules window: in the empty list of rules, under its title
 msgid "A rule sets the connections, User-Agent, headers or proxy for one site."
-msgstr "Правило задает подключения, User-Agent, заголовки или прокси для одного сайта."
+msgstr "Правило задаёт число соединений, User-Agent, заголовки или прокси для одного сайта."
 
 #. text in the Options window
 #. Options → Remote → aria2 RPC: the secret typed is too short or has spaces; {n} = the least number of characters
@@ -2510,7 +2503,7 @@ msgstr "Проверка обновлений..."
 #. Download video: MDM is still looking for its helper programs (yt-dlp, ffmpeg) on this computer; shown for a moment where a missing helper would be offered
 #. the trailing ... means it is still going on: keep it
 msgid "Checking helpers..."
-msgstr ""
+msgstr "Проверка вспомогательных программ..."
 
 #. text in gallerydlg.rs; text in galleryphone.rs
 #. in Download a gallery, while gallery-dl checks the address (offline)
@@ -6309,7 +6302,7 @@ msgstr "MDM не удалось это сделать."
 #. text in videolookup.rs
 #. the browser's video menu, when MDM had just started and couldn't find out in time whether yt-dlp is installed
 msgid "MDM couldn't check its helpers in time. Try again in a moment."
-msgstr ""
+msgstr "MDM не успел проверить вспомогательные программы. Повторите попытку позже."
 
 #. text in torrent downloads
 #. question before starting/resuming a torrent that would modify files MDM did not create; Yes authorizes writes, No leaves files unchanged
@@ -14582,7 +14575,7 @@ msgstr "Дата добавления"
 #. column title: the download's average speed over the time it was active (what came in, divided by its Download duration)
 msgctxt "column"
 msgid "Average speed"
-msgstr ""
+msgstr "Средняя скорость"
 
 #. column title in the download list in the download list
 #. noun: the download's description
