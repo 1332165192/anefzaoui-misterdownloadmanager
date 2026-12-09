@@ -2637,14 +2637,16 @@ impl Ctx {
             }
             let at_page = scoped_headers(&headers, old, &page);
             let Some((text, read_at)) =
-                page_text(&self.client, &page, at_page.clone(), jar, &self.cancel).await
+                page_text(&self.client, &page, at_page, jar, &self.cancel).await
             else {
                 continue;
             };
             let Some(link) = sites::same_file_link(&text, &read_at, old) else {
                 continue;
             };
-            let at_link = scoped_headers(&at_page, &read_at, &link);
+            // The download's own headers, scoped from its address to the new link: a link back on
+            // the file's host keeps its Authorization, which the page's (another host's) lost.
+            let at_link = scoped_headers(&headers, old, &link);
             if let Some(found) = refresh_final_url(
                 &self.client,
                 &link,
@@ -2745,7 +2747,14 @@ async fn page_text(
 /// it was started from (`Options::page`), then its Referer.
 fn pages_of(opts: &Options, headers: &HeaderMap) -> Vec<Url> {
     let referer = header_str(headers, header::REFERER).and_then(|r| Url::parse(r).ok());
-    opts.page.iter().cloned().chain(referer).collect()
+    let mut pages: Vec<Url> = opts.page.iter().cloned().collect();
+    // The browser's tab is often the Referer too: one page is asked once.
+    if let Some(r) = referer
+        && !pages.contains(&r)
+    {
+        pages.push(r);
+    }
+    pages
 }
 
 /// How long an idle keep-alive socket is kept: shorter than most servers' keep-alive, so a
@@ -8962,6 +8971,26 @@ pub(crate) async fn cancellable<T>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// #2935: the page a download is renewed from is asked once even when it is both the
+    /// browser's tab and the Referer; the page (another host) never gets the file's
+    /// Authorization, and a new link back on the file's host keeps it.
+    #[test]
+    fn a_page_is_asked_once_and_credentials_stay_with_their_host() {
+        let page = Url::parse("https://www.example.com/watch/1").unwrap();
+        let opts = Options {
+            page: Some(page.clone()),
+            ..Default::default()
+        };
+        let mut headers = HeaderMap::new();
+        headers.insert(header::REFERER, page.as_str().parse().unwrap());
+        headers.insert(header::AUTHORIZATION, "Bearer x".parse().unwrap());
+        assert_eq!(pages_of(&opts, &headers), vec![page.clone()]);
+        let old = Url::parse("https://files.example.net/f/Film.mkv?token=old").unwrap();
+        let link = Url::parse("https://files.example.net/f/Film.mkv?token=new").unwrap();
+        assert!(!scoped_headers(&headers, &old, &page).contains_key(header::AUTHORIZATION));
+        assert!(scoped_headers(&headers, &old, &link).contains_key(header::AUTHORIZATION));
+    }
 
     /// A form's first post isn't held back; each repost waits twice as long as the one before,
     /// and never longer than a page's own wait may be (#1593).
