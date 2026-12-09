@@ -256,7 +256,8 @@ jobs:
         run: python3 -I tools/android/phone-tokens.py --check
 
       # The Play release notes built from CHANGELOG.md (release-meta.mjs): Play's limit, whole
-      # entries only, nothing the Play edition doesn't do (#2552).
+      # entries only, nothing the Play edition doesn't do (#2552); the coming release's entries
+      # read from changes/ as tools/release/changelog.py reads them (changelog-cases.json).
       - name: Play release notes
         run: node --test tools/android/release-meta.test.mjs
 

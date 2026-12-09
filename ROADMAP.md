@@ -88,6 +88,9 @@ Everything below ships together, in version 0.5.0.
   into every language, about 190 per language (machine translations, marked for review)
 - ✅ The translation tool moved to a current model after its old one was retired, so new texts keep
   reaching every language
+- ✅ Weblate counts machine translations as translated (waiting for review) and a person's checks
+  as approved, so each language's progress there matches the app; a person's translations stay
+  protected
 - ✅ Linux: browser integration reaches Brave Origin (and the Beta, Dev and Nightly versions of
   Brave, Chrome and Edge, and Vivaldi's snapshot); on macOS Brave is set up where it reads it,
   Chrome's folder. From the AppImage, the helper program the browsers start is copied out
@@ -3130,6 +3133,10 @@ Everything below ships together, in version 0.6.0, the next release.
   left-overs in the program's code, no local paths in public files or pull requests, a reminder
   to word security fixes in the changelog vaguely, and the docs and the website checked for
   spelling and for links that lead nowhere (links to other sites weekly, as a report)
+- ✅ Contributing: each change's changelog entry is a small file of its own in `changes/`, put
+  together into CHANGELOG.md by `tools/release/changelog.py` where it is read and moved into the
+  version's section at the release, so pull requests no longer collide on the changelog; CI
+  checks every entry
 - ✅ macOS: when macOS asks whether MDM may use the local network (the first torrent asks, as it
   looks for peers nearby), the question says why MDM wants it and that downloads from the
   internet work without it, instead of macOS's generic text
@@ -3319,3 +3326,8 @@ These ship in a later version, when they're ready.
   ([#206](https://github.com/anefzaoui/misterdownloadmanager/issues/206))
 - 📋 Benchmarks against other download managers
   ([#71](https://github.com/anefzaoui/misterdownloadmanager/issues/71))
+
+### Translations
+
+- 📋 Approving a machine translation on Weblate without changing it reaches the app's catalogs
+  too, so the row counts as a person's
