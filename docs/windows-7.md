@@ -177,4 +177,8 @@ names each function's DLL) comes from a fork,
 into the workspace and pinned by commit: it links them from `ole32.dll` instead, on these targets
 only. A patch can't be limited to one target, so the fork's crate is compiled into every build
 (where it does what windows-link does), and CI checks that the pinned commit holds the published
-crate with that one change and nothing else (`tools/win7/check_windows_link.py`).
+crate with that one change and nothing else (`tools/win7/check_windows_link.py`). A patch reaches
+only the versions compatible with its own, so each windows-link version in the tree has its own
+branch and pin: 0.2.1 (`mdm-win7`, for windows-rs's crates) and 0.101.0 (`mdm-win7-0.101`, for
+windows-sys 0.101, MDM's own calls). An unpatched one shows as a `combase.dll` import in
+`imports.py check`.

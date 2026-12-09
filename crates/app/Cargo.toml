@@ -122,7 +122,7 @@ wgpu = { version = "30.0", default-features = false, features = ["dx12", "wgsl"]
 
 # The notification-area icon and its menu (tray.rs); Android has none (tray/none.rs).
 [target.'cfg(not(any(target_os = "linux", target_os = "android")))'.dependencies]
-tray-icon = "0.26.1"
+tray-icon = "0.27.0"
 # Windows and macOS: the system's font for a script MDM's font lists don't name (theme.rs,
 # #1125). Linux asks fontconfig for any script already (`fc-match :charset=`).
 egui_system_font_provider.workspace = true
@@ -137,7 +137,7 @@ wgpu = { version = "30.0", default-features = false, features = ["vulkan", "wgsl
 # Choosing X11 (XWayland) over Wayland when both are there (unix.rs prefer_x11, #50); the
 # workspace's patched winit, as eframe's.
 winit = { version = "0.30.13", default-features = false, features = ["x11"] }
-tray-icon = { version = "0.26.1", default-features = false, features = ["ksni"] }
+tray-icon = { version = "0.27.0", default-features = false, features = ["ksni"] }
 # The desktop's light or dark preference from the freedesktop portal (unix.rs); already in the
 # tree through the tray (ksni) and AccessKit, with the same features.
 zbus = { version = "5.19.0", default-features = false, features = ["async-io", "blocking-api"] }

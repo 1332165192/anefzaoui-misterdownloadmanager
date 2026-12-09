@@ -1,0 +1,22 @@
+# Windows XP: the icon and a bold title, 21-point square buttons with a light edge, centred in
+# the bar. Their colours and the bar's shading are still painted by code until this look's faces
+# move here.
+
+[caption]
+align = "start"
+icon = true
+bold = true
+
+[buttons]
+place = "centred"
+shape = "rounded"
+width = 23
+close-width = 23
+end = 5
+face-width = 21
+face-height = 21
+glyph-width = 2
+
+[frame]
+# Outlined buttons: under Windows 11's border their top edge would show as a second line.
+clear-system-border = false

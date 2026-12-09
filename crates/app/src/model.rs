@@ -2688,6 +2688,18 @@ impl Item {
     pub fn duration_text(&self) -> String {
         self.active_ms().map_or(String::new(), duration)
     }
+
+    /// Its average speed, bytes/s (#2433): what came in over its active time ([`Self::active_ms`]).
+    /// None while nothing is measured: no active time yet (a download from before #2116 too) or
+    /// nothing in.
+    pub fn average_rate(&self) -> Option<f64> {
+        average_rate(self.downloaded, self.active_ms()?)
+    }
+
+    /// The "Average speed" column's text, blank when unmeasured.
+    pub fn average_rate_text(&self) -> String {
+        self.average_rate().map_or(String::new(), rate)
+    }
 }
 
 /// A web address that is a site's only (`https://host/`, no path, query or fragment): what a
@@ -3046,6 +3058,11 @@ pub fn size_list(b: u64) -> String {
     }
 }
 
+/// `bytes` over `ms` milliseconds, bytes/s (#2433); None for no time or nothing in.
+fn average_rate(bytes: u64, ms: u64) -> Option<f64> {
+    (bytes > 0 && ms > 0).then(|| bytes as f64 * 1000.0 / ms as f64)
+}
+
 /// `00:14`, `02:35`, `01:12:35` — compact active download duration (`MM:SS` under an hour,
 /// `HH:MM:SS` from one hour up).
 pub fn duration(ms: u64) -> String {
@@ -3299,6 +3316,16 @@ mod size_tests {
 
 #[cfg(test)]
 mod tests {
+    /// #2433: the average speed is what came in over the active time; none without either.
+    #[test]
+    fn the_average_speed_is_what_came_in_over_the_active_time() {
+        assert_eq!(
+            average_rate(10 * 1024 * 1024, 4_000),
+            Some(2.5 * 1024.0 * 1024.0)
+        );
+        assert_eq!(average_rate(0, 4_000), None);
+        assert_eq!(average_rate(1024, 0), None);
+    }
     #[test]
     fn a_single_byte_is_written_in_the_singular() {
         assert_eq!(super::bytes_text(0.0), "0 Bytes");

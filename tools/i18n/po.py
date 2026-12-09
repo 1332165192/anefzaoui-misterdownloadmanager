@@ -16,23 +16,32 @@ context its msgctxt (`@plural` rows: msgid and msgid_plural, one msgstr per plur
 language, in craft-i18n's order), and its state:
 
     i18n/<code>.tsv                              i18n/po/<code>.po (Weblate)
-    `#, machine` (translate.py wrote it)    ->  `#, fuzzy` (Needs editing)
+    `#, machine` (translate.py wrote it)    ->  translated (Weblate: Translated, not approved)
+    no flag line (a person checked it)      ->  translated (Weblate: Approved, in its database)
     `#, fuzzy` (a person's, to look at again) -> `#, fuzzy` (Needs editing)
-    no flag line (a person checked it)      ->  translated
     no row                                  ->  untranslated (empty msgstr)
+
+The project uses Weblate's review workflow: a machine translation shows there as Translated,
+waiting for review, and a translation a person checked as Approved; translators look for the
+strings not approved yet. Gettext PO has no approved state (only Needs editing, `#, fuzzy`), so
+the PO files can't tell a machine row from a checked one: that stays in the catalogs (their
+`#, machine` lines) and, on Weblate's side, in its database.
 
 `import` applies only what Weblate changed: each entry whose text or state differs from what
 `export` would write is patched into the catalog in place (the row's translation column, its
 flag line), a row is added (with en.tsv's notes, where translate.py would put it) or dropped, and
 every other byte of the catalog stays as it is. So import then export gives Weblate's file back,
 byte for byte, and export then import changes nothing: no loop. A person's edit on Weblate:
-  * approves a machine row (translated): its `#, machine` line goes;
+  * rewrites a machine row: the new text, a person's row (its `#, machine` line goes);
   * rewrites a reviewed row: the new text, still reviewed (reviewed_guard.py lists it);
-  * marks a row Needs editing: `#, fuzzy`, never `#, machine`, so translate.py never replaces a
-    person's text (it treats `#, fuzzy` rows as a person's and keeps their flag);
+  * marks a row Needs editing (a machine row too): `#, fuzzy`, never `#, machine`, so
+    translate.py never replaces it (it treats `#, fuzzy` rows as a person's and keeps their flag);
+  * clears Needs editing on a `#, fuzzy` row: its `#, fuzzy` line goes, a reviewed row again;
   * empties a translation: the row goes (reviewed_guard.py fails it for a reviewed row, as it
     would in any pull request).
-A machine row Weblate leaves Needs editing with its text unchanged stays `#, machine`.
+A machine row that comes back translated with its text unchanged stays `#, machine`: the PO file
+can't say whether a person approved it on Weblate, so approving without editing isn't carried
+back to the catalogs yet (a follow-up issue tracks reading Weblate's approvals).
 
 Each PO file keeps its header as Weblate last wrote it (dates, translator, generator); `export`
 writes a header only for a new file, whose Plural-Forms comes from translate.py's plural forms
@@ -309,7 +318,8 @@ def wanted(key, row, forms):
     """(strs, fuzzy) of a row of a catalog (None: no row) in a language of `forms` plural forms."""
     if row is None:
         return [""] * (forms if key[0] in PLURALS else 1), False
-    fuzzy = row["flag"] in ("machine", "fuzzy")
+    # Only a person's `#, fuzzy` is Needs editing; a machine row is translated (module docstring).
+    fuzzy = row["flag"] == "fuzzy"
     if key[0] not in PLURALS:
         return [row["text"]], fuzzy
     strs = row["text"].split("|")
@@ -465,7 +475,7 @@ def import_one(en, po_text, catalog):
     order = [k for k, _, _ in en]
     position = {k: i for i, k in enumerate(order)}
     present = sorted((position[k], k) for k in catalog.rows if k in position)
-    report = {"approved": [], "rewritten": [], "flagged": [], "added": [], "dropped": [],
+    report = {"checked": [], "rewritten": [], "flagged": [], "added": [], "dropped": [],
               "warnings": []}
 
     def next_row(key):
@@ -498,10 +508,10 @@ def import_one(en, po_text, catalog):
             report["added"].append(key)
         else:
             same = row["text"] == text
-            if e["fuzzy"] and same and row["flag"]:
-                continue  # Needs editing, as it was (machine stays machine)
-            if not e["fuzzy"] and same and not row["flag"]:
-                continue
+            if e["fuzzy"] and same and row["flag"] == "fuzzy":
+                continue  # Needs editing, as it was
+            if not e["fuzzy"] and same and row["flag"] != "fuzzy":
+                continue  # translated, as export writes it: a machine row stays machine
             if row["flag_line"] is not None:
                 drop.add(row["flag_line"])
             if flag:
@@ -510,7 +520,7 @@ def import_one(en, po_text, catalog):
             if flag:
                 report["flagged"].append(key)
             elif row["flag"]:
-                report["approved"].append(key)  # as it was, or edited first
+                report["checked"].append(key)  # a person's now: a machine row edited, or fuzzy cleared
             else:
                 report["rewritten"].append(key)
         problem = row_problems(key, text, forms)
