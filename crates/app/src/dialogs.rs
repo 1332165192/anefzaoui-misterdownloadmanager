@@ -239,9 +239,15 @@ fn keep_placed(ctx: &egui::Context, key: egui::Id, title: &str, shown: bool) {
 /// main window: no larger than the work area at the interface size (#262), [`scroll`]ed where
 /// it is smaller.
 pub fn shown_size(ctx: &egui::Context, size: [f32; 2]) -> [f32; 2] {
-    let at = main_rect(ctx).map_or(Pos2::ZERO, |m| m.center());
-    let fit = crate::scale::shown(vec2(size[0], size[1]), crate::scale::room(ctx, at));
+    let fit = crate::scale::shown(vec2(size[0], size[1]), screen_room(ctx));
     [fit.x, fit.y]
+}
+
+/// The largest client a window can have on the screen around the main window, in points
+/// (scale::room); None when unknown.
+fn screen_room(ctx: &egui::Context) -> Option<egui::Vec2> {
+    let at = main_rect(ctx).map_or(Pos2::ZERO, |m| m.center());
+    crate::scale::room(ctx, at)
 }
 
 /// A window's whole client, `size` points laid out from the origin `body` gets, drawn in what
@@ -785,12 +791,53 @@ fn dialog_window<T>(
     };
     // Its size now (resized by the user), as the last pass drew it.
     let now_key = key.with("size-now");
-    let now = if sizable {
+    let mut now = if sizable {
         ctx.data(|d| d.get_temp::<[f32; 2]>(now_key))
             .unwrap_or(shown)
     } else {
         shown
     };
+    // Its least size changed while it is open (Download video's Sound row, which comes with a
+    // video dubbed in several languages and goes with the next, #2848; Split into chapters' row,
+    // which comes as the window is made narrower): its size changes by as much, as a fixed
+    // window's does, and what the user added to it stays. Not while maximized. Followed in the
+    // pass, from the size the window has there: the size the last pass drew is a step behind a
+    // window being resized (the pass that sees the new least is the one its next size starts),
+    // and framing it at that size pulled its edge back from under the pointer (#2888). Not while
+    // the user drags its frame either: the window's least stays as it was when the drag began,
+    // the layout scrolls meanwhile, and the window follows once the drag ends (a size changed
+    // under the drag was put back at the pointer's next move, the window jumping both ways).
+    let mut follow = None;
+    let mut held = least;
+    if let Some(least) = least {
+        // Windows' move and size loop; elsewhere the window manager sizes the window on its own
+        // and says nothing while it does, so the least is followed at once.
+        #[cfg(windows)]
+        let sizing = crate::win32::being_sized(title);
+        #[cfg(not(windows))]
+        let sizing = false;
+        let was_key = key.with("least-was");
+        let was = ctx.data(|d| d.get_temp::<[f32; 2]>(was_key));
+        let maximized = ctx.input_for(vid, |i| i.viewport().maximized) == Some(true);
+        if sizing {
+            held = was.or(held);
+            // A pass once the drag has ended, to follow then.
+            ctx.request_repaint_after(std::time::Duration::from_millis(100));
+        } else {
+            ctx.data_mut(|d| d.insert_temp(was_key, least));
+            if let Some(was) = was
+                && was != least
+                && !maximized
+            {
+                follow = Some(was);
+            }
+        }
+    }
+    // The least size a window the user resizes can be made, as the screen allows it (#2888): a
+    // screen smaller than its layout's least (1366 x 768 at 150 %) scrolls the rest, as it does
+    // a fixed window's, instead of holding the window larger than the screen.
+    let room = least.and_then(|_| screen_room(ctx));
+    let least_win = held.map(|l| least_window(l, caption_h, room));
     // Hidden until `keep_theme` has given it its theme (see there).
     let mut builder = crate::window_builder()
         .with_visible(false)
@@ -802,8 +849,8 @@ fn dialog_window<T>(
         .with_minimize_button(minimize)
         // One the user resizes can fill the screen too.
         .with_maximize_button(sizable);
-    if let Some(least) = least {
-        builder = builder.with_min_inner_size([least[0], least[1] + caption_h]);
+    if let Some(least_win) = least_win {
+        builder = builder.with_min_inner_size(least_win);
     }
     // Every dialog carries the app icon: without one Windows draws its generic placeholder.
     builder = crate::quiet(builder.with_icon(crate::app_icon()));
@@ -834,13 +881,34 @@ fn dialog_window<T>(
             .frame(egui::Frame::new().fill(bg))
             .show(ui, |ui| {
                 let origin = ui.max_rect().min;
-                // A window the user resizes is laid out at the size it has, never under its least.
+                // A window the user resizes is laid out at the size it has, never under its least
+                // (scrolled where the screen keeps it smaller, #2888). Its size is kept as it is,
+                // for its frame and for `follow_least`.
                 let (shown, client) = match least {
                     Some(least) => {
                         let has = ui.max_rect().size();
-                        let shown = [has.x.max(least[0]), has.y.max(least[1] + caption_h)];
-                        ui.ctx().data_mut(|d| d.insert_temp(now_key, shown));
-                        (shown, [shown[0], shown[1] - caption_h])
+                        let mut size = [has.x, has.y];
+                        if let (Some(was), Some(floor)) = (follow, least_win) {
+                            size = follow_least(size, was, least, floor, room);
+                            // Windows: framed again below at that size, the frame measured as
+                            // when it opened (a title bar we draw has a frame of our own, which
+                            // the system's sizing would miss).
+                            #[cfg(windows)]
+                            ui.ctx()
+                                .data_mut(|d| d.remove::<[f32; 2]>(key.with("framed")));
+                            #[cfg(not(windows))]
+                            ui.ctx().send_viewport_cmd_to(
+                                vid,
+                                egui::ViewportCommand::InnerSize(vec2(size[0], size[1])),
+                            );
+                        }
+                        ui.ctx().data_mut(|d| d.insert_temp(now_key, size));
+                        let client = crate::scale::laid_out(
+                            vec2(least[0], least[1]),
+                            vec2(size[0], size[1] - caption_h),
+                            ui.ctx().pixels_per_point(),
+                        );
+                        (size, [client.x, client.y])
                     }
                     None => (shown, client),
                 };
@@ -885,6 +953,10 @@ fn dialog_window<T>(
         crate::chrome::tell_screen_readers(ui.ctx());
         if close { Outcome::Closed } else { out }
     });
+    // The size it has now, as this pass drew it (followed its least, above).
+    if sizable {
+        now = ctx.data(|d| d.get_temp::<[f32; 2]>(now_key)).unwrap_or(now);
+    }
     // A new scale keeps the size the user gave it.
     let rescaled = follow_scale(ctx, vid, key, now);
     // Elsewhere follow_scale asked the window manager itself.
@@ -1004,6 +1076,32 @@ fn dialog_window<T>(
     out
 }
 
+/// The least size of a window the user resizes (title bar included, `caption_h`) whose layout's
+/// least is `least`, on a screen with `room` (scale::room): as large as the screen allows, as a
+/// fixed window's ([`shown_size`]), the rest of its layout scrolled (#2888).
+fn least_window(least: [f32; 2], caption_h: f32, room: Option<egui::Vec2>) -> [f32; 2] {
+    let s = crate::scale::shown(vec2(least[0], least[1] + caption_h), room);
+    [s.x, s.y]
+}
+
+/// The size `now` (title bar included) of a window the user resizes whose least layout went from
+/// `was` to `least`: larger or smaller by as much, never under `floor` (its [`least_window`]),
+/// nor larger than the screen's `room`.
+fn follow_least(
+    now: [f32; 2],
+    was: [f32; 2],
+    least: [f32; 2],
+    floor: [f32; 2],
+    room: Option<egui::Vec2>,
+) -> [f32; 2] {
+    let s = vec2(
+        (now[0] + least[0] - was[0]).max(floor[0]),
+        (now[1] + least[1] - was[1]).max(floor[1]),
+    );
+    let s = crate::scale::fit(s, room).max(vec2(floor[0], floor[1]));
+    [s.x, s.y]
+}
+
 /// What a dialog's window keeps while it is open, forgotten: the next opening is a new one (its
 /// text boxes start afresh).
 fn forget_window(ctx: &egui::Context, vid: ViewportId, key: egui::Id) {
@@ -1014,6 +1112,7 @@ fn forget_window(ctx: &egui::Context, vid: ViewportId, key: egui::Id) {
         d.remove::<bool>(key.with("focus-sent"));
         d.remove::<[f32; 2]>(key.with("start-size"));
         d.remove::<[f32; 2]>(key.with("size-now"));
+        d.remove::<[f32; 2]>(key.with("least-was"));
         d.remove::<bool>(key.with("of-main"));
         d.remove::<u32>(key.with("of-main-tries"));
     });
@@ -8800,6 +8899,87 @@ impl GroupDone {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// #2848: a window the user resized follows its least size both ways, what the user added
+    /// kept, and is never made smaller than it.
+    #[test]
+    fn a_resized_window_follows_its_least_size() {
+        // Made 100 px taller by the user; a row of 31 px comes, then goes.
+        let grown = follow_least(
+            [500.0, 622.0],
+            [500.0, 522.0],
+            [500.0, 553.0],
+            [500.0, 553.0],
+            None,
+        );
+        assert_eq!(grown, [500.0, 653.0]);
+        assert_eq!(
+            follow_least(grown, [500.0, 553.0], [500.0, 522.0], [500.0, 522.0], None),
+            [500.0, 622.0]
+        );
+        // At its least: it grows with it, the title bar drawn above the layout counted.
+        assert_eq!(
+            follow_least(
+                [500.0, 552.0],
+                [500.0, 522.0],
+                [500.0, 553.0],
+                least_window([500.0, 553.0], 30.0, None),
+                None
+            ),
+            [500.0, 583.0]
+        );
+        // Smaller than its least (a size from before): never under it.
+        assert_eq!(
+            follow_least(
+                [400.0, 300.0],
+                [500.0, 553.0],
+                [500.0, 522.0],
+                [500.0, 522.0],
+                None
+            ),
+            [500.0, 522.0]
+        );
+    }
+
+    /// #2888: on a screen smaller than a resizable window's least size (1366 x 768 at 150 %),
+    /// the window can still be made as small as the screen, as a fixed window is (#262): its
+    /// least size is the screen's, its least layout scrolls in it, and a row that comes (the
+    /// Sound row) doesn't make it larger than the screen. It had a least size larger than the
+    /// screen, its bottom rows out of reach.
+    #[test]
+    fn a_resizable_window_fits_a_small_screen() {
+        use crate::scrollbar::THICK;
+        // The room scale::room gives on 1366 x 768 at 150 % (the taskbar and the frame off).
+        let room = vec2(1366.0, 728.0) / 1.5 - vec2(16.0, 40.0) / 1.5;
+        // Download video's least layout with its Sound row, under Metro's drawn title bar.
+        let least = [500.0, 545.0];
+        let win = least_window(least, 30.0, Some(room));
+        assert!(
+            win[1] <= room.y,
+            "the least window {win:?} is taller than the screen's room {room:?}"
+        );
+        // Its width keeps the vertical scroll bar's room, as a fixed window's does.
+        assert_eq!(win[0], least[0] + THICK);
+        // Laid out there: the least layout as it is, scrolled up and down only.
+        let laid =
+            crate::scale::laid_out(vec2(least[0], least[1]), vec2(win[0], win[1] - 30.0), 1.5);
+        assert_eq!(laid, vec2(least[0], least[1]));
+        // A row of 31 points comes while it is at that size: it stays inside the screen.
+        let grown = follow_least(win, least, [least[0], least[1] + 31.0], win, Some(room));
+        assert!(
+            grown[1] <= room.y,
+            "{grown:?} is taller than the screen's room {room:?}"
+        );
+        // A screen with room for it: its least as it was, laid out at the size it has.
+        assert_eq!(
+            least_window(least, 30.0, Some(vec2(1904.0, 1000.0))),
+            [500.0, 575.0]
+        );
+        assert_eq!(
+            crate::scale::laid_out(vec2(500.0, 545.0), vec2(700.0, 800.0), 1.0),
+            vec2(700.0, 800.0)
+        );
+    }
 
     /// #2488: widened by the user, Download File Info's boxes widen by as much and what sits on
     /// their right moves with them; Category keeps its width.

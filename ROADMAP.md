@@ -590,6 +590,8 @@ Bug fixes from the first days of 0.5.0, a Safari extension, and more file types.
 
 Everything below ships together, in version 0.6.0, the next release.
 
+- ✅ Download video: a long error is shown whole (it scrolls, and copies from its right-click menu), and the window can be resized, the list taking the room, never larger than the screen allows ([#2848](https://github.com/anefzaoui/misterdownloadmanager/issues/2848))
+- ✅ MDM's own Windows calls move to windows-sys 0.101; Windows 7's build keeps its checks
 - ✅ Linux: the clipboard watch sets the clipboard up once, instead of every 2 seconds (each time a warning in a GNOME Wayland session) ([#2444](https://github.com/anefzaoui/misterdownloadmanager/issues/2444))
 - ✅ Linux: a normal Exit ends without the window system's clean-up, which crashed on some systems after everything was saved ([#2526](https://github.com/anefzaoui/misterdownloadmanager/issues/2526))
 - ✅ A Windows Internet Shortcut (`.url`) dropped on the window or the drop target downloads the
@@ -745,6 +747,9 @@ Everything below ships together, in version 0.6.0, the next release.
 - ✅ Every theme's title bar and frame reviewed at once: one command takes every theme light and
   dark at each scale, and shows what a change did to each window's corners and caption buttons
   against the build before it (part of [#2729](https://github.com/anefzaoui/misterdownloadmanager/issues/2729))
+- ✅ Themes: the Windows 11 and Metro title bars composed by MDM, pixel for pixel, so Direct3D and
+  OpenGL draw them the same; the other looks' title bars follow, one by one
+  (part of [#2729](https://github.com/anefzaoui/misterdownloadmanager/issues/2729))
 - ✅ Options → General: the menu items' Edit... button as wide as its label, its caption ending before it;
   a scroll bar too short for a thumb shows its arrows only, a list row that fits counts as shown
   ([#2729](https://github.com/anefzaoui/misterdownloadmanager/issues/2729))
@@ -921,6 +926,8 @@ Everything below ships together, in version 0.6.0, the next release.
 - ✅ An expired link is renewed from the page the download was started from, for any site that
   lists the file's link there: the same file (its size checked) takes over with no window
   (in [#2739](https://github.com/anefzaoui/misterdownloadmanager/issues/2739))
+- ✅ The Scheduler's window can be resized and maximized: the queues' list and the queue's files
+  take the room it gains, and it opens at the size it was left at
 - ✅ Download File Info can be made wider (its address, Save As and description boxes widen with
   it, and the next one opens as wide), and Save As shows the whole path on hover
   ([#2488](https://github.com/anefzaoui/misterdownloadmanager/issues/2488), from [discussion #2355](https://github.com/anefzaoui/misterdownloadmanager/discussions/2355))
@@ -3126,6 +3133,10 @@ Everything below ships together, in version 0.6.0, the next release.
   left-overs in the program's code, no local paths in public files or pull requests, a reminder
   to word security fixes in the changelog vaguely, and the docs and the website checked for
   spelling and for links that lead nowhere (links to other sites weekly, as a report)
+- ✅ Contributing: each change's changelog entry is a small file of its own in `changes/`, put
+  together into CHANGELOG.md by `tools/release/changelog.py` where it is read and moved into the
+  version's section at the release, so pull requests no longer collide on the changelog; CI
+  checks every entry
 - ✅ macOS: when macOS asks whether MDM may use the local network (the first torrent asks, as it
   looks for peers nearby), the question says why MDM wants it and that downloads from the
   internet work without it, instead of macOS's generic text
@@ -3170,6 +3181,9 @@ These ship in a later version, when they're ready.
 - 🔄 **The tray icon's downloads panel**: a click on the icon shows what is downloading, with the progress window's Pause/Resume (Stop and save for a recording) and Cancel for each download and a button for the main window; a double click opens the window; **Options → General → Show downloads when the notification area icon is clicked** (ticked in a new copy, unticked in one set up before it) ([#1365](https://github.com/anefzaoui/misterdownloadmanager/issues/1365)): draft, in review
 - 🔄 **Add torrent**: choose whether a multi-file torrent gets an outer folder, with shared-destination ownership and deletion safeguards ([discussion #965](https://github.com/anefzaoui/misterdownloadmanager/discussions/965), [PR #1121](https://github.com/anefzaoui/misterdownloadmanager/pull/1121)): in review
 - 🔄 **Add torrent**: a **Rename** row (main name and extension) to rename a single-file torrent or a multi-file torrent's folder before the download starts ([#517](https://github.com/anefzaoui/misterdownloadmanager/issues/517)): in review
+- 🔄 Windows builds signed through SignPath when its token is set: the programs, the installers
+  and their uninstallers, in two signing requests per release, each in a job of its own before
+  anything is published; in review
 - 🔄 Linux, what's left ([#164](https://github.com/anefzaoui/misterdownloadmanager/issues/164)):
   screen readers (Orca) reading MDM's windows; browsers installed as a Flatpak (Firefox from
   Flathub may reach MDM through the desktop, as the Snap does: to check); Vulkan as the

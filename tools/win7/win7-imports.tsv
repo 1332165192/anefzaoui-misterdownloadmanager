@@ -453,6 +453,7 @@ user32.dll	GetCursorPos	5.0	docs: sdk-api-src/content/winuser/nf-winuser-getcurs
 user32.dll	GetDC	5.0	docs: sdk-api-src/content/winuser/nf-winuser-getdc.md (Windows 2000 Professional [desktop apps only])
 user32.dll	GetDoubleClickTime	5.0	docs: Microsoft Learn, Minimum supported client (Windows 2000 Professional)
 user32.dll	GetForegroundWindow	5.0	docs: sdk-api-src/content/winuser/nf-winuser-getforegroundwindow.md (Windows 2000 Professional [desktop apps only])
+user32.dll	GetGUIThreadInfo	5.0	docs: sdk-api-src/content/winuser/nf-winuser-getguithreadinfo.md (Windows 2000 Professional [desktop apps only])
 user32.dll	GetIconInfo	5.0	docs: sdk-api-src/content/winuser/nf-winuser-geticoninfo.md (Windows 2000 Professional [desktop apps only])
 user32.dll	GetKeyboardLayout	5.0	docs: sdk-api-src/content/winuser/nf-winuser-getkeyboardlayout.md (Windows 2000 Professional [desktop apps only])
 user32.dll	GetKeyboardState	5.0	docs: sdk-api-src/content/winuser/nf-winuser-getkeyboardstate.md (Windows 2000 Professional [desktop apps only])

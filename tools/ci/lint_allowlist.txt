@@ -33,3 +33,6 @@ debug-code | crates/app/src/pacfetch.rs | eprintln!( | a proxy script that can't
 
 # private-path
 private-path | CLAUDE.md | @notes/ | the agent guide's include of an optional, git-ignored notes file; it names no computer or person
+
+# english-row: words a language uses as they are in English (a native speaker kept them on Weblate).
+english-row | i18n/it.tsv | Offline | Italian uses "offline" as it is (kept by an Italian translator on Weblate)
