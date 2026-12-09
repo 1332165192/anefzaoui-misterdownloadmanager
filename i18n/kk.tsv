@@ -12914,6 +12914,11 @@ menu	First and last pieces first	Алдымен бірінші және соңғ
 #, machine
 menu	Force recheck	Қайта тексеруді мәжбүрлеу
 #. menu command in the main window
+#. Tasks → Import submenu: read download links from the clipboard into Link grabber
+#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+#, machine
+menu	From &clipboard	&Алмасу буферінен
+#. menu command in the main window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #. the trailing ... means it opens a window: keep it
 #, machine
@@ -13201,6 +13206,11 @@ menu	The window froze inside the graphics driver with it	Осының салда
 #. View menu: submenu choosing MDM's look (colours, sizes, icons): Classic, Native…
 #, machine
 menu	Theme	Тақырып
+#. menu command in the main window
+#. Tasks → Export submenu: copy every download address to the clipboard
+#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+#, machine
+menu	To &clipboard	&Алмасу буферіне
 #. menu command in the main window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #. the trailing ... means it opens a window: keep it

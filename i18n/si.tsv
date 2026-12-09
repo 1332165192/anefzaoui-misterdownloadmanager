@@ -12914,6 +12914,11 @@ menu	First and last pieces first	පළමු සහ අවසාන කොට�
 #, machine
 menu	Force recheck	නැවත පරීක්ෂා කිරීම බල කරන්න
 #. menu command in the main window
+#. Tasks → Import submenu: read download links from the clipboard into Link grabber
+#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+#, machine
+menu	From &clipboard	&ක්ලිප්බෝඩයෙන්
+#. menu command in the main window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #. the trailing ... means it opens a window: keep it
 #, machine
@@ -13201,6 +13206,11 @@ menu	The window froze inside the graphics driver with it	එය සමඟ කව
 #. View menu: submenu choosing MDM's look (colours, sizes, icons): Classic, Native…
 #, machine
 menu	Theme	තේමාව
+#. menu command in the main window
+#. Tasks → Export submenu: copy every download address to the clipboard
+#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+#, machine
+menu	To &clipboard	&ක්ලිප්බෝඩයට
 #. menu command in the main window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #. the trailing ... means it opens a window: keep it

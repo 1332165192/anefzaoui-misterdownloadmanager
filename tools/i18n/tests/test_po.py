@@ -77,6 +77,13 @@ def pick(code, flag):
     raise AssertionError(f"{code}: no row flagged {flag}")
 
 
+def with_fuzzy(code, row):
+    """The catalog's text with a `#, fuzzy` line above `row` (a person's, marked Needs editing)."""
+    lines = catalog_text(code).split("\n")
+    lines.insert(row["line"], "#, fuzzy")
+    return "\n".join(lines)
+
+
 def missing(code):
     """A row without a context or placeholders that the catalog lacks, and the catalog text: the
     first untranslated one, or, when every row is translated, the first one taken out (with the
@@ -130,7 +137,7 @@ class RoundTrip(unittest.TestCase):
                     row = cat.rows.get(key)
                     if row and key[0] not in po.PLURALS:
                         self.assertEqual(e["strs"], [row["text"]])
-                        self.assertEqual(e["fuzzy"], row["flag"] is not None)
+                        self.assertEqual(e["fuzzy"], row["flag"] == "fuzzy")
 
     def test_the_template_has_every_english_row(self):
         header, entries = po.parse_po(po.render_pot(EN))
@@ -153,13 +160,65 @@ class WeblateEdits(unittest.TestCase):
     def base(self, code, text=None):
         return render(code, catalog_text(code) if text is None else text, header_of(code))
 
-    def test_approving_a_machine_row_removes_exactly_its_machine_line(self):
+    def test_a_machine_row_is_exported_translated_and_a_persons_fuzzy_row_fuzzy(self):
+        code = "fr"
+        mkey, mrow = pick(code, "machine")
+        rkey, rrow = pick(code, None)
+        text = with_fuzzy(code, rrow)
+        entries = {e["id"]: e for e in po.parse_po(self.base(code, text))[1] if not e["ctx"]}
+        self.assertEqual(entries[mkey[1]]["strs"], [mrow["text"]])
+        self.assertFalse(entries[mkey[1]]["fuzzy"], "a machine row is Translated on Weblate")
+        self.assertEqual(entries[rkey[1]]["strs"], [rrow["text"]])
+        self.assertTrue(entries[rkey[1]]["fuzzy"], "a person's #, fuzzy row stays Needs editing")
+
+    def test_an_unchanged_machine_row_stays_machine(self):
+        # What Weblate sends back for a machine row nobody edited (approved there or not) is the
+        # translated entry export wrote: nothing to import, the `#, machine` line stays.
         for code in ("fr", "ar", "ja"):
             with self.subTest(code=code):
                 key, row = pick(code, "machine")
-                text, new, report = self.apply(code, edit(self.base(code), key[1], unfuzzy))
-                self.assertEqual(diff(text, new), (["#, machine"], []))
-                self.assertEqual(report["approved"], [key])
+                text = catalog_text(code)
+                new, report = po.import_one(EN, self.base(code), po.Catalog(text))
+                self.assertIsNone(new, report)
+                self.assertEqual(po.Catalog(text).rows[key]["flag"], "machine")
+
+    def test_a_person_rewriting_a_machine_row_makes_it_theirs(self):
+        for code in ("fr", "ar", "ja"):
+            with self.subTest(code=code):
+                key, row = pick(code, "machine")
+                better = row["text"] + " (2)"
+                text, new, report = self.apply(
+                    code, edit(self.base(code), key[1], lambda b: set_msgstr(b, better)))
+                line = text.split("\n")[row["line"]]
+                self.assertEqual(diff(text, new), (["#, machine", line],
+                                                   [line.rsplit("\t", 1)[0] + "\t" + better]))
+                self.assertEqual(report["checked"], [key])
+                self.assertIsNone(po.Catalog(new).rows[key]["flag"])
+
+    def test_needs_editing_on_an_unchanged_machine_row_is_a_fuzzy_line(self):
+        code = "de"
+        key, row = pick(code, "machine")
+        text, new, report = self.apply(code, edit(self.base(code), key[1], fuzzy))
+        self.assertEqual(diff(text, new), (["#, machine"], ["#, fuzzy"]))
+        self.assertEqual(po.Catalog(new).rows[key]["flag"], "fuzzy")
+        self.assertEqual(po.Catalog(new).rows[key]["text"], row["text"])
+        self.assertEqual(report["flagged"], [key])
+
+    def test_a_persons_fuzzy_row_left_needs_editing_stays_fuzzy(self):
+        code = "it"
+        key, row = pick(code, None)
+        text = with_fuzzy(code, row)
+        new, report = po.import_one(EN, self.base(code, text), po.Catalog(text))
+        self.assertIsNone(new, report)
+        self.assertEqual(po.Catalog(text).rows[key]["flag"], "fuzzy")
+
+    def test_clearing_needs_editing_on_a_persons_row_removes_its_fuzzy_line(self):
+        code = "it"
+        key, row = pick(code, None)
+        text = with_fuzzy(code, row)
+        _, new, report = self.apply(code, edit(self.base(code, text), key[1], unfuzzy), text)
+        self.assertEqual(new, catalog_text(code))
+        self.assertEqual(report["checked"], [key])
 
     def test_a_person_rewriting_a_reviewed_row_changes_only_its_translation(self):
         code = "it"
@@ -180,11 +239,11 @@ class WeblateEdits(unittest.TestCase):
         self.assertEqual(lines[lines.index("#, fuzzy") + 1], text.split("\n")[row["line"]])
         self.assertEqual(report["flagged"], [key])
 
-    def test_a_machine_row_edited_but_left_needs_editing_becomes_a_persons_fuzzy_row(self):
+    def test_a_machine_row_edited_and_marked_needs_editing_becomes_a_persons_fuzzy_row(self):
         code = "de"
         key, row = pick(code, "machine")
         text, new, _ = self.apply(
-            code, edit(self.base(code), key[1], lambda b: set_msgstr(b, "Neu")))
+            code, edit(self.base(code), key[1], lambda b: fuzzy(set_msgstr(b, "Neu"))))
         removed, added = diff(text, new)
         self.assertEqual(sorted(removed), sorted(["#, machine", text.split("\n")[row["line"]]]))
         self.assertEqual(added[0], "#, fuzzy")
@@ -271,13 +330,21 @@ class WeblateWrites(unittest.TestCase):
                 cat = po.Catalog(text)
                 plain = [u for u in store.units if not u.isheader() and u.getcontext() == ""
                          and "{" not in u.source and not u.source.endswith("…")]
-                machine = [u for u in plain if u.isfuzzy()][:2]
-                reviewed = [u for u in plain if u.istranslated()][:2]
+                flag = {u: cat.rows[("", u.source)]["flag"] for u in plain
+                        if ("", u.source) in cat.rows}
+                # Machine rows are Translated on Weblate, like a person's: only the catalog
+                # tells them apart.
+                self.assertTrue(all(u.istranslated() for u in flag))
+                machine = [u for u in flag if flag[u] == "machine"][:3]
+                reviewed = [u for u in flag if flag[u] is None][:2]
+                machine[0].markfuzzy(True)                       # Needs editing
+                machine[1].target = "x " + machine[1].target     # a person's fix
+                # machine[2] left as it is (approved on Weblate or not): stays machine
+                want = {"checked": 1, "flagged": 1}
                 empty = [u for u in plain if not u.target][:1]
-                machine[0].markfuzzy(False)                      # approved as it is
-                machine[1].target = "x " + machine[1].target     # edited, still Needs editing
-                empty[0].target = "y"                            # translated
-                want = {"approved": 1, "flagged": 1, "added": 1}
+                if empty:  # most catalogs are complete now
+                    empty[0].target = "y"                        # translated
+                    want["added"] = 1
                 if len(reviewed) == 2:  # ja and he have none yet but their own name
                     reviewed[0].target = reviewed[0].target + " !"   # a person's fix
                     reviewed[1].markfuzzy(True)                      # Needs editing
@@ -291,6 +358,9 @@ class WeblateWrites(unittest.TestCase):
                 after = po.Catalog(new)
                 self.assertEqual(sum(1 for r in after.rows.values() if r["flag"] == "machine"),
                                  sum(1 for r in cat.rows.values() if r["flag"] == "machine") - 2)
+                self.assertEqual(after.rows[("", machine[0].source)]["flag"], "fuzzy")
+                self.assertIsNone(after.rows[("", machine[1].source)]["flag"])
+                self.assertEqual(after.rows[("", machine[2].source)]["flag"], "machine")
 
 
 try:

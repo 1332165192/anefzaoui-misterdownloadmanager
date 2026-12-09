@@ -1,6 +1,6 @@
-"""tools/ci/pr_body.py: a pull request's Verified / Not verified lines, ROADMAP.md and
-CHANGELOG.md for a change users see; strict for the repository's own branches, warnings for a
-fork, nothing for a bot.
+"""tools/ci/pr_body.py: a pull request's Verified / Not verified lines, ROADMAP.md and a
+changelog entry (a file in changes/) for a change users see; strict for the repository's own
+branches, warnings for a fork, nothing for a bot.
 Run: python3 -m unittest discover -s tools/ci/tests -v
 """
 
@@ -57,6 +57,16 @@ class Roadmap(unittest.TestCase):
 
     def test_both_files_pass(self):
         self.assertEqual(pr_body.check(event(GOOD), APP + ["ROADMAP.md", "CHANGELOG.md"]), [])
+
+    def test_a_changelog_fragment_counts_as_the_changelog(self):
+        for entry in ("changes/fix-video-names.md", "changes/Fix_2.x.md"):
+            with self.subTest(entry=entry):
+                self.assertEqual(pr_body.check(event(GOOD), APP + ["ROADMAP.md", entry]), [])
+        # Its README, a file in a folder of it, or another kind of file isn't an entry.
+        for other in ("changes/README.md", "changes/sub/x.md", "changes/x.txt", "docs/changes/x.md"):
+            with self.subTest(other=other):
+                got = rules(pr_body.check(event(GOOD), APP + ["ROADMAP.md", other]))
+                self.assertEqual(got, {"pr-changelog": "warning"})
 
     def test_escape_lines(self):
         body = GOOD + "Roadmap: none (a refactor with nothing to tell)\nChangelog: none (same)\n"

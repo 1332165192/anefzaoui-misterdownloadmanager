@@ -11181,6 +11181,11 @@ menu	First and last pieces first	Potongan pertama dan terakhir dulu
 #, machine
 menu	Force recheck	Periksa ulang paksa
 #. menu command in the main window
+#. Tasks → Import submenu: read download links from the clipboard into Link grabber
+#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+#, machine
+menu	From &clipboard	Dari &papan klip
+#. menu command in the main window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #. the trailing ... means it opens a window: keep it
 menu	From &IDM export file...	Dari file ekspor &IDM...
@@ -11411,6 +11416,11 @@ menu	The window froze inside the graphics driver with it	Jendela macet di dalam 
 #. menu command in the main window
 #. View menu: submenu choosing MDM's look (colours, sizes, icons): Classic, Native…
 menu	Theme	Tema
+#. menu command in the main window
+#. Tasks → Export submenu: copy every download address to the clipboard
+#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+#, machine
+menu	To &clipboard	Ke &papan klip
 #. menu command in the main window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #. the trailing ... means it opens a window: keep it

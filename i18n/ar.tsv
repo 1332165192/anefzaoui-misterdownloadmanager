@@ -11438,6 +11438,11 @@ menu	First and last pieces first	القطع الأولى والأخيرة أول
 #, machine
 menu	Force recheck	فرض إعادة الفحص
 #. menu command in the main window
+#. Tasks → Import submenu: read download links from the clipboard into Link grabber
+#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+#, machine
+menu	From &clipboard	من ال&حافظة
+#. menu command in the main window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #. the trailing ... means it opens a window: keep it
 menu	From &IDM export file...	من ملف تصدير &IDM...
@@ -11677,6 +11682,11 @@ menu	The window froze inside the graphics driver with it	تجمدت النافذ
 #. menu command in the main window
 #. View menu: submenu choosing MDM's look (colours, sizes, icons): Classic, Native…
 menu	Theme	السمة
+#. menu command in the main window
+#. Tasks → Export submenu: copy every download address to the clipboard
+#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+#, machine
+menu	To &clipboard	إلى ال&حافظة
 #. menu command in the main window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #. the trailing ... means it opens a window: keep it

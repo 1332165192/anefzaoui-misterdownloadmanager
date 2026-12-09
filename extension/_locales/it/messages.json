@@ -558,7 +558,7 @@
     "message": "Completati"
   },
   "popup_dl_just_now": {
-    "message": "ora"
+    "message": "poco fa"
   },
   "popup_dl_failed": {
     "message": "Non riusciti"
@@ -630,7 +630,7 @@
     }
   },
   "popup_list_remote_unreachable_text": {
-    "message": "Verifica che sia in esecuzione e che questo browser accetti il suo certificato (Impostazioni → Invia download a → Apri).",
+    "message": "Verifica che sia in esecuzione e che questo browser accetti il suo certificato (Impostazioni → Invia download a → Aprilo).",
     "placeholders": {
       "server": {
         "content": "$1",
@@ -777,7 +777,7 @@
     }
   },
   "popup_said_again": {
-    "message": "Download di $file$ di nuovo in corso",
+    "message": "Nuovo download di $file$ in corso",
     "placeholders": {
       "file": {
         "content": "$1",

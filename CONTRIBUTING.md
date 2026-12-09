@@ -27,7 +27,13 @@ ranges; `GET /` lists them), so downloads can be tested without the internet.
 
 ## Before you open a pull request
 
-These are the checks CI runs; each works on a clean clone:
+Run `tools/dev/verify.ps1` first (`tools/dev/verify.sh` on Linux and macOS). It runs the checks below
+for what your change touches, makes a real download through the lab server and the real program,
+and prints a `Verified:` / `Not verified:` block for your pull request's description. It does not
+cover windows and screenshots, other operating systems or real browsers: say so under
+`Not verified:` or check them yourself.
+
+These are the checks CI runs, one by one; each works on a clean clone:
 
 ```
 cargo fmt --all --check
@@ -39,9 +45,32 @@ node tools/extension/test.mjs
 ```
 
 The pull request's description ends with a `Verified:` line (how you ran the change) and a
-`Not verified:` line (what you couldn't check); a change users see adds its ROADMAP.md and
-CHANGELOG.md lines. CI checks these (`tools/ci/pr_body.py`) and, for a pull request from a fork,
-only warns.
+`Not verified:` line (what you couldn't check); a change users see adds its ROADMAP.md line and
+its changelog entry (below). CI checks these (`tools/ci/pr_body.py`) and, for a pull request
+from a fork, only warns.
+
+### Changelog entries
+
+A change users see gets its line in the changelog as a small file of its own in
+[`changes/`](changes), never by editing CHANGELOG.md: two pull requests then never touch the same
+lines. Name it after your branch, `/` written `-` (`changes/fix-video-names.md`; a second change
+of the same branch is `fix-video-names-2.md`). It holds the section's heading (`### Added`,
+`### Changed`, `### Deprecated`, `### Removed`, `### Fixed` or `### Security`) and one entry, in
+public-safe words, exactly as the changelog will show it:
+
+```markdown
+### Fixed
+
+- **Video names from the page's title** ([#123](https://github.com/anefzaoui/misterdownloadmanager/issues/123)):
+  a video saved from a page is named after the page's title instead of a number.
+```
+
+`python tools/release/changelog.py new Fixed` writes that file for your branch, ready to fill
+in; `python tools/release/changelog.py check` checks every entry (CI does too, with
+`tools/ci/lint_rules.py`), and `python tools/release/changelog.py show` prints CHANGELOG.md with
+the entries in its `[Unreleased]` section. Within a section, entries follow their files' names. A
+release moves them all into its own section of CHANGELOG.md and deletes the files
+([RELEASING.md](RELEASING.md)).
 
 Keep changes focused and match the code around them. A few rules hold everywhere:
 
@@ -92,8 +121,11 @@ by machine translation, and each machine row waits for a native speaker.
 
 **Translate in your browser on Weblate:**
 <https://hosted.weblate.org/projects/mister-download-manager/>. Sign in, pick your language, and
-work through the strings marked *Needs editing* (the machine's): fix the text if it needs it and
-save it as translated. Keep `{placeholders}` and the one `&` (the keyboard shortcut letter);
+work through the strings not approved yet: a machine translation shows as *Translated*, waiting
+for review, and a translation a person checked shows as *Approved*. Fix the text if it needs it
+and save it. Approving a machine translation without changing it is kept on Weblate, but isn't
+carried back to the catalogs yet (their row keeps its `#, machine` line); that is still to come.
+Keep `{placeholders}` and the one `&` (the keyboard shortcut letter);
 Weblate's checks warn when one goes missing. Weblate sends your work here as a pull request, and
 a workflow puts it into the catalogs (`tools/i18n/po.py`), so nothing else is needed from you.
 
@@ -107,8 +139,9 @@ a workflow puts it into the catalogs (`tools/i18n/po.py`), so nothing else is ne
 
 A row without its `#, machine` line is yours from then on: `tools/i18n/translate.py` never sends
 it to machine translation again, and CI (`tools/i18n/reviewed_guard.py`) fails any pull request
-that drops it or marks it `#, machine` again. A row you mark *Needs editing* on Weblate gets a
-`#, fuzzy` line instead: still yours, waiting for another look.
+that drops it or marks it `#, machine` again. A text you change on Weblate loses its `#, machine`
+line the same way. A row you mark *Needs editing* on Weblate (a machine one too) gets a
+`#, fuzzy` line instead: a person's row, waiting for another look.
 
 `cargo test -p mdm-app every_catalog` checks every catalog. To see whether your texts fit, set
 `MDM_FIT_AUDIT` to a file and take the screenshots in your language
