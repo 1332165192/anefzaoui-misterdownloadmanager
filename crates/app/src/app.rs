@@ -518,13 +518,15 @@ enum Cmd {
     /// Tasks → Show drop target (shown / hidden); the drop target's Show main window.
     ToggleDropTarget,
     ShowMain,
-    /// Tasks → Export / Import (D-021): IDM's export file (.ef2) or a text file.
+    /// Tasks → Export / Import (D-021): IDM's export file (.ef2), a text file, or the clipboard.
     Export {
         ef2: bool,
     },
+    ExportClipboard,
     Import {
         ef2: bool,
     },
+    ImportClipboard,
     /// Download again from the start (File menu, right-click), after asking.
     Redownload,
     /// Move the file or rename it (right-click, Ctrl+M).
@@ -1851,6 +1853,9 @@ pub struct App {
     state_reads: crate::resumeread::StateReads,
     /// Videos' places, looked at beside the window; their starts waiting for them.
     video_places: crate::videoplace::VideoPlaces,
+    /// Galleries whose start waits for the helpers to be read again beside the window
+    /// (helperstatus.rs): each with whether its progress window shows, and the read's ticket.
+    gallery_waits: Vec<(u64, bool, u64)>,
     /// Add category / Properties from the Categories tree.
     category_dlg: Option<crate::categories::CategoryDialog>,
     /// The category dialog was opened by a Download File Info's "+": that window's number (its
@@ -2097,6 +2102,8 @@ pub struct App {
     headless: bool,
     /// Add batch download from clipboard (#709): its read, until it answers.
     batch_clip: Option<crate::clipboard::Prefill>,
+    /// Tasks → Import → From clipboard: its read, until it answers.
+    import_clip: Option<crate::clipboard::Prefill>,
     confirm_delete: Option<dialogs::ConfirmDelete>,
     confirm_delete_missing: Option<dialogs::ConfirmDeleteMissing>,
     /// The Columns dialog (header right-click).
@@ -2623,6 +2630,15 @@ fn sort_key(it: &Item, col: usize, queued: bool, asc: bool) -> (f64, String) {
             ),
             String::new(),
         ),
+        // The same: an unmeasured speed (#2433) sorts to the bottom either way.
+        list::AVG_SPEED => (
+            it.average_rate().unwrap_or(if asc {
+                f64::INFINITY
+            } else {
+                f64::NEG_INFINITY
+            }),
+            String::new(),
+        ),
         _ => (0.0, it.description.to_lowercase()),
     }
 }
@@ -2961,7 +2977,17 @@ impl App {
             }),
             gone_known: None,
             state_reads: Default::default(),
-            video_places: crate::videoplace::VideoPlaces::new(std::sync::Arc::new(video_place)),
+            // With a video's place, beside the window, the helpers are read again when the
+            // shared copy is older than FRESH or they changed since (an install): a start that
+            // follows takes the yt-dlp and ffmpeg there now; a playlist's 200 starts read them
+            // once (helperstatus.rs).
+            video_places: crate::videoplace::VideoPlaces::new(std::sync::Arc::new(
+                |item: &Item, items: &[Item]| {
+                    crate::helperstatus::current();
+                    video_place(item, items)
+                },
+            )),
+            gallery_waits: Vec::new(),
             queue_pick: None,
             queue_pick_stops: Vec::new(),
             drop_target: None,
@@ -3072,6 +3098,7 @@ impl App {
             quota: Default::default(),
             limit_notice: None,
             batch_clip: None,
+            import_clip: None,
             tray: None,
             #[cfg(target_os = "linux")]
             tray_setup: None,
@@ -3459,6 +3486,7 @@ impl App {
                 // A path reads left to right in any window, as Explorer's address bar shows it.
                 crate::i18n::ltr(&it.save_folder().display().to_string()),
                 it.duration_text(),
+                it.average_rate_text(),
             ],
             // A short word and a percentage in the cell while checked or joined (#736): the
             // whole words in its tip and for a screen reader.
@@ -6483,8 +6511,9 @@ impl App {
     }
 
     fn stop(&mut self, id: u64) {
-        // A video waiting for its place doesn't start.
+        // A video waiting for its place doesn't start, nor a gallery waiting for its helpers.
         self.video_places.unwait(id);
+        self.gallery_waits.retain(|w| w.0 != id);
         self.stop_healing(id);
         if let Some(l) = self.item(id).and_then(|i| i.live.as_ref()) {
             l.dl.cancel();
@@ -6522,8 +6551,9 @@ impl App {
     /// kill it as before (a later start sets its recording aside, never over it). With `keep`
     /// (`keep_by_hand`), an endless stream is kept instead (`Job::keep`).
     fn halt(&mut self, id: u64, keep: bool) {
-        // A video waiting for its place doesn't start.
+        // A video waiting for its place doesn't start, nor a gallery waiting for its helpers.
         self.video_places.unwait(id);
+        self.gallery_waits.retain(|w| w.0 != id);
         self.stop_healing(id);
         // Every other download stops here as `stop` stops it.
         if let Some(l) = self.item(id).and_then(|i| i.live.as_ref()) {
@@ -6562,6 +6592,7 @@ impl App {
         ids.extend(&self.limit_restarts);
         ids.extend(&self.quota.held);
         ids.extend(self.video_places.waiting_ids());
+        ids.extend(self.gallery_waits.iter().map(|w| w.0));
         ids
     }
 
@@ -9099,10 +9130,9 @@ impl App {
         let dir = self.settings.save_dir(Category::Video, &self.downloads);
         let music = (!Category::Music.deleted())
             .then(|| self.settings.save_dir(Category::Music, &self.downloads));
-        let merge = mdm_tools::tools_dir()
-            .as_deref()
-            .and_then(mdm_tools::ffmpeg::installed)
-            .is_some();
+        // ffmpeg, as the shared status has it (read beside the window, helperstatus.rs; none yet
+        // while it is first read: a browser's look-up is then not shared, the window looks up).
+        let merge = crate::helperstatus::latest().is_some_and(|s| s.found.ffmpeg.is_some());
         let (dialog, shared) = match page {
             Some((page, cmd)) => (
                 crate::videodlg::VideoDialog::for_page(dir, page, cmd.clone()),
@@ -9233,13 +9263,19 @@ impl App {
         self.lookups.set_sub_pref(self.settings.video_subs.clone());
         let now = Instant::now();
         if let Some(ask) = &cmd.video_lookup {
-            let Some(tool) = mdm_tools::tools_dir()
-                .as_deref()
-                .and_then(mdm_tools::installed)
-            else {
-                return VideoLookupAnswer::failed(lookup::NO_YTDLP, None);
+            // yt-dlp and ffmpeg as the shared status has them (read beside the window,
+            // helperstatus.rs). A look-up that came as MDM started, before the first read was
+            // in (the browser started MDM for it), is answered `pending` all the same: its own
+            // thread waits for them, never this one.
+            let helpers = crate::videolookup::helpers_for(
+                crate::helperstatus::latest(),
+                crate::helperstatus::shared(),
+                crate::videolookup::HELPERS_WAIT,
+            );
+            return match helpers {
+                Ok(helpers) => self.lookups.start(ask, cmd, helpers, self.rt.clone(), now),
+                Err(missing) => missing.answer(),
             };
-            return self.lookups.start(ask, cmd, tool.exe, self.rt.clone(), now);
         }
         if let Some(token) = &cmd.video_poll {
             return self.lookups.poll(token, now);
@@ -9394,17 +9430,20 @@ impl App {
             self.video_places.wait(id, show);
             return;
         }
-        let tools = mdm_tools::tools_dir();
+        // yt-dlp and ffmpeg as the shared status has them: read again beside the window as its
+        // place was looked at, just now (helperstatus.rs, `video_places`).
+        let status = crate::helperstatus::latest();
+        let found = status.as_ref().map(|s| &s.found);
         // Tried again for a newer yt-dlp (#1544): that one, even while other downloads keep the
         // switch to it waiting.
         let retry = self.heal_retry.contains(&id);
-        let tool = tools.as_deref().and_then(|d| {
+        let tool = found.and_then(|f| {
             retry
-                .then(|| mdm_tools::autoupdate::ready(d, mdm_tools::autoupdate::Tool::YtDlp))
+                .then(|| f.ytdlp_ready.clone())
                 .flatten()
-                .or_else(|| mdm_tools::installed(d))
+                .or_else(|| f.ytdlp.clone())
         });
-        let ffmpeg = tools.as_deref().and_then(mdm_tools::ffmpeg::installed);
+        let ffmpeg = found.and_then(|f| f.ffmpeg.clone());
         let rate = self.helper_starts(id);
         // The engine downloads the streams with what a file from the page gets (#769): Options'
         // connections, proxy, network adapter and DNS, the limit for all downloads (shared with
@@ -9531,16 +9570,55 @@ impl App {
         self.dirty = true;
     }
 
+    /// The helpers for gallery `id`'s start (`show`: with its progress window): the shared
+    /// status when it was read lately ([`crate::helperstatus::FRESH`]); else read again beside
+    /// the window, the start waiting for it (None: `apply_gallery_waits` starts it then).
+    fn gallery_helpers(
+        &mut self,
+        id: u64,
+        show: bool,
+    ) -> Option<std::sync::Arc<crate::helperstatus::Status>> {
+        let fresh =
+            crate::helperstatus::latest().filter(|s| s.at.elapsed() < crate::helperstatus::FRESH);
+        if fresh.is_some() {
+            self.gallery_waits.retain(|w| w.0 != id);
+        } else if let Some(w) = self.gallery_waits.iter_mut().find(|w| w.0 == id) {
+            w.1 |= show;
+        } else {
+            let ticket = crate::helperstatus::refresh();
+            self.gallery_waits.push((id, show, ticket));
+        }
+        fresh
+    }
+
+    /// Each frame: the galleries whose helpers were read again since their start asked, started.
+    fn apply_gallery_waits(&mut self) {
+        let mut ready = Vec::new();
+        self.gallery_waits.retain(|&(id, show, ticket)| {
+            let read = crate::helperstatus::latest_after(ticket).is_some();
+            if read {
+                ready.push((id, show));
+            }
+            !read
+        });
+        for (id, show) in ready {
+            self.start(id, show);
+        }
+    }
+
     /// Start (or start again) a gallery: gallery-dl, installed and verified, or the person's.
     fn start_gallery(&mut self, id: u64, show: bool) {
         // Tried again for a newer gallery-dl (#1544): that one.
         let retry = self.heal_retry.contains(&id);
-        let tool = mdm_tools::tools_dir().as_deref().and_then(|d| {
-            retry
-                .then(|| mdm_tools::autoupdate::ready(d, mdm_tools::autoupdate::Tool::GalleryDl))
-                .flatten()
-                .or_else(|| mdm_tools::gallery::installed(d))
-        });
+        // gallery-dl as the shared status has it, read beside the window lately (or again now:
+        // the start goes on when it is in, `apply_gallery_waits`).
+        let Some(status) = self.gallery_helpers(id, show) else {
+            return;
+        };
+        let tool = retry
+            .then(|| status.found.gallery_ready.clone())
+            .flatten()
+            .or_else(|| status.found.gallery.clone());
         let rate = self.helper_starts(id);
         // The engine downloads the files gallery-dl lists (#769), as a file from the page would
         // be (Options' connections, proxy, network adapter, DNS, the limit for all downloads),
@@ -10701,6 +10779,39 @@ impl App {
             crate::i18n::mark("Add batch download from clipboard"),
             why.to_owned(),
         ));
+    }
+
+    /// Tasks → Import → From clipboard, once the clipboard's text came (`None`: no text): every
+    /// link or `.ef2` block found in it into Link grabber, or a note when there is nothing to
+    /// import.
+    fn import_from_clipboard(&mut self, text: Option<&str>, ctx: &egui::Context) {
+        let Some(text) = text.filter(|t| !t.trim().is_empty()) else {
+            tracing::info!("import from clipboard: clipboard holds no text");
+            self.notice = Some((
+                crate::i18n::mark("Import"),
+                crate::i18n::t(
+                    "The clipboard holds no text. Copy some links, or a text with links in it, and try again.",
+                )
+                .to_owned(),
+            ));
+            return;
+        };
+        let found = crate::transfer::import(text);
+        if found.is_empty() {
+            tracing::info!("import from clipboard: no links found");
+            self.notice = Some((
+                crate::i18n::mark("Import"),
+                crate::i18n::t(
+                    "No download links were found in the clipboard. Copy a text with http, https, ftp or magnet links in it, and try again.",
+                )
+                .to_owned(),
+            ));
+            return;
+        }
+        tracing::info!("import from clipboard: {} links", found.len());
+        let source = crate::i18n::t("Clipboard").to_owned();
+        self.show_import(found, source);
+        dialogs::raise(ctx, dialogs::dialog_viewport("grabber"));
     }
 
     /// With one folder for every download (Options → Save to, #1973): General's folder as the
@@ -12898,7 +13009,11 @@ impl App {
             }
             Cmd::ShowMain => self.show_window(ctx),
             Cmd::Export { ef2 } => self.export(ef2),
+            Cmd::ExportClipboard => self.export_to_clipboard(ctx),
             Cmd::Import { ef2 } => self.import(ef2),
+            // Read now, off the window's thread; what it holds opens Link grabber when it comes
+            // (`import_from_clipboard`).
+            Cmd::ImportClipboard => self.import_clip = Some(crate::clipboard::Prefill::ask()),
             Cmd::LinkGrabber => {
                 self.show_import(Vec::new(), String::new());
                 dialogs::raise(ctx, dialogs::dialog_viewport("grabber"));
@@ -13884,6 +13999,8 @@ impl App {
                             false,
                         ),
                         I("To &text file...", Cmd::Export { ef2: false }, true, false),
+                        // i18n: Tasks → Export submenu: copy every download address to the clipboard
+                        I("To &clipboard", Cmd::ExportClipboard, true, false),
                     ],
                 ),
                 // i18n: verb: load downloads from a file
@@ -13903,6 +14020,8 @@ impl App {
                             true,
                             false,
                         ),
+                        // i18n: Tasks → Import submenu: read download links from the clipboard into Link grabber
+                        I("From &clipboard", Cmd::ImportClipboard, true, false),
                     ],
                 ),
                 Sep,
@@ -15200,6 +15319,7 @@ impl App {
             if let Some(h) = self.main_hwnd {
                 let m = crate::win32::max_button_state(h);
                 caption::frame_maximize(m.hot, m.pressed);
+                caption::frame_border(crate::win32::border_over_client(h));
             }
             let buttons = [
                 (CaptionButton::Close, true),
@@ -15946,6 +16066,7 @@ impl App {
         // ticked: it is a script's choice, not the user's.
         fi.remember = self.settings.change_folder_on_last && !fi.folder_given();
         fi.folders = self.settings.folder_history.clone();
+        fi.width = self.settings.file_info_width.map(|w| w as f32);
         fi.nth = dialogs::Nth::free(self.file_infos.iter().map(|f| f.nth));
         if fi.nth != dialogs::Nth::FIRST {
             tracing::info!(
@@ -16401,6 +16522,17 @@ impl App {
                 ),
             ));
         }
+    }
+
+    /// Tasks → Export → To clipboard: every download's address, one per line, copied to the
+    /// clipboard.
+    fn export_to_clipboard(&self, ctx: &egui::Context) {
+        if self.items.is_empty() {
+            return;
+        }
+        let text = crate::transfer::export_text(&self.items);
+        tracing::info!("export to clipboard: {} addresses", self.items.len());
+        crate::copy_text(ctx, text);
     }
 
     /// The window's place and size, the Categories pane and the node shown, kept in the
@@ -17407,11 +17539,25 @@ impl App {
             if self.hidden || ctx.input(|i| i.viewport().minimized == Some(true)) {
                 return;
             }
+            let due = crate::setup::due(self.settings.language_asked, self.settings.helpers_asked);
+            // Which helpers are there is looked for beside the window (helperstatus.rs): the
+            // setup waits for it, a moment at most, when it may offer them.
+            let helpers = if due && !self.settings.helpers_asked {
+                match crate::helperstatus::latest() {
+                    Some(status) => crate::helpers::worth_asking(&status),
+                    None => {
+                        ctx.request_repaint_after(std::time::Duration::from_millis(50));
+                        return;
+                    }
+                }
+            } else {
+                false
+            };
             self.setup_weighed = true;
-            if crate::setup::due(self.settings.language_asked, self.settings.helpers_asked) {
+            if due {
                 let need = crate::setup::Need {
                     language: !self.settings.language_asked,
-                    helpers: !self.settings.helpers_asked && crate::helpers::worth_asking(),
+                    helpers,
                     extension: !self.extension_weighed
                         && crate::extension::worth_asking(&self.settings),
                 };
@@ -17542,6 +17688,8 @@ impl App {
                 }
             }
         }
+        // A helper installed, updated, removed or chosen since: read again beside the window.
+        crate::helperstatus::tick();
         self.first_start_setup(ctx);
         if self
             .options
@@ -18497,6 +18645,10 @@ impl App {
             self.batch_clip = None;
             self.batch_from_clipboard(got.as_deref(), ctx);
         }
+        if let Some(got) = self.import_clip.as_mut().and_then(|p| p.answer()) {
+            self.import_clip = None;
+            self.import_from_clipboard(got.as_deref(), ctx);
+        }
         if let Some(b) = &mut self.batch {
             match b.show(ctx) {
                 Outcome::Open => {}
@@ -18554,6 +18706,12 @@ impl App {
             for a in actions {
                 self.scheduler_action(a);
             }
+            // The size the user gives it, for its next opening; kept as it changes.
+            let size = s.size.map(|v| v.map(|x| x.round() as u32));
+            if size.is_some() && self.settings.scheduler_size != size {
+                self.settings.scheduler_size = size;
+                self.dirty = true;
+            }
             if open {
                 self.scheduler = Some(s);
             }
@@ -18594,6 +18752,12 @@ impl App {
                 self.zip_preview_asked = None;
             }
             let out = fi.show(ctx, &mut self.icons);
+            // The width the user gives it (#2488), for the next one; kept as it changes.
+            let width = fi.width.map(|w| w.round() as u32);
+            if width.is_some() && self.settings.file_info_width != width {
+                self.settings.file_info_width = width;
+                self.dirty = true;
+            }
             if std::mem::take(&mut fi.new_category) {
                 self.category_for_file_info = Some(fi.nth);
                 self.run(Cmd::AddCategory, None, ctx);
@@ -19228,6 +19392,7 @@ impl App {
         // What was read and looked at beside the window: resume states, videos' places.
         self.apply_state_reads();
         self.apply_video_places();
+        self.apply_gallery_waits();
         self.apply_gone_looks(ctx);
         self.track_window_focus(ctx);
         self.poll_missing_scan();
@@ -19351,6 +19516,7 @@ impl App {
             self.theme_checked = None;
             ctx.request_repaint();
         }
+        crate::theme::lab_report(&ctx);
         let desktop_changed = crate::theme::system_changed();
         if desktop_changed
             || self
@@ -27460,6 +27626,200 @@ mod remaximize_wiring_tests {
                 0, 35
             ))),
             Some(egui::vec2(0.0, 28.0))
+        );
+    }
+}
+
+#[cfg(test)]
+mod clipboard_transfer_tests {
+    use super::start_disk_tests::app_with;
+    use super::*;
+
+    fn sample_item(id: u64, url: &str, name: &str) -> Item {
+        Item::new(
+            id,
+            url::Url::parse(url).unwrap(),
+            PathBuf::from(name),
+            Category::General,
+        )
+    }
+
+    fn submenu<'a>(entries: &'a [MenuEntry<Cmd>], label: &str) -> (bool, &'a [MenuEntry<Cmd>]) {
+        entries
+            .iter()
+            .find_map(|entry| match entry {
+                MenuEntry::Sub(name, enabled, children) if *name == label => {
+                    Some((*enabled, children.as_slice()))
+                }
+                _ => None,
+            })
+            .unwrap_or_else(|| panic!("missing submenu {label}"))
+    }
+
+    fn copied_from(app: &mut App, cmd: Cmd) -> Vec<String> {
+        let ctx = egui::Context::default();
+        let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+            app.run(cmd, None, ui.ctx());
+        });
+        out.textures_delta.clear();
+        out.platform_output
+            .commands
+            .into_iter()
+            .filter_map(|c| match c {
+                egui::OutputCommand::CopyText(text) => Some(text),
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn tasks_export_and_import_submenus_include_clipboard_commands() {
+        let empty = app_with(Vec::new());
+        let tasks = empty.menu_entries(0);
+        let (export_enabled, export_items) = submenu(&tasks, "E&xport");
+        assert!(!export_enabled);
+        assert!(export_items.iter().any(|e| matches!(
+            e,
+            MenuEntry::Item("To &clipboard", Cmd::ExportClipboard, true, false)
+        )));
+
+        let (import_enabled, import_items) = submenu(&tasks, "&Import");
+        assert!(import_enabled);
+        assert!(import_items.iter().any(|e| matches!(
+            e,
+            MenuEntry::Item("From &clipboard", Cmd::ImportClipboard, true, false)
+        )));
+
+        let filled = app_with(vec![sample_item(1, "https://example.org/a.zip", "a.zip")]);
+        let (export_enabled, _) = submenu(&filled.menu_entries(0), "E&xport");
+        assert!(export_enabled);
+    }
+
+    #[test]
+    fn export_to_clipboard_copies_all_addresses_and_skips_empty_list() {
+        let mut empty = app_with(Vec::new());
+        assert!(copied_from(&mut empty, Cmd::ExportClipboard).is_empty());
+
+        let mut app = app_with(vec![
+            sample_item(1, "https://example.org/one.zip", "one.zip"),
+            sample_item(2, "https://example.org/two.tar.gz", "two.tar.gz"),
+        ]);
+        let expected = crate::transfer::export_text(&app.items);
+        let copied = copied_from(&mut app, Cmd::ExportClipboard);
+        assert_eq!(copied, [expected]);
+    }
+
+    #[test]
+    fn import_from_clipboard_loads_links_numbered_urls_and_ef2_into_link_grabber() {
+        let ctx = egui::Context::default();
+
+        // Plain list + magnet link: opens Link grabber with every address.
+        let mut app = app_with(Vec::new());
+        let list = "https://example.org/first.zip\r\nmagnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=Show\r\n";
+        app.import_from_clipboard(Some(list), &ctx);
+        assert!(app.notice.is_none());
+        assert!(app.batch.is_none());
+        let urls: Vec<&str> = app
+            .grabber
+            .as_ref()
+            .expect("grabber opened")
+            .links
+            .iter()
+            .map(|l| l.found.url.as_str())
+            .collect();
+        assert_eq!(
+            urls,
+            [
+                "https://example.org/first.zip",
+                "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=Show",
+            ]
+        );
+
+        // A single numbered URL goes to Link grabber (not Batch download), matching file Import.
+        let mut single = app_with(Vec::new());
+        single.import_from_clipboard(Some("https://example.org/show/ep01.mp4"), &ctx);
+        assert!(single.batch.is_none());
+        assert!(single.notice.is_none());
+        assert_eq!(
+            single
+                .grabber
+                .as_ref()
+                .expect("grabber opened")
+                .links
+                .iter()
+                .map(|l| l.found.url.as_str())
+                .collect::<Vec<_>>(),
+            ["https://example.org/show/ep01.mp4"]
+        );
+
+        // Copied .ef2 blocks keep referer, cookies, user-agent, and file name.
+        let mut ef2_app = app_with(Vec::new());
+        let ef2 = "<\r\nhttps://example.org/ep01.mp4\r\nreferer: https://example.org/page\r\ncookie: sid=1\r\nUser-Agent: CustomUA\r\nfilename: Episode 01.mp4\r\n>\r\n";
+        ef2_app.import_from_clipboard(Some(ef2), &ctx);
+        assert!(ef2_app.batch.is_none());
+        assert!(ef2_app.notice.is_none());
+        let imported = &ef2_app.grabber.as_ref().expect("grabber opened").links[0].found;
+        assert_eq!(imported.url, "https://example.org/ep01.mp4");
+        assert_eq!(
+            imported.referer.as_deref(),
+            Some("https://example.org/page")
+        );
+        assert_eq!(imported.cookies.as_deref(), Some("sid=1"));
+        assert_eq!(imported.user_agent.as_deref(), Some("CustomUA"));
+        assert_eq!(imported.name.as_deref(), Some("Episode 01.mp4"));
+
+        // Export to clipboard -> Import from clipboard round-trip.
+        let mut source = app_with(vec![
+            sample_item(1, "https://example.org/a.bin", "a.bin"),
+            sample_item(2, "https://example.org/b.bin", "b.bin"),
+        ]);
+        let exported = copied_from(&mut source, Cmd::ExportClipboard)
+            .pop()
+            .unwrap();
+        let mut target = app_with(Vec::new());
+        target.import_from_clipboard(Some(&exported), &ctx);
+        let round_trip: Vec<&str> = target
+            .grabber
+            .as_ref()
+            .expect("grabber opened")
+            .links
+            .iter()
+            .map(|l| l.found.url.as_str())
+            .collect();
+        assert_eq!(
+            round_trip,
+            ["https://example.org/a.bin", "https://example.org/b.bin"]
+        );
+    }
+
+    #[test]
+    fn import_from_clipboard_shows_notice_for_empty_or_non_link_text() {
+        let ctx = egui::Context::default();
+
+        for empty in [None, Some("   \r\n\t")] {
+            let mut app = app_with(Vec::new());
+            app.import_from_clipboard(empty, &ctx);
+            assert!(app.grabber.is_none());
+            let (title, body) = app.notice.as_ref().expect("notice shown");
+            assert_eq!(*title, "Import");
+            assert_eq!(
+                body.as_str(),
+                crate::i18n::t(
+                    "The clipboard holds no text. Copy some links, or a text with links in it, and try again.",
+                )
+            );
+        }
+
+        let mut app = app_with(Vec::new());
+        app.import_from_clipboard(Some("just plain words without a web address"), &ctx);
+        assert!(app.grabber.is_none());
+        let (title, body) = app.notice.as_ref().expect("notice shown");
+        assert_eq!(*title, "Import");
+        assert_eq!(
+            body.as_str(),
+            crate::i18n::t(
+                "No download links were found in the clipboard. Copy a text with http, https, ftp or magnet links in it, and try again.",
+            )
         );
     }
 }

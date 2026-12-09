@@ -19,7 +19,7 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 use std::time::{Duration, Instant};
 
 use mdm_ipc::api::{VideoChoice, VideoLookupAnswer, VideoNotice, VideoSubtitle, lookup};
@@ -51,6 +51,74 @@ pub enum Found {
     List,
     /// yt-dlp's error.
     Failed(String),
+    /// Not looked up: its helpers aren't there ([`Missing`]).
+    NotLooked(Missing),
+}
+
+/// Why a look-up wasn't run: what the menu is told.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Missing {
+    /// yt-dlp isn't installed.
+    Ytdlp,
+    /// The first read of the helpers didn't come in time ([`Helpers::Later`]).
+    Late,
+}
+
+impl Missing {
+    /// The menu's answer.
+    pub fn answer(self) -> VideoLookupAnswer {
+        match self {
+            Missing::Ytdlp => VideoLookupAnswer::failed(lookup::NO_YTDLP, None),
+            Missing::Late => VideoLookupAnswer::failed(lookup::ERROR, Some(no_helpers_yet())),
+        }
+    }
+}
+
+/// The helpers a look-up runs with, as the shared status has them (helperstatus.rs).
+pub enum Helpers {
+    /// yt-dlp's program, and whether ffmpeg is there (the qualities that need merging are
+    /// offered).
+    Known(PathBuf, bool),
+    /// Not known yet (the browser started MDM for this look-up, before the first read of them was
+    /// in): the look-up's own thread waits for them, never the window's.
+    Later(Box<dyn FnOnce() -> Result<(PathBuf, bool), Missing> + Send>),
+}
+
+/// How long a look-up that came before the first read of the helpers waits for it, on its own
+/// thread ([`Helpers::Later`]).
+pub const HELPERS_WAIT: Duration = Duration::from_secs(10);
+
+/// The helpers for a look-up of the browser's menu: as `latest` (the shared status's latest copy)
+/// has them, or, with none yet, as `shared`'s first copy will, waited for on the look-up's own
+/// thread at most `limit` (and asked for, if it wasn't). Never a file call nor a wait here (the
+/// window's thread). Err: answered at once ([`Missing::answer`]: yt-dlp isn't there).
+pub fn helpers_for(
+    latest: Option<Arc<crate::helperstatus::Status>>,
+    shared: &'static crate::helperstatus::Shared,
+    limit: Duration,
+) -> Result<Helpers, Missing> {
+    match latest {
+        Some(status) => tools_of(&status).map(|(exe, merge)| Helpers::Known(exe, merge)),
+        None => {
+            shared.opened();
+            Ok(Helpers::Later(Box::new(move || {
+                let status = shared.wait_first(limit).ok_or(Missing::Late)?;
+                tools_of(&status)
+            })))
+        }
+    }
+}
+
+/// What the menu says when the helpers weren't known in time.
+fn no_helpers_yet() -> String {
+    // i18n: the browser's video menu, when MDM had just started and couldn't find out in time whether yt-dlp is installed
+    crate::i18n::t("MDM couldn't check its helpers in time. Try again in a moment.").to_owned()
+}
+
+/// yt-dlp's program and whether ffmpeg is there, from `status`.
+fn tools_of(status: &crate::helperstatus::Status) -> Result<(PathBuf, bool), Missing> {
+    let tool = status.found.ytdlp.as_ref().ok_or(Missing::Ytdlp)?;
+    Ok((tool.exe.clone(), status.found.ffmpeg.is_some()))
 }
 
 impl Found {
@@ -93,8 +161,17 @@ struct Search {
     found: Shared,
     /// yt-dlp's look-up as it answered, for the download chosen from it.
     info: InfoSlot,
-    /// Its choices are merged qualities (ffmpeg was there).
-    merge: bool,
+    /// Its choices are merged qualities (ffmpeg was there): known once its helpers are
+    /// ([`Helpers::Later`]: set by its thread before anything is found).
+    merge: Merge,
+}
+
+/// Whether a look-up's choices are merged qualities, once known.
+pub type Merge = Arc<OnceLock<bool>>;
+
+/// A [`Merge`] known already.
+fn merge_of(merge: bool) -> Merge {
+    Arc::new(OnceLock::from(merge))
 }
 
 /// What makes two clicks one look-up ([`Lookups::share`]): the address looked up and everything
@@ -157,8 +234,9 @@ pub struct Job {
     pub external_subs: Vec<mdm_ipc::ExternalSub>,
     pub found: Shared,
     pub info: InfoSlot,
-    /// The qualities that need merging are offered (ffmpeg is there).
-    pub merge: bool,
+    /// The qualities that need merging are offered (ffmpeg is there), once its helpers are
+    /// known.
+    pub merge: Merge,
     pub running: Running,
 }
 
@@ -192,30 +270,34 @@ impl Lookups {
     pub fn set_sub_pref(&mut self, pref: Subs) {
         self.sub_pref = pref;
     }
-    /// Look `ask` up with yt-dlp `exe` and the browser's context of `cmd` (`rt`: for a plain
-    /// file's server): answered at once, `pending` with its token (`busy` while [`RUNNING`] run
-    /// already).
+    /// Look `ask` up with `helpers` (yt-dlp's program, and whether ffmpeg is there: the
+    /// qualities that need merging are offered, as the window offers them) and the browser's
+    /// context of `cmd` (`rt`: for a plain file's server): answered at once, never waiting,
+    /// `pending` with its token (`busy` while [`RUNNING`] run already). Helpers not known yet
+    /// ([`Helpers::Later`]) are waited for on the look-up's own thread; such a look-up is never
+    /// shared (what it offers isn't known before).
     pub fn start(
         &mut self,
         ask: &mdm_ipc::VideoLookup,
         cmd: &mdm_ipc::Command,
-        exe: PathBuf,
+        helpers: Helpers,
         rt: tokio::runtime::Handle,
         now: Instant,
     ) -> VideoLookupAnswer {
-        // The qualities that need merging, when ffmpeg is there (as the window offers them).
-        let merge = mdm_tools::tools_dir()
-            .as_deref()
-            .and_then(mdm_tools::ffmpeg::installed)
-            .is_some();
-        if let Some(token) = self.share(ask, cmd, merge, now) {
+        let merge = match &helpers {
+            Helpers::Known(_, merge) => Some(*merge),
+            Helpers::Later(_) => None,
+        };
+        if let Some(merge) = merge
+            && let Some(token) = self.share(ask, cmd, merge, now)
+        {
             return self.poll(&token, now);
         }
-        let Some(job) = self.begin(ask, cmd, merge, now) else {
+        let Some(job) = self.open(ask, cmd, merge, now) else {
             return VideoLookupAnswer::of(lookup::BUSY);
         };
         let (token, found, info) = (job.token.clone(), job.found.clone(), job.info.clone());
-        match run(job, exe, rt) {
+        match run(job, helpers, rt) {
             Ok(()) => VideoLookupAnswer::pending(&token),
             // No thread for it (its place came back with the job): said as yt-dlp's error is.
             Err(e) => {
@@ -250,7 +332,7 @@ impl Lookups {
                 && match &*lock(&r.found) {
                     Found::Looking => age < LOOKUP_WAIT,
                     Found::Video(..) => age < TTL,
-                    Found::List | Found::Failed(_) => false,
+                    Found::List | Found::Failed(_) | Found::NotLooked(..) => false,
                 }
         })?;
         let (found, info) = (earlier.found.clone(), earlier.info.clone());
@@ -270,7 +352,7 @@ impl Lookups {
                 created: now,
                 found,
                 info,
-                merge,
+                merge: merge_of(merge),
             },
         );
         Some(token)
@@ -304,7 +386,7 @@ impl Lookups {
                 && match &*lock(&r.found) {
                     Found::Looking => age < LOOKUP_WAIT,
                     Found::Video(..) => age < TTL,
-                    Found::List | Found::Failed(_) => false,
+                    Found::List | Found::Failed(_) | Found::NotLooked(..) => false,
                 }
         })?;
         Some((recent.found.clone(), recent.info.clone()))
@@ -312,11 +394,25 @@ impl Lookups {
 
     /// A new look-up of `ask` with the browser's context of `cmd` (`merge`: offering merged
     /// qualities), for the caller to run ([`run`]); none (`busy`) while [`RUNNING`] run already.
+    /// The tests' way in ([`Lookups::start`] opens its own).
+    #[cfg(test)]
     pub fn begin(
         &mut self,
         ask: &mdm_ipc::VideoLookup,
         cmd: &mdm_ipc::Command,
         merge: bool,
+        now: Instant,
+    ) -> Option<Job> {
+        self.open(ask, cmd, Some(merge), now)
+    }
+
+    /// [`Lookups::begin`], with `merge` not known yet (None: its helpers are waited for on its
+    /// thread, [`Helpers::Later`]); a click shares it only when it is known.
+    fn open(
+        &mut self,
+        ask: &mdm_ipc::VideoLookup,
+        cmd: &mdm_ipc::Command,
+        merge: Option<bool>,
         now: Instant,
     ) -> Option<Job> {
         self.prune(now);
@@ -334,6 +430,7 @@ impl Lookups {
         let store_id = store(&ask.store_id);
         let found = Shared::default();
         let info = InfoSlot::new(now);
+        let merged: Merge = Arc::new(merge.map(OnceLock::from).unwrap_or_default());
         let job = Job {
             token: token.clone(),
             address: address.clone(),
@@ -341,21 +438,23 @@ impl Lookups {
             external_subs: context.external_subs.clone(),
             found: found.clone(),
             info: info.clone(),
-            merge,
+            merge: merged.clone(),
             running,
         };
         // The one a later click shares, in place of any earlier one of the same thing.
-        let key = Key::of(&context, &store_id, merge);
-        self.recent.retain(|r| r.key != key);
-        while self.recent.len() >= KEPT {
-            self.recent.remove(0);
+        if let Some(merge) = merge {
+            let key = Key::of(&context, &store_id, merge);
+            self.recent.retain(|r| r.key != key);
+            while self.recent.len() >= KEPT {
+                self.recent.remove(0);
+            }
+            self.recent.push(Recent {
+                key,
+                started: now,
+                found: found.clone(),
+                info: info.clone(),
+            });
         }
-        self.recent.push(Recent {
-            key,
-            started: now,
-            found: found.clone(),
-            info: info.clone(),
-        });
         self.searches.insert(
             token,
             Search {
@@ -365,7 +464,7 @@ impl Lookups {
                 created: now,
                 found,
                 info,
-                merge,
+                merge: merged,
             },
         );
         Some(job)
@@ -425,7 +524,8 @@ impl Lookups {
             sub_lang: pick.sub_lang.clone(),
             sub_auto: pick.sub_auto,
             info: s.info,
-            merge: s.merge,
+            // Known: its thread wrote it before the video was found.
+            merge: s.merge.get().copied().unwrap_or(false),
         })
     }
 
@@ -623,6 +723,7 @@ fn answer(token: &str, s: &Search, sub_pref: &Subs) -> VideoLookupAnswer {
             }
         }
         Found::List => VideoLookupAnswer::of(lookup::LIST),
+        Found::NotLooked(missing) => missing.answer(),
         Found::Failed(e) => {
             let message =
                 crate::videodlg::request_error(e, &crate::videodlg::from_browser(&s.context));
@@ -764,13 +865,27 @@ fn settle(
     }
 }
 
-/// Run `job` with yt-dlp `exe` on a thread of its own, as the Download video window looks a
+/// The helpers of a look-up asked before they were known ([`Helpers::Later`]), waited for on its
+/// thread, the wait logged.
+fn waited(
+    wait: Box<dyn FnOnce() -> Result<(PathBuf, bool), Missing> + Send>,
+) -> Result<(PathBuf, bool), Missing> {
+    let asked = Instant::now();
+    let known = wait();
+    tracing::info!(
+        "video look-up: asked before the helpers were known; waited {} ms for them on its own thread",
+        asked.elapsed().as_millis()
+    );
+    known
+}
+
+/// Run `job` with `helpers` on a thread of its own, as the Download video window looks a
 /// video up (`rt`: a plain file's size from its server, and an HLS stream's playlists): its
-/// state written when yt-dlp answers (within its 90 s, twice that without the cookies), or
-/// sooner when MDM reads the stream itself ([`settle`]), its place given back as the thread
-/// ends. A look-up forgotten meanwhile (10 minutes, or 20 newer ones) ends all the same, with
-/// nothing to read it.
-pub fn run(job: Job, exe: PathBuf, rt: tokio::runtime::Handle) -> std::io::Result<()> {
+/// helpers waited for there when they aren't known yet ([`Helpers::Later`]), its state written
+/// when yt-dlp answers (within its 90 s, twice that without the cookies), or sooner when MDM
+/// reads the stream itself ([`settle`]), its place given back as the thread ends. A look-up
+/// forgotten meanwhile (10 minutes, or 20 newer ones) ends all the same, with nothing to read it.
+pub fn run(job: Job, helpers: Helpers, rt: tokio::runtime::Handle) -> std::io::Result<()> {
     std::thread::Builder::new()
         .name("mdm-video-lookup".into())
         .spawn(move || {
@@ -780,7 +895,7 @@ pub fn run(job: Job, exe: PathBuf, rt: tokio::runtime::Handle) -> std::io::Resul
                 external_subs,
                 found,
                 info,
-                merge,
+                merge: merged,
                 running,
                 ..
             } = job;
@@ -788,6 +903,19 @@ pub fn run(job: Job, exe: PathBuf, rt: tokio::runtime::Handle) -> std::io::Resul
                 found: found.clone(),
                 info: info.clone(),
             };
+            let (exe, merge) = match helpers {
+                Helpers::Known(exe, merge) => (exe, merge),
+                Helpers::Later(wait) => match waited(wait) {
+                    Ok(known) => known,
+                    // No yt-dlp, or not known in time: said so (its place given back as it ends).
+                    Err(missing) => {
+                        *lock(&found) = Found::NotLooked(missing);
+                        return;
+                    }
+                },
+            };
+            // Before anything is found: a choice taken from it reads it (`Lookups::pick`).
+            let _ = merged.set(merge);
             // A stream's playlist MDM reads exactly as yt-dlp would (as Options' proxy, or a
             // site rule's for its address, #1960, and the browser's request for it); none for
             // anything else.
@@ -1776,6 +1904,136 @@ mod tests {
             (lookup::FAILED, Some(lookup::NO_CHOICES))
         );
         assert!(none.notice.is_some());
+    }
+
+    /// A shared status of a test's own whose reads wait while `gate` is held, then find
+    /// `found` (no file call).
+    fn gated(
+        gate: &'static Mutex<()>,
+        found: crate::helperstatus::Found,
+    ) -> &'static crate::helperstatus::Shared {
+        Box::leak(Box::new(crate::helperstatus::Shared::new(
+            || Some(PathBuf::from("tools")),
+            move |_| {
+                drop(gate.lock().unwrap_or_else(PoisonError::into_inner));
+                found.clone()
+            },
+            || 1,
+        )))
+    }
+
+    /// Polls look-up `token` until it isn't pending, up to 10 s.
+    fn settled(l: &mut Lookups, token: &str) -> VideoLookupAnswer {
+        let until = Instant::now() + Duration::from_secs(10);
+        loop {
+            let a = l.poll(token, Instant::now());
+            if a.state != lookup::PENDING {
+                return a;
+            }
+            assert!(Instant::now() < until, "still pending after 10 s");
+            std::thread::sleep(Duration::from_millis(10)); // sleep-ok: polls a look-up's thread, with a deadline
+        }
+    }
+
+    /// A look-up that comes before the first read of the helpers (the browser started MDM for
+    /// it) is answered at once, `pending`, never waiting on the window's thread (the read is held
+    /// back meanwhile: a wait for it here would never end); its own thread waits for them, then
+    /// goes on as they are: no yt-dlp; yt-dlp there, with ffmpeg's merged qualities; none known
+    /// in time.
+    #[test]
+    fn a_look_up_before_the_helpers_are_known_waits_on_its_own_thread() {
+        use crate::helperstatus::Found as HelperFound;
+        // Kept for the look-up threads that outlive the test (yt-dlp's, below).
+        let rt: &'static tokio::runtime::Runtime =
+            Box::leak(Box::new(tokio::runtime::Runtime::new().unwrap()));
+        let ask = look("file:///C:/nothing-here.mp4", None, None);
+        let cmd = sent(false, "");
+
+        // No yt-dlp, said once the first read is in.
+        static NONE: Mutex<()> = Mutex::new(());
+        let gate = NONE.lock().unwrap();
+        let shared = gated(&NONE, HelperFound::default());
+        let mut l = Lookups::default();
+        let helpers = helpers_for(shared.latest(), shared, HELPERS_WAIT).unwrap();
+        let first = l.start(&ask, &cmd, helpers, rt.handle().clone(), Instant::now());
+        assert_eq!(
+            first.state,
+            lookup::PENDING,
+            "answered with the read held back"
+        );
+        let token = first.token.clone().unwrap();
+        assert_eq!(l.poll(&token, Instant::now()).state, lookup::PENDING);
+        assert!(
+            l.share(&ask, &cmd, false, Instant::now()).is_none(),
+            "not shared before its choices are known"
+        );
+        drop(gate);
+        assert_eq!(
+            settled(&mut l, &token),
+            VideoLookupAnswer::failed(lookup::NO_YTDLP, None)
+        );
+        // Known now: answered at once.
+        assert_eq!(
+            helpers_for(shared.latest(), shared, HELPERS_WAIT).err(),
+            Some(Missing::Ytdlp)
+        );
+
+        // yt-dlp there, ffmpeg too: the look-up goes on with them (merged qualities offered),
+        // written before anything is found. (The program isn't there: its thread ends with
+        // yt-dlp's error, later.)
+        static BOTH: Mutex<()> = Mutex::new(());
+        let gate = BOTH.lock().unwrap();
+        let tool = |name: &str| mdm_tools::Installed {
+            version: "1.0".into(),
+            exe: PathBuf::from("C:/no/such/folder").join(name),
+        };
+        let shared = gated(
+            &BOTH,
+            HelperFound {
+                ytdlp: Some(tool("yt-dlp-missing.exe")),
+                ffmpeg: Some(tool("ffmpeg-missing.exe")),
+                ..Default::default()
+            },
+        );
+        let mut l = Lookups::default();
+        let helpers = helpers_for(shared.latest(), shared, HELPERS_WAIT).unwrap();
+        let token = l
+            .start(&ask, &cmd, helpers, rt.handle().clone(), Instant::now())
+            .token
+            .unwrap();
+        let merge = l.searches[&token].merge.clone();
+        assert!(merge.get().is_none(), "not known yet");
+        drop(gate);
+        let until = Instant::now() + Duration::from_secs(10);
+        while merge.get().is_none() {
+            assert!(
+                Instant::now() < until,
+                "the helpers never reached the look-up"
+            );
+            std::thread::sleep(Duration::from_millis(10)); // sleep-ok: polls a look-up's thread, with a deadline
+        }
+        assert_eq!(merge.get(), Some(&true), "ffmpeg's there");
+        assert!(
+            !matches!(&*lock(&l.searches[&token].found), Found::NotLooked(_)),
+            "looked up"
+        );
+
+        // None in time: said so, with what to do.
+        static NEVER: Mutex<()> = Mutex::new(());
+        let _held = NEVER.lock().unwrap();
+        let shared = gated(&NEVER, HelperFound::default());
+        let mut l = Lookups::default();
+        let helpers = helpers_for(shared.latest(), shared, Duration::from_millis(100)).unwrap();
+        let token = l
+            .start(&ask, &cmd, helpers, rt.handle().clone(), Instant::now())
+            .token
+            .unwrap();
+        let late = settled(&mut l, &token);
+        assert_eq!(late, Missing::Late.answer());
+        assert_eq!(
+            (late.reason.as_deref(), late.message),
+            (Some(lookup::ERROR), Some(no_helpers_yet()))
+        );
     }
 
     #[test]

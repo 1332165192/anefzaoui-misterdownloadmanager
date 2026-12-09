@@ -401,6 +401,29 @@ class DocLinks(unittest.TestCase):
         self.assertEqual(self.bad("[a](c.md)", "website/vendor/x.md"), [])
 
 
+class Changelog(unittest.TestCase):
+    LOG = "# Changelog\n\n## [Unreleased]\n\nA note.\n\n## [0.1.0] - 2026-01-01\n\n### Added\n\n- Old.\n"
+
+    def test_fragments_and_a_clean_unreleased_pass(self):
+        files = {"CHANGELOG.md": self.LOG, "changes/README.md": "# How to add one\n",
+                 "changes/fix-x.md": "### Fixed\n\n- **X**: fixed.\n  wrapped\n"}
+        self.assertEqual(find("changelog", files), [])
+
+    def test_fires_on_bad_fragments_and_entries_in_unreleased(self):
+        files = {"CHANGELOG.md": self.LOG.replace("A note.\n", "A note.\n\n### Fixed\n\n- Here.\n"),
+                 "changes/two.md": "### Fixed\n\n- One.\n- Two.\n",
+                 "changes/fixes.md": "### Fixes\n\n- One.\n",
+                 "changes/deep/x.md": "### Fixed\n\n- One.\n"}
+        got = [(f.path, f.line, f.what.split(";")[0]) for f in find("changelog", files)]
+        self.assertEqual(got, [
+            ("changes/deep/x.md", 0, "a file in a folder of changes/"),
+            ("changes/fixes.md", 1, "`### Fixes` isn't a section the changelog has: one of `### Added`, `### Changed`, `### Deprecated`, `### Removed`, `### Fixed`, `### Security`"),
+            ("changes/two.md", 4, "a second entry"),
+            ("CHANGELOG.md", 7, "an entry written in CHANGELOG.md's [Unreleased]"),
+            ("CHANGELOG.md", 9, "an entry written in CHANGELOG.md's [Unreleased]"),
+        ])
+
+
 class Allowlist(unittest.TestCase):
     FILES = {"crates/engine/src/x.rs": "#[allow(unsafe_code)]\n"}
 
