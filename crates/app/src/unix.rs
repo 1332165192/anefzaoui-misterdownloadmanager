@@ -128,6 +128,26 @@ pub fn android_api_level() -> u32 {
     })
 }
 
+/// Tests only: the processor time the calling thread has used so far. A test that bounds how
+/// much work something is measures this, not the clock: on a busy computer the thread waits for
+/// a processor, and the clock counts that wait too.
+#[cfg(test)]
+#[allow(unsafe_code)]
+pub fn thread_cpu_time() -> std::time::Duration {
+    let mut now = libc::timespec {
+        tv_sec: 0,
+        tv_nsec: 0,
+    };
+    // SAFETY: a timespec to fill; CLOCK_THREAD_CPUTIME_ID is the calling thread's clock (Linux,
+    // Android, macOS 10.12 and later, the BSDs).
+    let ok = unsafe { libc::clock_gettime(libc::CLOCK_THREAD_CPUTIME_ID, &mut now) };
+    assert_eq!(ok, 0, "{}", std::io::Error::last_os_error());
+    std::time::Duration::new(
+        u64::try_from(now.tv_sec).unwrap_or(0),
+        u32::try_from(now.tv_nsec).unwrap_or(0),
+    )
+}
+
 /// The identity of the plain file or folder at `path` (the folders MDM made for a torrent are
 /// recorded too). Anything else there (a pipe, a device, a link) has none and is not opened:
 /// opening a FIFO with nobody writing to it waits for ever, and the torrent would stay busy
@@ -2503,6 +2523,101 @@ pub fn set_main_window(cc: &eframe::CreationContext<'_>) {
         _ => 0,
     };
     MAIN_X11_WINDOW.store(id, std::sync::atomic::Ordering::Relaxed);
+    // Opened now, before the first frame: from then on the window's thread makes no file call
+    // (#1292), and a connection reads its authority file.
+    if id != 0 && !on_wayland() {
+        match FrameReader::open() {
+            Ok(r) => *FRAME_READER.lock().unwrap_or_else(|e| e.into_inner()) = Some(r),
+            Err(e) => tracing::debug!("the main window's frame can't be read: {e}"),
+        }
+    }
+}
+
+/// Linux, X11 and XWayland: what [`main_window_frame`] reads with, opened with the main window.
+#[cfg(target_os = "linux")]
+static FRAME_READER: std::sync::Mutex<Option<FrameReader>> = std::sync::Mutex::new(None);
+
+#[cfg(target_os = "linux")]
+struct FrameReader {
+    conn: x11rb::rust_connection::RustConnection,
+    root: u32,
+    extents: u32,
+}
+
+#[cfg(target_os = "linux")]
+impl FrameReader {
+    fn open() -> Result<Self, Box<dyn std::error::Error>> {
+        use x11rb::connection::Connection;
+        use x11rb::protocol::xproto::ConnectionExt;
+        let (conn, screen) = x11rb::rust_connection::RustConnection::connect(None)?;
+        let root = conn.setup().roots.get(screen).ok_or("no such screen")?.root;
+        let extents = conn
+            .intern_atom(false, b"_NET_FRAME_EXTENTS")?
+            .reply()?
+            .atom;
+        Ok(Self {
+            conn,
+            root,
+            extents,
+        })
+    }
+
+    fn frame(&self, window: u32) -> Result<Option<MainFrame>, Box<dyn std::error::Error>> {
+        use x11rb::protocol::xproto::{AtomEnum, ConnectionExt};
+        // What the window manager says comes first: one that draws the frame without taking the
+        // window into a frame window of its own (its parent stays the root) still says it here,
+        // and a start puts that frame's corner where it was saved (#2418).
+        let reply = self
+            .conn
+            .get_property(false, window, self.extents, AtomEnum::CARDINAL, 0, 4)?
+            .reply()?;
+        // EWMH: left, right, top, bottom.
+        let v: Vec<u32> = reply.value32().map(|v| v.collect()).unwrap_or_default();
+        if v.len() == 4 {
+            return Ok(Some(MainFrame::Said(v[0] as i32, v[2] as i32)));
+        }
+        // Nothing said, and in no frame window of the window manager's: not managed yet, or a
+        // window manager without frames.
+        if self.conn.query_tree(window)?.reply()?.parent == self.root {
+            return Ok(Some(MainFrame::Unframed));
+        }
+        Ok(None)
+    }
+}
+
+/// Linux, X11 and XWayland: the window manager's frame around the main window's client area, as
+/// [`main_window_frame`] reads it, in physical pixels.
+#[cfg(target_os = "linux")]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum MainFrame {
+    /// The left and top of the window's `_NET_FRAME_EXTENTS` (EWMH), as the window manager says
+    /// them: kept while the window stays where it is.
+    Said(i32, i32),
+    /// No `_NET_FRAME_EXTENTS`, and the window in no frame window of the window manager's (not
+    /// managed yet, or a window manager without frames): no frame, for now only.
+    Unframed,
+}
+
+/// Linux, X11 and XWayland: the window manager's frame around the main window's client area
+/// ([`MainFrame`]); None where it can't be told (Wayland, no window yet, an error, a window
+/// manager that frames the window and doesn't say). Read from the X server each time, for
+/// `App::remember_layout` (#2418): what egui reads as the window's outer position comes from
+/// winit's copy of the frame, which some starts on GNOME kept at 0 (saved, the place moved down
+/// by the title bar at each such start).
+#[cfg(target_os = "linux")]
+pub fn main_window_frame() -> Option<MainFrame> {
+    let window = MAIN_X11_WINDOW.load(std::sync::atomic::Ordering::Relaxed);
+    if window == 0 || on_wayland() {
+        return None;
+    }
+    let reader = FRAME_READER.lock().unwrap_or_else(|e| e.into_inner());
+    match reader.as_ref()?.frame(window) {
+        Ok(frame) => frame,
+        Err(e) => {
+            tracing::debug!("the main window's frame couldn't be read: {e}");
+            None
+        }
+    }
 }
 
 /// Linux, X11 and XWayland: the main window out of the taskbar and the window list, hidden in the
@@ -2515,6 +2630,8 @@ pub fn set_main_window(cc: &eframe::CreationContext<'_>) {
 /// finds the window unmapped already, and showing it maps it again, as a new window.
 #[cfg(target_os = "linux")]
 pub fn withdraw_main_window() {
+    // Hidden again: no longer maximized again once shown (#2418).
+    remaximize_cancel();
     let window = MAIN_X11_WINDOW.load(std::sync::atomic::Ordering::Relaxed);
     if window == 0 || on_wayland() {
         return;
@@ -2547,6 +2664,277 @@ fn withdraw(window: u32) -> Result<(), Box<dyn std::error::Error>> {
     )?;
     // A round trip: both requests reached the server before the connection closes.
     conn.get_input_focus()?.reply()?;
+    Ok(())
+}
+
+/// Linux, X11 and XWayland: the main window's wait to be maximized again ([`remaximize_main_window`],
+/// #2418): each new wait (or [`remaximize_cancel`]) moves it on, which ends the one before.
+#[cfg(target_os = "linux")]
+static REMAXIMIZE_ROUND: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// Linux: a wait of [`remaximize_main_window`] is on (its round's number), 0 when none is.
+#[cfg(target_os = "linux")]
+static REMAXIMIZE_PENDING: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// Linux, X11 and XWayland: how long after the window manager first reads the main window as its
+/// own, shown, it may still be maximized again ([`remaximize_main_window`]). Counted from then,
+/// not from the show: a busy computer took minutes to draw a start's first frame (#2418).
+#[cfg(target_os = "linux")]
+const REMAXIMIZE_WITHIN: std::time::Duration = std::time::Duration::from_secs(5);
+
+/// Linux: how long a maximize asked for is given to show before it is asked again.
+#[cfg(target_os = "linux")]
+const REMAXIMIZE_AGAIN: std::time::Duration = std::time::Duration::from_secs(1);
+
+/// Linux: how long [`remaximize_main_window`] waits at most for the window manager to have the
+/// window at all (a window manager that never sets `WM_STATE`, a window never shown).
+#[cfg(target_os = "linux")]
+const REMAXIMIZE_WAIT_AT_MOST: std::time::Duration = std::time::Duration::from_secs(600);
+
+/// Linux, X11 and XWayland: the main window maximized again once the window manager has it
+/// (#2418). Taken out of the window list (the notification area), a window loses its state
+/// (EWMH): KDE Plasma and GNOME brought it back unmaximized. GNOME's mutter also drops a
+/// maximize asked for before it manages the window (winit's at the start, and one sent with the
+/// show), and a state set on the withdrawn window before it is mapped (EWMH's other way); asked
+/// once it manages the window, it holds (the lab's Ubuntu VM, from outside the app first).
+///
+/// So a thread of its own, on an X11 connection of its own, reads the window's ICCCM `WM_STATE`
+/// (which only the window manager sets) and its map state until they say the window manager has
+/// it, shown; then asks for the maximize (EWMH's `_NET_WM_STATE` message, as a pager would) and
+/// reads `_NET_WM_STATE` until it says maximized, asking again each [`REMAXIMIZE_AGAIN`], for
+/// [`REMAXIMIZE_WITHIN`] counted from that first reading. Each check is logged (what was read,
+/// and when), so a window that stays unmaximized says why. Off the window's thread, its timing
+/// doesn't depend on the frames (a busy computer's are slow), and the window's thread makes no
+/// call to the X server for it.
+///
+/// False where it can't be done so: Wayland's own windows, no window yet, no X11 connection;
+/// the caller asks egui instead. [`remaximize_pending`] is true meanwhile.
+#[cfg(target_os = "linux")]
+pub fn remaximize_main_window(why: &'static str) -> bool {
+    use std::sync::atomic::Ordering;
+    #[cfg(test)]
+    REMAXIMIZE_TEST_ASKED.with_borrow_mut(|asked| asked.push(why));
+    let window = MAIN_X11_WINDOW.load(Ordering::Relaxed);
+    if window == 0 || on_wayland() {
+        return false;
+    }
+    let round = REMAXIMIZE_ROUND.fetch_add(1, Ordering::SeqCst) + 1;
+    REMAXIMIZE_PENDING.store(round, Ordering::SeqCst);
+    let spawned = std::thread::Builder::new()
+        .name("remaximize".into())
+        .spawn(move || {
+            if let Err(e) = remaximize_watch(window, round, why) {
+                tracing::warn!("main window: not maximized again ({why}): {e} (#2418)");
+            }
+            // Only this round's own: a newer one keeps its pending.
+            let _ =
+                REMAXIMIZE_PENDING.compare_exchange(round, 0, Ordering::SeqCst, Ordering::SeqCst);
+        });
+    if let Err(e) = spawned {
+        REMAXIMIZE_PENDING.store(0, Ordering::SeqCst);
+        tracing::warn!("main window: the wait to maximize it again didn't start: {e}");
+        return false;
+    }
+    true
+}
+
+/// Linux: the main window hidden again; a wait of [`remaximize_main_window`] ends.
+#[cfg(target_os = "linux")]
+pub fn remaximize_cancel() {
+    use std::sync::atomic::Ordering;
+    REMAXIMIZE_ROUND.fetch_add(1, Ordering::SeqCst);
+    REMAXIMIZE_PENDING.store(0, Ordering::SeqCst);
+}
+
+/// Linux: the main window waits to be maximized again ([`remaximize_main_window`]); its state
+/// and size are not the layout to save meanwhile.
+#[cfg(target_os = "linux")]
+pub fn remaximize_pending() -> bool {
+    #[cfg(test)]
+    if let Some(on) = REMAXIMIZE_TEST_PENDING.get() {
+        return on;
+    }
+    REMAXIMIZE_PENDING.load(std::sync::atomic::Ordering::SeqCst) != 0
+}
+
+// Tests of the callers' wiring (app.rs, `remaximize_wiring_tests`), on the test's own thread: what
+// it asked [`remaximize_main_window`] for (there is no window, so nothing more happens), and a
+// wait to read as on or off in [`remaximize_pending`].
+#[cfg(all(test, target_os = "linux"))]
+thread_local! {
+    pub static REMAXIMIZE_TEST_ASKED: std::cell::RefCell<Vec<&'static str>> =
+        const { std::cell::RefCell::new(Vec::new()) };
+    pub static REMAXIMIZE_TEST_PENDING: std::cell::Cell<Option<bool>> =
+        const { std::cell::Cell::new(None) };
+}
+
+/// What [`remaximize_watch`] read of the main window in one check.
+#[cfg(target_os = "linux")]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+struct WindowReading {
+    /// ICCCM `WM_STATE`: 0 withdrawn, 1 normal, 3 iconic; None while unset.
+    wm_state: Option<u32>,
+    viewable: bool,
+    /// `_NET_WM_STATE` holds both maximized states.
+    maximized: bool,
+}
+
+#[cfg(target_os = "linux")]
+impl WindowReading {
+    /// The window manager has the window: shown, or minimized (iconic, which only it sets: the
+    /// start with the session shows the window so when there is no notification area). KWin
+    /// takes a maximize for a minimized window and keeps it for when it is restored.
+    fn managed(self) -> bool {
+        self.wm_state == Some(1) && self.viewable || self.wm_state == Some(3)
+    }
+}
+
+/// What [`remaximize_watch`] does next, given what it read (`reading`), how long it has waited
+/// for the window manager (`waited`), since when the window manager has had the window
+/// (`managed_for`, None before), and since its last ask (`asked_ago`, None before the first).
+#[cfg(target_os = "linux")]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum RemaximizeStep {
+    /// Not the window manager's yet, or asked a moment ago: read again.
+    Wait,
+    /// Ask (again) for the maximize.
+    Ask,
+    /// It reads maximized.
+    Done,
+    /// No reading of the window manager's in [`REMAXIMIZE_WAIT_AT_MOST`], or not maximized
+    /// [`REMAXIMIZE_WITHIN`] after it had the window.
+    GiveUp,
+}
+
+#[cfg(target_os = "linux")]
+fn remaximize_step(
+    reading: WindowReading,
+    waited: std::time::Duration,
+    managed_for: Option<std::time::Duration>,
+    asked_ago: Option<std::time::Duration>,
+) -> RemaximizeStep {
+    let Some(managed_for) = managed_for else {
+        return if waited >= REMAXIMIZE_WAIT_AT_MOST {
+            RemaximizeStep::GiveUp
+        } else {
+            RemaximizeStep::Wait
+        };
+    };
+    match asked_ago {
+        // Asked once it is the window manager's, even when it may read maximized already:
+        // the same ask again changes nothing then.
+        None => RemaximizeStep::Ask,
+        Some(_) if reading.maximized => RemaximizeStep::Done,
+        Some(_) if managed_for >= REMAXIMIZE_WITHIN => RemaximizeStep::GiveUp,
+        Some(ago) if ago >= REMAXIMIZE_AGAIN && reading.managed() => RemaximizeStep::Ask,
+        Some(_) => RemaximizeStep::Wait,
+    }
+}
+
+/// [`remaximize_main_window`]'s thread, for X11 window `window`, while `round` is the current one.
+#[cfg(target_os = "linux")]
+fn remaximize_watch(window: u32, round: u64, why: &str) -> Result<(), Box<dyn std::error::Error>> {
+    use std::sync::atomic::Ordering;
+    use std::time::{Duration, Instant};
+    use x11rb::connection::Connection;
+    use x11rb::protocol::xproto::{
+        AtomEnum, ClientMessageEvent, ConnectionExt, EventMask, MapState,
+    };
+    let (conn, screen) = x11rb::rust_connection::RustConnection::connect(None)?;
+    let root = conn.setup().roots.get(screen).ok_or("no such screen")?.root;
+    let atom = |name: &[u8]| -> Result<u32, Box<dyn std::error::Error>> {
+        Ok(conn.intern_atom(false, name)?.reply()?.atom)
+    };
+    let wm_state = atom(b"WM_STATE")?;
+    let net_state = atom(b"_NET_WM_STATE")?;
+    let vert = atom(b"_NET_WM_STATE_MAXIMIZED_VERT")?;
+    let horz = atom(b"_NET_WM_STATE_MAXIMIZED_HORZ")?;
+    let read = || -> Result<WindowReading, Box<dyn std::error::Error>> {
+        let state = conn
+            .get_property(false, window, wm_state, wm_state, 0, 2)?
+            .reply()?;
+        let states = conn
+            .get_property(false, window, net_state, AtomEnum::ATOM, 0, 64)?
+            .reply()?;
+        let states: Vec<u32> = states.value32().map(|v| v.collect()).unwrap_or_default();
+        Ok(WindowReading {
+            wm_state: state.value32().and_then(|mut v| v.next()),
+            viewable: conn.get_window_attributes(window)?.reply()?.map_state == MapState::VIEWABLE,
+            maximized: states.contains(&vert) && states.contains(&horz),
+        })
+    };
+    let started = Instant::now();
+    let mut managed_at: Option<Instant> = None;
+    let mut asked_at: Option<Instant> = None;
+    let mut asks = 0u32;
+    let mut last: Option<WindowReading> = None;
+    let mut same = 0u32;
+    for check in 1u32.. {
+        if REMAXIMIZE_ROUND.load(Ordering::SeqCst) != round {
+            tracing::info!(
+                "main window: no longer waiting to maximize it again ({why}): hidden again or a \
+                 newer wait, check {check}, {} ms on (#2418)",
+                started.elapsed().as_millis()
+            );
+            return Ok(());
+        }
+        let reading = read()?;
+        if managed_at.is_none() && reading.managed() {
+            managed_at = Some(Instant::now());
+        }
+        let step = remaximize_step(
+            reading,
+            started.elapsed(),
+            managed_at.map(|t| t.elapsed()),
+            asked_at.map(|t| t.elapsed()),
+        );
+        // Each check logged: a reading like the one before, every tenth time only.
+        same = if last == Some(reading) { same + 1 } else { 0 };
+        last = Some(reading);
+        if same.is_multiple_of(10) || step != RemaximizeStep::Wait {
+            tracing::info!(
+                "main window: maximize again ({why}), check {check} at {} ms: WM_STATE {:?}, \
+                 viewable {}, maximized {}, the window manager's for {:?} ms, asked {asks} \
+                 times: {step:?} (#2418)",
+                started.elapsed().as_millis(),
+                reading.wm_state,
+                reading.viewable,
+                reading.maximized,
+                managed_at.map(|t| t.elapsed().as_millis()),
+            );
+        }
+        match step {
+            RemaximizeStep::Done => return Ok(()),
+            RemaximizeStep::GiveUp => {
+                tracing::warn!(
+                    "main window: not maximized again ({why}): gave up after {} ms (#2418)",
+                    started.elapsed().as_millis()
+                );
+                return Ok(());
+            }
+            RemaximizeStep::Ask => {
+                // EWMH: _NET_WM_STATE, 1 = add, both maximized states, 1 = a normal application.
+                let message = ClientMessageEvent::new(32, window, net_state, [1, vert, horz, 1, 0]);
+                conn.send_event(
+                    false,
+                    root,
+                    EventMask::SUBSTRUCTURE_REDIRECT | EventMask::SUBSTRUCTURE_NOTIFY,
+                    message,
+                )?;
+                conn.flush()?;
+                asks += 1;
+                asked_at = Some(Instant::now());
+            }
+            RemaximizeStep::Wait => {}
+        }
+        // Read often until the window manager has it; a long wait (a window never shown) less.
+        let pause = if started.elapsed() < Duration::from_secs(30) || managed_at.is_some() {
+            Duration::from_millis(100)
+        } else {
+            Duration::from_secs(1)
+        };
+        std::thread::sleep(pause);
+    }
     Ok(())
 }
 
@@ -7695,6 +8083,81 @@ pub fn dll_directories_missing() -> bool {
 /// meanwhile, and nothing needs to: only Windows installs Microsoft's update from it.
 pub fn open_held(path: &std::path::Path) -> std::io::Result<std::fs::File> {
     std::fs::File::open(path)
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod remaximize_tests {
+    use super::*;
+    use std::time::Duration;
+
+    const MS: fn(u64) -> Duration = Duration::from_millis;
+
+    fn read(wm_state: Option<u32>, viewable: bool, maximized: bool) -> WindowReading {
+        WindowReading {
+            wm_state,
+            viewable,
+            maximized,
+        }
+    }
+
+    /// #2418: nothing is asked before the window manager has the window, however long that
+    /// takes (a busy computer's start took minutes); the limit counts from its first reading.
+    #[test]
+    fn waits_for_the_window_manager_then_asks_and_checks() {
+        let unmanaged = read(None, false, false);
+        let shown = read(Some(1), true, false);
+        let maximized = read(Some(1), true, true);
+        // Two minutes without the window manager: still waiting.
+        assert_eq!(
+            remaximize_step(unmanaged, Duration::from_secs(120), None, None),
+            RemaximizeStep::Wait
+        );
+        assert_eq!(
+            remaximize_step(read(Some(0), true, false), MS(500), None, None),
+            RemaximizeStep::Wait
+        );
+        // The window manager has it, two minutes on: asked at once.
+        assert_eq!(
+            remaximize_step(shown, Duration::from_secs(120), Some(MS(0)), None),
+            RemaximizeStep::Ask
+        );
+        // Asked; it reads maximized: done.
+        assert_eq!(
+            remaximize_step(maximized, MS(300), Some(MS(200)), Some(MS(100))),
+            RemaximizeStep::Done
+        );
+        // Not yet: waits, asks again after a second, gives up five seconds after the first
+        // reading of the window manager's.
+        assert_eq!(
+            remaximize_step(shown, MS(400), Some(MS(300)), Some(MS(300))),
+            RemaximizeStep::Wait
+        );
+        assert_eq!(
+            remaximize_step(shown, MS(1200), Some(MS(1100)), Some(MS(1000))),
+            RemaximizeStep::Ask
+        );
+        assert_eq!(
+            remaximize_step(shown, MS(5200), Some(MS(5000)), Some(MS(500))),
+            RemaximizeStep::GiveUp
+        );
+        // Never the window manager's: given up after the longest wait.
+        assert_eq!(
+            remaximize_step(unmanaged, REMAXIMIZE_WAIT_AT_MOST, None, None),
+            RemaximizeStep::GiveUp
+        );
+    }
+
+    /// #2418: a start with the session and no notification area shows the window minimized:
+    /// iconic, the window manager has it (asked then, kept for when it is restored); withdrawn
+    /// or unset, it doesn't.
+    #[test]
+    fn a_minimized_window_is_the_window_managers() {
+        assert!(read(Some(3), false, false).managed());
+        assert!(read(Some(1), true, false).managed());
+        assert!(!read(Some(1), false, false).managed());
+        assert!(!read(Some(0), false, false).managed());
+        assert!(!read(None, true, false).managed());
+    }
 }
 
 /// win32.rs' `processor_times`: the processors' idle time and all their time since the system

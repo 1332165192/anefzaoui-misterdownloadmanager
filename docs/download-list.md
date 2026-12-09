@@ -26,6 +26,7 @@ branches and the category or queue you were looking at.
 | **Status** | How far it is, or **Complete**, **Error** and so on. |
 | **Time left** | While it downloads. |
 | **Download duration** | How long the download was active (`MM:SS` or `HH:MM:SS`, paused time and torrent seeding excluded). Hidden by default; enable it from the column header menu or **Columns...**. |
+| **Average speed** | What came in over that active time (its size so far divided by its **Download duration**), so a download that was paused or waited isn't counted slower. Blank until it has active time. Hidden by default, like **Download duration**. |
 | **Transfer rate** | The current speed. |
 | **Upload speed** | A torrent: what it sends to peers, while it runs. |
 | **Peers** | A torrent's connected peers while it runs, seeders and leechers alike. |
@@ -48,7 +49,7 @@ branches and the category or queue you were looking at.
   **Alt+Up** and **Alt+Down** move it, **Enter** is **OK**. **File Name** always shows.
 
 MDM remembers the columns, their widths and the sort order. A list from an earlier version gets
-**Save To** at its end (shown) and **Download duration** after **Time left** (hidden by default);
+**Save To** at its end (shown), and **Download duration** after **Time left** and **Average speed** after it (both hidden by default);
 right-click any column title or open **Columns...** to show or hide them.
 
 ## Filters
@@ -124,9 +125,10 @@ nothing changes.
 
 Drag a link from a browser (or a page's text with links in it) onto the list to add it: one
 link opens **Download File Info**, several open **Link grabber** to choose which to add. Drop a
-`.torrent` file to add the torrent, or a list of addresses (`.txt`, `.ef2`) to import it. The
-list is outlined while something you can drop is over it. On macOS and Linux, files can be
-dropped (links from a browser only on Windows).
+`.torrent` file to add the torrent, a Windows Internet Shortcut (`.url`) to add the address it
+holds, or a list of addresses (`.txt`, `.ef2`) to import it. The list is outlined while
+something you can drop is over it. On macOS and Linux, files can be dropped (links from a
+browser only on Windows).
 
 Right-click the list's blank space for **Add new download**, **Select all**, **Arrange files**,
 **Clear all filters**, **Delete All Completed** and **Delete Missing**.

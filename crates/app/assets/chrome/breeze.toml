@@ -1,0 +1,20 @@
+# KDE's Breeze: the icon, the title centred, 18-point round buttons shown only under the pointer.
+# Their colours are still painted by code until this look's faces move here.
+
+[caption]
+align = "centre"
+icon = true
+bold = false
+
+[buttons]
+place = "centred"
+shape = "circle"
+width = 26
+close-width = 26
+end = 4
+face-width = 18
+face-height = 18
+glyph-width = 1
+
+[frame]
+clear-system-border = false

@@ -17,8 +17,10 @@ fix. Exceptions are a `<rule>-ok: <reason>` comment on the line or the line abov
 
 - `tools/ci/pr_body.py` (the PR description workflow, run from the base branch's copy): the
   description has `Verified:` and `Not verified:` lines; a change users see moves ROADMAP.md or
-  says `Roadmap: none (<why>)`; CHANGELOG.md likewise, as a warning; the description holds no
-  local private path (`pr-private-path`). A fork's PR is warned only.
+  says `Roadmap: none (<why>)`; a changelog entry (a file in `changes/`) likewise, as a warning;
+  the description holds no local private path (`pr-private-path`); an agent's PR (Claude Code's
+  footer) names issues with `Refs #N`, never `Fixes/Closes/Resolves #N` (`pr-refs`). A fork's PR
+  is warned only.
 - `tools/ci/lint_rules.py` (the `checks` job): a fixed sleep added to test code (`sleep`); a
   Windows API call outside `win32.rs` or a libc call outside `unix.rs` in the app
   (`platform-calls`); `allow(unsafe_code)` outside the files that own it (`unsafe-code`); a test
@@ -26,7 +28,9 @@ fix. Exceptions are a `<rule>-ok: <reason>` comment on the line or the line abov
   `MDM_DATA_DIR` (`data-dir`); a delete by a relative path or a wildcard (`delete-path`); a
   PowerShell function named after a built-in alias (`ps-alias`); a secret-shaped string
   (`secret`); an exported Android component not on the list (`android-exported`); a
-  merge-conflict marker (`conflict-marker`); a translation whose placeholders differ from its
+  merge-conflict marker (`conflict-marker`); a changelog fragment in `changes/` that isn't one
+  section's heading and one entry, or an entry written in CHANGELOG.md's `[Unreleased]`
+  (`changelog`); a translation whose placeholders differ from its
   English (`translation-placeholders`: `i18n/*.tsv`, `extension/_locales`); `dbg!`, `todo!`,
   `unimplemented!`, or a `println!`/`eprintln!` outside a program's entry point in a crate that
   logs through tracing, in the crates' non-test code (`debug-code`); a local private path in a
@@ -53,8 +57,8 @@ What is left to judge:
 
 - [ ] It was run the way a user runs it, as the verify skill says, and its `Verified:` and
       `Not verified:` lines say truly what was and wasn't.
-- [ ] Its ROADMAP.md and CHANGELOG.md lines say what changed for users, in public-safe words,
-      and a `Roadmap: none` or `Changelog: none` reason holds.
+- [ ] Its ROADMAP.md line and its changelog entry (`changes/<branch>.md`) say what changed for
+      users, in public-safe words, and a `Roadmap: none` or `Changelog: none` reason holds.
 - [ ] Every visible change has screenshots (light, dark, de, ar).
 - [ ] The review and the merge are for the same commit (merge with that commit's SHA).
 - **Triggered by:** a new feature or a new thing users can do.
@@ -102,8 +106,10 @@ What is left to judge:
 ## Merges and conflicts
 
 - **Triggered by:** a merge of `main` into a branch with conflicts.
-  - [ ] Only CHANGELOG.md and ROADMAP.md are resolved by keeping both sides; code conflicts are
-        resolved by hand, compared with `main`, and CI compiles the result before the merge.
+  - [ ] Only ROADMAP.md is resolved by keeping both sides; code conflicts are resolved by hand,
+        compared with `main`, and CI compiles the result before the merge. A branch that still
+        wrote its line in CHANGELOG.md's `[Unreleased]` keeps both sides there, then
+        `python tools/release/changelog.py adopt` moves the line into `changes/`.
 
 ## Tests
 

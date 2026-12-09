@@ -15,6 +15,14 @@ name: CodeQL
 on:
   pull_request:
     branches: [main]
+    # A change to the website or the docs only (as ci.yml): nothing here to build or check.
+    paths-ignore:
+      - "website/**"
+      - "tools/website/**"
+      - "tools/contributors.py"
+      - "i18n/site/**"
+      - "docs/**"
+      - "**/*.md"
   push:
     branches: [main]
   schedule:

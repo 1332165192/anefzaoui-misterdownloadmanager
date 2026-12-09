@@ -1,6 +1,6 @@
-"""tools/ci/pr_body.py: a pull request's Verified / Not verified lines, ROADMAP.md and
-CHANGELOG.md for a change users see; strict for the repository's own branches, warnings for a
-fork, nothing for a bot.
+"""tools/ci/pr_body.py: a pull request's Verified / Not verified lines, ROADMAP.md and a
+changelog entry (a file in changes/) for a change users see; strict for the repository's own
+branches, warnings for a fork, nothing for a bot.
 Run: python3 -m unittest discover -s tools/ci/tests -v
 """
 
@@ -58,6 +58,16 @@ class Roadmap(unittest.TestCase):
     def test_both_files_pass(self):
         self.assertEqual(pr_body.check(event(GOOD), APP + ["ROADMAP.md", "CHANGELOG.md"]), [])
 
+    def test_a_changelog_fragment_counts_as_the_changelog(self):
+        for entry in ("changes/fix-video-names.md", "changes/Fix_2.x.md"):
+            with self.subTest(entry=entry):
+                self.assertEqual(pr_body.check(event(GOOD), APP + ["ROADMAP.md", entry]), [])
+        # Its README, a file in a folder of it, or another kind of file isn't an entry.
+        for other in ("changes/README.md", "changes/sub/x.md", "changes/x.txt", "docs/changes/x.md"):
+            with self.subTest(other=other):
+                got = rules(pr_body.check(event(GOOD), APP + ["ROADMAP.md", other]))
+                self.assertEqual(got, {"pr-changelog": "warning"})
+
     def test_escape_lines(self):
         body = GOOD + "Roadmap: none (a refactor with nothing to tell)\nChangelog: none (same)\n"
         self.assertEqual(pr_body.check(event(body), APP), [])
@@ -105,6 +115,28 @@ class Who(unittest.TestCase):
         for login, kind in (("dependabot[bot]", "Bot"), ("renovate", "Bot")):
             got = pr_body.check(event("", login=login, kind=kind), APP)
             self.assertEqual([r.level for r in got], ["notice"])
+
+
+class Refs(unittest.TestCase):
+    FOOTER = "\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n"
+
+    def test_agent_closing_words_fail(self):
+        for words in ("Fixes #12", "fixes: #12", "Closes #12", "closed #12", "Resolves #12",
+                      "resolved owner/project#12", "Fix #12",
+                      "fixes https://github.com/owner/project/issues/12"):
+            with self.subTest(words=words):
+                body = f"{GOOD}\n{words}\n{self.FOOTER}"
+                self.assertEqual(rules(pr_body.check(event(body), [])), {"pr-refs": "error"})
+
+    def test_agent_refs_and_prose_pass(self):
+        for words in ("Refs #12", "the bug fixed in #12 came back", "a prefix #12",
+                      "fixes the window (#12)", "Fixed: the title bar", "suffixes #12"):
+            with self.subTest(words=words):
+                body = f"{GOOD}\n{words}\n{self.FOOTER}"
+                self.assertEqual(pr_body.check(event(body), []), [])
+
+    def test_a_persons_pull_request_may_close_issues(self):
+        self.assertEqual(pr_body.check(event(f"{GOOD}\nFixes #12\n"), []), [])
 
 
 class Main(unittest.TestCase):

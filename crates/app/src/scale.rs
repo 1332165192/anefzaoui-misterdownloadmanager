@@ -480,6 +480,20 @@ pub fn pane<R>(
     out
 }
 
+/// The layout of a window the user resizes (#2848) whose layout is `least` points at the least,
+/// drawn in the `has` points its client has now (a [`pane`]): what it has, never under `least`.
+/// Where it has less than `least` (a screen smaller than the window's least size, #2888), that
+/// side scrolls and the other loses the scroll bar's room, as a fixed window's [`shown`] adds it:
+/// laid out wider by the bar, it would scroll that way too.
+pub fn laid_out(least: Vec2, has: Vec2, ppp: f32) -> Vec2 {
+    use crate::scrollbar::THICK;
+    let (v, h) = bars(least, has, ppp);
+    vec2(
+        (has.x - if v { THICK } else { 0.0 }).max(least.x),
+        (has.y - if h { THICK } else { 0.0 }).max(least.y),
+    )
+}
+
 /// Which scroll bars a `content` needs in `view`: (vertical, horizontal), both in points, with
 /// `ppp` device pixels to a point. A bar takes room from the other direction, which can make
 /// that one needed too.

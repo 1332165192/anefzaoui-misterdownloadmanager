@@ -120,6 +120,10 @@ RULES = [
     # The version's truth table: mdm-version's tests and the extension's (displayVersion) read it.
     Rule("tools/release/version-cases.json", crates=("mdm-version",), flags=("extension",),
          why="include_str! in mdm-version's tests; tools/extension/test.mjs"),
+    # The changelog's fragments (changes/): the Play release notes read them as changelog.py
+    # does, both tested against the same cases (tools/android/release-meta.test.mjs).
+    Rule("tools/release/changelog.py", flags=("android",), why="release-meta.mjs reads changes/ the same way"),
+    Rule("tools/release/changelog-cases.json", flags=("android",), why="release-meta.test.mjs reads it"),
     # Installers: their scripts name the files the updater looks for (mdm-tools' update.rs
     # reads them; the app's lib.rs reads Linux's); the rest is Windows' and macOS'.
     Rule("tools/installer/build-linux.sh", crates=("mdm-app", "mdm-tools"),
@@ -199,6 +203,8 @@ INERT = [
     ".github/FUNDING.yml",
     ".github/dependabot.yml",
     ".github/ISSUE_TEMPLATE/**",
+    # SignPath's artifact configuration: read by SignPath for release.yml's signing requests only.
+    ".signpath/**",
     ".gitignore",
     ".dockerignore",
     # The docs' spelling words: read by the Docs workflow (docs.yml) only.

@@ -518,13 +518,15 @@ enum Cmd {
     /// Tasks → Show drop target (shown / hidden); the drop target's Show main window.
     ToggleDropTarget,
     ShowMain,
-    /// Tasks → Export / Import (D-021): IDM's export file (.ef2) or a text file.
+    /// Tasks → Export / Import (D-021): IDM's export file (.ef2), a text file, or the clipboard.
     Export {
         ef2: bool,
     },
+    ExportClipboard,
     Import {
         ef2: bool,
     },
+    ImportClipboard,
     /// Download again from the start (File menu, right-click), after asking.
     Redownload,
     /// Move the file or rename it (right-click, Ctrl+M).
@@ -1462,6 +1464,47 @@ fn minimize_watch() -> egui::Id {
 /// before it shows minimized.
 const TRAY_GRACE: Duration = Duration::from_secs(30);
 
+/// The main window's place as saved (`App::remember_layout`): the top-left corner of its frame,
+/// where the start puts it back (lib.rs, `with_position`, which X11's window managers read as
+/// the frame's place). Its client area's place less the frame around it (`frame`, as the window
+/// manager says it) where that is known, else egui's outer position: on GNOME, some starts read
+/// that as the client area's place (winit's copy of the frame at 0), and each such start moved
+/// the window down by its title bar (#2418).
+fn frame_origin(outer: egui::Pos2, inner: egui::Pos2, frame: Option<egui::Vec2>) -> egui::Pos2 {
+    frame.map_or(outer, |f| inner - f)
+}
+
+/// Linux, X11 and XWayland: the window manager's frame around the main window (left and top, in
+/// points at `ppp`) for its `inner` and `outer` rects, for [`frame_origin`]. `kept` holds the last
+/// one the window manager said, used while the rects stay the same; else read (`read`,
+/// `unix::main_window_frame`). Only a frame the window manager said is kept: a window not
+/// managed yet reads as in no frame, and an error as unknown, for that look only (kept, such a
+/// reading was saved as the place for as long as the window didn't move, #2418).
+#[cfg(target_os = "linux")]
+fn main_frame(
+    kept: &mut Option<(egui::Rect, egui::Rect, egui::Vec2)>,
+    inner: egui::Rect,
+    outer: egui::Rect,
+    ppp: f32,
+    read: impl FnOnce() -> Option<crate::unix::MainFrame>,
+) -> Option<egui::Vec2> {
+    if let Some((i, o, frame)) = *kept
+        && i == inner
+        && o == outer
+    {
+        return Some(frame);
+    }
+    *kept = None;
+    match read()? {
+        crate::unix::MainFrame::Said(left, top) => {
+            let frame = egui::vec2(left as f32, top as f32) / ppp;
+            *kept = Some((inner, outer, frame));
+            Some(frame)
+        }
+        crate::unix::MainFrame::Unframed => Some(egui::Vec2::ZERO),
+    }
+}
+
 /// How long after the main window loses focus a tray toggle still counts it as in
 /// front (#520): clicking the icon makes the taskbar the foreground window first,
 /// so `focused` is always false by the time Toggle runs on Windows. Unknown focus
@@ -1644,6 +1687,15 @@ pub struct App {
     a11y_lang: &'static str,
     /// Maximized as last seen (the saved size is the restored window's, not the screen's).
     maximized: Option<bool>,
+    /// Linux, X11 and XWayland: the main window was left maximized; it is maximized again at the
+    /// first frame, once the window manager has it (`unix::remaximize_main_window`, #2418).
+    #[cfg(target_os = "linux")]
+    remaximize_at_start: bool,
+    /// Linux: the main window waited to be maximized again when the layout was last looked at
+    /// (`remember_layout`): the frame after the wait ends is skipped too, as its reading of the
+    /// window was taken before the wait ended.
+    #[cfg(target_os = "linux")]
+    remaximize_seen: bool,
     all_open: bool,
     unfinished_open: bool,
     finished_open: bool,
@@ -2047,6 +2099,8 @@ pub struct App {
     headless: bool,
     /// Add batch download from clipboard (#709): its read, until it answers.
     batch_clip: Option<crate::clipboard::Prefill>,
+    /// Tasks → Import → From clipboard: its read, until it answers.
+    import_clip: Option<crate::clipboard::Prefill>,
     confirm_delete: Option<dialogs::ConfirmDelete>,
     confirm_delete_missing: Option<dialogs::ConfirmDeleteMissing>,
     /// The Columns dialog (header right-click).
@@ -2077,6 +2131,11 @@ pub struct App {
     zoom: f32,
     /// The main window was brought inside the screen after the start (scale::fit_window).
     fitted: bool,
+    /// Linux, X11 and XWayland: the window manager's frame around the main window (left and
+    /// top, in points) as it said it for these inner and outer rects ([`main_frame`],
+    /// `remember_layout`): read again when they change, or when it hadn't said.
+    #[cfg(target_os = "linux")]
+    frame_read: Option<(egui::Rect, egui::Rect, egui::Vec2)>,
     /// View → Theme's choices (#45), and the number of the theme watcher's answer they come from
     /// (`lookwatch::theme_files`: taken again when it changes).
     theme_list: Vec<crate::themefile::Entry>,
@@ -2271,6 +2330,62 @@ fn torrent_file_path(s: &str) -> bool {
         Ok(u) => u.scheme().len() == 1,
         Err(_) => true,
     }
+}
+
+/// The most of a .url file read: Explorer's own are a few lines, so a file grown past this is
+/// not one, and is not read on the window's thread.
+const SHORTCUT_LIMIT: u64 = 64 * 1024;
+
+/// The address a Windows Internet Shortcut (.url) dropped on MDM names (#2684): read from its
+/// `[InternetShortcut]` section, to go the way a dropped link does. `None`: not a .url file,
+/// one that can't be read, or one with no address in it, so the file itself goes on as before.
+fn shortcut_address(s: &str) -> Option<String> {
+    use std::io::Read as _;
+    let path = std::path::Path::new(s.trim().trim_matches('"'));
+    if !path
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("url"))
+    {
+        return None;
+    }
+    let mut bytes = Vec::new();
+    std::fs::File::open(path)
+        .ok()?
+        .take(SHORTCUT_LIMIT + 1)
+        .read_to_end(&mut bytes)
+        .ok()?;
+    if bytes.len() as u64 > SHORTCUT_LIMIT {
+        return None;
+    }
+    let url = internet_shortcut_url(&crate::transfer::list_text(&bytes))?;
+    // Only an address MDM downloads (http, https, ftp, a magnet link). Anything else in a
+    // shortcut (a `file://` link, a path on this computer) is ignored, as before (#2684): a
+    // shortcut never stands in for a local list or .torrent file nobody dropped.
+    let downloadable = url::Url::parse(&url).is_ok_and(|u| mdm_engine::supported(&u))
+        || mdm_torrent::Source::magnet(&url).is_some();
+    downloadable.then_some(url)
+}
+
+/// The `URL=` line of a Windows Internet Shortcut's text: the first one in its
+/// `[InternetShortcut]` section, as Explorer writes it, trimmed; `None` when the section or the
+/// line isn't there. Sections and keys are taken without case, as Windows reads them.
+fn internet_shortcut_url(text: &str) -> Option<String> {
+    let mut section = "";
+    for line in text.lines() {
+        let line = line.trim();
+        if let Some(name) = line.strip_prefix('[').and_then(|l| l.strip_suffix(']')) {
+            section = name.trim();
+        } else if section.eq_ignore_ascii_case("InternetShortcut")
+            && let Some((key, value)) = line.split_once('=')
+            && key.trim().eq_ignore_ascii_case("URL")
+        {
+            let url = value.trim();
+            if !url.is_empty() {
+                return Some(url.to_owned());
+            }
+        }
+    }
+    None
 }
 
 /// The Google Drive file whose player the browser's video button was clicked over (#34, #758):
@@ -2510,6 +2625,15 @@ fn sort_key(it: &Item, col: usize, queued: bool, asc: bool) -> (f64, String) {
                 },
                 |ms| ms as f64,
             ),
+            String::new(),
+        ),
+        // The same: an unmeasured speed (#2433) sorts to the bottom either way.
+        list::AVG_SPEED => (
+            it.average_rate().unwrap_or(if asc {
+                f64::INFINITY
+            } else {
+                f64::NEG_INFINITY
+            }),
             String::new(),
         ),
         _ => (0.0, it.description.to_lowercase()),
@@ -2756,6 +2880,14 @@ impl App {
             finished_open,
             queues_open,
             maximized: None,
+            // Maximized when it was left: winit asks as it makes the window, before GNOME's
+            // mutter manages it, which drops the ask (#2418). Asked again once it has it.
+            #[cfg(target_os = "linux")]
+            remaximize_at_start: settings.window_maximized
+                && !crate::offscreen()
+                && !matches!(start, crate::Start::Session | crate::Start::Hidden),
+            #[cfg(target_os = "linux")]
+            remaximize_seen: false,
             a11y_lang: "",
             ui_ctx: ctx.clone(),
             tree_keys: false,
@@ -2953,6 +3085,7 @@ impl App {
             quota: Default::default(),
             limit_notice: None,
             batch_clip: None,
+            import_clip: None,
             tray: None,
             #[cfg(target_os = "linux")]
             tray_setup: None,
@@ -2986,6 +3119,8 @@ impl App {
             theme_checked: None,
             zoom: 1.0,
             fitted: false,
+            #[cfg(target_os = "linux")]
+            frame_read: None,
             // The built-ins until the watcher's first look at the themes folder (#719).
             theme_list: crate::themefile::list_in(None, None),
             theme_files_seen: 0,
@@ -3338,6 +3473,7 @@ impl App {
                 // A path reads left to right in any window, as Explorer's address bar shows it.
                 crate::i18n::ltr(&it.save_folder().display().to_string()),
                 it.duration_text(),
+                it.average_rate_text(),
             ],
             // A short word and a percentage in the cell while checked or joined (#736): the
             // whole words in its tip and for a screen reader.
@@ -6957,6 +7093,8 @@ impl App {
         if self.hidden {
             crate::unix::macos_show_in_dock(true);
         }
+        #[cfg(target_os = "linux")]
+        let was_hidden = self.hidden;
         self.hidden = false;
         // The freeze watchdog: from here a stall is seen (no longer the computer's, #1126).
         crate::crash::hidden(false);
@@ -6968,8 +7106,33 @@ impl App {
         });
         ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
         ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
+        // X11 and XWayland: the window manager forgot the window was maximized when it was taken
+        // out of the window list (EWMH drops a withdrawn window's state; KDE Plasma and GNOME
+        // brought it back from the tray at its maximized size but no longer maximized, #2418).
+        // Maximized again as it was last seen (the saved state for a start in the tray), once
+        // the window manager has it back (`unix::remaximize_main_window`); on Wayland's own
+        // windows, asked now.
+        #[cfg(target_os = "linux")]
+        if was_hidden
+            && !crate::offscreen()
+            && self.maximized.unwrap_or(self.settings.window_maximized)
+            && !crate::unix::remaximize_main_window("shown from the notification area")
+        {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Maximized(true));
+        }
         crate::dialogs::focus(ctx, egui::ViewportId::ROOT);
         ctx.request_repaint();
+    }
+
+    /// Linux, X11 and XWayland: at the first frame, the main window left maximized is maximized
+    /// again once the window manager has it (`unix::remaximize_main_window`, #2418): GNOME's
+    /// mutter dropped winit's ask, made with the window before mutter managed it. On Wayland's
+    /// own windows winit's ask is the one.
+    #[cfg(target_os = "linux")]
+    fn remaximize_tick(&mut self) {
+        if std::mem::take(&mut self.remaximize_at_start) {
+            crate::unix::remaximize_main_window("started maximized");
+        }
     }
 
     /// Global shortcut (#558): show and focus the window when hidden, minimized, or behind
@@ -7091,6 +7254,13 @@ impl App {
                 self.hidden = false;
                 ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
                 ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true));
+                // X11 and XWayland: left maximized, maximized again once the window manager has
+                // it, minimized (KDE Plasma keeps it for when it is restored), as at a show from
+                // the tray: it started hidden, and came back unmaximized (#2418).
+                #[cfg(target_os = "linux")]
+                if !crate::offscreen() && self.maximized.unwrap_or(self.settings.window_maximized) {
+                    crate::unix::remaximize_main_window("shown minimized, no notification area");
+                }
             }
         }
     }
@@ -7375,6 +7545,8 @@ impl App {
                 }
             }
         }
+        #[cfg(target_os = "linux")]
+        self.remaximize_tick();
         // Options → General → "Minimize to the notification area" (#63): Minimize hides the
         // window there too, where a tray shows the icon. Wayland can't hide a window: there it
         // stays minimized, in the dock, as it was.
@@ -10566,6 +10738,39 @@ impl App {
         ));
     }
 
+    /// Tasks → Import → From clipboard, once the clipboard's text came (`None`: no text): every
+    /// link or `.ef2` block found in it into Link grabber, or a note when there is nothing to
+    /// import.
+    fn import_from_clipboard(&mut self, text: Option<&str>, ctx: &egui::Context) {
+        let Some(text) = text.filter(|t| !t.trim().is_empty()) else {
+            tracing::info!("import from clipboard: clipboard holds no text");
+            self.notice = Some((
+                crate::i18n::mark("Import"),
+                crate::i18n::t(
+                    "The clipboard holds no text. Copy some links, or a text with links in it, and try again.",
+                )
+                .to_owned(),
+            ));
+            return;
+        };
+        let found = crate::transfer::import(text);
+        if found.is_empty() {
+            tracing::info!("import from clipboard: no links found");
+            self.notice = Some((
+                crate::i18n::mark("Import"),
+                crate::i18n::t(
+                    "No download links were found in the clipboard. Copy a text with http, https, ftp or magnet links in it, and try again.",
+                )
+                .to_owned(),
+            ));
+            return;
+        }
+        tracing::info!("import from clipboard: {} links", found.len());
+        let source = crate::i18n::t("Clipboard").to_owned();
+        self.show_import(found, source);
+        dialogs::raise(ctx, dialogs::dialog_viewport("grabber"));
+    }
+
     /// With one folder for every download (Options → Save to, #1973): General's folder as the
     /// windows show a folder, for an empty Save to box to name.
     fn one_folder_shown(&self) -> Option<String> {
@@ -12762,7 +12967,11 @@ impl App {
             }
             Cmd::ShowMain => self.show_window(ctx),
             Cmd::Export { ef2 } => self.export(ef2),
+            Cmd::ExportClipboard => self.export_to_clipboard(ctx),
             Cmd::Import { ef2 } => self.import(ef2),
+            // Read now, off the window's thread; what it holds opens Link grabber when it comes
+            // (`import_from_clipboard`).
+            Cmd::ImportClipboard => self.import_clip = Some(crate::clipboard::Prefill::ask()),
             Cmd::LinkGrabber => {
                 self.show_import(Vec::new(), String::new());
                 dialogs::raise(ctx, dialogs::dialog_viewport("grabber"));
@@ -13748,6 +13957,8 @@ impl App {
                             false,
                         ),
                         I("To &text file...", Cmd::Export { ef2: false }, true, false),
+                        // i18n: Tasks → Export submenu: copy every download address to the clipboard
+                        I("To &clipboard", Cmd::ExportClipboard, true, false),
                     ],
                 ),
                 // i18n: verb: load downloads from a file
@@ -13767,6 +13978,8 @@ impl App {
                             true,
                             false,
                         ),
+                        // i18n: Tasks → Import submenu: read download links from the clipboard into Link grabber
+                        I("From &clipboard", Cmd::ImportClipboard, true, false),
                     ],
                 ),
                 Sep,
@@ -15064,6 +15277,7 @@ impl App {
             if let Some(h) = self.main_hwnd {
                 let m = crate::win32::max_button_state(h);
                 caption::frame_maximize(m.hot, m.pressed);
+                caption::frame_border(crate::win32::border_over_client(h));
             }
             let buttons = [
                 (CaptionButton::Close, true),
@@ -15810,6 +16024,7 @@ impl App {
         // ticked: it is a script's choice, not the user's.
         fi.remember = self.settings.change_folder_on_last && !fi.folder_given();
         fi.folders = self.settings.folder_history.clone();
+        fi.width = self.settings.file_info_width.map(|w| w as f32);
         fi.nth = dialogs::Nth::free(self.file_infos.iter().map(|f| f.nth));
         if fi.nth != dialogs::Nth::FIRST {
             tracing::info!(
@@ -16267,6 +16482,17 @@ impl App {
         }
     }
 
+    /// Tasks → Export → To clipboard: every download's address, one per line, copied to the
+    /// clipboard.
+    fn export_to_clipboard(&self, ctx: &egui::Context) {
+        if self.items.is_empty() {
+            return;
+        }
+        let text = crate::transfer::export_text(&self.items);
+        tracing::info!("export to clipboard: {} addresses", self.items.len());
+        crate::copy_text(ctx, text);
+    }
+
     /// The window's place and size, the Categories pane and the node shown, kept in the
     /// settings as they change (so they come back at the next start).
     fn remember_layout(&mut self, ctx: &egui::Context) {
@@ -16302,7 +16528,19 @@ impl App {
             let v = i.viewport();
             (v.outer_rect, v.inner_rect, v.maximized, v.minimized)
         });
-        if minimized == Some(true) {
+        // Minimized or in the notification area, the window's state isn't the layout: X11's
+        // window manager forgets a withdrawn window was maximized (#2418). Nor while it waits
+        // to be maximized again (`unix::remaximize_main_window`), nor in the frame after: its
+        // reading was taken at the frame's start, and the wait may have ended since (the size
+        // the window came back at, unmaximized, was saved as its size).
+        #[cfg(target_os = "linux")]
+        let settling = {
+            let pending = crate::unix::remaximize_pending();
+            std::mem::replace(&mut self.remaximize_seen, pending) || pending
+        };
+        #[cfg(not(target_os = "linux"))]
+        let settling = false;
+        if minimized == Some(true) || self.hidden || settling {
             return;
         }
         if let Some(m) = maximized {
@@ -16315,9 +16553,22 @@ impl App {
         if self.maximized == Some(false)
             && let (Some(outer), Some(inner)) = (outer, inner)
         {
+            // Linux, X11: the frame as the window manager says it, not winit's copy (#2418).
+            #[cfg(target_os = "linux")]
+            let frame = main_frame(
+                &mut self.frame_read,
+                inner,
+                outer,
+                ctx.pixels_per_point(),
+                crate::unix::main_window_frame,
+            );
+            #[cfg(not(target_os = "linux"))]
+            let frame = None;
+            let origin = frame_origin(outer.min, inner.min, frame);
+            let s = &mut self.settings;
             let rect = [
-                (outer.min.x * zoom).round() as i32,
-                (outer.min.y * zoom).round() as i32,
+                (origin.x * zoom).round() as i32,
+                (origin.y * zoom).round() as i32,
                 (inner.width() * zoom).round() as i32,
                 (inner.height() * zoom).round() as i32,
             ];
@@ -16388,9 +16639,16 @@ impl App {
     }
 
     /// Links or files dropped (on the main window, on the drop target): one address, a magnet
-    /// link or a .torrent file goes the usual way (Download File Info, Add torrent); several
-    /// addresses, or a list file (.txt, .ef2, .htm, .csv), show in Import to tick first.
+    /// link, a .torrent file or a Windows Internet Shortcut (.url) naming one goes the usual
+    /// way (Download File Info, Add torrent); several addresses, or a list file (.txt, .ef2,
+    /// .htm, .csv), show in Import to tick first.
     fn dropped(&mut self, items: Vec<String>, ctx: &egui::Context) {
+        // A .url dragged off the desktop or out of Favorites names its address inside (#2684):
+        // go on as if that address itself had been dropped.
+        let items: Vec<String> = items
+            .into_iter()
+            .map(|s| shortcut_address(&s).unwrap_or(s))
+            .collect();
         let list_file = |s: &str| {
             let p = std::path::Path::new(s);
             p.is_file()
@@ -18335,6 +18593,10 @@ impl App {
             self.batch_clip = None;
             self.batch_from_clipboard(got.as_deref(), ctx);
         }
+        if let Some(got) = self.import_clip.as_mut().and_then(|p| p.answer()) {
+            self.import_clip = None;
+            self.import_from_clipboard(got.as_deref(), ctx);
+        }
         if let Some(b) = &mut self.batch {
             match b.show(ctx) {
                 Outcome::Open => {}
@@ -18392,6 +18654,12 @@ impl App {
             for a in actions {
                 self.scheduler_action(a);
             }
+            // The size the user gives it, for its next opening; kept as it changes.
+            let size = s.size.map(|v| v.map(|x| x.round() as u32));
+            if size.is_some() && self.settings.scheduler_size != size {
+                self.settings.scheduler_size = size;
+                self.dirty = true;
+            }
             if open {
                 self.scheduler = Some(s);
             }
@@ -18432,6 +18700,12 @@ impl App {
                 self.zip_preview_asked = None;
             }
             let out = fi.show(ctx, &mut self.icons);
+            // The width the user gives it (#2488), for the next one; kept as it changes.
+            let width = fi.width.map(|w| w.round() as u32);
+            if width.is_some() && self.settings.file_info_width != width {
+                self.settings.file_info_width = width;
+                self.dirty = true;
+            }
             if std::mem::take(&mut fi.new_category) {
                 self.category_for_file_info = Some(fi.nth);
                 self.run(Cmd::AddCategory, None, ctx);
@@ -19189,6 +19463,7 @@ impl App {
             self.theme_checked = None;
             ctx.request_repaint();
         }
+        crate::theme::lab_report(&ctx);
         let desktop_changed = crate::theme::system_changed();
         if desktop_changed
             || self
@@ -25965,6 +26240,88 @@ mod torrent_path_tests {
 }
 
 #[cfg(test)]
+mod internet_shortcut_tests {
+    use super::{internet_shortcut_url, shortcut_address};
+
+    /// #2684: a .url names its address in its own section, as any INI is read.
+    #[test]
+    fn a_shortcut_names_its_address() {
+        let text = "[InternetShortcut]\r\nIDList=\r\nURL=https://dl.example.org/pack.zip\r\nIconIndex=0\r\n";
+        assert_eq!(
+            internet_shortcut_url(text).as_deref(),
+            Some("https://dl.example.org/pack.zip")
+        );
+        assert_eq!(
+            internet_shortcut_url("[INTERNETSHORTCUT]\nurl = https://dl.example.org/a\n")
+                .as_deref(),
+            Some("https://dl.example.org/a")
+        );
+        // A URL= line of another section is that section's, not the shortcut's.
+        assert_eq!(
+            internet_shortcut_url("[InternetShortcut]\nIDList=\n[Other]\nURL=https://x/\n"),
+            None
+        );
+        // Nothing to download, and text that isn't a shortcut at all.
+        assert_eq!(internet_shortcut_url("[InternetShortcut]\nURL= \n"), None);
+        assert_eq!(internet_shortcut_url("https://dl.example.org/a.zip"), None);
+    }
+
+    /// #2684: a dropped .url file is read, in the encodings Explorer writes; any other file, or
+    /// one with no address, is left as the file it is.
+    #[test]
+    fn a_dropped_shortcut_file_is_read_from_its_address() {
+        let dir = tempfile::tempdir().unwrap();
+        let shortcut = dir.path().join("Pack.URL");
+        std::fs::write(
+            &shortcut,
+            "[InternetShortcut]\r\nURL=https://dl.example.org/pack.zip\r\n",
+        )
+        .unwrap();
+        assert_eq!(
+            shortcut_address(&shortcut.to_string_lossy()).as_deref(),
+            Some("https://dl.example.org/pack.zip")
+        );
+        let mut utf16 = vec![0xff, 0xfe];
+        utf16.extend(
+            "[InternetShortcut]\nURL=https://dl.example.org/b.zip\n"
+                .encode_utf16()
+                .flat_map(u16::to_le_bytes),
+        );
+        let unicode = dir.path().join("b.url");
+        std::fs::write(&unicode, utf16).unwrap();
+        assert_eq!(
+            shortcut_address(&unicode.to_string_lossy()).as_deref(),
+            Some("https://dl.example.org/b.zip")
+        );
+        let other = dir.path().join("pack.zip");
+        std::fs::write(&other, "URL=https://dl.example.org/pack.zip\n").unwrap();
+        assert_eq!(shortcut_address(&other.to_string_lossy()), None);
+        let empty = dir.path().join("empty.url");
+        std::fs::write(&empty, "nothing here\n").unwrap();
+        assert_eq!(shortcut_address(&empty.to_string_lossy()), None);
+        assert_eq!(shortcut_address("https://example.org/a.url"), None);
+        // A magnet link is downloaded; a file:// link or a path on this computer is ignored,
+        // as other addresses MDM doesn't download are.
+        let magnet = "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567";
+        let mag = dir.path().join("mag.url");
+        std::fs::write(&mag, format!("[InternetShortcut]\nURL={magnet}\n")).unwrap();
+        assert_eq!(
+            shortcut_address(&mag.to_string_lossy()).as_deref(),
+            Some(magnet)
+        );
+        for local in [
+            "file:///C:/lists/links.txt",
+            r"C:\lists\links.txt",
+            "/tmp/a.torrent",
+        ] {
+            let f = dir.path().join("local.url");
+            std::fs::write(&f, format!("[InternetShortcut]\nURL={local}\n")).unwrap();
+            assert_eq!(shortcut_address(&f.to_string_lossy()), None, "{local}");
+        }
+    }
+}
+
+#[cfg(test)]
 mod duration_column_tests {
     use super::*;
     use mdm_labserver::{Config, Faults, LabServer};
@@ -27036,5 +27393,386 @@ mod finished_torrent_files_tests {
         // Running (a run of its own, a finished one being seeded too): the run takes it.
         assert_eq!(rule(true, false, false, true), (false, false));
         assert_eq!(rule(true, true, true, true), (false, false));
+    }
+}
+
+#[cfg(test)]
+mod layout_tests {
+    use super::frame_origin;
+    use egui::{Pos2, pos2, vec2};
+
+    /// A window manager that puts a window's frame where the start asked (X11's north-west
+    /// gravity, as GNOME's mutter does): the client area lands below the title bar.
+    fn start_at(saved: Pos2, title_bar: f32) -> Pos2 {
+        saved + vec2(0.0, title_bar)
+    }
+
+    /// #2418: save, start again, save, five times over: the saved place stays where it was,
+    /// even when egui's outer position reads the client area's (winit's copy of the frame at 0).
+    #[test]
+    fn the_saved_place_is_kept_over_restarts() {
+        let first = pos2(66.0, 69.0);
+        let mut saved = first;
+        for _ in 0..5 {
+            let client = start_at(saved, 37.0);
+            let stale_outer = client;
+            saved = frame_origin(stale_outer, client, Some(vec2(0.0, 37.0)));
+            assert_eq!(saved, first);
+        }
+        // What was saved before: egui's outer position alone, a title bar lower at each start.
+        let client = start_at(first, 37.0);
+        assert_eq!(frame_origin(client, client, None), pos2(66.0, 106.0));
+        // No frame of the window manager's (a theme that draws its own title bar): the same place.
+        assert_eq!(frame_origin(first, first, Some(vec2(0.0, 0.0))), first);
+    }
+}
+
+/// #2418, Linux: the callers of `unix::remaximize_main_window` and the layout's skips while it
+/// waits, through the app's own functions (`unix::REMAXIMIZE_TEST_*`, on the test's thread: no
+/// window, no thread, no wait).
+#[cfg(all(test, target_os = "linux"))]
+mod remaximize_wiring_tests {
+    use super::*;
+    use crate::unix::{MainFrame, REMAXIMIZE_TEST_ASKED, REMAXIMIZE_TEST_PENDING};
+
+    fn app(maximized: bool, start: crate::Start) -> std::mem::ManuallyDrop<App> {
+        let rt = Box::leak(Box::new(
+            tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()
+                .unwrap(),
+        ));
+        let loaded = store::Loaded {
+            next_id: 1,
+            items: Vec::new(),
+            columns: None,
+            settings: Settings {
+                window_maximized: maximized,
+                ..Settings::default()
+            },
+            queues: Vec::new(),
+        };
+        let (_, commands) = std::sync::mpsc::channel();
+        // Never dropped: an App saves its list as it goes.
+        std::mem::ManuallyDrop::new(App::assemble(
+            &egui::Context::default(),
+            rt.handle().clone(),
+            commands,
+            loaded,
+            start,
+        ))
+    }
+
+    fn asked() -> Vec<&'static str> {
+        REMAXIMIZE_TEST_ASKED.with_borrow_mut(std::mem::take)
+    }
+
+    #[test]
+    fn a_start_left_maximized_asks_once_at_the_first_frame() {
+        asked();
+        let mut shown = app(true, crate::Start::Shown);
+        shown.remaximize_tick();
+        shown.remaximize_tick();
+        assert_eq!(asked(), ["started maximized"]);
+        // Not left maximized, or started in the tray (asked at the show instead): not asked.
+        app(false, crate::Start::Shown).remaximize_tick();
+        app(true, crate::Start::Session).remaximize_tick();
+        assert!(asked().is_empty());
+    }
+
+    #[test]
+    fn a_show_from_the_tray_asks_when_it_was_maximized() {
+        asked();
+        let ctx = egui::Context::default();
+        let mut app = app(true, crate::Start::Shown);
+        app.hidden = true;
+        app.show_window(&ctx);
+        assert_eq!(asked(), ["shown from the notification area"]);
+        // Shown already (from minimized): not asked.
+        app.show_window(&ctx);
+        assert!(asked().is_empty());
+        // Last seen unmaximized: not asked, whatever was saved.
+        app.hidden = true;
+        app.maximized = Some(false);
+        app.show_window(&ctx);
+        assert!(asked().is_empty());
+    }
+
+    #[test]
+    fn a_start_with_the_session_shown_minimized_asks() {
+        asked();
+        let ctx = egui::Context::default();
+        let mut app = app(true, crate::Start::Session);
+        assert!(app.hidden);
+        app.tray_wait = Instant::now().checked_sub(TRAY_GRACE + Duration::from_secs(5));
+        app.settle_at_login(&ctx);
+        assert!(!app.hidden && app.tray_wait.is_none());
+        assert_eq!(asked(), ["shown minimized, no notification area"]);
+    }
+
+    /// The layout isn't saved while hidden, while the wait runs, nor in the frame after it.
+    #[test]
+    fn the_layout_waits_for_the_window_to_settle() {
+        let ctx = egui::Context::default();
+        let mut app = app(true, crate::Start::Shown);
+        let rect = egui::Rect::from_min_size(egui::pos2(66.0, 69.0), egui::vec2(930.0, 470.0));
+        let look = |app: &mut App| {
+            let mut raw = egui::RawInput::default();
+            raw.viewports.insert(
+                egui::ViewportId::ROOT,
+                egui::ViewportInfo {
+                    maximized: Some(false),
+                    minimized: Some(false),
+                    inner_rect: Some(rect),
+                    outer_rect: Some(rect),
+                    ..Default::default()
+                },
+            );
+            let mut out = ctx.run_ui(raw, |ui| app.remember_layout(ui.ctx()));
+            out.textures_delta.clear();
+        };
+        app.hidden = true;
+        look(&mut app);
+        assert!(app.settings.window_maximized, "hidden");
+        app.hidden = false;
+        REMAXIMIZE_TEST_PENDING.set(Some(true));
+        look(&mut app);
+        assert!(app.settings.window_maximized, "waiting");
+        REMAXIMIZE_TEST_PENDING.set(Some(false));
+        look(&mut app);
+        assert!(app.settings.window_maximized, "the frame after the wait");
+        look(&mut app);
+        REMAXIMIZE_TEST_PENDING.set(None);
+        assert!(!app.settings.window_maximized, "settled: saved");
+        assert_eq!(app.settings.window, Some([66, 69, 930, 470]));
+    }
+
+    /// Only a frame the window manager said is kept for the same rects; a window not managed yet
+    /// (in no frame) or an error is read again at the next look.
+    #[test]
+    fn only_a_said_frame_is_kept() {
+        let rect = egui::Rect::from_min_size(egui::pos2(66.0, 97.0), egui::vec2(930.0, 470.0));
+        let mut kept = None;
+        let mut reads = 0;
+        let mut look = |kept: &mut _, ppp, frame: Option<MainFrame>| {
+            main_frame(kept, rect, rect, ppp, || {
+                reads += 1;
+                frame
+            })
+        };
+        assert_eq!(look(&mut kept, 1.0, None), None);
+        assert_eq!(
+            look(&mut kept, 1.0, Some(MainFrame::Unframed)),
+            Some(egui::Vec2::ZERO)
+        );
+        assert_eq!(
+            look(&mut kept, 1.0, Some(MainFrame::Said(0, 28))),
+            Some(egui::vec2(0.0, 28.0))
+        );
+        // Kept: what a read would say now isn't asked.
+        assert_eq!(look(&mut kept, 1.0, None), Some(egui::vec2(0.0, 28.0)));
+        assert_eq!(reads, 3);
+        // Moved: read again. Physical pixels to points (KDE Plasma at 125 %: 35 px, 28 points).
+        let moved = rect.translate(egui::vec2(10.0, 0.0));
+        assert_eq!(
+            main_frame(&mut kept, moved, moved, 1.25, || Some(MainFrame::Said(
+                0, 35
+            ))),
+            Some(egui::vec2(0.0, 28.0))
+        );
+    }
+}
+
+#[cfg(test)]
+mod clipboard_transfer_tests {
+    use super::start_disk_tests::app_with;
+    use super::*;
+
+    fn sample_item(id: u64, url: &str, name: &str) -> Item {
+        Item::new(
+            id,
+            url::Url::parse(url).unwrap(),
+            PathBuf::from(name),
+            Category::General,
+        )
+    }
+
+    fn submenu<'a>(entries: &'a [MenuEntry<Cmd>], label: &str) -> (bool, &'a [MenuEntry<Cmd>]) {
+        entries
+            .iter()
+            .find_map(|entry| match entry {
+                MenuEntry::Sub(name, enabled, children) if *name == label => {
+                    Some((*enabled, children.as_slice()))
+                }
+                _ => None,
+            })
+            .unwrap_or_else(|| panic!("missing submenu {label}"))
+    }
+
+    fn copied_from(app: &mut App, cmd: Cmd) -> Vec<String> {
+        let ctx = egui::Context::default();
+        let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+            app.run(cmd, None, ui.ctx());
+        });
+        out.textures_delta.clear();
+        out.platform_output
+            .commands
+            .into_iter()
+            .filter_map(|c| match c {
+                egui::OutputCommand::CopyText(text) => Some(text),
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn tasks_export_and_import_submenus_include_clipboard_commands() {
+        let empty = app_with(Vec::new());
+        let tasks = empty.menu_entries(0);
+        let (export_enabled, export_items) = submenu(&tasks, "E&xport");
+        assert!(!export_enabled);
+        assert!(export_items.iter().any(|e| matches!(
+            e,
+            MenuEntry::Item("To &clipboard", Cmd::ExportClipboard, true, false)
+        )));
+
+        let (import_enabled, import_items) = submenu(&tasks, "&Import");
+        assert!(import_enabled);
+        assert!(import_items.iter().any(|e| matches!(
+            e,
+            MenuEntry::Item("From &clipboard", Cmd::ImportClipboard, true, false)
+        )));
+
+        let filled = app_with(vec![sample_item(1, "https://example.org/a.zip", "a.zip")]);
+        let (export_enabled, _) = submenu(&filled.menu_entries(0), "E&xport");
+        assert!(export_enabled);
+    }
+
+    #[test]
+    fn export_to_clipboard_copies_all_addresses_and_skips_empty_list() {
+        let mut empty = app_with(Vec::new());
+        assert!(copied_from(&mut empty, Cmd::ExportClipboard).is_empty());
+
+        let mut app = app_with(vec![
+            sample_item(1, "https://example.org/one.zip", "one.zip"),
+            sample_item(2, "https://example.org/two.tar.gz", "two.tar.gz"),
+        ]);
+        let expected = crate::transfer::export_text(&app.items);
+        let copied = copied_from(&mut app, Cmd::ExportClipboard);
+        assert_eq!(copied, [expected]);
+    }
+
+    #[test]
+    fn import_from_clipboard_loads_links_numbered_urls_and_ef2_into_link_grabber() {
+        let ctx = egui::Context::default();
+
+        // Plain list + magnet link: opens Link grabber with every address.
+        let mut app = app_with(Vec::new());
+        let list = "https://example.org/first.zip\r\nmagnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=Show\r\n";
+        app.import_from_clipboard(Some(list), &ctx);
+        assert!(app.notice.is_none());
+        assert!(app.batch.is_none());
+        let urls: Vec<&str> = app
+            .grabber
+            .as_ref()
+            .expect("grabber opened")
+            .links
+            .iter()
+            .map(|l| l.found.url.as_str())
+            .collect();
+        assert_eq!(
+            urls,
+            [
+                "https://example.org/first.zip",
+                "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=Show",
+            ]
+        );
+
+        // A single numbered URL goes to Link grabber (not Batch download), matching file Import.
+        let mut single = app_with(Vec::new());
+        single.import_from_clipboard(Some("https://example.org/show/ep01.mp4"), &ctx);
+        assert!(single.batch.is_none());
+        assert!(single.notice.is_none());
+        assert_eq!(
+            single
+                .grabber
+                .as_ref()
+                .expect("grabber opened")
+                .links
+                .iter()
+                .map(|l| l.found.url.as_str())
+                .collect::<Vec<_>>(),
+            ["https://example.org/show/ep01.mp4"]
+        );
+
+        // Copied .ef2 blocks keep referer, cookies, user-agent, and file name.
+        let mut ef2_app = app_with(Vec::new());
+        let ef2 = "<\r\nhttps://example.org/ep01.mp4\r\nreferer: https://example.org/page\r\ncookie: sid=1\r\nUser-Agent: CustomUA\r\nfilename: Episode 01.mp4\r\n>\r\n";
+        ef2_app.import_from_clipboard(Some(ef2), &ctx);
+        assert!(ef2_app.batch.is_none());
+        assert!(ef2_app.notice.is_none());
+        let imported = &ef2_app.grabber.as_ref().expect("grabber opened").links[0].found;
+        assert_eq!(imported.url, "https://example.org/ep01.mp4");
+        assert_eq!(
+            imported.referer.as_deref(),
+            Some("https://example.org/page")
+        );
+        assert_eq!(imported.cookies.as_deref(), Some("sid=1"));
+        assert_eq!(imported.user_agent.as_deref(), Some("CustomUA"));
+        assert_eq!(imported.name.as_deref(), Some("Episode 01.mp4"));
+
+        // Export to clipboard -> Import from clipboard round-trip.
+        let mut source = app_with(vec![
+            sample_item(1, "https://example.org/a.bin", "a.bin"),
+            sample_item(2, "https://example.org/b.bin", "b.bin"),
+        ]);
+        let exported = copied_from(&mut source, Cmd::ExportClipboard)
+            .pop()
+            .unwrap();
+        let mut target = app_with(Vec::new());
+        target.import_from_clipboard(Some(&exported), &ctx);
+        let round_trip: Vec<&str> = target
+            .grabber
+            .as_ref()
+            .expect("grabber opened")
+            .links
+            .iter()
+            .map(|l| l.found.url.as_str())
+            .collect();
+        assert_eq!(
+            round_trip,
+            ["https://example.org/a.bin", "https://example.org/b.bin"]
+        );
+    }
+
+    #[test]
+    fn import_from_clipboard_shows_notice_for_empty_or_non_link_text() {
+        let ctx = egui::Context::default();
+
+        for empty in [None, Some("   \r\n\t")] {
+            let mut app = app_with(Vec::new());
+            app.import_from_clipboard(empty, &ctx);
+            assert!(app.grabber.is_none());
+            let (title, body) = app.notice.as_ref().expect("notice shown");
+            assert_eq!(*title, "Import");
+            assert_eq!(
+                body.as_str(),
+                crate::i18n::t(
+                    "The clipboard holds no text. Copy some links, or a text with links in it, and try again.",
+                )
+            );
+        }
+
+        let mut app = app_with(Vec::new());
+        app.import_from_clipboard(Some("just plain words without a web address"), &ctx);
+        assert!(app.grabber.is_none());
+        let (title, body) = app.notice.as_ref().expect("notice shown");
+        assert_eq!(*title, "Import");
+        assert_eq!(
+            body.as_str(),
+            crate::i18n::t(
+                "No download links were found in the clipboard. Copy a text with http, https, ftp or magnet links in it, and try again.",
+            )
+        );
     }
 }

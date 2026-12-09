@@ -14557,6 +14557,12 @@ msgid "Added"
 msgstr ""
 
 #. column title in the download list in the download list
+#. column title: the download's average speed over the time it was active (what came in, divided by its Download duration)
+msgctxt "column"
+msgid "Average speed"
+msgstr ""
+
+#. column title in the download list in the download list
 #. noun: the download's description
 msgctxt "column"
 msgid "Description"
@@ -16749,6 +16755,13 @@ msgid "Force recheck"
 msgstr ""
 
 #. menu command in the main window
+#. Tasks → Import submenu: read download links from the clipboard into Link grabber
+#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+msgctxt "menu"
+msgid "From &clipboard"
+msgstr ""
+
+#. menu command in the main window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #. the trailing ... means it opens a window: keep it
 msgctxt "menu"
@@ -17176,6 +17189,13 @@ msgstr ""
 #. View menu: submenu choosing MDM's look (colours, sizes, icons): Classic, Native…
 msgctxt "menu"
 msgid "Theme"
+msgstr ""
+
+#. menu command in the main window
+#. Tasks → Export submenu: copy every download address to the clipboard
+#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+msgctxt "menu"
+msgid "To &clipboard"
 msgstr ""
 
 #. menu command in the main window
