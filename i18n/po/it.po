@@ -2,7 +2,7 @@
 # tools/i18n/po.py. Translate it on https://hosted.weblate.org/projects/mister-download-manager/,
 # or edit i18n/it.tsv (see CONTRIBUTING.md).
 msgid ""
-msgstr "Project-Id-Version: Mister Download Manager\nReport-Msgid-Bugs-To: https://github.com/anefzaoui/misterdownloadmanager/issues\nLanguage: it\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=2; plural=n != 1;\nPO-Revision-Date: 2026-12-08 17:47+0000\nLast-Translator: Massimo Pissarello <mapi68@users.noreply.hosted.weblate.org>\nLanguage-Team: Italian <https://hosted.weblate.org/projects/mister-download-manager/interface/it/>\nX-Generator: Weblate 2026.12.2.dev0\n"
+msgstr "Project-Id-Version: Mister Download Manager\nReport-Msgid-Bugs-To: https://github.com/anefzaoui/misterdownloadmanager/issues\nLanguage: it\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=2; plural=n != 1;\nPO-Revision-Date: 2026-12-09 04:18+0000\nLast-Translator: Massimo Pissarello <mapi68@users.noreply.hosted.weblate.org>\nLanguage-Team: Italian <https://hosted.weblate.org/projects/mister-download-manager/interface/it/>\nX-Generator: Weblate 2026.12.2.dev0\n"
 
 #. this language's own name, as its speakers write it (the language menu shows it)
 msgctxt "@id"
@@ -14506,7 +14506,7 @@ msgstr "Aggiunto"
 #. column title: the download's average speed over the time it was active (what came in, divided by its Download duration)
 msgctxt "column"
 msgid "Average speed"
-msgstr ""
+msgstr "Velocità media"
 
 #. column title in the download list in the download list
 #. noun: the download's description
