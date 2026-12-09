@@ -1374,11 +1374,13 @@ fn home_dir() -> Option<PathBuf> {
 /// The JavaScript runtimes on this computer for the yt-dlp at `ytdlp`, MDM's own aside
 /// ([`js_runtimes_in`]): in the PATH folders a helper gets ([`path_dirs`]), and beside MDM's own
 /// yt-dlp (per the EJS guide, a runtime beside `yt-dlp.exe` counts too; only MDM's, never a
-/// folder a chosen program sits in, where a node.exe nobody meant could land and be run).
-/// Looked for afresh, so one installed meanwhile counts at the next look-up (#852).
+/// folder a chosen program sits in, where a node.exe nobody meant could land and be run). Not in
+/// Windows 7's build: the QuickJS beside its yt-dlp is MDM's own (`jsruntime::own`), not the
+/// computer's. Looked for afresh, so one installed meanwhile counts at the next look-up (#852).
 pub fn system_js_runtimes(ytdlp: Option<&Path>) -> Vec<(crate::jsruntime::Kind, PathBuf)> {
     let mut dirs = path_dirs();
     if let (Some(tools), Some(exe)) = (crate::tools_dir(), ytdlp)
+        && !crate::update::WINDOWS_7
         && exe.starts_with(&tools)
         && let Some(beside) = exe.parent()
     {

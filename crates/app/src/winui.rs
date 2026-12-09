@@ -969,14 +969,45 @@ pub fn scroll_text(
     line_h: f32,
     keys: bool,
 ) {
+    scroll_lines(ui, id, area, s, line_h, keys, |p, x, baseline, right| {
+        data_paragraph(p, x, baseline, s, color, right, line_h)
+    });
+}
+
+/// [`scroll_text`] for words in the interface's language (an error that names what went wrong):
+/// drawn as [`paragraph`] draws them, so they read right to left in a right-to-left language.
+/// Without keys: the box is not the window's only one.
+pub fn scroll_paragraph(
+    ui: &mut Ui,
+    id: egui::Id,
+    area: Rect,
+    s: &str,
+    color: Color32,
+    line_h: f32,
+) {
+    scroll_lines(ui, id, area, s, line_h, false, |p, x, baseline, right| {
+        paragraph(p, x, baseline, s, color, right, line_h)
+    });
+}
+
+/// What [`scroll_text`] and [`scroll_paragraph`] share: `lay` draws `s`'s lines from `x` to
+/// `right` with the first baseline at `baseline` and says how many there were.
+fn scroll_lines(
+    ui: &mut Ui,
+    id: egui::Id,
+    area: Rect,
+    s: &str,
+    line_h: f32,
+    keys: bool,
+    lay: impl Fn(&Painter, f32, f32, f32) -> usize,
+) {
     use crate::scrollbar;
     const PAD: f32 = 6.0;
     let p = ui.painter().clone();
     let visible = ((area.height() - 6.0) / line_h).floor().max(1.0);
     // Laid out first where nothing shows: the bar takes room only when the text needs it.
     let measure = p.with_clip_rect(Rect::NOTHING);
-    let lines =
-        |right: f32| data_paragraph(&measure, area.left() + PAD, 0.0, s, color, right, line_h);
+    let lines = |right: f32| lay(&measure, area.left() + PAD, 0.0, right);
     let mut total = lines(area.right() - PAD) as f32;
     let bar = total > visible;
     let text_right = if bar {
@@ -1021,14 +1052,11 @@ pub fn scroll_text(
         ui.ctx().request_repaint();
     }
     let clip = p.with_clip_rect(rect(area.shrink(2.0)));
-    data_paragraph(
+    lay(
         &clip,
         area.left() + PAD,
         area.top() + 16.0 - top * line_h,
-        s,
-        color,
         text_right,
-        line_h,
     );
     if bar {
         let track = rect(Rect::from_min_max(
@@ -8287,9 +8315,9 @@ pub mod caption {
         CLOSE_HOVER().gamma_multiply(0.9)
     }
 
-    /// A drawn title bar's height and one caption button's width, in points (Windows 11's).
+    /// A drawn title bar's height, in points (Windows 11's); its buttons' widths are the
+    /// theme's chrome (`crate::chromespec`).
     pub const CAPTION_H: f32 = 32.0;
-    pub const CAPTION_BUTTON_W: f32 = 46.0;
     /// Where the window's icon ends: the system menu's place in the title bar.
     pub const CAPTION_ICON_W: f32 = 32.0;
 
@@ -8317,96 +8345,52 @@ pub mod caption {
         era: Option<Shine>,
         tile: egui::Vec2,
         hang: bool,
-        /// Windows 8: the buttons are tiles this high hung from the bar's top, Close red at
-        /// rest on the active window, the glyphs heavier.
+        /// Windows 8: the buttons are flat tiles this high hung from the bar's top, their
+        /// colours the theme's (`crate::chromespec`: Close red at rest on the active window).
         metro: Option<f32>,
+        /// Keep the faces inside a system border over the window's edge ([`border_room`]).
+        clear_border: bool,
     }
 
+    /// The active theme's layout, from its chrome (`crate::chromespec`).
     fn style() -> Style {
-        style_of(crate::theme::current().controls.caption)
+        style_from(crate::chromespec::current())
     }
 
-    /// How a title bar of `look` is laid out.
+    /// How a title bar of `look`'s preset is laid out.
+    #[cfg(test)]
     fn style_of(look: crate::palette::CaptionLook) -> Style {
+        style_from(crate::chromespec::Chrome::preset(look))
+    }
+
+    /// How a title bar of chrome `c` is laid out: its sizes and places are data; the looks whose
+    /// colours are still code take their painter from `c.base`.
+    fn style_from(c: &crate::chromespec::Chrome) -> Style {
+        use crate::chromespec::{Align, Place, Shape};
         use crate::palette::CaptionLook;
-        let windows = Style {
-            button_w: CAPTION_BUTTON_W,
-            close_w: CAPTION_BUTTON_W,
-            end: 0.0,
-            circle: None,
-            icon: true,
-            centred: false,
-            bold: false,
-            invert: false,
-            era: None,
-            tile: egui::Vec2::ZERO,
-            hang: false,
-            metro: None,
+        let b = &c.buttons;
+        let era = match c.base {
+            CaptionLook::Luna => Some(Shine::Luna),
+            CaptionLook::Aero => Some(Shine::Aero),
+            CaptionLook::Aqua => Some(Shine::Aqua),
+            _ => None,
         };
-        match look {
-            CaptionLook::System => windows,
-            // Windows 8: the title centred, the buttons 21 points high from the bar's top,
-            // Close a red tile even at rest. Only in Metro itself: Emerald (MDM's own look)
-            // takes Metro's title bar but not Windows 8's red.
-            CaptionLook::Metro => Style {
-                centred: true,
-                metro: (crate::theme::current().id == "metro").then_some(21.0),
-                ..windows
-            },
-            // libadwaita's header bar: 24-point round buttons 6 apart, no icon, a bold title.
-            CaptionLook::Adwaita => Style {
-                button_w: 30.0,
-                close_w: 30.0,
-                end: 4.0,
-                circle: Some(24.0),
-                icon: false,
-                centred: true,
-                bold: true,
-                ..windows
-            },
-            // KDE's Breeze: the icon, the title centred, 18-point round buttons shown only
-            // under the pointer, in the title's colour with the glyph in the bar's.
-            CaptionLook::Breeze => Style {
-                button_w: 26.0,
-                close_w: 26.0,
-                end: 4.0,
-                circle: Some(18.0),
-                centred: true,
-                invert: true,
-                ..windows
-            },
-            // Windows XP: the icon and a bold title, 21-point square buttons with a light edge.
-            CaptionLook::Luna => Style {
-                button_w: 23.0,
-                close_w: 23.0,
-                end: 5.0,
-                bold: true,
-                era: Some(Shine::Luna),
-                tile: vec2(21.0, 21.0),
-                ..windows
-            },
-            // Windows 7: the icon and the title, buttons 20 points high hung from the bar's
-            // top, side by side, Close wider.
-            CaptionLook::Aero => Style {
-                button_w: 27.0,
-                close_w: 46.0,
-                end: 6.0,
-                era: Some(Shine::Aero),
-                tile: vec2(0.0, 20.0),
-                hang: true,
-                ..windows
-            },
-            // Mac OS X: no icon, the title centred, round 15-point buttons.
-            CaptionLook::Aqua => Style {
-                button_w: 23.0,
-                close_w: 23.0,
-                end: 8.0,
-                icon: false,
-                centred: true,
-                era: Some(Shine::Aqua),
-                tile: vec2(15.0, 15.0),
-                ..windows
-            },
+        Style {
+            button_w: b.width,
+            close_w: b.close_width,
+            end: b.end,
+            // GNOME's and KDE's round buttons (Mac OS X's are the era painter's).
+            circle: (b.shape == Shape::Circle && era.is_none()).then_some(b.face_width),
+            icon: c.caption.icon,
+            centred: c.caption.align == Align::Centre,
+            bold: c.caption.bold,
+            // KDE: a button under the pointer in the title's colour, its glyph the bar's.
+            invert: c.base == CaptionLook::Breeze,
+            era,
+            tile: vec2(b.face_width, b.face_height),
+            hang: b.place == Place::Hung && era.is_some(),
+            metro: (b.place == Place::Hung && b.shape == Shape::Flat).then_some(b.face_height),
+            clear_border: c.frame.clear_system_border,
         }
     }
 
@@ -8546,7 +8530,12 @@ pub mod caption {
             if let Some((src, tint)) =
                 crate::themeicons::source(self.need(maximized), px, ink, true)
             {
-                let rc = Rect::from_center_size(c, vec2(16.0, 16.0) * size);
+                // On whole pixels: the picture drawn pixel for pixel, not resampled half a
+                // pixel off (soft at 125 %).
+                let rc = super::snap(
+                    ui.ctx().pixels_per_point(),
+                    Rect::from_center_size(c, vec2(16.0, 16.0) * size),
+                );
                 let img = egui::Image::new(src);
                 if let Ok(egui::load::TexturePoll::Ready { texture }) =
                     img.load_for_size(ui.ctx(), rc.size())
@@ -8599,6 +8588,115 @@ pub mod caption {
                 }
                 CaptionButton::ToTray => to_tray_glyph_sized(p, c, s, rtl(), size),
             }
+        }
+
+        /// [`Self::glyph`] composed into a canvas (`crate::pixels`): the theme's icon as its
+        /// texture would hold it (a picture of the box's pixel size), else our own shapes as a
+        /// small SVG drawn white and tinted with the ink, laid over the face or the bar there.
+        /// Centred on `c` (on a whole pixel: [`glyph_centre`]).
+        #[allow(clippy::too_many_arguments)]
+        fn glyph_px(
+            self,
+            ui: &Ui,
+            cv: &mut crate::pixels::Canvas,
+            c: Pos2,
+            ink: Color32,
+            maximized: bool,
+            size: f32,
+            width: f32,
+        ) {
+            let ppp = cv.ppp();
+            let rc = super::snap(ppp, Rect::from_center_size(c, vec2(16.0, 16.0) * size));
+            let at = cv.to_px(rc);
+            let px = [at.width().max(0) as u32, at.height().max(0) as u32];
+            if let Some((src, tint)) =
+                crate::themeicons::source(self.need(maximized), 16.0 * size * ppp, ink, true)
+                && let Some(img) = crate::pixels::load(ui.ctx(), &src, px, true)
+            {
+                cv.picture(at, &img, tint);
+                return;
+            }
+            let src = self.shapes_svg(maximized, size, width, rtl());
+            if let Some(img) = crate::pixels::load(ui.ctx(), &src, px, true) {
+                cv.picture(at, &img, ink);
+            }
+        }
+
+        /// Our own glyph's shapes ([`Self::glyph`]'s) as an SVG, white on nothing, 16 units
+        /// across times `size` around its centre, the strokes `width` points wide: drawn by the
+        /// same SVG renderer as the theme's icons, so on the processor.
+        fn shapes_svg(
+            self,
+            maximized: bool,
+            size: f32,
+            width: f32,
+            rtl: bool,
+        ) -> egui::ImageSource<'static> {
+            use std::cell::RefCell;
+            use std::collections::HashMap;
+            type Key = (&'static str, bool, u32, u32);
+            thread_local! {
+                static MADE: RefCell<HashMap<Key, egui::ImageSource<'static>>> = RefCell::default();
+            }
+            // Only Hide is mirrored right to left.
+            let rtl = rtl && self == CaptionButton::ToTray;
+            let key = (
+                self.need(maximized),
+                rtl,
+                (size * 1000.0).round() as u32,
+                (width * 1000.0).round() as u32,
+            );
+            MADE.with(|made| {
+                made.borrow_mut()
+                    .entry(key)
+                    .or_insert_with(|| {
+                        // In the glyph's own units (a stroke `width` points is width / size).
+                        let sw = width / size.max(0.01);
+                        let h = sw / 2.0;
+                        let s = if rtl { -1.0 } else { 1.0 };
+                        let d = match self {
+                            CaptionButton::Maximize if maximized => format!(
+                                "M{} {}H{}V{}H{}Z M-1.5 -3.5V-4.5H4.5V1.5H3.5",
+                                -5.0 + h,
+                                -3.0 + h,
+                                3.0 - h,
+                                5.0 - h,
+                                -5.0 + h
+                            ),
+                            CaptionButton::Maximize => {
+                                let e = 4.5 - h;
+                                format!("M{} {}H{}V{}H{}Z", -e, -e, e, e, -e)
+                            }
+                            CaptionButton::Minimize => "M-5 0.5H5".to_owned(),
+                            CaptionButton::Close => "M-5 -5L5 5M-5 5L5 -5".to_owned(),
+                            CaptionButton::ToTray => format!(
+                                "M{} 0.5H{}L{} 4M{} 1.5V4.5H{}",
+                                -5.0 * s,
+                                s,
+                                4.5 * s,
+                                4.5 * s,
+                                1.5 * s
+                            ),
+                        };
+                        let svg = format!(
+                            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" \
+                             viewBox=\"-8 -8 16 16\"><path d=\"{d}\" fill=\"none\" \
+                             stroke=\"#ffffff\" stroke-width=\"{sw}\"/></svg>"
+                        );
+                        let uri: &'static str = Box::leak(
+                            format!(
+                                "bytes://mdm/caption-glyph/{}-{}-{}-{}.svg",
+                                key.0, key.1, key.2, key.3
+                            )
+                            .into_boxed_str(),
+                        );
+                        egui::ImageSource::Bytes {
+                            uri: uri.into(),
+                            bytes: egui::load::Bytes::Shared(svg.into_bytes().into()),
+                        }
+                    })
+                    .clone()
+            })
         }
 
         /// Windows XP's own glyph (Luna, #1612) on a 21-pixel tile whose edge's top-left pixel
@@ -8686,10 +8784,56 @@ pub mod caption {
         static FRAME_MAX: std::cell::Cell<(bool, bool)> = const { std::cell::Cell::new((false, false)) };
     }
 
+    /// Whether a picture (MDM_TEST_CAPTION_STATE, [`crate::test_caption_state`]) wants `b` drawn
+    /// under the pointer, pressed.
+    fn test_state(b: CaptionButton) -> (bool, bool) {
+        let name = match b {
+            CaptionButton::Close => "close",
+            CaptionButton::Maximize => "maximize",
+            CaptionButton::Minimize => "minimize",
+            CaptionButton::ToTray => "tray",
+        };
+        let set = crate::test_caption_state();
+        let has = |state: &str| set.iter().any(|(s, n)| s == state && n == name);
+        (has("hover"), has("pressed"))
+    }
+
     /// Tell the next [`title_bar`] how its window's frame sees Maximize: under the pointer,
     /// pressed.
     pub fn frame_maximize(hot: bool, pressed: bool) {
         FRAME_MAX.with(|c| c.set((hot, pressed)));
+    }
+
+    thread_local! {
+        /// The next title bar's window edges (left, top, right, bottom) that the system's
+        /// one-pixel border lies over (win32::border_over_client).
+        static FRAME_BORDER: std::cell::Cell<[bool; 4]> = const { std::cell::Cell::new([false; 4]) };
+    }
+
+    /// Tell the next [`title_bar`] which of its window's edges the system's border lies over
+    /// (left, top, right, bottom): Windows 11 draws it over a dialog's four edges and a resizable
+    /// window's top. Flat tiles whose face shows at rest (Windows 8's, hung from the bar's top,
+    /// Close at the window's end; the theme's `frame.clear-system-border`) keep that pixel clear,
+    /// as Windows' own caption buttons sit inside the window's border: under it, Metro's Close lost
+    /// its top row and its last column to the border and looked a pixel higher and farther out
+    /// than Minimize and Maximize.
+    pub fn frame_border(edges: [bool; 4]) {
+        FRAME_BORDER.with(|c| c.set(edges));
+    }
+
+    /// The room (top, end) in points a bar of `st` keeps clear for a border over `edges` at
+    /// `ppp` pixels per point: one pixel where the border lies, where the theme's chrome says so
+    /// (`frame.clear-system-border`: Windows 8's flat tiles, whose face shows at rest); none for
+    /// the others: a hover tint reaches the window's edge, as Windows 11's, and an outlined, hung
+    /// tile (Windows 7's) keeps the bar's top edge, its own top edge under the border (moved below
+    /// it, the edge showed as a second line, #2787).
+    fn border_room(st: &Style, edges: [bool; 4], rtl: bool, ppp: f32) -> (f32, f32) {
+        if !st.clear_border {
+            return (0.0, 0.0);
+        }
+        let px = 1.0 / ppp.max(0.1);
+        let end = if rtl { edges[0] } else { edges[2] };
+        (if edges[1] { px } else { 0.0 }, if end { px } else { 0.0 })
     }
 
     /// Keep `resp`'s node out of the accessibility tree (screen readers hear the system's).
@@ -8700,12 +8844,15 @@ pub mod caption {
     /// One caption button: Windows 11's 46 × 32, a hover and a pressed tint (Close turns red, its
     /// glyph white), greyed when `enabled` is false, its glyph grey while the window is inactive.
     /// Exposed as a button with its name; a tooltip only for ours (the system's have none).
+    #[allow(clippy::too_many_arguments)]
     fn caption_button(
         ui: &mut Ui,
         rc: Rect,
         b: CaptionButton,
         enabled: bool,
         active: bool,
+        top: f32,
+        canvas: Option<&mut crate::pixels::Canvas>,
     ) -> bool {
         let sense = if enabled {
             Sense::click()
@@ -8725,8 +8872,10 @@ pub mod caption {
         } else {
             (false, false)
         };
-        let hover = enabled && (resp.hovered() || frame_hot);
-        let pressed = enabled && (resp.is_pointer_button_down_on() || frame_pressed);
+        let (test_hover, test_pressed) = test_state(b);
+        let hover = enabled && (resp.hovered() || frame_hot || test_hover);
+        let pressed =
+            enabled && (resp.is_pointer_button_down_on() || frame_pressed || test_pressed);
         let close = b == CaptionButton::Close;
         let st = style();
         let maximized = ui.ctx().input(|i| i.viewport().maximized) == Some(true);
@@ -8738,7 +8887,7 @@ pub mod caption {
                 b,
                 era,
                 (hover, pressed, enabled, active),
-                maximized,
+                (maximized, top),
             );
             let clicked = resp.clicked();
             if b == CaptionButton::ToTray {
@@ -8747,18 +8896,43 @@ pub mod caption {
             return clicked;
         }
         let circle = st.circle;
-        // Windows 8's buttons are tiles hung from the bar's top, not its whole height.
+        // Windows 8's buttons are tiles hung from the bar's top, not its whole height; where the
+        // window's border lies over the bar's top, the tile starts under it (`top`), its bottom
+        // where it was, as a system button's face is inside the window's border.
+        let ppp = ui.ctx().pixels_per_point();
         let face = match st.metro {
-            Some(h) => Rect::from_min_size(rc.min, vec2(rc.width(), h.min(rc.height()))),
+            Some(h) => super::snap(
+                ppp,
+                Rect::from_min_max(
+                    rc.min + vec2(0.0, top),
+                    pos2(rc.max.x, rc.top() + h.min(rc.height())),
+                ),
+            ),
             None => rc,
         };
-        // Windows 8's Close: red at rest on the active window (#c75050, #e04343 under the
-        // pointer, #993d3d pressed), its glyph white.
-        let red_close = st.metro.is_some() && close && enabled && active;
+        // Flat buttons (Windows 8 to 11): each state's colours are the theme's chrome
+        // (`crate::chromespec`); GNOME's and KDE's round ones are still painted here.
+        let flat = circle.is_none().then(|| {
+            use crate::chromespec::{Part, State};
+            let state = if !enabled {
+                State::Disabled
+            } else if pressed {
+                State::Pressed
+            } else if hover {
+                State::Hover
+            } else {
+                State::Rest
+            };
+            let (ch, pal) = (crate::chromespec::current(), crate::theme::colors());
+            let ink = ch.colour(pal, close, !active, state, Part::Glyph);
+            (
+                ch.colour(pal, close, !active, state, Part::Face),
+                ink.unwrap_or(Color32::TRANSPARENT),
+                ch.buttons.glyph_width,
+            )
+        });
         let fill = match (pressed, hover, close) {
-            (true, _, true) if red_close => Some(Color32::from_rgb(0x99, 0x3d, 0x3d)),
-            (false, true, true) if red_close => Some(Color32::from_rgb(0xe0, 0x43, 0x43)),
-            (false, false, true) if red_close => Some(Color32::from_rgb(0xc7, 0x50, 0x50)),
+            _ if flat.is_some() => flat.as_ref().and_then(|f| f.0),
             (true, _, true) => Some(close_pressed()),
             (false, true, true) => Some(CLOSE_HOVER()),
             (true, _, false) => Some(CAPTION_PRESSED()),
@@ -8767,6 +8941,20 @@ pub mod caption {
             _ if circle.is_some() && enabled => Some(CAPTION_BUTTON()),
             _ => None,
         };
+        // The flat looks' faces and glyphs are composed on the processor, into the bar's canvas
+        // (`crate::pixels`): the same pixels from every renderer.
+        if let (Some((_, ink, width)), Some(cv)) = (flat, canvas) {
+            if let Some(f) = fill {
+                cv.fill(face, f);
+            }
+            b.glyph_px(ui, cv, glyph_centre(face, ppp), ink, maximized, 1.0, width);
+            show_focus(ui, &resp, face.shrink(3.0));
+            let clicked = resp.clicked();
+            if b == CaptionButton::ToTray {
+                resp.on_hover_text(name);
+            }
+            return clicked;
+        }
         if let Some(f) = fill {
             match circle {
                 Some(d) => {
@@ -8777,10 +8965,10 @@ pub mod caption {
                 }
             }
         }
-        let ink = if st.invert && (hover || pressed) {
+        let ink = if let Some((_, ink, _)) = flat {
+            ink
+        } else if st.invert && (hover || pressed) {
             CAPTION_BG()
-        } else if red_close {
-            Color32::WHITE
         } else if close && pressed {
             CLOSE_INK().gamma_multiply(0.7)
         } else if close && hover {
@@ -8790,8 +8978,8 @@ pub mod caption {
         } else {
             CAPTION_INK()
         };
-        let width = if st.metro.is_some() { 1.6 } else { 1.0 };
-        b.glyph(ui, p, face.center().round(), ink, maximized, 1.0, width);
+        let width = flat.map_or(1.0, |f| f.2);
+        b.glyph(ui, p, glyph_centre(face, ppp), ink, maximized, 1.0, width);
         let ring = match circle {
             Some(d) => Rect::from_center_size(rc.center(), vec2(d, d)),
             None => face.shrink(3.0),
@@ -8809,7 +8997,9 @@ pub mod caption {
     /// under the pointer and darker pressed, faded while greyed or the window inactive (or the
     /// theme's own inactive face, edge and glyph: `caption.button.inactive` and the others); the
     /// glyph light on it (Windows 7's outlined), or Mac OS X's dark one shown only under
-    /// the pointer. There, our Hide button is a plain picture in the bar, as a toolbar's.
+    /// the pointer. There, our Hide button is a plain picture in the bar, as a toolbar's. While
+    /// `maximized`, Maximize shows Restore; `top`: the room above a hung tile for the window's
+    /// border ([`border_room`]).
     fn era_button(
         ui: &Ui,
         resp: &Response,
@@ -8817,7 +9007,7 @@ pub mod caption {
         b: CaptionButton,
         era: Shine,
         (hover, pressed, enabled, active): (bool, bool, bool, bool),
-        maximized: bool,
+        (maximized, top): (bool, f32),
     ) {
         use crate::derive::{mix, shade};
         let p = ui.painter();
@@ -8852,7 +9042,7 @@ pub mod caption {
             },
             st.tile.y,
         );
-        let tile = tile_in(rc, size, st.hang);
+        let tile = tile_in(rc, size, st.hang, top);
         // Windows 7's Minimize, Maximize and Close are one strip: each shares its edge with the
         // next (one line between them, not two side by side), only the strip's outer bottom
         // corners rounded. Ours (to the tray) stays a button of its own.
@@ -8879,7 +9069,7 @@ pub mod caption {
             tile
         };
         // The glyph's place, from the tile as laid out (unchanged by the snap below).
-        let glyph_at = tile.center().round();
+        let glyph_at = glyph_centre(tile, ui.ctx().pixels_per_point());
         // The tile on whole pixels, once, and both its face and its edge drawn from it: an odd
         // size centred on a whole point (Luna's 21, Windows 7's 27) has half-pixel sides, where
         // the face (a mesh, filling every pixel whose centre it covers) began a pixel before
@@ -8997,44 +9187,72 @@ pub mod caption {
 
     /// The places of a title bar's `buttons` in the bar `rect`, from the window's end inwards
     /// (its start, right to left), each as wide as its kind is in `st` and as tall as the bar,
-    /// from its top edge; and the width they take with the room after the last one.
+    /// from its top edge; and the width they take with the room after the last one (`end`
+    /// points more: a border over the window's end, [`border_room`]). On whole pixels at `ppp`,
+    /// each button of a kind as many pixels wide as the others: at 125 % Windows 11's 46 points
+    /// are 57.5 pixels, and Close and Minimize took 58 where Maximize took 57, their glyphs half
+    /// a pixel apart.
     fn button_places(
         rect: Rect,
         st: &Style,
         buttons: &[CaptionButton],
         rtl: bool,
+        ppp: f32,
+        end: f32,
     ) -> (Vec<Rect>, f32) {
-        let mut from_end = st.end;
+        let ppp = ppp.max(0.1);
+        let px = |pt: f32| (pt * ppp).round();
+        // In pixels from the bar's end, which is on a whole pixel.
+        let mut from_end = px(st.end) + px(end);
+        let edge = if rtl {
+            px(rect.left())
+        } else {
+            px(rect.right())
+        };
         let places = buttons
             .iter()
             .map(|b| {
-                let bw = if *b == CaptionButton::Close {
+                let bw = px(if *b == CaptionButton::Close {
                     st.close_w
                 } else {
                     st.button_w
-                };
+                });
                 let x0 = if rtl {
-                    rect.left() + from_end
+                    edge + from_end
                 } else {
-                    rect.right() - from_end - bw
+                    edge - from_end - bw
                 };
                 from_end += bw;
-                Rect::from_min_size(pos2(x0, rect.top()), vec2(bw, rect.height()))
+                Rect::from_min_size(pos2(x0 / ppp, rect.top()), vec2(bw / ppp, rect.height()))
             })
             .collect();
-        (places, from_end)
+        (places, from_end / ppp)
     }
 
     /// An era theme's button tile of `size` in its place `rc` (a zero width: the place's), on
-    /// whole points across: hung from the bar's top edge (`hang`, Windows 7), else centred in
-    /// the bar.
-    fn tile_in(rc: Rect, size: egui::Vec2, hang: bool) -> Rect {
+    /// whole points across: hung from the bar's top edge (`hang`, Windows 7; starting `top`
+    /// points below it, under a border there, its bottom where it was), else centred in the bar.
+    fn tile_in(rc: Rect, size: egui::Vec2, hang: bool, top: f32) -> Rect {
         let at = rc.center().round();
         if hang {
-            Rect::from_min_size(pos2(at.x - size.x / 2.0, rc.top()), size)
+            Rect::from_min_max(
+                pos2(at.x - size.x / 2.0, rc.top() + top),
+                pos2(at.x + size.x / 2.0, rc.top() + size.y),
+            )
         } else {
             Rect::from_center_size(at, size)
         }
+    }
+
+    /// Where a caption glyph is centred in its face `face`: its centre on whole points as the
+    /// glyphs are drawn (a 1-pixel line through pixel centres at 100 %), then on a whole pixel at
+    /// `ppp`, so a glyph's picture lands on the screen's pixels at 125 % and 175 % too (it was
+    /// drawn up to three quarters of a pixel off them, soft, and the 46-point buttons' glyphs
+    /// were not all equally off).
+    fn glyph_centre(face: Rect, ppp: f32) -> Pos2 {
+        let c = face.center().round();
+        let ppp = ppp.max(0.1);
+        pos2((c.x * ppp).round() / ppp, (c.y * ppp).round() / ppp)
     }
 
     /// The window's 16-point icon in the bar `rect`: centred on the system menu's place at its
@@ -9079,6 +9297,13 @@ pub mod caption {
         let p = ui.painter().clone();
         let st = style();
         let bar = bar_colour(active);
+        let ppp = ui.ctx().pixels_per_point();
+        // The flat looks (Windows 8 to 11): the bar, its buttons and the icon composed on the
+        // processor (`crate::pixels`), handed to egui as opaque whole-pixel quads in the bar's
+        // place below the title. The other looks are still painted by egui (their own steps).
+        let mut canvas = (st.era.is_none() && st.circle.is_none())
+            .then(|| crate::pixels::Canvas::new(rect, ppp));
+        let slot = p.add(egui::Shape::Noop);
         let top = match st.era {
             Some(era) => {
                 let stops = bar_stops(era, bar, crate::theme::colors().gloss, active);
@@ -9086,27 +9311,46 @@ pub mod caption {
                 stops.first().map_or(bar, |s| s.1)
             }
             None => {
-                p.rect_filled(rect, 0.0, bar);
+                match canvas.as_mut() {
+                    Some(cv) => cv.fill(rect, bar),
+                    None => {
+                        p.rect_filled(rect, 0.0, bar);
+                    }
+                }
                 bar
             }
         };
         let mut pressed = None;
         let mut rects = Vec::with_capacity(buttons.len());
         let kinds: Vec<CaptionButton> = buttons.iter().map(|(b, _)| *b).collect();
-        let (places, buttons_w) = button_places(rect, &st, &kinds, rtl);
+        let (top_room, end_room) = border_room(&st, FRAME_BORDER.with(|c| c.get()), rtl, ppp);
+        let (places, buttons_w) = button_places(rect, &st, &kinds, rtl, ppp, end_room);
         for ((b, enabled), rc) in buttons.iter().zip(places) {
-            if caption_button(ui, rc, *b, *enabled, active) {
+            if caption_button(ui, rc, *b, *enabled, active, top_room, canvas.as_mut()) {
                 pressed = Some(*b);
             }
             rects.push(rc);
         }
-        // The frame's word on Maximize holds for this bar only.
+        // The frame's word on Maximize and its border hold for this bar only.
         FRAME_MAX.with(|c| c.set((false, false)));
+        FRAME_BORDER.with(|c| c.set([false; 4]));
         // Without an icon, the title keeps a little room from the bar's start.
         let icon_w = if st.icon { CAPTION_ICON_W } else { 12.0 };
         if st.icon {
-            egui::Image::new(egui::include_image!("../assets/icons/app/mdm-32.png"))
-                .paint_at(ui, icon_rect(rect, rtl));
+            let src = egui::include_image!("../assets/icons/app/mdm-32.png");
+            match canvas.as_mut() {
+                // As egui's Image::paint_at would draw it: the picture in the icon's box on
+                // whole pixels, resampled here rather than by each renderer's filter.
+                Some(cv) => {
+                    use egui::emath::GuiRounding;
+                    let at = cv.to_px(icon_rect(rect, rtl).round_to_pixels(ppp));
+                    let px = [at.width().max(0) as u32, at.height().max(0) as u32];
+                    if let Some(img) = crate::pixels::load(ui.ctx(), &src, px, false) {
+                        cv.picture(at, &img, Color32::WHITE);
+                    }
+                }
+                None => egui::Image::new(src).paint_at(ui, icon_rect(rect, rtl)),
+            }
         }
         let font = if st.era == Some(Shine::Luna) {
             // Windows XP's title: bold and larger than its menus.
@@ -9175,7 +9419,17 @@ pub mod caption {
             }
             _ => {}
         }
-        p.galley(drawn.min, galley, ink);
+        // The flat looks' title too is composed into the bar's canvas, from egui's own font
+        // atlas and placed as egui places it; then the canvas goes in the bar's place, worked
+        // out into pixels only when it differs from this window's bar on the last frame.
+        match canvas.as_mut() {
+            Some(cv) => cv.text(ui.ctx(), &galley, drawn.min, ink),
+            None => p.galley(drawn.min, galley, ink),
+        }
+        if let Some(cv) = canvas {
+            let id = widget_id(ui, "caption-canvas");
+            p.set(slot, cv.shape(ui.ctx(), id));
+        }
         let label = ui.interact(drawn, widget_id(ui, "caption-title"), Sense::hover());
         // The window's own name says the title to screen readers (where the system speaks for
         // the title bar); elsewhere the label does.
@@ -9231,20 +9485,23 @@ pub mod caption {
                 CaptionLook::Aqua,
             ] {
                 let st = style_of(look);
-                for rtl in [false, true] {
-                    let (places, w) = button_places(bar, &st, &kinds, rtl);
+                for (rtl, ppp) in [(false, 1.0), (true, 1.0), (false, 1.5), (true, 1.5)] {
+                    let (places, w) = button_places(bar, &st, &kinds, rtl, ppp, 0.0);
                     for rc in &places {
                         assert_eq!(rc.top(), bar.top(), "{look:?}");
                         assert_eq!(rc.height(), CAPTION_H, "{look:?}");
                     }
-                    // Close at the window's end, the room the style leaves after it.
+                    // Close at the window's end, the room the style leaves after it (to the
+                    // nearest pixel at 150 %).
                     let close = places[0];
+                    let near = |a: f32, b: f32, n: f32| (a - b).abs() * ppp <= 0.5 * n + 1e-3;
                     if rtl {
-                        assert_eq!(close.left(), bar.left() + st.end, "{look:?}");
+                        assert!(near(close.left(), bar.left() + st.end, 1.0), "{look:?}");
                     } else {
-                        assert_eq!(close.right(), bar.right() - st.end, "{look:?}");
+                        assert!(near(close.right(), bar.right() - st.end, 1.0), "{look:?}");
                     }
-                    assert_eq!(w, st.end + st.close_w + 2.0 * st.button_w, "{look:?}");
+                    let want = st.end + st.close_w + 2.0 * st.button_w;
+                    assert!(near(w, want, 4.0), "{look:?} {ppp}");
                     let icon = icon_rect(bar, rtl);
                     assert_eq!(icon.center().y, bar.center().y, "{look:?}");
                     if st.era.is_some() {
@@ -9257,7 +9514,7 @@ pub mod caption {
                                 },
                                 st.tile.y,
                             );
-                            let tile = tile_in(*rc, size, st.hang);
+                            let tile = tile_in(*rc, size, st.hang, 0.0);
                             if st.hang {
                                 assert_eq!(tile.top(), bar.top(), "{look:?}");
                             } else {
@@ -9272,13 +9529,279 @@ pub mod caption {
             }
             // Windows 7's: hung, 20 points high, Close 46 wide and the others 27, 6 from the end.
             let aero = style_of(CaptionLook::Aero);
-            let (places, _) = button_places(bar, &aero, &kinds, false);
-            let tile = tile_in(places[0], vec2(places[0].width(), aero.tile.y), aero.hang);
+            let (places, _) = button_places(bar, &aero, &kinds, false, 1.0, 0.0);
+            let tile = tile_in(
+                places[0],
+                vec2(places[0].width(), aero.tile.y),
+                aero.hang,
+                0.0,
+            );
             assert_eq!(
                 tile,
                 Rect::from_min_size(pos2(930.0 - 6.0 - 46.0, 0.0), vec2(46.0, 20.0))
             );
             assert_eq!(places[1].width(), 27.0);
+        }
+
+        /// Every button of a kind is as many pixels wide as the others, on whole pixels, at
+        /// every scale (125 %: Windows 11's 46 points are 57.5 pixels; Close took 58, Maximize
+        /// 57). Both directions.
+        #[test]
+        fn caption_buttons_are_whole_and_equal_pixels() {
+            use crate::palette::CaptionLook;
+            let kinds = [
+                CaptionButton::Close,
+                CaptionButton::Maximize,
+                CaptionButton::Minimize,
+                CaptionButton::ToTray,
+            ];
+            for look in [CaptionLook::System, CaptionLook::Metro, CaptionLook::Aero] {
+                let st = style_of(look);
+                for ppp in [1.0, 1.25, 1.5, 1.75, 2.0] {
+                    let bar = Rect::from_min_size(pos2(0.0, 0.0), vec2(746.0 / ppp, CAPTION_H));
+                    for rtl in [false, true] {
+                        let (places, _) = button_places(bar, &st, &kinds, rtl, ppp, 0.0);
+                        let px: Vec<(f32, f32)> = places
+                            .iter()
+                            .map(|r| (r.left() * ppp, r.width() * ppp))
+                            .collect();
+                        for (x, w) in &px {
+                            assert!((x - x.round()).abs() < 1e-3, "{look:?} {ppp} {x}");
+                            assert!((w - w.round()).abs() < 1e-3, "{look:?} {ppp} {w}");
+                        }
+                        // Maximize, Minimize and ours: one width.
+                        assert!(
+                            (px[1].1 - px[2].1).abs() < 1e-3 && (px[2].1 - px[3].1).abs() < 1e-3
+                        );
+                        if look != CaptionLook::Aero {
+                            assert!((px[0].1 - px[1].1).abs() < 1e-3, "{look:?} {ppp}");
+                        }
+                    }
+                }
+            }
+        }
+
+        /// A border over the window's top and end (Windows 11's dialogs) moves the faces that show
+        /// at rest one pixel clear of it, at every scale: Windows 8's tiles (Close off the window's
+        /// end too); the others' places, Windows 7's outlined tiles too, keep the bar's edges.
+        #[test]
+        fn faced_buttons_keep_clear_of_the_window_border() {
+            use crate::palette::CaptionLook;
+            let metro = Style {
+                metro: Some(21.0),
+                ..style_of(CaptionLook::Metro)
+            };
+            let all = [true; 4];
+            for ppp in [1.0, 1.25, 1.5, 2.0] {
+                let (top, end) = border_room(&metro, all, false, ppp);
+                assert_eq!((top * ppp, end * ppp), (1.0, 1.0));
+                let bar = Rect::from_min_size(pos2(0.0, 0.0), vec2(600.0, CAPTION_H));
+                let (places, _) =
+                    button_places(bar, &metro, &[CaptionButton::Close], false, ppp, end);
+                assert!(((bar.right() - places[0].right()) * ppp - 1.0).abs() < 1e-3);
+                // Right to left, Close at the window's start: its left edge's border counts.
+                assert_eq!(
+                    border_room(&metro, [true, false, false, false], true, ppp).1,
+                    end
+                );
+                assert_eq!(
+                    border_room(&metro, [false, false, true, false], true, ppp).1,
+                    0.0
+                );
+            }
+            // Windows 7's outlined tiles keep the bar's top edge (#2787: moved under the border,
+            // their own top edge showed as a second line below it).
+            let aero = style_of(CaptionLook::Aero);
+            let (top, _) = border_room(&aero, all, false, 1.0);
+            let tile = tile_in(
+                Rect::from_min_size(pos2(0.0, 0.0), vec2(46.0, CAPTION_H)),
+                vec2(46.0, 20.0),
+                true,
+                top,
+            );
+            assert_eq!((tile.top(), tile.bottom()), (0.0, 20.0));
+            // No border, no room; and none for every look but Windows 8's flat tiles.
+            assert_eq!(border_room(&metro, [false; 4], false, 1.0), (0.0, 0.0));
+            for look in [
+                CaptionLook::System,
+                CaptionLook::Luna,
+                CaptionLook::Aero,
+                CaptionLook::Adwaita,
+                CaptionLook::Breeze,
+                CaptionLook::Aqua,
+            ] {
+                assert_eq!(border_room(&style_of(look), all, false, 1.0), (0.0, 0.0));
+            }
+        }
+
+        /// #2787: the presets (data) lay every look out as its code did: button sizes, the room at
+        /// the end, the faces' sizes and places, the title's place and weight, the icon.
+        #[test]
+        fn presets_keep_every_looks_layout() {
+            use crate::palette::CaptionLook::*;
+            // (look, button, close, end, circle, icon, centred, bold, invert, tile, hang, metro)
+            #[allow(clippy::type_complexity)]
+            let want: [(
+                _,
+                f32,
+                f32,
+                f32,
+                Option<f32>,
+                bool,
+                bool,
+                bool,
+                bool,
+                (f32, f32),
+                bool,
+                Option<f32>,
+            ); 7] = [
+                (
+                    System,
+                    46.0,
+                    46.0,
+                    0.0,
+                    None,
+                    true,
+                    false,
+                    false,
+                    false,
+                    (0.0, 0.0),
+                    false,
+                    None,
+                ),
+                (
+                    Metro,
+                    46.0,
+                    46.0,
+                    0.0,
+                    None,
+                    true,
+                    true,
+                    false,
+                    false,
+                    (0.0, 21.0),
+                    false,
+                    Some(21.0),
+                ),
+                (
+                    Adwaita,
+                    30.0,
+                    30.0,
+                    4.0,
+                    Some(24.0),
+                    false,
+                    true,
+                    true,
+                    false,
+                    (24.0, 24.0),
+                    false,
+                    None,
+                ),
+                (
+                    Breeze,
+                    26.0,
+                    26.0,
+                    4.0,
+                    Some(18.0),
+                    true,
+                    true,
+                    false,
+                    true,
+                    (18.0, 18.0),
+                    false,
+                    None,
+                ),
+                (
+                    Luna,
+                    23.0,
+                    23.0,
+                    5.0,
+                    None,
+                    true,
+                    false,
+                    true,
+                    false,
+                    (21.0, 21.0),
+                    false,
+                    None,
+                ),
+                (
+                    Aero,
+                    27.0,
+                    46.0,
+                    6.0,
+                    None,
+                    true,
+                    false,
+                    false,
+                    false,
+                    (0.0, 20.0),
+                    true,
+                    None,
+                ),
+                (
+                    Aqua,
+                    23.0,
+                    23.0,
+                    8.0,
+                    None,
+                    false,
+                    true,
+                    false,
+                    false,
+                    (15.0, 15.0),
+                    false,
+                    None,
+                ),
+            ];
+            for (look, bw, cw, end, circle, icon, centred, bold, invert, tile, hang, metro) in want
+            {
+                let st = style_of(look);
+                assert_eq!(
+                    (
+                        st.button_w,
+                        st.close_w,
+                        st.end,
+                        st.circle,
+                        st.icon,
+                        st.centred,
+                        st.bold
+                    ),
+                    (bw, cw, end, circle, icon, centred, bold),
+                    "{look:?}"
+                );
+                assert_eq!(
+                    (st.invert, st.hang, st.metro),
+                    (invert, hang, metro),
+                    "{look:?}"
+                );
+                // Only the era looks read the tile's size.
+                if st.era.is_some() {
+                    assert_eq!((st.tile.x, st.tile.y), tile, "{look:?}");
+                }
+            }
+            // Emerald: Windows 11's buttons (no red Close, the bar's height), the title centred.
+            let emerald = crate::palette::builtins()
+                .into_iter()
+                .find(|t| t.id == "emerald")
+                .unwrap();
+            let st = style_from(emerald.chrome.as_deref().unwrap());
+            assert!(st.centred && st.metro.is_none() && st.circle.is_none() && st.era.is_none());
+            assert_eq!(st.button_w, 46.0);
+        }
+
+        /// A glyph's centre lands on a whole pixel at every scale.
+        #[test]
+        fn caption_glyphs_centre_on_whole_pixels() {
+            for ppp in [1.0f32, 1.25, 1.5, 1.75, 2.0] {
+                for x0 in [0.0f32, 46.0, 57.6, 115.2] {
+                    let face = Rect::from_min_size(pos2(x0, 0.8), vec2(46.0, 21.0));
+                    let c = glyph_centre(face, ppp);
+                    for v in [c.x * ppp, c.y * ppp] {
+                        assert!((v - v.round()).abs() < 1e-3, "{ppp} {v}");
+                    }
+                }
+            }
         }
 
         /// #1612: Luna's active bar has Windows XP's rows on Luna's own colour (each stop sits on

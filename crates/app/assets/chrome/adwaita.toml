@@ -1,0 +1,21 @@
+# GNOME's header bar (libadwaita): no icon, the title centred in bold, 24-point round buttons
+# 6 apart, tinted at rest. Their colours are still painted by code until this look's faces move
+# here.
+
+[caption]
+align = "centre"
+icon = false
+bold = true
+
+[buttons]
+place = "centred"
+shape = "circle"
+width = 30
+close-width = 30
+end = 4
+face-width = 24
+face-height = 24
+glyph-width = 1
+
+[frame]
+clear-system-border = false

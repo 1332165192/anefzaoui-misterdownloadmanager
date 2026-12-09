@@ -198,15 +198,37 @@ fn names_nothing(last: &str) -> bool {
 
 /// A name that says nothing of what the file is, for a page's title to replace (#345, #800): a
 /// script's (`remote_control.php`), none, one without an extension (a bare id, `videoplayback`),
-/// or a long hash (`a3f9…e1.mp4`). The browser extension's `meansNothing` is the same test.
+/// or a long hash (`a3f9…e1.mp4`, [`looks_hashed`]). The browser extension's `meansNothing` is
+/// the same test.
 pub fn means_nothing(name: &str) -> bool {
     let (stem, ext) = split_extension(name);
-    let hash = stem.chars().count() >= 24
+    ext.is_none() || is_script_name(name) || looks_hashed(stem)
+}
+
+/// A stem that is a hash or a random token, not words (#345, #2730): 24 characters or more of
+/// letters, digits and `=`, with at most two `-` or `_`; and either hex digits only
+/// (`5664c3610ae92f1b9c0a3dc88d94ece2`), or letters of which fewer than one in four is a vowel
+/// (a base64 token, `SFp1NUcrZFRk…`). Words carry vowels (about two letters in five), so a long
+/// name run together (`MicrosoftEdgeEnterpriseX64`, `WINDOWS10PROX64ENGLISHISO`) stays a name.
+/// The browser extension's `looksHashed` is the same test.
+fn looks_hashed(stem: &str) -> bool {
+    let shaped = stem.chars().count() >= 24
         && stem
             .chars()
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, '=' | '_' | '-'))
         && stem.chars().filter(|c| matches!(c, '-' | '_')).count() <= 2;
-    ext.is_none() || is_script_name(name) || hash
+    if !shaped {
+        return false;
+    }
+    let core = || stem.chars().filter(char::is_ascii_alphanumeric);
+    if core().all(|c| c.is_ascii_hexdigit()) {
+        return true;
+    }
+    let letters = core().filter(char::is_ascii_alphabetic).count();
+    let vowels = core()
+        .filter(|c| matches!(c.to_ascii_lowercase(), 'a' | 'e' | 'i' | 'o' | 'u'))
+        .count();
+    vowels * 4 < letters
 }
 
 /// A page's title as a file's stem: what a file name can't hold becomes a space, spaces are
@@ -1875,6 +1897,25 @@ mod tests {
         );
         // A real name keeps its own; a blank title is none.
         assert_eq!(named("http://x/clip.mp4", t("Talk")), "clip.mp4");
+        // A hash in hex digits is one; words run together are a name (#2730).
+        assert_eq!(
+            named("http://x/5664c3610ae92f1b9c0a3dc88d94ece2.mp4", t("Talk")),
+            "Talk.mp4"
+        );
+        assert_eq!(
+            named("http://x/MicrosoftEdgeEnterpriseX64Video.mp4", t("Talk")),
+            "MicrosoftEdgeEnterpriseX64Video.mp4"
+        );
+        assert!(means_nothing("5664c3610ae92f1b9c0a3dc88d94ece2.mkv"));
+        for name in [
+            "MicrosoftEdgeEnterpriseX64.msi",
+            "VirtualBoxGuestAdditions7012.iso",
+            "WINDOWS10PROX64ENGLISHISO.iso",
+            "WhatsAppDesktopInstallerX64.exe",
+            "DaVinciResolveStudioSetup.zip",
+        ] {
+            assert!(!means_nothing(name), "{name}");
+        }
         assert_eq!(named("http://x/stream.php", t("  ")), "stream.mp4");
         // Its type unknown: the title, and the script's extension (nothing says it is another).
         let untyped = Answer {
