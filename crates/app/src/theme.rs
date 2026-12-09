@@ -186,6 +186,40 @@ pub fn poll_pick() -> bool {
     true
 }
 
+/// Off-screen test runs only (MDM_OFFSCREEN): MDM_LAB_THEME names a file that gets the id of the
+/// active theme (`Theme::id`: the classic look's when a theme file can't be read), once a whole
+/// frame has been drawn with it, so `tools/lab/docs-shots.ps1` takes its picture when the theme
+/// is on the window, not after a fixed pause (#2916). Called at every frame; it writes (on a
+/// thread of its own) only when the theme in use is not the one last written.
+pub fn lab_report(ctx: &egui::Context) {
+    static STATE: std::sync::Mutex<(String, String)> =
+        std::sync::Mutex::new((String::new(), String::new()));
+    if !crate::offscreen() {
+        return;
+    }
+    let Some(file) = std::env::var_os("MDM_LAB_THEME") else {
+        return;
+    };
+    let id = current().id.to_string();
+    let mut state = STATE.lock().unwrap_or_else(|e| e.into_inner());
+    let (written, seen) = &mut *state;
+    if *written == id {
+        *seen = id;
+        return;
+    }
+    if *seen != id {
+        // Applied in this frame: the next one is the first drawn with it.
+        *seen = id;
+        ctx.request_repaint();
+        return;
+    }
+    *written = id.clone();
+    drop(state);
+    crate::launch::spawn("lab-theme", move || {
+        let _ = std::fs::write(file, id);
+    });
+}
+
 /// The id (or path) [`select`] was last given.
 static SELECTED: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
 

@@ -106,6 +106,29 @@ function New-Window([int]$procId, [string[]]$before) {
   }
   throw "no new window"
 }
+# Waits (up to $Seconds, an error naming what was waited for after that) until `$Test` answers
+# true: the places that waited a fixed time for something the app can tell (#2916).
+function Wait-Until([scriptblock]$Test, [string]$What, [double]$Seconds = 30) {
+  $until = (Get-Date).AddSeconds($Seconds)
+  while (-not (& $Test)) {
+    if ((Get-Date) -gt $until) { throw "$What not seen within $Seconds s" }
+    Start-Sleep -Milliseconds 100
+  }
+}
+# After `/show theme:<id>`: waits until the window says the theme is on it. The app (MDM_LAB_THEME,
+# theme.rs lab_report) writes the active theme's id to that file once a whole frame is drawn with
+# it; a theme that can't apply (unknown, unreadable file) leaves another id there, and the wait
+# ends in an error at the deadline instead of a picture of the previous theme.
+function Wait-Theme([string]$id, [double]$Seconds = 30) {
+  $file = $env:MDM_LAB_THEME
+  $script:themeSeen = ""
+  try {
+    Wait-Until -What "theme '$id' on the window" -Seconds $Seconds -Test {
+      $script:themeSeen = try { (Get-Content -Raw -ErrorAction Stop $file).Trim() } catch { "" }
+      $script:themeSeen -eq $id
+    }
+  } catch { throw "$_ (the window reports '$($script:themeSeen)')" }
+}
 # Is the shot's client area (below the 31 px caption, inside the border) one colour, not yet
 # painted? Sampled every 4 px.
 function Blank([string]$file) {
@@ -153,7 +176,7 @@ function Follow {
   if (-not $n) { throw "MDM ended" }
   Write-Warning "MDM started again (pid $($n.ProcessId)); the shots go on there"
   $script:app = Get-Process -Id $n.ProcessId
-  Start-Sleep 4
+  Wait-Until -What "the main window of the new copy" -Seconds 30 -Test { @(Titles $script:app.Id | Where-Object { $_ -like "Mister Download Manager*" }).Count -gt 0 }
   $script:main = @(Titles $script:app.Id | Where-Object { $_ -like "Mister Download Manager*" })[0]
 }
 $srv = $null; $app = $null
@@ -197,8 +220,10 @@ try {
   # Off-screen windows never have the focus: every title bar is drawn as the active window's.
   $env:MDM_TEST_ACTIVE = "1"
   if ($At) { $env:MDM_OFFSCREEN_AT = $At }
+  # The app tells which theme is on its window (see Wait-Theme); off-screen runs only.
+  $env:MDM_LAB_THEME = (Join-Path $work "theme-applied.txt")
   $app = Start-Process -PassThru $Exe
-  Start-Sleep 3
+  Wait-Until -What "the main window" -Seconds 60 -Test { @(Titles $app.Id | Where-Object { $_ -like "Mister Download Manager*" }).Count -gt 0 }
   $main = @(Titles $app.Id | Where-Object { $_ -like "Mister Download Manager*" })[0]
   if ($Mesa -and -not ((Get-Process -Id $app.Id).Modules | Where-Object { $_.ModuleName -eq "libgallium_wgl.dll" })) {
     throw "MDM isn't drawing with Mesa's llvmpipe (MDM_RENDERER=$env:MDM_RENDERER)"
@@ -292,7 +317,9 @@ try {
         continue
       }
       & $Exe /show $p
-      Start-Sleep -Milliseconds 1500
+      # A theme: until the window reports it drawn (not a fixed pause); other pre-steps have no
+      # window of their own to wait for.
+      if ($p -like "theme:*") { Wait-Theme $p.Substring(6) } else { Start-Sleep -Milliseconds 1500 }
     }
     $before = @(Titles $app.Id)
     if ($what -eq "@main") {
@@ -401,7 +428,7 @@ try {
   # A copy started again by itself, and its crash monitor: ours as well.
   Ours | ForEach-Object { Stop-Process -Id $_.ProcessId -ErrorAction SilentlyContinue }
   if ($srv) { Stop-Process -Id $srv.Id -ErrorAction SilentlyContinue }
-  Remove-Item Env:MDM_DATA_DIR, Env:MDM_ZOOM, Env:MDM_OFFSCREEN, Env:MDM_TEST_ACTIVE, Env:MDM_OFFSCREEN_AT, Env:MDM_CRASH_TEST -ErrorAction SilentlyContinue
+  Remove-Item Env:MDM_DATA_DIR, Env:MDM_LAB_THEME, Env:MDM_ZOOM, Env:MDM_OFFSCREEN, Env:MDM_TEST_ACTIVE, Env:MDM_OFFSCREEN_AT, Env:MDM_CRASH_TEST -ErrorAction SilentlyContinue
   # The downloads (a 6 GB file partly fetched) don't stay behind.
   Start-Sleep 1
   Remove-Item $work -Recurse -Force -ErrorAction SilentlyContinue
