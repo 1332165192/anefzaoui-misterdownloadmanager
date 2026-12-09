@@ -3273,7 +3273,7 @@ if (SAFARI) {
       // Another extension's (`downloads.download`, #2896): the name it asked for isn't in
       // `item` (Chromium's own name is, from the address and the answer), and becomes the
       // download's only once every listener answered. So MDM answers with none, and decides
-      // when the browser says the name (`namedByOther`, below).
+      // when the browser says the name (`downloads.onChanged`, `namedByOther`).
       forget(othersNamed, 120000);
       othersNamed.set(item.id, { item, url, at: Date.now() });
       noName(suggest);
