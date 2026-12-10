@@ -1,0 +1,184 @@
+name: Sync upstream latest release
+
+# 本文件由 browser_fork_actions.py 通过 GitHub Web UI 自动创建。
+# 作用：只把上游仓库「最新的一个 Release」（含全部上传型 Assets）复制到本 Fork 仓库，
+#       不复制历史版本；tag 输入留空即走 /releases/latest。
+# 注意：Fork 仓库的 schedule 默认被 GitHub 禁用，需由浏览器脚本显式启用 workflow。
+#       --once 模式不生成 schedule 段，只由首次 workflow_dispatch 触发一次；
+#       长期可靠运行请用 workflow_dispatch 配合 --watch 保活。
+
+on:
+
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: '指定上游 tag；留空则自动取最新的一个 Release'
+        required: false
+        type: string
+      force:
+        description: '强制重新上传全部 Assets'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-upstream-release
+  cancel-in-progress: false
+
+env:
+  UPSTREAM: 'anefzaoui/misterdownloadmanager'
+  PIN_TAG: ''
+  DEST: ${{ github.repository }}
+  INPUT_TAG: ${{ inputs.tag }}
+  INPUT_FORCE: ${{ inputs.force }}
+  ALLOW_TAG_FALLBACK: 'true'
+  UPSTREAM_TOKEN: ${{ secrets.UPSTREAM_TOKEN }}
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Copy the latest upstream release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          API="https://api.github.com"
+          AUTH=()
+          if [ -n "${UPSTREAM_TOKEN:-}" ]; then
+            AUTH=(-H "Authorization: Bearer ${UPSTREAM_TOKEN}")
+          fi
+
+          upstream_api() {
+            curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
+              -H "Accept: application/vnd.github+json" \
+              -H "X-GitHub-Api-Version: 2022-11-28" \
+              "${AUTH[@]}" "$@"
+          }
+
+          WORK="$(mktemp -d)"
+          trap 'rm -rf "$WORK"' EXIT
+
+          REQUESTED="${INPUT_TAG:-${PIN_TAG:-}}"
+          if [ -n "$REQUESTED" ]; then
+            upstream_api "$API/repos/$UPSTREAM/releases/tags/$REQUESTED" > "$WORK/rel.json"
+          elif ! upstream_api "$API/repos/$UPSTREAM/releases/latest" > "$WORK/rel.json"; then
+            echo "::warning::/releases/latest 不可用（上游只有预发布或无正式 Release），回退到列表取最新一个"
+            upstream_api "$API/repos/$UPSTREAM/releases?per_page=100" > "$WORK/list.json"
+            jq -c '[.[] | select((.draft // false) == false)] | sort_by(.created_at) | last // empty' \
+              "$WORK/list.json" > "$WORK/rel.json"
+          fi
+
+          TAG="$(jq -r '.tag_name // empty' "$WORK/rel.json" 2>/dev/null || true)"
+          if [ -z "$TAG" ] && [ "${ALLOW_TAG_FALLBACK:-false}" = "true" ]; then
+            LATEST_TAG="$(upstream_api "$API/repos/$UPSTREAM/tags?per_page=1" \
+              | jq -r '.[0].name // empty' 2>/dev/null || true)"
+            if [ -n "$LATEST_TAG" ]; then
+              echo "::warning::上游 $UPSTREAM 没有 GitHub Release，按最新 tag $LATEST_TAG 建立 Release"
+              jq -n --arg tag "$LATEST_TAG" \
+                '{tag_name:$tag, name:$tag, body:("上游无 GitHub Release，按最新 tag " + $tag + " 自动创建；源码归档由 GitHub 基于该 tag 生成。"), prerelease:false, assets:[]}' \
+                > "$WORK/rel.json"
+              TAG="$LATEST_TAG"
+            fi
+          fi
+          if [ -z "$TAG" ]; then
+            echo "::error::上游 $UPSTREAM 没有可用的 Release（且 --tag-fallback 未找到可用 tag）"
+            exit 1
+          fi
+          NAME="$(jq -r '.name // ""' "$WORK/rel.json")"
+          PRERELEASE="$(jq -r '.prerelease // false' "$WORK/rel.json")"
+          jq -r '.body // ""' "$WORK/rel.json" > "$WORK/notes.md"
+
+          SHA="$(upstream_api "$API/repos/$UPSTREAM/commits/$TAG" | jq -r '.sha // empty' || true)"
+
+          if ! gh api "repos/$DEST/git/ref/tags/$TAG" >/dev/null 2>&1; then
+            if [ -n "$SHA" ]; then
+              gh api -X POST "repos/$DEST/git/refs" \
+                -f "ref=refs/tags/$TAG" -f "sha=$SHA" >/dev/null 2>&1 \
+                || echo "::warning::无法显式创建 tag $TAG，创建 Release 时自动补建"
+            fi
+          fi
+
+          if gh release view "$TAG" --repo "$DEST" >/dev/null 2>&1; then
+            echo "目标 Release $TAG 已存在，只补齐 Assets"
+          else
+            CREATE=(release create "$TAG" --repo "$DEST" \
+                    --title "${NAME:-$TAG}" --notes-file "$WORK/notes.md")
+            if [ "$PRERELEASE" = "true" ]; then CREATE+=(--prerelease); fi
+            if [ -n "$SHA" ]; then CREATE+=(--target "$SHA"); fi
+            if ! gh "${CREATE[@]}"; then
+              echo "::warning::带 target 创建失败，回退到默认分支"
+              FALLBACK=(release create "$TAG" --repo "$DEST" \
+                        --title "${NAME:-$TAG}" --notes-file "$WORK/notes.md")
+              if [ "$PRERELEASE" = "true" ]; then FALLBACK+=(--prerelease); fi
+              gh "${FALLBACK[@]}"
+            fi
+          fi
+
+          gh api "repos/$DEST/releases/tags/$TAG" > "$WORK/target.json"
+          jq -c '(.assets // [])[] | select((.state // "uploaded") == "uploaded")' \
+            "$WORK/rel.json" > "$WORK/assets.jsonl"
+
+          TOTAL=0; COPIED=0; SKIPPED=0
+          while IFS= read -r asset; do
+            [ -z "$asset" ] && continue
+            A_NAME="$(jq -r '.name' <<<"$asset")"
+            A_SIZE="$(jq -r '.size' <<<"$asset")"
+            A_ID="$(jq -r '.id' <<<"$asset")"
+            A_URL="$(jq -r '.browser_download_url // ""' <<<"$asset")"
+            TOTAL=$((TOTAL + 1))
+
+            EXIST="$(jq -r --arg n "$A_NAME" \
+              '[((.assets // [])[] | select(.name == $n) | .size)] | first // ""' \
+              "$WORK/target.json")"
+            if [ "$EXIST" = "$A_SIZE" ] && [ "${INPUT_FORCE:-false}" != "true" ]; then
+              echo "跳过 $A_NAME（已存在且体积一致）"
+              SKIPPED=$((SKIPPED + 1))
+              continue
+            fi
+
+            OUT="$WORK/$A_NAME"
+            if [ -n "$A_URL" ] && curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
+                 "$A_URL" -o "$OUT"; then
+              :
+            elif curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
+                 -H "Accept: application/octet-stream" "${AUTH[@]}" \
+                 "$API/repos/$UPSTREAM/releases/assets/$A_ID" -o "$OUT"; then
+              :
+            else
+              curl -sS -D "$WORK/headers" -o /dev/null \
+                -H "Accept: application/octet-stream" "${AUTH[@]}" \
+                "$API/repos/$UPSTREAM/releases/assets/$A_ID" || true
+              LOC="$(awk 'tolower($1) == "location:" { gsub(/\r/, ""); print $2 }' \
+                    "$WORK/headers" | tail -n 1)"
+              if [ -z "$LOC" ] || ! curl -fsSL --retry 5 "$LOC" -o "$OUT"; then
+                echo "::error::Asset $A_NAME 下载失败"
+                exit 1
+              fi
+            fi
+
+            ACTUAL="$(stat -c %s "$OUT")"
+            if [ "$ACTUAL" != "$A_SIZE" ]; then
+              echo "::error::Asset $A_NAME 体积不符：$ACTUAL != $A_SIZE"
+              exit 1
+            fi
+            gh release upload "$TAG" "$OUT" --repo "$DEST" --clobber
+            COPIED=$((COPIED + 1))
+            rm -f "$OUT"
+            gh api "repos/$DEST/releases/tags/$TAG" > "$WORK/target.json"
+          done < "$WORK/assets.jsonl"
+
+          {
+            echo "### Release 同步完成"
+            echo ""
+            echo "- 上游仓库：$UPSTREAM"
+            echo "- Tag：$TAG"
+            echo "- 目标仓库：$DEST"
+            echo "- Assets：共 $TOTAL 个，复制 $COPIED 个，跳过 $SKIPPED 个"
+            echo "- 链接：https://github.com/$DEST/releases/tag/$TAG"
+          } >> "$GITHUB_STEP_SUMMARY"
