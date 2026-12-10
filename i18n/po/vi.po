@@ -2,14 +2,7 @@
 # tools/i18n/po.py. Translate it on https://hosted.weblate.org/projects/mister-download-manager/,
 # or edit i18n/vi.tsv (see CONTRIBUTING.md).
 msgid ""
-msgstr ""
-"Project-Id-Version: Mister Download Manager\n"
-"Report-Msgid-Bugs-To: https://github.com/anefzaoui/misterdownloadmanager/issues\n"
-"Language: vi\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
-"Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=1; plural=0;\n"
+msgstr "Project-Id-Version: Mister Download Manager\nReport-Msgid-Bugs-To: https://github.com/anefzaoui/misterdownloadmanager/issues\nLanguage: vi\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=1; plural=0;\nPO-Revision-Date: 2026-12-10 02:51+0000\nLast-Translator: hoanghuy309 <hoanghuy309@users.noreply.hosted.weblate.org>\nLanguage-Team: Vietnamese <https://hosted.weblate.org/projects/mister-download-manager/interface/vi/>\nX-Generator: Weblate 2026.12.2.dev0\n"
 
 #. this language's own name, as its speakers write it (the language menu shows it)
 msgctxt "@id"
@@ -564,7 +557,7 @@ msgstr[0] "{title}: {listed} trong số {total} video được liệt kê"
 #. text in the Options window
 #. tooltip of "Don't show pop-ups while a full-screen app or presentation is running"
 msgid "\"Download complete\" and the other windows MDM opens by itself wait while a full-screen game, app or video, a presentation or the locked screen is on, and show when you're back. The windows you open yourself, and links from your browser, always show"
-msgstr "Cửa sổ “Tải xuống hoàn tất” và các cửa sổ khác mà MDM tự động mở sẽ chờ cho đến khi trò chơi, ứng dụng hoặc video toàn màn hình, bản trình bày hay màn hình khóa không còn hoạt động, rồi hiển thị khi bạn quay lại. Các cửa sổ bạn tự mở và liên kết từ trình duyệt luôn hiển thị."
+msgstr "Cửa sổ “Tải xuống hoàn tất” và các cửa sổ khác mà MDM tự động mở sẽ chờ cho đến khi trò chơi, ứng dụng hoặc video toàn màn hình, bản trình bày hay màn hình khóa không còn hoạt động, rồi hiển thị khi bạn quay lại. Các cửa sổ bạn tự mở và liên kết từ trình duyệt luôn hiển thị"
 
 #. text in the settings
 #. Options → DNS: a server address typed isn't an IP address; {what} is what was typed
@@ -2339,12 +2332,12 @@ msgstr "Khi chọn, sự cố sập, treo hoặc lỗi nội bộ sẽ tự đ�
 #. text in the Options window
 #. tooltip of the close-setting: checked keeps MDM running when the window closes, in the notification area when available or else the taskbar; downloads continue; unchecked closing quits
 msgid "Checked, closing the window keeps MDM running: it hides in the notification area when available, or minimizes to the taskbar otherwise, and downloads continue; unchecked, closing quits MDM"
-msgstr "Khi chọn tùy chọn này, đóng cửa sổ sẽ giữ MDM chạy: chương trình sẽ ẩn vào vùng thông báo nếu có, hoặc thu nhỏ xuống thanh tác vụ nếu không, và các lượt tải xuống sẽ tiếp tục; nếu không chọn, đóng cửa sổ sẽ thoát MDM."
+msgstr "Khi chọn tùy chọn này, đóng cửa sổ sẽ giữ MDM chạy: chương trình sẽ ẩn vào vùng thông báo nếu có, hoặc thu nhỏ xuống thanh tác vụ nếu không, và các lượt tải xuống sẽ tiếp tục; nếu không chọn, đóng cửa sổ sẽ thoát MDM"
 
 #. text in the Options window
 #. tooltip of "Keep private-window downloads in the list": checked, downloads from a browser's private (incognito) window are saved in the list and survive MDM closing or restarting; unchecked, they are kept in memory only and are gone when MDM closes. Their cookies are never saved.
 msgid "Checked, downloads from a browser's private window are saved in the list and are still there when MDM restarts; unchecked, they are kept in memory only and are gone when MDM closes. Their cookies are never saved"
-msgstr "Khi được chọn, các tải xuống từ cửa sổ riêng tư của trình duyệt sẽ được lưu trong danh sách và vẫn còn đó khi MDM khởi động lại; khi không được chọn, chúng chỉ được giữ trong bộ nhớ và sẽ biến mất khi MDM đóng. Cookie của chúng không bao giờ được lưu."
+msgstr "Khi được chọn, các tải xuống từ cửa sổ riêng tư của trình duyệt sẽ được lưu trong danh sách và vẫn còn đó khi MDM khởi động lại; khi không được chọn, chúng chỉ được giữ trong bộ nhớ và sẽ biến mất khi MDM đóng. Cookie của chúng không bao giờ được lưu"
 
 #. message or event log entry in the main window
 #. event log entry after Recheck: {have} and {total} are sizes ("1.2 GB of 4 GB there")
@@ -5552,7 +5545,7 @@ msgstr "Giữ các lượt tải xuống từ cửa sổ riêng tư trong danh s
 #. text in the Options window; text in settingsnames.rs
 #. checkbox: closing keeps MDM running, in the notification area when available or else the taskbar, instead of quitting
 msgid "Keep running when closing the window"
-msgstr "Giữ MDM chạy khi đóng cửa sổ"
+msgstr "Tiếp tục chạy khi đóng cửa sổ"
 
 #. text in phonesettings.rs; text in settingsnames.rs; checkbox in the Add torrent window
 msgid "Keep sharing torrents after they finish"
@@ -7491,7 +7484,7 @@ msgstr "Ghi chú"
 #. text in a dialog box
 #. \\n starts a new line: break lines where they fit the translation
 msgid "Note: Internet servers may break connection when the speed is too limited! Thus it's not\nrecommended to use Speed Limiter to download from servers that do not support\n\"resume\" feature."
-msgstr "Lưu ý: Các máy chủ Internet có thể ngắt kết nối khi tốc độ bị giới hạn quá mức! Do đó, không nên sử dụng Bộ giới hạn tốc độ để tải xuống từ các máy chủ không hỗ trợ tính năng \"tiếp tục\"."
+msgstr "Lưu ý: Máy chủ Internet có thể ngắt kết nối khi tốc độ quá chậm! Do đó,\nkhông nên sử dụng Giới Hạn Tốc Độ để tải xuống từ các máy chủ không hỗ trợ\ntính năng \"tiếp tục\"."
 
 #. text in the Options window
 msgid "Note: These settings don't relate to queue processing"
@@ -9282,7 +9275,7 @@ msgstr "Chọn hoặc bỏ chọn thêm một bản tải xuống"
 
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 msgid "Select or unselect the download with the dotted outline"
-msgstr "Chọn hoặc bỏ chọn bản tải xuống có đường viền chấm chấm"
+msgstr "Chọn hoặc bỏ chọn mục tải xuống có viền nét đứt"
 
 #. group box title in the Options window
 msgid "Select sounds for Mister Download Manager events"
@@ -13668,7 +13661,7 @@ msgstr "Xem trước ZIP"
 #. text in the Options window
 #. \\n starts a new line: break lines where they fit the translation
 msgid "ZIP, 7Z, RAR, TAR, GZ and XZ; a split archive (.part1.rar, .7z.001) once\nevery volume is in. A file there already is kept: the new one is numbered."
-msgstr "ZIP, 7Z, RAR, TAR, GZ và XZ; một tệp lưu trữ được chia thành nhiều phần (.part1.rar, .7z.001) sau khi đã có đủ các phần. Tệp đã tồn tại sẽ được giữ lại: tệp mới sẽ được đánh số."
+msgstr "ZIP, 7Z, RAR, TAR, GZ và XZ; một tệp lưu trữ chia nhỏ (.part1.rar, .7z.001)\nsau khi đã có đủ tất cả các tập. Một tệp đã được lưu giữ: tệp mới được đánh số."
 
 #. text in the Options window
 #. Options → Network adapter: an adapter with no address now (a VPN switched off, a cable out); {adapter} its name
@@ -13840,7 +13833,7 @@ msgstr "{file}: các tệp này vẫn còn trên đĩa vì MDM không tạo ra c
 #. Link grabber's Source line: a Google Drive folder ({folder}: its name) in which a folder showed the most items Drive's page lists ({n}: 50), so it may hold more than are listed; what gets them all (Drive's own Download button, which makes a zip)
 #. {n} = a number (keep the braces as they are)
 msgid "{folder}: Google Drive's page lists only the first {n} items of a folder, so some may be missing; Drive's own Download gets the whole folder as a zip"
-msgstr "{folder}: Trang Google Drive chỉ liệt kê {n} mục đầu tiên của một thư mục, vì vậy một số mục có thể bị thiếu; nút Tải xuống của Drive sẽ tải toàn bộ thư mục dưới dạng tệp ZIP"
+msgstr "{folder}: Trang Google Drive chỉ liệt kê {n} mục đầu tiên của một thư mục, vì vậy một số mục có thể bị thiếu; nút Tải xuống của Drive sẽ tải toàn bộ thư mục dưới dạng tệp zip"
 
 #. message or event log entry in the main window; text in the Link grabber window
 #. Link grabber's Source line, after where the links came from: a folder (an FTP folder, a web server's "Index of" page) held more files or subfolders than Link grabber lists; {folder} is its name, {n} how many of its files are listed (10,000)
@@ -14444,7 +14437,7 @@ msgstr "Đã thêm"
 #. column title: the download's average speed over the time it was active (what came in, divided by its Download duration)
 msgctxt "column"
 msgid "Average speed"
-msgstr ""
+msgstr "Tốc độ trung bình"
 
 #. column title in the download list in the download list
 #. noun: the download's description
